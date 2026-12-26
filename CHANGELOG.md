@@ -9,7 +9,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   works as before but is not listed or counted as one, and Inspect names the component around it.
 - Component sheets: components that name the same `<template data-sheet="…">` are one row in
   Components and one page, each under its own heading with its kinds side by side. Comments stay on
-  their own component, and a link to one opens the sheet at it.
+  their own component, and a link to one opens the sheet at it. A menu or a dialog that a state opens is shown on its sheet,
+  in its own place.
+- Fixed: on a component's page, the top bar's Review tab goes back to the screen under it.
 - A component's right panel has a **Uses** tab beside **Comments**, open first: each kind with its
   number of uses and the screens that use it, a press opening one in Inspect. The stage no longer
   counts uses under the component, and names kinds only where there is more than one.

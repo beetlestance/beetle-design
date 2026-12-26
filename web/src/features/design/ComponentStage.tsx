@@ -13,6 +13,7 @@ import {
   LABEL_ROOM,
   labelOf,
   partsOf,
+  rootOfKind,
   sectionOf,
   withBoard,
   type Staged,
@@ -115,7 +116,8 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const at = placed(room, drawing, viewport.width, scale);
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)
     setFrame({ width: viewport.width, height: at.frame });
-  const anchors = [...(anchorsOf(marks) ?? []), ...cells, ...parts];
+  const roots = staged.sheet === undefined ? [] : staged.kinds.map((_, k) => rootOfKind(k));
+  const anchors = [...(anchorsOf(marks) ?? []), ...cells, ...roots, ...parts];
   return { ref, scale, at, anchors, drawn: drawing !== undefined, design: withBoard(staged.design, html) };
 }
 

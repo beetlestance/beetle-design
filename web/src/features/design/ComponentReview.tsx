@@ -125,11 +125,12 @@ function useList(props: Props, view: ReviewView) {
 }
 
 /** The top bar's menu, of components and sheets in place of screens. */
-function choicesOf({ design }: ReadyWorkspace, page: ComponentPage, onPick: (name: string) => void) {
+function choicesOf({ design }: ReadyWorkspace, page: ComponentPage, under: string, onPick: (name: string) => void) {
   const pages = componentPages(design);
   return {
     heading: 'Components',
     current: page.key,
+    under,
     label: page.sheet ? page.title : page.key,
     list: pages.map(({ key, title }) => ({ id: key, title })),
     onPick: (id: string) => onPick(pages.find((p) => p.key === id)?.names[0] ?? id),
@@ -187,7 +188,7 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
       <DesignTop
         workspace={workspace}
         view="review"
-        screens={choicesOf(workspace, page, (to) => change(toComponent(to)))}
+        screens={choicesOf(workspace, page, screen.id, (to) => change(toComponent(to)))}
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
       >
         <TalkButtons
