@@ -338,7 +338,8 @@ them, and let go five minutes after nothing does (`data.ts`).
   middle of the grid first; none is asked to while the grid scrolls faster than 2,500 px/s. A tab
   hidden for 5 minutes lets go of every frame away from the screen (on return, if its timer did not
   run). Another profile or version draws a cell again only when it
-  is near the screen. A frame that draws thumbnails keeps the parsed components and sheets of about
+  is near the screen. Markup is parsed, in the frame and in the app, into detached elements of one
+  inert document (`frame/parsed.ts`): a document for every parse is let go of only slowly. A frame that draws thumbnails keeps the parsed components and sheets of about
   one screen (48, or as many as the screen uses). A profile the screen does not claim is "Not
   claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left

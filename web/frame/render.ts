@@ -14,7 +14,7 @@ import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
 import { ownIds, setFilled } from './fill.js';
-import { componentDoc, keepFor } from './parsed.js';
+import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
 
@@ -237,10 +237,10 @@ export function draw(p: LoadPayload): { reason: string | null; reads: Read[] } {
   keepFor(p);
   adoptStyles(p.components);
   const reads: Read[] = [];
-  const root = new DOMParser().parseFromString(`<body>${p.screen}</body>`, 'text/html').body;
+  const root = parseBody(p.screen);
   unstamp(root);
   const drawn = attempt(() => {
-    expand({ components: p.components, screenPath: p.screenPath, parse: componentDoc }, root);
+    expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();
     bind(p, root, reads);
   });

@@ -8,6 +8,7 @@ import type { Anchor } from '../../../../frame/protocol.js';
 import { under } from '../drawn.js';
 import { parseComponent, parseMarkup } from '../markup.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
+import { templateOf } from '../page.js';
 
 export interface Bound {
   /** The key: as a row names it in a list's rows, else the whole key. */
@@ -20,8 +21,6 @@ export interface Bound {
   /** The elements with an id around the binding, the nearest first. */
   at: Anchor[];
 }
-
-const contentsOf = (page: Document): ParentNode => page.querySelector('template')?.content ?? page.body;
 
 const keysOf = (el: Element) =>
   [...el.attributes].flatMap((a) =>
@@ -96,7 +95,7 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     const state = screen.states.find((s) => address !== null && s.open === address) ?? at.state;
     const path = address === null ? null : `${address}/`;
     const inside = { file: `components/${name}.html`, use: path, chain, state, depth: at.depth + 1 };
-    walk(contentsOf(parseComponent(html)), { ...at, ...inside, given: slotsOf(use, at) });
+    walk(templateOf(parseComponent(html)), { ...at, ...inside, given: slotsOf(use, at) });
   };
   /** A slot's place in a component: what the use gives it, else its own content. */
   const slot = (el: Element, at: Place) => {
@@ -129,6 +128,6 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
   };
   const html = design.html[screen.id];
   const start = { use: '', chain: [], row: null, given: new Map(), depth: 0, at: [] };
-  if (html !== undefined) walk(contentsOf(parseMarkup(html)), { ...start, state: plain, file: screenPath });
+  if (html !== undefined) walk(templateOf(parseMarkup(html)), { ...start, state: plain, file: screenPath });
   return out;
 }

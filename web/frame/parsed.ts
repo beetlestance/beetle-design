@@ -1,6 +1,5 @@
-/* A component's source parsed once, for every use of it and every drawing: each parse makes a
-   document that the browser is slow to let go of. It is kept by its text, so a changed component is
-   read anew, and only so many are kept. What is answered is shared: take clones from it. */
+/* Every parse of a design's markup, and a component's source parsed once, for every use of it and
+   every drawing. What is answered is shared: take clones from it. */
 
 /** Well above the components one design has. */
 const MOST = 1000;
@@ -24,10 +23,23 @@ export function recall<V>(known: Map<string, V>, key: string, make: () => V): V 
   return found;
 }
 
-export function parsedOnce(parse: (source: string) => Document): (source: string) => Document {
-  const known = new Map<string, Document>();
+let inert: Document | undefined;
+
+/** Parses as a page's body is parsed, into an element of a document that has no window: nothing in
+    it runs or loads. All parses share that one document, since a document of its own for each (and
+    another for its templates) is let go of only slowly. It is in quirks mode, as `DOMParser` reads
+    markup without a doctype. */
+export function parseBody(html: string): HTMLElement {
+  inert ??= new DOMParser().parseFromString('', 'text/html');
+  const body = inert.createElement('body');
+  body.innerHTML = html;
+  return body;
+}
+
+export function parsedOnce(parse: (source: string) => HTMLElement): (source: string) => HTMLElement {
+  const known = new Map<string, HTMLElement>();
   return (source) => recall(known, source, () => parse(source));
 }
 
 /** For the frame, which reads a component as it is written. */
-export const componentDoc = parsedOnce((source) => new DOMParser().parseFromString(source, 'text/html'));
+export const componentBody = parsedOnce(parseBody);

@@ -29,7 +29,7 @@ export const chainOf = (el: Element): string[] => el.getAttribute(DATA)?.split('
 export interface Source {
   components: Record<string, string>;
   screenPath: string;
-  parse: (html: string) => Document;
+  parse: (html: string) => ParentNode;
   /** Reading rather than drawing: what cannot be placed is left out. */
   lenient?: boolean;
 }

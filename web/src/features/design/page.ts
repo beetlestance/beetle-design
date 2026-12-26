@@ -61,7 +61,7 @@ function read(reading: Reading, root: ParentNode, chain: readonly string[], dept
 }
 
 /** A component's template; markup without one is read whole. */
-export const templateOf = (parsed: Document): ParentNode => parsed.querySelector('template')?.content ?? parsed.body;
+export const templateOf = (parsed: ParentNode): ParentNode => parsed.querySelector('template')?.content ?? parsed;
 
 /** `root` is the screen's parsed markup, `html` the same as written. */
 export function readPage(components: Record<string, string>, root: ParentNode, html: string): Page {

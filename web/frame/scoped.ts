@@ -4,7 +4,7 @@
    narrowed is deleted, and only then is the sheet attached. No text of a design is joined into CSS,
    so nothing in one can end the narrowing. The frame's policy holds for it as for any style. */
 import { FILE } from './expand.js';
-import { componentDoc, recall } from './parsed.js';
+import { componentBody, recall } from './parsed.js';
 
 const QUOTE = /["']/;
 
@@ -76,13 +76,13 @@ function narrow(holder: Holder, only: string) {
 }
 
 /** The text of the `<style>` elements beside a component's template. */
-export const componentCss = (parsed: Document): string =>
-  [...parsed.querySelectorAll(':is(head, body) > style')].map((s) => s.textContent).join('\n');
+export const componentCss = (parsed: Element): string =>
+  [...parsed.querySelectorAll(':scope > style')].map((s) => s.textContent).join('\n');
 
 const made = new Map<string, { sheet: CSSStyleSheet | null }>();
 
 function scopedSheet(name: string, source: string): CSSStyleSheet | null {
-  const css = /<style/i.test(source) ? componentCss(componentDoc(source)) : '';
+  const css = /<style/i.test(source) ? componentCss(componentBody(source)) : '';
   if (!css.trim()) return null;
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(css);

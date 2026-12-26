@@ -91,7 +91,10 @@ function points() {
     waiting = false;
     if (!shown?.inspect) return;
     const part = target && pointedAt(shown.screenPath, target);
-    if ((part ? `${part.file}#${part.id} ${part.copy}` : '') !== over) pointed(shown, target, false);
+    // Not kept: it would hold its whole page after the next is drawn.
+    const at = target;
+    target = null;
+    if ((part ? `${part.file}#${part.id} ${part.copy}` : '') !== over) pointed(shown, at, false);
   };
   const to = (next: EventTarget | null) => {
     target = next instanceof Element ? next : null;
