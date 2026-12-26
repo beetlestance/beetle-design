@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Fixed: **Changed** says how many states are still being compared under what it lists so far. It said so only
+  while it listed nothing, so a list that was not finished looked complete.
 - Internal: a contract's schema can hold another by its file name, so the shapes of comments, approvals, directions and
   members are written once; and `uniqueItems` works on items of any type.
 

@@ -148,10 +148,13 @@ function List(props: {
   more: More[];
   folds: Folds;
   empty: string | undefined;
+  /** Said under what is listed, while there may be more of it. */
+  waiting: string | undefined;
   of: string;
   cut: string;
 }) {
-  const { screens, more, folds, empty, of, cut } = props;
+  const { screens, more, folds, empty, waiting, of, cut } = props;
+  const none = screens.length === 0 && more.length === 0;
   const row = (s: TreeScreen) => <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />;
   return (
     <>
@@ -162,7 +165,8 @@ function List(props: {
           <Icon name="next" />
         </button>
       ))}
-      {screens.length === 0 && more.length === 0 && empty && (
+      {!none && waiting && <p className="st-waiting">{waiting}</p>}
+      {none && empty && (
         <Message small>
           <p>{empty}</p>
         </Message>
@@ -201,11 +205,18 @@ export function Search(props: {
   );
 }
 
+/** "Still comparing 12 states": a list of what changed is not all there until each was compared. */
+function waitingSaid(choice: Choice, since: Since | undefined) {
+  if (choice !== 'changed' || !since?.settling) return undefined;
+  const n = since.waiting ?? 0;
+  return n > 0 ? `Still comparing ${n} ${n === 1 ? 'state' : 'states'}` : 'Still comparing…';
+}
+
 /** What an empty list says; nothing while All has nothing to list. */
 export function emptySaid(query: string, choice: Choice, since: Since | undefined, what = 'screen or state') {
   if (query.trim()) return `No ${what} is named “${query.trim()}”${choice === 'all' ? '' : ' here'}.`;
   if (choice === 'all') return undefined;
-  return choice === 'changed' && since?.settling ? 'Still comparing…' : NOTHING_SAID[choice];
+  return waitingSaid(choice, since) ?? NOTHING_SAID[choice];
 }
 
 /** Sections that fold the screens' list, where there is more than it to list. */
@@ -285,6 +296,7 @@ function useOwn(props: TreeProps) {
         more={query.trim() ? [] : (props.more ?? [])}
         folds={folds}
         empty={emptySaid(query, choice, since)}
+        waiting={waitingSaid(choice, since)}
         of={of}
         cut={`${choice} ${query}`}
       />
