@@ -17,6 +17,8 @@ import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
 import { screenshotClearing, type Clearing } from '../application/clear-screenshots.js';
 import { sqliteStores, type DataStores } from './stores.js';
+import { announcedDesigns, announcedDirections, announcedResults, announcedReviews } from '../application/announced.js';
+import { liveFeed, type LiveFeed } from '../application/live-feed.js';
 
 interface WiringOptions {
   dataDir: string;
@@ -84,6 +86,15 @@ const blobsOf = (options: Wiring) => options.blobs ?? fsBlobStore(options.dataDi
 const transientOf = (options: Wiring, runtime: Runtime) =>
   options.transient ?? memoryState(() => runtime.now().getTime());
 
+/** The stores whose writes open pages show, telling them of each. */
+const announcing = (stores: DataStores, feed: LiveFeed): DataStores => ({
+  ...stores,
+  designs: announcedDesigns(stores.designs, feed),
+  directions: announcedDirections(stores.directions, feed),
+  designReviews: announcedReviews(stores.designReviews, feed),
+  results: announcedResults(stores.results, feed),
+});
+
 /** The stores the entry point opened, else the SQLite database's. */
 const storesOf = (options: Wiring) => ('stores' in options ? options.stores : sqliteStores(options.db));
 
@@ -111,7 +122,8 @@ function originsOf(options: Wiring) {
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
   const sharp = sharpImages();
-  const stores = storesOf(options);
+  const feed = liveFeed();
+  const stores = announcing(storesOf(options), feed);
   const oidc = oidcLogin(options);
   const blobs = blobsOf(options);
   const clearing = options.clearing ?? clearingOf(stores, blobs, runtime);
@@ -137,6 +149,7 @@ export function wire(options: Wiring) {
     directions: stores.directions,
     designReviews: stores.designReviews,
     results: stores.results,
+    feed,
     sides: stores.sides,
     version: options.version,
     previewPage: options.previewPage,

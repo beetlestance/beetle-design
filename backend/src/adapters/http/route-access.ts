@@ -134,6 +134,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`GET ${design}/versions/:version/handoff/files`]: read,
   [`GET ${design}/versions/:version/handoff.zip`]: read,
   [`GET ${design}/review`]: read,
+  // That something changed, to an open page: a browser's session only.
+  [`GET ${project}/events`]: declare('read', 'project'),
   [`GET ${design}/directions`]: read,
   [`GET ${design}/directions/:direction`]: read,
   // What browsers found on the design; the POST only carries the names asked for.
