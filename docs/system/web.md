@@ -983,8 +983,8 @@ page are outlined with a dashed line, and the chosen part is named "Button · us
 
 `components/RailSections.tsx`: any number of sections in a fixed order, one open. Those after it
 stand at the bottom of the panel above previous and next, those before it at the top, and only the
-open one's list scrolls. A heading has a chevron, the name and a count, and its control only while
-open; Screens keeps its waiting badge when folded. The open one is in the link (`?list=`). A design
+open one's list scrolls. A heading has a chevron, the name, a count and its icons, open or folded:
+choosing a filter or an order in a folded one opens it. The open one is in the link (`?list=`). A design
 without components, screenshot Review and Compare on variants have no sections.
 
 ### The Screens line

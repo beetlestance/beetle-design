@@ -20,7 +20,7 @@ import {
   type TreeState,
 } from './screenRows.js';
 import { RailSections, type RailSection } from './RailSections.js';
-import { FilterButton, ScreensLine, ScreensName, WaitingBadge, type LineProps } from './ScreensLine.js';
+import { FilterButton, ScreensLine, ScreensName, type LineProps } from './ScreensLine.js';
 import { StateSteps, type Steps } from './StateSteps.js';
 
 /** `said` when the row's own words already say it. */
@@ -212,7 +212,14 @@ export function ScreenTree(
   const folds = useFolds(screens, choice, query);
   const listed = filtered(screens, choice);
   const found = searched(listed, query);
-  const line = { ...props, onChoice: (to: Choice) => pickChoice(screens, to, onChoice) };
+  const line = {
+    ...props,
+    onChoice: (to: Choice) => {
+      // First, as the choice may go to another page.
+      if (sections && sections.open !== 'screens') sections.onOpen('screens');
+      pickChoice(screens, to, onChoice);
+    },
+  };
   const list = (
     <>
       <Search
@@ -231,7 +238,6 @@ export function ScreenTree(
     name: <ScreensName choice={choice} />,
     count: listed.length,
     action: <FilterButton {...line} />,
-    folded: <WaitingBadge {...line} />,
     children: list,
   };
   return (

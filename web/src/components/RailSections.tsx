@@ -8,16 +8,14 @@ export interface RailSection {
   id: string;
   name: ReactNode;
   count: number;
-  /** At the end of its heading while it is open. */
+  /** At the end of its heading, open or folded: choosing there opens it. */
   action?: ReactNode;
-  /** And while it is folded. */
-  folded?: ReactNode;
   /** What it shows while open. */
   children: ReactNode;
 }
 
 function Section({ section, open, onOpen }: { section: RailSection; open: boolean; onOpen: () => void }) {
-  const { name, count, action, folded, children } = section;
+  const { name, count, action, children } = section;
   return (
     <section className={open ? 'st-sec is-open' : 'st-sec'}>
       <div className="st-sechead">
@@ -30,7 +28,7 @@ function Section({ section, open, onOpen }: { section: RailSection; open: boolea
             <span className="st-seccount">{count}</span>
           </button>
         </h2>
-        {open ? action : folded}
+        {action}
       </div>
       {open && <div className="st-secbody">{children}</div>}
     </section>

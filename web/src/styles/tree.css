@@ -384,15 +384,14 @@
 .st-seccount {
   color: var(--body);
 }
-/* A heading's controls, and the badge a folded one keeps, end where an icon in a button does. */
+/* A heading's controls end where an icon in a button does. */
 .st-acts {
   display: flex;
   flex: none;
 }
-.st-sechead > .st-badge {
-  margin-right: var(--space-8);
-}
+/* Positioned, or the words for screen readers in its rows stretch the panel past its foot. */
 .st-secbody {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;

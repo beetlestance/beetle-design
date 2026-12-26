@@ -1,7 +1,6 @@
 /* The side panel of a design's Review: theme and content, then every screen with its states, why
    each waits, and the comments on screens that are gone. In a project with screenshots too, the
    cases of a screen that the design does not have follow its states. */
-import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -26,7 +25,7 @@ import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
-import { useComponentSection } from './componentSection.js';
+import { useComponentSection, useHeld } from './componentSection.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -211,10 +210,13 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
   );
 }
 
+/** A component is a page of its own: the filter is kept on the way from it to a screen. */
+const choices = new Map<string, Choice>();
+
 /** The panel's rows, filter and way through them, held by the view so that the keys have them with
     the panel away. Unfiltered, previous and next are the view's own. */
 export function useDesignList(props: RailProps) {
-  const [choice, setChoice] = useState<Choice>('all');
+  const [choice, setChoice] = useHeld<Choice>(choices, props.workspace.project, 'all');
   const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);

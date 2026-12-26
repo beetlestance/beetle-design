@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The headings of **Screens** and **Components** keep their filter and sort icons while folded, and
+  choosing there opens the section. A filter chosen for Screens while a component is on the page now
+  stays when the page goes to the first screen in the list.
+- Fixed: the side panel of a design's Review could be scrolled past its end, which moved previous and
+  next to the middle over an empty area.
+
 ## 0.53.0
 
 - A design's Review lists its components: **Components** is a section under **Screens** in the side

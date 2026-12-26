@@ -69,7 +69,7 @@ const searches = new Map<string, string>();
 const choices = new Map<string, Choice>();
 let pressed = false;
 
-function useHeld<T>(held: Map<string, T>, project: string, none: T) {
+export function useHeld<T>(held: Map<string, T>, project: string, none: T) {
   const [value, setValue] = useState(() => held.get(project) ?? none);
   const set = (next: T) => {
     held.set(project, next);
@@ -202,7 +202,10 @@ export function useComponentSection(workspace: ReadyWorkspace): ComponentSection
     since,
     choices: CHOICES,
     of: 'components',
-    onChoice: (to: Choice) => pickChoice(screens, to, onChoice),
+    onChoice: (to: Choice) => {
+      if (open !== 'components') change({ list: 'components' });
+      pickChoice(screens, to, onChoice);
+    },
   };
   const section: RailSection = {
     id: 'components',
@@ -211,7 +214,7 @@ export function useComponentSection(workspace: ReadyWorkspace): ComponentSection
     action: (
       <span className="st-acts">
         <FilterButton {...filter} />
-        <SortButton byUse={byUse} onSort={(sort) => change({ sort })} />
+        <SortButton byUse={byUse} onSort={(sort) => change({ sort, list: 'components' })} />
       </span>
     ),
     children: <ComponentList {...{ found, query, onQuery }} empty={emptySaid(query, choice, since, 'component')} />,
