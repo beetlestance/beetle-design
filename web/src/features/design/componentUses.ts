@@ -1,6 +1,7 @@
 /* What a design's own screens use of each component: where, how often, and in which kinds, read from
    the markup as the frame expands it (frame/expand.ts). Worked out once for a version and profile,
    after the page has drawn. */
+import { drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { parseComponent, parseMarkup } from './markup.js';
@@ -21,6 +22,9 @@ export interface Context {
   /** What the enclosing use gives the slots, and where that is written. */
   given: Map<string, { slot: Element; from: Context }>;
   depth: number;
+  /** The `kind` of the use that placed the component written in, null when it gives none; undefined
+      in the screen itself. */
+  kind?: string | null | undefined;
 }
 
 /** One use, as much of it as drawing it again takes. */
@@ -106,21 +110,45 @@ const shownBy = (source: string) =>
 interface Rules {
   selected: Selected;
   shown: Map<string, Set<string>>;
+  /** By component, the kinds its template names in `data-kind`. */
+  kinds: Map<string, Set<string>>;
+}
+
+/** The kinds a component's template names in `data-kind`, in the order written. */
+export function kindsNamed(source: string): string[] {
+  if (!source.includes(KIND_ATTR)) return [];
+  const content = parseComponent(source).querySelector('template')?.content;
+  const marked = [...(content?.querySelectorAll(`[${KIND_ATTR}]`) ?? [])];
+  return [...new Set(marked.flatMap((el) => el.getAttribute(KIND_ATTR)?.split(/\s+/).filter(Boolean) ?? []))];
 }
 
 /** An attribute that only hides is not a kind, and a kind is drawn without it. */
 const HIDES: ReadonlySet<string> = new Set(['hidden']);
 
+/** Of a component's elements, those for another kind than its use's are not there; its own element
+    always is. */
+export const otherKind = (el: Element, { kind }: { kind?: string | null | undefined }): boolean =>
+  kind !== undefined && !!el.parentElement && !drawnForKind(el.getAttribute(KIND_ATTR), kind);
+
+/** How one property is said, of what a component's styles select, its template shows and its
+    `data-kind`s name; nothing where it changes nothing. */
+function saidOfProp(
+  [prop, value]: [string, string],
+  { selected, shown, kinds }: Rules,
+  name: string,
+): string | undefined {
+  const rule = selected.get(prop);
+  const full = `${prop}=${value}`;
+  if (rule?.values.has(value) || (prop === 'kind' && kinds.get(name)?.has(value))) return full;
+  if (rule?.present) return prop;
+  if (!shown.get(name)?.has(prop)) return undefined;
+  return [prop, full][Number(value !== '')];
+}
+
 /** What tells one use's look from another's: only what a style or an attribute of the look reads. */
-function variantOf({ selected, shown }: Rules, name: string, props: ReadonlyMap<string, string>): string {
-  const said = [...props].sort().flatMap(([prop, value]) => {
-    if (HIDES.has(prop)) return [];
-    const rule = selected.get(prop);
-    if (rule?.values.has(value)) return [`${prop}=${value}`];
-    if (rule?.present) return [prop];
-    if (!shown.get(name)?.has(prop)) return [];
-    return [value === '' ? prop : `${prop}=${value}`];
-  });
+function variantOf(rules: Rules, name: string, props: ReadonlyMap<string, string>): string {
+  const looks = [...props].sort().filter(([prop]) => !HIDES.has(prop));
+  const said = looks.flatMap((prop) => saidOfProp(prop, rules, name) ?? []);
   return said.join(', ').slice(0, 200);
 }
 
@@ -217,7 +245,8 @@ function place(b: Building, use: Element, at: Context) {
       .map((slot) => [slot.getAttribute('name') ?? '', { slot, from: at }]),
   );
   const inside = address === null ? null : `${address}/`;
-  visit(b, root, { ...at, chain, address: inside, props, given, depth: at.depth + 1 });
+  const kind = use.getAttribute('kind');
+  visit(b, root, { ...at, kind, chain, address: inside, props, given, depth: at.depth + 1 });
 }
 
 /** A list's rows as the fixture has them: the first stands for them all. */
@@ -236,6 +265,7 @@ function slot(b: Building, el: Element, at: Context) {
 }
 
 function visit(b: Building, el: Element, at: Context): void {
+  if (otherKind(el, at)) return;
   if (el.localName === 'bd-use') return place(b, el, at);
   if (el.localName === 'bd-slot') return slot(b, el, at);
   const key = el.getAttribute('data-each');
@@ -248,6 +278,7 @@ function build(design: Design, profile: string): ComponentIndex {
   const rules = {
     selected: selectedIn(design),
     shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '')])),
+    kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };
   const found: Building['found'] = new Map(names.map((name) => [name, { screens: new Map(), kinds: new Map() }]));
   const b: Building = { design, fixture: design.fixtures[profile], rules, found, placed: 0 };

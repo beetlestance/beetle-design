@@ -5,6 +5,15 @@
 export const ATTR_PREFIX = 'data-attr-';
 export const MARK_PREFIX = 'data-mark-';
 
+/** Inside a component's template, `data-kind="back edit"` puts an element on the page only for a
+    use whose `kind` is one of them. */
+export const KIND_ATTR = 'data-kind';
+
+/** Whether an element saying `only` in `data-kind` is drawn for a use of this `kind`; one that says
+    nothing always is, and a use without a kind draws only those. */
+export const drawnForKind = (only: string | null | undefined, kind: string | null | undefined): boolean =>
+  only === null || only === undefined || (!!kind && only.split(/\s+/).includes(kind));
+
 /** `data-attr-title="prop:label"` reads the use's `label`; without it, a content key. */
 export const PROP_PREFIX = 'prop:';
 

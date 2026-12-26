@@ -108,6 +108,20 @@ security policy holds for it as for every style. Both runtime stamps (`data-bd-f
 - `data-mark-<name>="state:a b"` sets `data-<name>="true"` in those states, with the rules of
   `data-when` above. The name may not be one the runtime uses (`open`, `tone`, `prop-…`, `bind-…`).
 
+### Kinds
+
+Inside a component's `<template>`, an element with `data-kind="back"` (a space-separated list is
+allowed) is put on the page only when the use's `kind` is one of them. The others are left out as
+the component is expanded, not hidden, so a component of many shapes costs each use only its own. A
+use without a `kind`, or with one no element names, gets the elements without `data-kind`. The
+template's own element is always drawn, and `data-kind` itself does not reach the page. It reads the
+`kind` attribute as written on the `bd-use`, and applies to what the component writes, slot content
+it gives to components inside it too; what a screen writes is not touched. A kind that is left out
+has no address on that use. A change to it is no change to a screen that does not draw it: the
+server compares each component as the screen's uses draw it (`handoff-parts.ts`), so no approval of
+such a screen lapses. A design saved before this that styled `[data-kind]` inside a component now
+loses those elements.
+
 ### Addresses
 
 An element drawn from a component has, on each screen, an address: the `data-id` of its use and its
@@ -155,14 +169,14 @@ Two kinds of component are pages of the [Stylesheet](web.md#stylesheet) and are 
 or walked in Components.
 
 - **Icons** are one component named `icon`, whose kinds are the icons, chosen by the attribute
-  `kind`: `<bd-use name="icon" kind="back">`. The kinds are read from the text of
-  `components/icon.html` alone: every attribute selector of the exact form
-  `[data-prop-kind="name"]`, the quotes double, single or left out, with `=` and no other operator,
+  `kind`: `<bd-use name="icon" kind="back">`. Each icon's shapes are best marked
+  `data-kind="back"` ([Kinds](#kinds)), so that a use carries its own alone. The kinds are read from
+  `components/icon.html` alone: every name a `data-kind` of its template gives, then every attribute
+  selector of the exact form `[data-prop-kind="name"]`, the quotes double, single or left out, with `=` and no other operator,
   where `name` is letters, digits, `-` and `_`. It is written in the component's `<style>`, beside or
   inside the template; comments are not read, and neither are `styles/`. Each name is listed once, in
-  the order first written, used by a screen or not. So each icon needs its own selector, for example
-  `.icon[data-prop-kind="back"] .back { display: inline; }`. Without the file, or with no such
-  selector, there is no Icons page and `icon` is an ordinary component.
+  the order first written, used by a screen or not. With neither, or without the file, there is no
+  Icons page and `icon` is an ordinary component.
 - **Artwork** is a component whose `<template>`, or the template's element, has
   `data-piece="artwork"`: a picture or a sample drawing.
 

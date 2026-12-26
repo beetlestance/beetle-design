@@ -2,7 +2,7 @@
    of its states cannot be drawn. It follows the live frame (web/frame/render.ts) without content: a
    component that is missing, or a state that opens an element the page does not have. */
 import type { DesignStates } from '@beetle-design/contracts';
-import { PROP_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
+import { drawnForKind, KIND_ATTR, PROP_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -10,6 +10,8 @@ export type Files = ReadonlyMap<string, string>;
 export interface Parts {
   /** The paths of the components it places. */
   components: Set<string>;
+  /** By component path, the `kind`s its uses give; '' for a use that gives none. */
+  kinds: Map<string, Set<string>>;
   /** What a state may open: `data-id`s and addresses. Elements in a list's rows have none: each row
       numbers its own. */
   ids: Set<string>;
@@ -98,8 +100,65 @@ function addressed(parts: Parts, el: Element, { file, use, stands, row }: At) {
   if (row === null) for (const name of [el.id, ...stands, ...own]) parts.ids.add(name);
 }
 
+/** Whether a component's element is drawn for this use; the template's own element always is. */
+export const drawnIn = (el: Element, use: Element): boolean =>
+  el.parent?.tag === 'template' || drawnForKind(el.attrs.get(KIND_ATTR), use.attrs.get('kind'));
+
+const inTemplate = (el: Element): boolean =>
+  el.parent !== undefined && (el.parent.tag === 'template' || inTemplate(el.parent));
+
+/** A component's file as uses of these kinds draw it: without what is only for others, so that a
+    change there is none to a screen that does not draw it. */
+export function drawnText(text: string, kinds: ReadonlySet<string> | undefined, parse = elementsOf): string {
+  if (!kinds || !text.includes(KIND_ATTR)) return text;
+  const left = parse(text).filter((el) => {
+    const only = el.attrs.get(KIND_ATTR);
+    if (only === undefined || el.parent?.tag === 'template' || !inTemplate(el)) return false;
+    return ![...kinds].some((kind) => drawnForKind(only, kind));
+  });
+  let out = '';
+  let from = 0;
+  for (const el of left.sort((a, b) => a.start - b.start)) {
+    // One inside another that is left out has gone with it.
+    if (el.start < from) continue;
+    out += text.slice(from, el.start);
+    from = el.end;
+  }
+  return out + text.slice(from);
+}
+
+/** What an element binds; answers where what is inside it is read. */
+function note(parts: Parts, el: Element, at: At): At {
+  addressed(parts, el, at);
+  linked(parts, el, at);
+  let inside = { ...at, stands: [] as string[] };
+  for (const [name, key] of el.attrs) {
+    if (!binds(name, key)) continue;
+    if (name !== 'data-each') parts.bound.push(bindingOf(at, key));
+    else {
+      const list = [...at.chain, key].join('.');
+      parts.bound.push({ list: null, key: list });
+      inside = { ...inside, row: { list, chain: at.chain } };
+    }
+  }
+  return inside;
+}
+
+/** Keeps which `kind`s the uses of a component give it. */
+function usedAs(parts: Parts, path: string, use: Element) {
+  parts.kinds.set(path, (parts.kinds.get(path) ?? new Set()).add(use.attrs.get('kind') ?? ''));
+}
+
 function readerOf(files: Files, parse: (text: string) => Element[]) {
-  const parts: Parts = { components: new Set(), ids: new Set(), addresses: new Map(), bound: [], data: [], links: [] };
+  const parts: Parts = {
+    components: new Set(),
+    kinds: new Map(),
+    ids: new Set(),
+    addresses: new Map(),
+    bound: [],
+    data: [],
+    links: [],
+  };
   let placed = 0;
   const parsed = new Map<string, Element[]>();
   const elementsIn = (path: string, text: string) => {
@@ -135,6 +194,7 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
     if (!root) return;
     const chain = data === undefined ? at.chain : [...at.chain, data];
     const file = `components/${name}.html`;
+    usedAs(parts, file, use);
     const address = at.use === null || use.id === undefined ? null : `${at.use}${use.id}`;
     const inside = address === null ? null : `${address}/`;
     const stands = address === null ? at.stands : [...at.stands, address];
@@ -150,28 +210,12 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
     return found.slot.children.forEach((child) => visit(child, { ...found.from, stands: [], row }));
   };
 
-  /** What an element binds; answers where what is inside it is read. */
-  const note = (el: Element, at: At): At => {
-    addressed(parts, el, at);
-    linked(parts, el, at);
-    let inside = { ...at, stands: [] as string[] };
-    for (const [name, key] of el.attrs) {
-      if (!binds(name, key)) continue;
-      if (name !== 'data-each') parts.bound.push(bindingOf(at, key));
-      else {
-        const list = [...at.chain, key].join('.');
-        parts.bound.push({ list: null, key: list });
-        inside = { ...inside, row: { list, chain: at.chain } };
-      }
-    }
-    return inside;
-  };
-
   const visit = (el: Element, at: At): void => {
+    if (at.placedBy && !drawnIn(el, at.placedBy.use)) return undefined;
     if (el.tag === 'bd-use') return place(el, at);
     if (el.tag === 'bd-slot') return slot(el, at);
     if (el.tag === 'template') return undefined;
-    const inside = note(el, at);
+    const inside = note(parts, el, at);
     for (const child of el.children) visit(child, inside);
     return undefined;
   };
@@ -220,11 +264,15 @@ export function changedFor(
   screen: string,
   before: Files,
   now: Files,
-  { components }: Pick<Parts, 'components'>,
+  { components, kinds }: Pick<Parts, 'components' | 'kinds'>,
 ): string[] {
   const uses = (path: string) => isShared(path) || path === `screens/${screen}.html` || components.has(path);
   const paths = [...new Set([...before.keys(), ...now.keys()])].filter(uses);
-  const changed = paths.filter((path) => before.get(path) !== now.get(path));
+  const drawn = (files: Files, path: string) => {
+    const text = files.get(path);
+    return text === undefined ? text : drawnText(text, kinds.get(path));
+  };
+  const changed = paths.filter((path) => drawn(before, path) !== drawn(now, path));
   if (stateEntry(before, screen) !== stateEntry(now, screen)) changed.push('states.json');
   return changed.sort();
 }
