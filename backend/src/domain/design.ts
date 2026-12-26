@@ -9,7 +9,9 @@ import {
   type DesignTokens,
   kindProblems,
 } from '@beetle-design/contracts';
+import { styleLineRules } from './css-rules.js';
 import { markupProblems as parsedMarkupProblems } from './design-html.js';
+import { partProblems } from './design-parts.js';
 
 /** The paths a design may hold, as `design-files-response` names them. */
 export const designPathPattern =
@@ -64,9 +66,6 @@ function checked<T>(
   return undefined;
 }
 
-/** Colours are tokens: a stylesheet naming a raw colour is refused. Custom property
-    definitions are not allowed in styles either; tokens.json is where values live. */
-const rawColour = /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
 /** No scripts but the runtime: no script elements, event handler attributes, frames or links out. */
 const unsafeMarkup = /<\s*(script|iframe|object|embed|link|meta|base|form)\b|\son[a-z]+\s*=|javascript:/i;
 
@@ -107,8 +106,7 @@ function jsonProblems(file: DesignText, problems: DesignProblem[]): void {
 function contentProblems(files: readonly DesignText[], problems: DesignProblem[]): void {
   for (const file of files) {
     if (file.path.startsWith('styles/')) {
-      lineProblems(file, rawColour, 'names a raw colour; use a token', problems);
-      lineProblems(file, /^\s*--[\w-]+\s*:/, 'defines a custom property; tokens live in tokens.json', problems);
+      for (const [rule, message] of styleLineRules) lineProblems(file, rule, message, problems);
     }
     if (file.path.endsWith('.html')) markupProblems(file, problems);
     if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') jsonProblems(file, problems);
@@ -162,6 +160,8 @@ export function designProblems(files: readonly DesignText[]): DesignProblem[] {
   const tokens = checked(byPath.get('tokens.json'), checkDesignTokens, problems);
   const states = checked(byPath.get('states.json'), checkDesignStates, problems);
   if (design && tokens && states) referenceProblems(files, { design, tokens, states }, problems);
+  // Read only when every file parses.
+  if (problems.length === 0) partProblems(files, problems);
   return problems.slice(0, 50);
 }
 

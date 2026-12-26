@@ -18,6 +18,8 @@ function summary(el: Element): Summary {
     ['k', keyOf(el), 200],
     ['each', el.attrs.get('data-each'), 200],
     ['use', el.tag === 'bd-use' ? el.attrs.get('name') : undefined, 40],
+    ['data', el.tag === 'bd-use' ? el.attrs.get('data') : undefined, 200],
+    ['slot', el.tag === 'bd-slot' ? el.attrs.get('name') : undefined, 40],
     ['opens', el.attrs.get('data-opens'), 32],
     ['text', el.text, 60],
   ];
@@ -59,6 +61,14 @@ function keysOf(schema: unknown, prefix = ''): string[] {
 
 const classesOf = (css: string) => [...new Set([...css.matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1] as string))];
 
+/** The classes a component's own `<style>` names; nothing without one. */
+function ownClasses(text: string): { classes?: string[] } {
+  const css = elementsOf(text)
+    .filter((e) => !e.parent && e.tag === 'style')
+    .map((e) => text.slice(e.openEnd, e.closeStart));
+  return css.length ? { classes: classesOf(css.join('\n')) } : {};
+}
+
 /** A version's outline. `editing` is the caller's. */
 export function outline(
   version: string,
@@ -93,6 +103,7 @@ export function outline(
       name,
       file,
       elements: summaries(files.get(file) ?? ''),
+      ...ownClasses(files.get(file) ?? ''),
     })),
     styles: named('styles', '.css').map(({ file }) => ({ file, classes: classesOf(files.get(file) ?? '') })),
     tokens: {
