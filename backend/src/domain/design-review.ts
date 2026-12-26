@@ -26,12 +26,17 @@ export function statesOf(files: ReadonlyMap<string, string>, screen: string): st
   return states.value.screens[screen]?.states.map((s) => s.id);
 }
 
-/** A screen, one of its states and an element: what a comment is pinned to, or a fix points at. */
+/** A screen, one of its states and an element: what a comment is pinned to, or a fix points at.
+    With `component`, the comment is on that component: the screen and state say only where the
+    drawing it was made on took its content from. */
 export interface Spot {
   screen: string;
   state: string;
   element: { file: string; id: string };
+  component?: string | undefined;
 }
+
+export const componentFile = (name: string): string => `components/${name}.html`;
 
 /** Where a comment is now: where its fix says the answer is, else where it was made. */
 export const spotOf = (comment: DesignComment): Spot => comment.resolution?.place ?? comment;
@@ -39,6 +44,9 @@ export const spotOf = (comment: DesignComment): Spot => comment.resolution?.plac
 function elementProblem(files: ReadonlyMap<string, string>, comment: Spot): DesignProblem | undefined {
   const { file, id } = comment.element;
   const problem = (message: string) => ({ path: file, message });
+  const { component } = comment;
+  if (component !== undefined && file !== componentFile(component))
+    return problem(`is not the file of component ${component}, which the comment is on`);
   if (file.startsWith('screens/') && file !== `screens/${comment.screen}.html`)
     return problem(`is not screen ${comment.screen} or a component`);
   const text = files.get(file);
@@ -130,6 +138,12 @@ export function missingIn(
   { elements, drawn }: Record<'elements' | 'drawn', (name: string) => { has: (id: string) => boolean }>,
   comment: DesignComment,
 ): 'screen' | 'element' | undefined {
+  // A comment on a component needs only the component: a fix may name another element of its file.
+  if (comment.component !== undefined) {
+    const fixed = comment.resolution?.place?.element;
+    const at = fixed?.file === comment.element.file ? fixed : comment.element;
+    return elements(at.file).has(at.id) ? undefined : 'element';
+  }
   const { screen, element } = spotOf(comment);
   if (!screens.has(screen)) return 'screen';
   if (elements(element.file).has(element.id)) return undefined;
@@ -137,9 +151,10 @@ export function missingIn(
 }
 
 /** Whether a comment counts on a screen: it was made there, or its fix says the answer is there now.
-    Both, so that an agent naming another place never brings an approval back. */
+    Both, so that an agent naming another place never brings an approval back. One on a component
+    counts on no screen. */
 export const onScreen = (comment: DesignComment, screen: string): boolean =>
-  comment.screen === screen || spotOf(comment).screen === screen;
+  comment.component === undefined && (comment.screen === screen || spotOf(comment).screen === screen);
 
 /** Each screen's state ids, as a version's states.json has them. */
 export type ScreenStates = ReadonlyMap<string, readonly string[]>;
@@ -174,6 +189,7 @@ export function decisionsByState(
 /** Whether a comment counts on a state: as for a screen, where it was made and where its fix says
     the answer is. */
 export const onState = (comment: DesignComment, screen: string, state: string): boolean =>
+  comment.component === undefined &&
   [comment, spotOf(comment)].some((at) => at.screen === screen && at.state === state);
 
 const newestOf = (decisions: readonly StateDecision[]) =>

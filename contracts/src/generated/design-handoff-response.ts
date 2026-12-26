@@ -489,6 +489,17 @@ export const designHandoffResponseSchema = {
               }
             }
           },
+          "component": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "For a comment on a component, the component: screen and state say only where its content came from."
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Which kind of the component was looked at: the properties that tell it apart, such as kind=quiet."
+          },
           "madeOn": {
             "oneOf": [
               {

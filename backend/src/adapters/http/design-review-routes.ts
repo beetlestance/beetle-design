@@ -74,7 +74,12 @@ function authorRoutes(scope: FastifyInstance, deps: DesignReviewDeps, session: D
       auditOf(
         clock,
         { actor: by, address, standing: session.callerOf(request).standing },
-        { action: 'comment_deleted', target: id, project, detail: `on screen ${spotOf(comment).screen}` },
+        {
+          action: 'comment_deleted',
+          target: id,
+          project,
+          detail: comment.component ? `on component ${comment.component}` : `on screen ${spotOf(comment).screen}`,
+        },
       );
     return answer(reply, await deleteDesignComment(deps, placeOf(request), { id, record }, actor(request)), 204);
   });

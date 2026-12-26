@@ -249,6 +249,9 @@ screen, which a later version may hold. A person approves one state at a time; \
 it by a person since; \`changes\`, an open or reopened comment by a person; \`fixed\`, fixed ones waiting to be checked;
 \`undecided\`. A person is someone signed in to the browser: what a token writes, yours included, changes no status.
 There is no request for changes (\`changes\` is refused): add a comment that says what to change.
+A comment with \`component\` is on the component, not on a screen: it is about every use of it (\`variant\`, such as
+\`kind=quiet\`, is the kind that was looked at), so fix \`components/<component>.html\` or its styles. Its \`screen\` and
+\`state\` say only where the drawing took its content from, and it changes no screen's status.
 When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
 \`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
 while it is open. In screenshot projects the same holds through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own

@@ -193,7 +193,9 @@ function commentsPart({ comments, moreComments }: HandoffData): string {
     const { skin, viewport, browser } = c.look;
     const seen = [skin, viewport, browser].filter(Boolean).join(', ');
     const where = `${code(c.element.id)} in ${code(`design/${c.element.file}`)}`;
-    return `${c.n}. **${c.screen} · ${c.state}**, ${where} (${statusOf(c)}; made on ${c.madeOn ?? draft}, seen in ${seen}${movedBy(c)})\n\n${quoted(c.text)}`;
+    const variant = c.variant === undefined ? '' : ` (${c.variant})`;
+    const on = c.component === undefined ? `${c.screen} · ${c.state}` : `component ${c.component}${variant}`;
+    return `${c.n}. **${on}**, ${where} (${statusOf(c)}; made on ${c.madeOn ?? draft}, seen in ${seen}${movedBy(c)})\n\n${quoted(c.text)}`;
   });
   const more = moreComments > 0 ? `\n${moreComments} more are in the viewer.\n` : '';
   return `## Comments not yet resolved\n\n${items.join('\n\n')}\n${more}`;

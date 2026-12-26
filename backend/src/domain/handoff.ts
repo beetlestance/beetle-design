@@ -11,7 +11,7 @@ import {
   type DesignSorted,
   type DesignStates,
 } from '@beetle-design/contracts';
-import { fieldSchema, screenStandings, spotOf, stateKey, type StateDecision } from './design-review.js';
+import { componentFile, fieldSchema, screenStandings, spotOf, stateKey, type StateDecision } from './design-review.js';
 import { notesOf } from './handoff-notes.js';
 import { flowsOf } from './links.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
@@ -131,6 +131,10 @@ function screensOf(source: HandoffSource) {
 const enc = encodeURIComponent;
 const pageOf = ({ viewer, project }: HandoffSource) => `${viewer}/projects/${enc(project.id)}/design/screens`;
 
+/** What a link adds to open a comment on a component. */
+const componentQuery = ({ component }: DesignComment): Record<string, string> =>
+  component === undefined ? {} : { list: 'components', component };
+
 /** A comment as the handoff lists it: where it is now, with a link that opens it there. */
 function listedComment(source: HandoffSource, c: DesignComment, n: number): HandoffData['comments'][number] {
   const nameOf = (id: string) => source.names.get(id)?.name ?? null;
@@ -143,6 +147,8 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     id: c.id,
     screen,
     state,
+    ...(c.component !== undefined && { component: c.component }),
+    ...(c.variant !== undefined && { variant: c.variant }),
     madeOn: nameOf(c.version),
     element: { file: element.file, id: element.id },
     look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
@@ -150,13 +156,16 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),
     ...(c.move && { move: c.move }),
     text: c.text,
-    link: `${pageOf(source)}/${screen}?${new URLSearchParams(at).toString()}`,
+    link: `${pageOf(source)}/${screen}?${new URLSearchParams({ ...at, ...componentQuery(c) }).toString()}`,
   };
 }
 
-/** What is not resolved on these screens, oldest first, without who wrote it. */
-function commentsOf(source: HandoffSource, screens: ReadonlySet<string>) {
-  const left = source.comments.filter((c) => c.status !== 'resolved' && screens.has(spotOf(c).screen));
+/** What is not resolved on these screens and on the components they place, oldest first, without who
+    wrote it. */
+function commentsOf(source: HandoffSource, screens: ReadonlySet<string>, components: ReadonlySet<string>) {
+  const here = (c: DesignComment) =>
+    c.component === undefined ? screens.has(spotOf(c).screen) : components.has(componentFile(c.component));
+  const left = source.comments.filter((c) => c.status !== 'resolved' && here(c));
   const listed = left.slice(0, handoffLimits.comments).map((c, i) => listedComment(source, c, i + 1));
   return { comments: listed, moreComments: left.length - listed.length };
 }
@@ -198,8 +207,9 @@ export function handoffOf(source: HandoffSource): HandoffParts {
   const left = read.filter((r) => !included.includes(r)).map((r) => r.screen);
   const ids = new Set(included.map((r) => r.screen.id));
   const look = 'state={state}&skin={skin}&vp={viewport}&profile={profile}';
+  const components = new Set(included.flatMap(({ parts }) => [...parts.components]));
   return {
-    components: new Set(included.flatMap(({ parts }) => [...parts.components])),
+    components,
     data: {
       format: 1,
       project,
@@ -224,7 +234,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
       notes: notesOf(source.files, included),
       motions: motionsOf(source.files),
       flows: flowsOf(source.files).filter((flow) => ids.has(targetOf(flow.start)?.screen ?? '')),
-      ...commentsOf(source, ids),
+      ...commentsOf(source, ids, components),
     },
   };
 }

@@ -171,7 +171,7 @@ export const commands: readonly Command[] = [
     operation: 'addDesignComment',
     body: designCommentRequestSchema,
     query: ['direction'],
-    about: 'Comments on an element',
+    about: 'Comments on an element, or with component in the body, on a component',
   },
   {
     words: 'design fixed',

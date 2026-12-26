@@ -10,6 +10,7 @@ import type {
 import {
   anchorProblems,
   commentSteps,
+  componentFile,
   designReviewLimits,
   isUnfixed,
   mayRewrite,
@@ -146,6 +147,13 @@ async function standing(
   };
 }
 
+/** The component files a screen of the head version draws, also through other components. */
+async function componentsOn(deps: DesignReviewDeps, at: Place, screen: string): Promise<ReadonlySet<string>> {
+  const read = await readFiles(deps, at, 'head');
+  if (!read.ok) return new Set();
+  return partsOf(new Map(read.value.files.map((f) => [f.path, f.text])), screen).components;
+}
+
 /** The comments, decisions and sorted breaks of the design, or a direction's comments, optionally one
     screen's, with each screen's status and the people they name. */
 export async function readDesignReview(
@@ -163,7 +171,11 @@ export async function readDesignReview(
   const stands = older?.ok ? await standing(deps, at, review, older.value.version) : head.value;
   const here = <T extends { screen: string }>(list: T[]) =>
     screen === undefined ? list : list.filter((x) => x.screen === screen);
-  const comments = screen === undefined ? review.comments : review.comments.filter((c) => onScreen(c, screen));
+  const drawn = screen === undefined ? undefined : await componentsOn(deps, at, screen);
+  // A screen's comments, with those on the components it draws.
+  const ofScreen = (c: DesignComment) =>
+    c.component === undefined ? onScreen(c, screen as string) : drawn?.has(componentFile(c.component)) === true;
+  const comments = screen === undefined ? review.comments : review.comments.filter(ofScreen);
   const decisions = here(review.decisions);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));
