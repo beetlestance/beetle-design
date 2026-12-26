@@ -411,6 +411,7 @@ them, and let go five minutes after nothing does (`data.ts`).
   panel has a third tab, **Changes** (`panel=changes`), only while comparing and on view when
   comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
   state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
+  Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
   **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
