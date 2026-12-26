@@ -7,7 +7,7 @@ export const designDecisionRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-decision-request.schema.json",
   "title": "DesignDecisionRequest",
-  "description": "A reviewer approves a screen at a named version. There is no request for changes: add a comment instead.",
+  "description": "A reviewer approves a screen, or one of its states, at a named version. There is no request for changes: add a comment instead.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,6 +23,11 @@ export const designDecisionRequestSchema = {
     "version": {
       "type": "string",
       "pattern": "^[0-9a-f]{32}$"
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+      "description": "The one state approved; without it, the whole screen, every state."
     }
   }
 } as const;

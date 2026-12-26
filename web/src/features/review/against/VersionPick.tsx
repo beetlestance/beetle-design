@@ -1,6 +1,7 @@
-/* The design's version in Compare with design: the one approved for this screen unless another is
+/* The design's version in Compare with design: the one approved for this state unless another is
    picked. */
 import type { DesignReviewResponse } from '@beetle-design/contracts';
+import { decisionFor } from '../../design/decision.js';
 import { useQueryChange } from '../../design/view.js';
 import { authorName, pickerRows, type VersionRow } from '../../design/versions.js';
 import { when } from '../../home/when.js';
@@ -24,11 +25,12 @@ function noteOf({ built, newer }: Against): string {
   return `These screenshots were built from ${built.name}, as their upload says.${since}`;
 }
 
-function useEntries({ answer, review, screen, usual }: Against, side: DesignSide): MenuEntry[] {
+function useEntries({ answer, review, ref, usual }: Against, side: DesignSide): MenuEntry[] {
   const [, change] = useQueryChange();
   if (!answer) return [];
   const people = { ...answer.people, ...review?.people };
-  const decided = review?.decisions.find((d) => d.screen === screen);
+  const [screen = '', state = ''] = ref?.split('/') ?? [];
+  const decided = decisionFor(review?.decisions, screen, state);
   return pickerRows(answer).map((row) => {
     const { version } = row;
     const decision = decided?.version === version.id ? decided : undefined;

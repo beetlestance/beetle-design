@@ -4,6 +4,7 @@
 import type pg from 'pg';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
+import { decisionKey } from '../decision-rows.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
 import { one, rows, transaction, type Sql } from './sql.js';
@@ -24,7 +25,11 @@ const q = {
   update: 'UPDATE design_comments SET body = $1 WHERE project_id = $2 AND id = $3',
   decide: `INSERT INTO design_decisions (project_id, screen, body) VALUES ($1, $2, $3)
            ON CONFLICT (project_id, screen) DO UPDATE SET body = excluded.body`,
+  decided: 'SELECT body FROM design_decisions WHERE project_id = $1 AND screen = $2',
+  keep: `INSERT INTO design_decisions (project_id, screen, body) VALUES ($1, $2, $3)
+         ON CONFLICT (project_id, screen) DO NOTHING`,
   clear: 'DELETE FROM design_decisions WHERE project_id = $1 AND screen = $2',
+  clearStates: "DELETE FROM design_decisions WHERE project_id = $1 AND screen LIKE $2::text || '/%'",
   remove: 'DELETE FROM design_comments WHERE project_id = $1 AND id = $2',
   sorted: 'SELECT body FROM design_sorted WHERE project_id = $1 ORDER BY screen, field, problem',
   otherSorted: `SELECT count(*) AS n FROM design_sorted
@@ -98,6 +103,36 @@ function comments(pool: pg.Pool): Comments {
   };
 }
 
+type Decisions = Pick<DesignReviewStore, 'decide' | 'clear' | 'clearState'>;
+
+async function clearScreen(sql: Sql, projectId: string, screen: string) {
+  await sql.query(q.clear, [projectId, screen]);
+  await sql.query(q.clearStates, [projectId, screen]);
+}
+
+function decisions(pool: pg.Pool): Decisions {
+  return {
+    decide: (projectId, decision) =>
+      transaction(pool, async (sql) => {
+        if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
+        if (decision.state === undefined) await clearScreen(sql, projectId, decision.screen);
+        await sql.query(q.decide, [projectId, decisionKey(decision), JSON.stringify(decision)]);
+        return 'done';
+      }),
+    clear: (projectId, screen) => transaction(pool, (sql) => clearScreen(sql, projectId, screen)),
+    clearState: (projectId, at, split) =>
+      transaction(pool, async (sql) => {
+        const [whole] = await items<DesignDecision>(sql, q.decided, [projectId, at.screen]);
+        const rest = whole ? split(whole) : [];
+        if (!rest) return 'changed';
+        for (const kept of rest) await sql.query(q.keep, [projectId, decisionKey(kept), JSON.stringify(kept)]);
+        await sql.query(q.clear, [projectId, decisionKey(at)]);
+        await sql.query(q.clear, [projectId, at.screen]);
+        return 'done';
+      }),
+  };
+}
+
 export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
   const only = <T>(direction: string | undefined, text: string, values: unknown[]) =>
     direction === undefined ? items<T>(pool, text, values) : Promise.resolve<T[]>([]);
@@ -108,15 +143,7 @@ export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
       decisions: await only<DesignDecision>(direction, q.decisions, [projectId]),
       sorted: await only<DesignSorted>(direction, q.sorted, [projectId]),
     }),
-    decide: (projectId, decision) =>
-      transaction(pool, async (sql) => {
-        if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
-        await sql.query(q.decide, [projectId, decision.screen, JSON.stringify(decision)]);
-        return 'done';
-      }),
-    clear: async (projectId, screen) => {
-      await pool.query(q.clear, [projectId, screen]);
-    },
+    ...decisions(pool),
     sort: (projectId, sorted, limit) =>
       transaction(pool, async (sql) => {
         const { id, screen, field, problem } = sorted;

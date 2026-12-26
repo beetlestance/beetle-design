@@ -13,6 +13,7 @@ import { changing } from '../directions/model.js';
 import { useSeen } from '../directions/sameVariants.js';
 import { useSides } from '../sides/context.js';
 import { toImplementation, WITH_PARAM, type DesignPlace } from '../sides/links.js';
+import { decisionFor } from './decision.js';
 import { useDesignReview } from './reviewData.js';
 import { useQueryChange, withQuery } from './view.js';
 import { labelOfId, type Version } from './versions.js';
@@ -28,13 +29,14 @@ export interface Compared {
   place: DesignPlace;
 }
 
-function useEarlierRow({ project, answer, version }: ReadyWorkspace, screen: string): MenuRow {
+function useEarlierRow({ project, answer, version }: ReadyWorkspace, { screen, place }: Compared): MenuRow {
   const [, change] = useQueryChange();
   const review = useDesignReview(project).data;
   const other = earlierThan(answer.versions, version)?.id;
   const row = { id: 'version', name: 'An earlier version' };
   if (other === undefined) return { ...row, off: 'There is no earlier named version yet' };
-  const approved = review?.decisions.some((d) => d.screen === screen && d.version === other);
+  const [, state = ''] = place.key.split('/');
+  const approved = decisionFor(review?.decisions, screen, state)?.version === other;
   return {
     ...row,
     status: [labelOfId(answer.versions, other), approved && 'approved'].filter(Boolean).join(' · '),
@@ -90,7 +92,7 @@ function useVariantsRow(workspace: ReadyWorkspace, at: Compared): MenuRow[] {
 }
 
 function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Compared) {
-  const earlier = useEarlierRow(workspace, screen);
+  const earlier = useEarlierRow(workspace, { screen, place });
   const implementation = useImplementationRow(place);
   const variants = useVariantsRow(workspace, { screen, place });
   const entries = [earlier, ...implementation, ...variants];

@@ -6,6 +6,7 @@ import type { DesignReviewResponse, DesignResponse } from '@beetle-design/contra
 import { useTheme, type Theme } from '../../../components/Theme.js';
 import { useDrawnVersion } from '../../design/data.js';
 import type { Design, Look } from '../../design/model.js';
+import { decisionFor } from '../../design/decision.js';
 import { useDesignReview } from '../../design/reviewData.js';
 import { versionLabel, type Version } from '../../design/versions.js';
 import { versionFor, type Sides } from '../../sides/context.js';
@@ -17,20 +18,21 @@ type DesignViewport = Design['file']['viewports'][number];
 
 type Built = NonNullable<ReviewModel['revision']['design']>;
 
-/** The version this screen is approved at, while it is among those listed. */
-function approvedFor(answer: DesignResponse, review: DesignReviewResponse | undefined, screen: string) {
-  const id = review?.decisions.find((d) => d.screen === screen && d.decision === 'approved')?.version;
-  return answer.versions.find((v) => v.id === id);
+/** The version this state is approved at, while it is among those listed. */
+function approvedFor(answer: DesignResponse, review: DesignReviewResponse | undefined, ref: string | undefined) {
+  const [screen = '', state = ''] = ref?.split('/') ?? [];
+  const found = decisionFor(review?.decisions, screen, state);
+  return found?.decision === 'approved' ? answer.versions.find((v) => v.id === found.version) : undefined;
 }
 
-/** The version the screenshots say they were built from, else the one approved for this screen, else the
+/** The version the screenshots say they were built from, else the one approved for this state, else the
     newest named one, else the head. */
 const defaultVersion = (answer: DesignResponse, built: Built | undefined, approved: Version | undefined) =>
   built ?? approved ?? versionFor(answer, 'implementation');
 
 const numberOf = (name: string) => Number(name.slice(1));
 
-/** The screen's approval on a version after the one it was built from. */
+/** The state's approval on a version after the one it was built from. */
 const newerThan = (built: Built | undefined, approved: Version | undefined) =>
   built && approved?.name && numberOf(approved.name) > numberOf(built.name) ? approved.name : undefined;
 
@@ -122,10 +124,10 @@ const refOn = (pairing: Pairing | undefined, { item, absent }: Selection) =>
   absent ? absent.ref : item && pairing?.refOf(item.id);
 
 /** The version the link names, else the usual one for the screen, as it was read. */
-function useChosen({ project, answer }: Sides, screen: string, built: Built | undefined) {
+function useChosen({ project, answer }: Sides, ref: string | undefined, built: Built | undefined) {
   const [params] = useSearchParams();
   const review = useDesignReview(project).data;
-  const approved = answer && approvedFor(answer, review, screen);
+  const approved = answer && approvedFor(answer, review, ref);
   const usual = answer && defaultVersion(answer, built, approved);
   const newer = newerThan(built, approved);
   return { review, usual, built, newer, ...useDrawnVersion(project, answer, params.get('version') ?? usual?.id) };
@@ -154,10 +156,10 @@ export function useAgainst(sides: Sides, model: ReviewModel, sel: Selection) {
   const [params] = useSearchParams();
   const [width] = useState(() => window.innerWidth);
   const reader = { width, theme: useTheme() };
-  const screen = refOn(sides.pairing, sel)?.split('/')[0];
-  const { failed, ...chosen } = useChosen(sides, screen ?? '', model.revision.design);
+  const ref = refOn(sides.pairing, sel);
+  const { failed, ...chosen } = useChosen(sides, ref, model.revision.design);
   const side = sideOf(sides, chosen, { model, sel, reader }, params.get('profile'));
-  return { ...chosen, answer: sides.answer, side, failed: sides.failed || failed, screen };
+  return { ...chosen, answer: sides.answer, side, failed: sides.failed || failed, ref };
 }
 
 export type Against = ReturnType<typeof useAgainst>;

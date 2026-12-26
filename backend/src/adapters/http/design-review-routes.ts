@@ -11,8 +11,6 @@ import {
 import {
   addDesignComment,
   changeDesignComment,
-  clearDesignDecision,
-  decideDesignScreen,
   deleteDesignComment,
   readDesignReview,
   sortDesignBreak,
@@ -21,6 +19,7 @@ import {
 } from '../../application/design-review.js';
 import { auditOf } from '../../application/access-deps.js';
 import { differingFrom } from '../../application/carried-approvals.js';
+import { clearDesignDecision, decideDesignScreen } from '../../application/design-decisions.js';
 import { spotOf, type CommentStep } from '../../domain/design-review.js';
 import { noRequestChanges } from '../../domain/review-status.js';
 import type { Actor } from '../../domain/review.js';
@@ -137,7 +136,11 @@ function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   scope.delete<Screen>(`${design}/decisions/:screen`, async (request, reply) => {
     const { project, screen } = request.params;
     if (!screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
-    return answer(reply, await clearDesignDecision(deps, project, screen), 204);
+    const { state } = request.query as { state?: unknown };
+    // A state id has the form of a screen id.
+    if (state !== undefined && (typeof state !== 'string' || !screenPattern.test(state)))
+      return bad(reply, 'Need a state id.');
+    return answer(reply, await clearDesignDecision(deps, project, { screen, state }), 204);
   });
 }
 

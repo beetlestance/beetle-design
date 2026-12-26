@@ -9,7 +9,7 @@ interface ScreenShape {
   profiles: string[];
   skins: string[];
   viewports: string[];
-  /** All of the above, and each viewport's size, as one text. */
+  /** Content profiles, themes, each viewport's size and direction, as one text. */
   key: string;
 }
 
@@ -35,24 +35,24 @@ function shapeOf(files: Files, screen: string): ScreenShape | undefined {
   const skins = design.skins.map((s) => s.id).sort();
   const sizes = design.viewports.map((v) => `${v.id}:${v.width}x${v.height}`).sort();
   const viewports = design.viewports.map((v) => v.id);
-  const key = JSON.stringify([states, profiles, skins, sizes, design.rtl === true]);
+  const key = JSON.stringify([profiles, skins, sizes, design.rtl === true]);
   return { states, profiles, skins, viewports, key };
 }
 
-/** The comparisons that must all have found the screen drawn the same; undefined when it cannot
-    be: it has other states, content, themes or sizes than it had. */
+/** The comparisons that must all have found the screen's state drawn the same; undefined when it
+    cannot be: the state is not in both, or the screen has other content, themes or sizes than it
+    had. */
 export function comparisonsFor(
   { before, after }: { before: Files; after: Files },
-  screen: string,
+  { screen, state }: { screen: string; state: string },
   hashes: { before: string; after: string },
 ): string[] | undefined {
   const [was, is] = [shapeOf(before, screen), shapeOf(after, screen)];
   if (!was || !is || was.key !== is.key) return undefined;
-  return is.states.flatMap((state) =>
-    is.profiles.flatMap((profile) =>
-      is.skins.flatMap((skin) =>
-        is.viewports.map((viewport) => comparisonName({ ...hashes, screen, state, profile, skin, viewport })),
-      ),
+  if (!was.states.includes(state) || !is.states.includes(state)) return undefined;
+  return is.profiles.flatMap((profile) =>
+    is.skins.flatMap((skin) =>
+      is.viewports.map((viewport) => comparisonName({ ...hashes, screen, state, profile, skin, viewport })),
     ),
   );
 }

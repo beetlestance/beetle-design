@@ -7,7 +7,7 @@ export const designDecisionSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-decision.schema.json",
   "title": "DesignDecision",
-  "description": "The decision on one screen, made on a named version; changes names a comment.",
+  "description": "The decision on one screen, or one of its states, made on a named version; changes names a comment.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,6 +21,11 @@ export const designDecisionSchema = {
     "screen": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+      "description": "The one state decided; without it, the whole screen: the states it had at the version."
     },
     "decision": {
       "enum": [
