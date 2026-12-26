@@ -1,5 +1,16 @@
 /* The messages between the viewer and the design frame, checked on both sides: the frame is an
    opaque-origin sandbox running a design's markup, so neither side trusts the other's shape. */
+import {
+  CHECKS,
+  FINDINGS_MAX,
+  isFindings,
+  SEVERITIES,
+  type CheckFindings,
+  type CheckName,
+  type FrameFinding,
+  type Severity,
+} from './findings-protocol.js';
+import { isStyleReading } from './styles-protocol.js';
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
 import type { Pinched } from './pinch-protocol.js';
 import { ARRIVING, PLAY_ANSWERS, type Arriving, type PlayFromFrame } from './play-protocol.js';
@@ -38,6 +49,9 @@ export interface LoadPayload extends Arriving {
 
 /** Text twice as large (the text itself, not the page zoomed), and right to left. */
 export const CONDITIONS = ['text200', 'rtl'] as const;
+export { CHECKS, FINDINGS_MAX, SEVERITIES, TEXT_MAX };
+export type { CheckName, FrameFinding, Severity };
+
 export type Condition = (typeof CONDITIONS)[number];
 
 /** What stays the same for one design version. A frame is sent it once and keeps it, and a load
@@ -51,6 +65,22 @@ export type Page = Omit<LoadPayload, keyof Shared>;
 export interface SharedRef {
   id: number;
   content?: Shared;
+}
+
+/** What a check is asked for. */
+export interface CheckWanted {
+  colourOnly: boolean;
+  /** Also what Break UI finds on the page as designed. */
+  baseline?: boolean;
+  /** The words were read before and have no value left behind. */
+  cleanText?: boolean;
+  /** Also what the drawing uses, for Styles in use. */
+  styles?: boolean;
+}
+
+/** What checking one drawing answers. */
+export interface Checked extends CheckFindings {
+  baseline?: LookFinding[];
 }
 
 /** One element of a design: the file that holds it and its `data-id`. */
@@ -90,34 +120,6 @@ export interface Measured extends Anchor {
 }
 
 export const MEASURED_MAX = 2000;
-
-export const CHECKS = [
-  'Accessibility',
-  'Formatting',
-  'Status tones',
-  'Token drift',
-  'Reduced motion',
-  'Overflow',
-  'Clipping',
-  'Overlap',
-] as const;
-export type CheckName = (typeof CHECKS)[number];
-export const SEVERITIES = ['error', 'warning', 'notice'] as const;
-export type Severity = (typeof SEVERITIES)[number];
-
-/** One problem the check page measured, on the nearest element with a `data-id`; a list's copies
-    and equal problems on one element are one finding with a count. */
-export interface FrameFinding {
-  check: CheckName;
-  rule: string;
-  severity: Severity;
-  /** Null when no element with an id holds it. */
-  anchor: Anchor | null;
-  message: string;
-  /** What was measured. */
-  found: string;
-  count: number;
-}
 
 /** What Break UI finds on a page. Broken: cannot be read or reached, or the page scrolls sideways.
     Ugly: readable but clearly wrong. Fragile: fine now, one step from breaking. */
@@ -193,8 +195,6 @@ export const CSS_MAX = 1000;
 
 /** Rows one list draws; a longer one is a problem in the design. */
 export const ROWS_MAX = 1000;
-export const FINDINGS_MAX = 500;
-export { TEXT_MAX };
 
 export type ToFrame =
   | PartsToFrame
@@ -208,7 +208,7 @@ export type ToFrame =
   /** A hash of what a reader gets of the page (seen.ts), once the frame is this wide. */
   | { bd: 1; type: 'see'; key: number; width: number }
   /** The check page only: check what is drawn, once the frame is this wide. */
-  | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean; baseline?: boolean; cleanText?: boolean }
+  | ({ bd: 1; type: 'check'; key: number; width: number } & CheckWanted)
   /** The check page only: everything Break UI finds on what is drawn. */
   | { bd: 1; type: 'look'; key: number; width: number }
   /** The check page only: the cause and a tried fix of some of what `look` found. */
@@ -235,31 +235,11 @@ export type FromFrame =
   /** The page scrolled or was resized: rects asked before are stale. */
   | { bd: 1; type: 'moved'; key: number }
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
-  | {
-      bd: 1;
-      type: 'checked';
-      baseline?: LookFinding[];
-      key: number;
-      reason: string | null;
-      findings: FrameFinding[];
-      dropped: number;
-    }
+  | ({ bd: 1; type: 'checked'; key: number; reason: string | null } & Checked)
   | { bd: 1; type: 'looked'; key: number; reason: string | null; findings: LookFinding[]; dropped: number }
   /** Those asked for that are on the page and were reached in time: ask again for the others. */
   | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
   | Pinched;
-
-const FINDING: Shape = {
-  check: shape.oneOf(CHECKS),
-  rule: shape.isShort,
-  severity: shape.oneOf(SEVERITIES),
-  anchor: (v) => v === null || shape.isAnchor(v),
-  message: shape.isShort,
-  found: shape.isShort,
-  count: Number.isInteger,
-};
-const isFindings = (v: unknown) =>
-  Array.isArray(v) && v.length <= FINDINGS_MAX && v.every((f) => shape.isRecord(f) && shape.matches(f, FINDING));
 
 const isCount = (v: unknown) => Number.isInteger(v) && Number(v) >= 0;
 const isFew = (v: unknown) => Array.isArray(v) && v.length <= 2 && v.every(shape.isAnchor);
@@ -330,6 +310,7 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
     key: Number.isInteger,
     width: Number.isInteger,
     colourOnly: (v) => typeof v === 'boolean',
+    styles: shape.optionalFlag,
     baseline: shape.optionalFlag,
     cleanText: shape.optionalFlag,
   },
@@ -383,6 +364,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     reason: shape.isStringOrNull,
     findings: isFindings,
     dropped: Number.isInteger,
+    styles: isStyleReading,
   },
   looked: {
     key: Number.isInteger,

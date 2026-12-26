@@ -44,6 +44,8 @@ export interface ChecksProps<P extends Problem> {
   onScreen: (screen: ScreenRef) => ReactNode;
   show: (problem: P, place: string) => Shown;
   former: Former;
+  /** A page of its own, listed above the screens; `shown` while the link asks for it. */
+  other?: { label: string; shown: boolean; onPick: () => void; page: ReactNode } | undefined;
 }
 
 /** Rewrites a former link once its place is known. */
@@ -54,6 +56,30 @@ function useFormer(former: Former) {
     if (next) change(next);
   }, [next, change]);
 }
+
+/** The screens at the left, under the entry of the other page where there is one. */
+function Rail(props: {
+  screens: ScreenRef[];
+  problems: Problem[];
+  pending: boolean | undefined;
+  other: ChecksProps<Problem>['other'];
+  chosen: string | undefined;
+  onPick: (screen: string | undefined) => void;
+}) {
+  const { other, chosen, ...rail } = props;
+  const top = other && { label: other.label, current: other.shown, onPick: other.onPick };
+  return <ScreenRail {...rail} chosen={other?.shown ? undefined : chosen} top={top} />;
+}
+
+const withRail = (rail: ReactNode, page: ReactNode) => (
+  <>
+    {rail}
+    {page}
+  </>
+);
+
+/** What a link to a screen or a problem takes out of one to the other page. */
+const NO_PAGE = { page: undefined, value: undefined };
 
 export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
   const { screens, problems, states, components, pending, run, notes, foot, nothing, onScreen, show, former } = props;
@@ -73,15 +99,18 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
       </Message>
     );
   };
+  const rail = (
+    <Rail
+      {...{ screens, problems, pending }}
+      other={props.other}
+      chosen={of?.id}
+      onPick={(id) => change({ of: id, problem: undefined, ...NO_PAGE })}
+    />
+  );
+  if (props.other?.shown) return withRail(rail, props.other.page);
   return (
     <>
-      <ScreenRail
-        screens={screens}
-        problems={problems}
-        chosen={of?.id}
-        pending={pending}
-        onPick={(id) => change({ of: id, problem: undefined })}
-      />
+      {rail}
       <ProblemList
         {...{ here, list, states, components, pending, run, notes, foot, shown }}
         screen={of?.title}

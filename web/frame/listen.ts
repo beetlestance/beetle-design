@@ -9,8 +9,9 @@ import { measure } from './measure.js';
 import { picturesReady, seenHash } from './seen.js';
 import {
   parseToFrame,
+  type Checked,
+  type CheckWanted,
   type Explained,
-  type FrameFinding,
   type FromFrame,
   type LoadPayload,
   type LookFinding,
@@ -176,12 +177,7 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
 
 /** What the check page adds to the runtime. */
 export interface CheckPage {
-  check: (
-    payload: LoadPayload,
-    colourOnly: boolean,
-    baseline: boolean,
-    cleanText: boolean,
-  ) => Promise<{ findings: FrameFinding[]; dropped: number; baseline?: LookFinding[] }>;
+  check: (payload: LoadPayload, wanted: CheckWanted) => Promise<Checked>;
   looked: (screenPath: string) => { findings: LookFinding[]; dropped: number };
   explain: (screenPath: string, wanted: Wanted[]) => Explained[];
 }
@@ -226,7 +222,7 @@ async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
   const failed = (error: unknown) => `The checks failed: ${String(error)}`;
   if (message.type === 'check')
     return ready(width)
-      .then((at) => page.check(at, message.colourOnly, message.baseline === true, message.cleanText === true))
+      .then((at) => page.check(at, message))
       .then((found): FromFrame => ({ bd: 1, type: 'checked', key, reason: null, ...found }))
       .catch((e) => ({ bd: 1, type: 'checked', key, reason: failed(e), findings: [], dropped: 0 }));
   if (message.type === 'look')

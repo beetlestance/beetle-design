@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Styles in use**, first at the left of a design's Checks: the colours, type, spacing, radius and shadows its
+  screens really use, each with how many elements have it, and which of them no token gives. Choose one to see the
+  screens and states that use it. It also shows the widths the styles react to.
+- Checks warn of two colours that look the same, a font the design does not name, and offsets set on an element
+  that is not positioned.
 - Checks and Break UI group baseline measurements by viewport to reduce frame resizes.
 - Leaving Matrix immediately releases its previews. Returning to the same version restores
   the scroll position. Scrolling drops component templates and styles that previews no longer use.

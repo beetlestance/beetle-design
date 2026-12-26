@@ -33,8 +33,10 @@ export function ScreenRail(props: {
   chosen: string | undefined;
   pending?: boolean | undefined;
   onPick: (screen: string | undefined) => void;
+  /** An entry of another page, above the screens; while it is on view, no screen is current. */
+  top?: { label: string; current: boolean; onPick: () => void } | undefined;
 }) {
-  const { screens, problems, chosen, pending, onPick } = props;
+  const { screens, problems, chosen, pending, onPick, top } = props;
   const [open, setOpen] = useState(false);
   const { ranked, clean } = rankScreens(screens, problems);
   const row = (screen: RankedScreen) => (
@@ -45,8 +47,20 @@ export function ScreenRail(props: {
   return (
     <aside className="dz-rail st-tree ck-rail" aria-label="Screens">
       <ul>
+        {top && (
+          <li>
+            <button type="button" className="dz-st st-row" aria-current={top.current} onClick={top.onPick}>
+              <span className="dz-stname">{top.label}</span>
+            </button>
+          </li>
+        )}
         <li>
-          <button type="button" className="dz-st st-row" aria-current={!chosen} onClick={() => onPick(undefined)}>
+          <button
+            type="button"
+            className="dz-st st-row"
+            aria-current={!chosen && !top?.current}
+            onClick={() => onPick(undefined)}
+          >
             <span className="dz-stname">All screens</span>
             <span className="ck-count">{problems.length}</span>
           </button>
