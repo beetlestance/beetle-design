@@ -197,7 +197,8 @@ names each file, and the line when one is to blame (up to 50):
 - Once everything above passes: a component's `<style>` has no attribute and only the grouping rules
   [above](#components); a slot has a name, once in its component, and is not the template's own
   element; a use gives only slots its component has, each once, and nothing outside a `<bd-slot>`
-  when that component has slots; a screen offers none; `data` is a dotted path, and the content
+  when that component has slots; a screen offers none; a component's `<template>` holds one
+  element and no text beside it (a stored version that holds more still opens, and draws the first); `data` is a dotted path, and the content
   schema or a fixture has an object there (for every use a screen reaches).
 - Markup has no `script`, `iframe`, `frame`, `object`, `embed`, `link`, `meta`, `base` or
   `form` element, no `on…` handler attribute and no `javascript:`, `vbscript:` or non-image
