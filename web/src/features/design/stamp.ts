@@ -2,8 +2,9 @@
    the content it shows and that content's schema, the tokens, the styles that can apply, the sizes,
    Beetle Design's own checks and RUN. The same name, the same results, in any version and any
    browser. */
-import { contentFields, readPath } from '@beetle-design/contracts';
+import { readPath } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
+import { fieldsOf } from './fields.js';
 import { FRAMES } from './frames.js';
 import { parseMarkup } from './markup.js';
 import type { Design, ScreenDef } from './model.js';
@@ -15,12 +16,14 @@ import { stylesFor } from './styles.js';
     update does not raise it. */
 const RUN = 5;
 
+const NO_CONTENT = {};
+
 function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] {
   const html = design.html[screen.id] ?? '';
   const page = readPage(design.components, templateOf(parseMarkup(html)), html);
-  const fixture = design.fixtures[profile] ?? {};
+  const fixture = design.fixtures[profile] ?? NO_CONTENT;
   const keys = [...page.keys].sort();
-  const shown = contentFields(design.schema, fixture)
+  const shown = fieldsOf(design.schema, fixture)
     .filter((f) => page.keys.has(f.key) || page.keys.has(f.name))
     .map(({ name, schema, kind, optional, copy, countOf, demo }) => ({
       ...{ name, schema, kind, optional },
