@@ -9,15 +9,13 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
 import { useBreakLook } from './breakUi/useBreakLook.js';
 import { toComponent } from './componentSection.js';
+import { ComponentPanel } from './ComponentPanel.js';
 import { ComponentStage } from './ComponentStage.js';
 import { hitInFile, inFile, onPage, stageOf, type Staged } from './componentBoard.js';
 import { useComponentIndex, type ComponentUses } from './componentUses.js';
-import { DesignComments } from './DesignComments.js';
-import { DesignComposer } from './DesignComposer.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
 import type { Marks } from './FrameMarks.js';
-import { GoneComments } from './GoneComments.js';
 import { titleOf, type ScreenDef } from './model.js';
 import { isUnfixed } from './places.js';
 import { StageBar } from './StageBar.js';
@@ -92,21 +90,6 @@ function useList(props: Props, view: ReviewView) {
   return list;
 }
 
-function Panel(props: { workspace: ReadyWorkspace; reviewing: Reviewing; elements: Anchor[] }) {
-  const { workspace, reviewing, elements } = props;
-  return (
-    <>
-      {reviewing.panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
-      {reviewing.panel !== 'gone' && reviewing.panel !== 'none' && (
-        <DesignComments workspace={workspace} reviewing={reviewing} component />
-      )}
-      {reviewing.writing.draft && (
-        <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
-      )}
-    </>
-  );
-}
-
 /** The top bar's menu, of components in place of screens. */
 const choicesOf = ({ design }: ReadyWorkspace, current: string, onPick: (id: string) => void) => ({
   heading: 'Components',
@@ -145,7 +128,11 @@ function Shown(props: Props & { uses: ComponentUses }) {
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
       >
         <TalkButtons
-          comments={{ count: open, expanded: talking, onToggle: () => reviewing.toggle('comments') }}
+          comments={{
+            count: open,
+            expanded: reviewing.panel === 'comments',
+            onToggle: () => reviewing.toggle('comments'),
+          }}
           findings={{ expanded: false, why: 'open a screen to check it', onToggle: () => undefined }}
         />
       </DesignTop>
@@ -178,7 +165,7 @@ function Shown(props: Props & { uses: ComponentUses }) {
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
         />
       )}
-      <Panel {...{ workspace, reviewing, elements }} />
+      <ComponentPanel {...{ workspace, name, uses, reviewing, elements }} />
       <StageBar
         workspace={workspace}
         chrome={chrome}

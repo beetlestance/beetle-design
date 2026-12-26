@@ -40,6 +40,8 @@ export interface Kind {
   /** What tells it apart, such as "kind=quiet"; empty for a plain one. */
   variant: string;
   uses: number;
+  /** How often each screen that uses it does. */
+  on: Map<string, number>;
   /** Uses of it to draw it from, the likeliest first. */
   samples: Sample[];
 }
@@ -164,9 +166,10 @@ function record(b: Building, name: string, { use, at, props, chain, address }: R
   on.times += at.times;
   if (address !== null) on.addresses.add(address);
   const variant = variantOf(b.rules, name, props);
-  const kind = entry.kinds.get(variant) ?? { variant, uses: 0, samples: [] };
+  const kind = entry.kinds.get(variant) ?? { variant, uses: 0, on: new Map<string, number>(), samples: [] };
   entry.kinds.set(variant, kind);
   kind.uses += at.times;
+  kind.on.set(at.screen, (kind.on.get(at.screen) ?? 0) + at.times);
   const said = [...props].filter(([prop]) => !HIDES.has(prop));
   const sample = { screen: at.screen, address, use, at, props: said, chain };
   const last = kind.samples.at(-1);

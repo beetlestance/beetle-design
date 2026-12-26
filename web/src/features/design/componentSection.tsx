@@ -172,7 +172,9 @@ function useRows({ design, project }: ReadyWorkspace) {
     current: name === on,
     onPick: () => {
       pressed = on === undefined;
-      change(toComponent(name));
+      // A component opens on its uses, whichever tab the screen was left on; a closed panel stays.
+      const reset = on === undefined && params.get('panel') !== 'none';
+      change({ ...toComponent(name), ...(reset && { panel: undefined }) });
     },
   }));
   const held = since && { label: since.label, settling: since.components === undefined };

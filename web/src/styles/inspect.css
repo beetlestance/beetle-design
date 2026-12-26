@@ -170,6 +170,9 @@ button.ins-row:hover {
   padding: 0 0 0 var(--space-14);
   list-style: none;
 }
+.ins-used.is-flat ul {
+  padding-left: 0;
+}
 .ins-line {
   display: flex;
   align-items: center;
@@ -200,6 +203,8 @@ button.ins-row:hover {
   height: 14px;
   color: var(--body);
 }
+/* A chevron that leads or ends its row points aside while the row is folded. */
+.ins-line[aria-expanded='false'] .ico:first-child,
 .ins-line[aria-expanded='false'] .ico:last-child {
   transform: rotate(-90deg);
 }
