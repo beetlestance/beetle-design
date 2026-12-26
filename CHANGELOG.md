@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design with thousands of content fields, or with many components, opens Review much faster and
+  takes less memory while it is drawn and compared.
+
 ## 0.48.1
 
 - **Changed** no longer lists screens that only have more or fewer elements around the same drawing when

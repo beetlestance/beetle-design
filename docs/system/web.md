@@ -537,7 +537,8 @@ inside a `select`, any other kind of field, a key that is gone. It also does so 
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
 
 The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
-marking each element with its component file and the `data` it reads under), attaches each
+marking each element with its component file and the `data` it reads under; a component's source is
+parsed once, for every use of it and every drawing, `parsed.ts`, which the viewer's own readers share), attaches each
 component's own style scoped to it (`scoped.ts`, [components](designs.md#components)), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), Inspect's `pointed`,
 `escaped`, `parts` and `detailed` (`parts-protocol.ts` and `inspect.ts`: a load with `inspect` makes a
@@ -638,6 +639,10 @@ them. An old `?try=` link opens the screen as designed.
   from Review's Findings.
 - Results are [kept](#kept-results); what a person says of a break is stored
   person answers.
+
+Review works out the content of the screen it shows only; Checks, which says how many screens have
+content to try, that of them all. The fields of a schema and a fixture are worked out once
+(`features/design/fields.ts`).
 
 #### The run
 

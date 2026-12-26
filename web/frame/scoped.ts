@@ -4,6 +4,7 @@
    narrowed is deleted, and only then is the sheet attached. No text of a design is joined into CSS,
    so nothing in one can end the narrowing. The frame's policy holds for it as for any style. */
 import { FILE } from './expand.js';
+import { componentDoc } from './parsed.js';
 
 const QUOTE = /["']/;
 
@@ -83,7 +84,7 @@ const made = new Map<string, { from: string; sheet: CSSStyleSheet | null }>();
 function sheetOf(name: string, source: string): CSSStyleSheet | null {
   const known = made.get(name);
   if (known?.from === source) return known.sheet;
-  const css = /<style/i.test(source) ? componentCss(new DOMParser().parseFromString(source, 'text/html')) : '';
+  const css = /<style/i.test(source) ? componentCss(componentDoc(source)) : '';
   let sheet: CSSStyleSheet | null = null;
   if (css.trim()) {
     sheet = new CSSStyleSheet();
