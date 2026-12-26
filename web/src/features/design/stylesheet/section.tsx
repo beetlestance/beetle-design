@@ -56,10 +56,9 @@ export function useStyleRows(workspace: ReadyWorkspace) {
   const review = useDesignReview(workspace.project).data;
   const waiting = waitingBy(review, (c) => pageOfComment(workspace.design, c));
   const on = params.get('style');
-  const under = statesUnder(review);
   const rows = pages.map((page) => {
     const was = before?.find((p) => p.id === page.id);
-    const states = under.get(`page/${page.id}`) ?? 0;
+    const states = statesUnder(review, [{ kind: 'page', name: page.id }]);
     const said = {
       waiting: waiting.get(page.id) ?? { open: 0, fixed: false },
       changed: states > 0 || (before !== undefined && pageChanged(page, was)),

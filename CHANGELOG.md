@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Changed: under **Changed**, states that only components and Stylesheet pages changed are looked at on
+  them, however many changed each, not listed under Screens. One link counts them all, each part says
+  how many states wait on it, and **Approve** says how many also need another part.
+- Fixed: a component's page draws a kind made for another ground, such as white text for a dark
+  stage, on the page's ink, so that it can be read.
 - Changed: an answer to a Break UI finding that stands for several fields now covers each of them.
   When another field joins the finding, it is listed again and says which fields are not answered for.
   Answers given before hold as they did. Screens are looked at again.
