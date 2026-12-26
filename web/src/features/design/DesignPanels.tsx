@@ -23,6 +23,7 @@ function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving
   if (workspace.direction || reviewing.readOnly) return undefined;
   const { decision, people } = reviewing;
   return {
+    approvedAs: reviewing.settled && `Approved, ${reviewing.settled}.`,
     approved:
       reviewing.approved && decision
         ? { by: personOf(people, decision.decidedBy).name, at: decision.decidedAt }

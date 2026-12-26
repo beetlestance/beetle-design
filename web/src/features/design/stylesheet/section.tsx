@@ -1,5 +1,6 @@
 /* The Stylesheet section of a design's Review panel: its pages, marked and filtered as the other
    sections' rows are, and the way through them. The page on the stage (`style`) is in the link. */
+import type { DesignPartStand } from '@beetle-design/contracts';
 import { useTheme } from '../../../components/Theme.js';
 import type { RailSection } from '../../../components/RailSections.js';
 import { StateRow, type Folding } from '../../../components/ScreenTree.js';
@@ -18,6 +19,7 @@ import type { Steps } from '../../../components/StateSteps.js';
 import { Message } from '../../../components/Message.js';
 import { rowSaid, waitingBy, type Waiting } from '../componentRows.js';
 import { useComponentSection, useHeld } from '../componentSection.js';
+import { standsOf } from '../partStands.js';
 import { useDesignReview } from '../reviewData.js';
 import { pageOfComment } from './comments.js';
 import { lookOf, NO_COMPARE, useQueryChange, type Change } from '../view.js';
@@ -38,20 +40,21 @@ export const toPage = (page: PageId): Change => ({
 });
 
 const choices = new Map<string, Choice>();
-const CHOICES: Reason[] = ['comment', 'fixed', 'changed'];
+const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
 function rowOf(page: Page, said: RowSaid, current: boolean, onPick: () => void): TreeState {
   const size = String(page.items.length);
-  const row = rowSaid(said.waiting, { changed: said.changed, size });
+  const row = rowSaid(said.waiting, { changed: said.changed, size, stand: said.stand });
   return { key: page.id, title: page.title, current, onPick, ...row, hint: page.holds };
 }
 
 interface RowSaid {
   waiting: Waiting;
   changed: boolean;
+  stand: DesignPartStand | undefined;
 }
 
-/** Each page's row, with what waits on its comments. */
+/** Each page's row, with what waits on its comments and its approval. */
 function useRows(workspace: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const look = lookOf(workspace.design, params, useTheme());
@@ -64,6 +67,7 @@ function useRows(workspace: ReadyWorkspace) {
     const said = {
       waiting: waiting.get(page.id) ?? { open: 0, fixed: false },
       changed: before !== undefined && pageChanged(page, was),
+      stand: standsOf(review, [{ kind: 'page', name: page.id }])[0],
     };
     return rowOf(page, said, page.id === on, () => change(toPage(page.id)));
   });

@@ -1,6 +1,7 @@
 /* The right panel of a component or a sheet: what uses it, and its comments, as tabs. */
 import { useState } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
@@ -124,6 +125,7 @@ export function ComponentPanel(props: {
             </button>
           </div>
           <PageUses page={page} name={name} index={index} />
+          <ApproveFoot />
         </section>
       )}
       {writing.draft && <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />}

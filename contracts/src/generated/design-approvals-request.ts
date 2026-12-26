@@ -1,0 +1,44 @@
+// Generated from contracts/schemas/design-approvals-request.schema.json by contracts/scripts/generate.ts. Do not edit.
+import type { FromSchema } from 'json-schema-to-ts';
+import { checker, type Check } from '../check.js';
+import { designApprovalsRequest } from './validators.js';
+
+export const designApprovalsRequestSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-request.schema.json",
+  "title": "DesignApprovalsRequest",
+  "description": "Components and Stylesheet pages approved at a named version, all of them or none. At least one is named.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "components": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      },
+      "description": "Components by name, such as button. A sheet's are sent together."
+    },
+    "pages": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      },
+      "description": "Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."
+    }
+  }
+} as const;
+
+export type DesignApprovalsRequest = FromSchema<typeof designApprovalsRequestSchema>;
+
+export const checkDesignApprovalsRequest: Check<DesignApprovalsRequest> = checker(designApprovalsRequest);

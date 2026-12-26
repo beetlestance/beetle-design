@@ -23,6 +23,7 @@ import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
 import { componentPages, type ComponentPage } from './componentSheets.js';
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
+import { partsOfPage, standsOf, standTogether } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { titleOf } from './model.js';
 import { lookOf, useQueryChange, type Change } from './view.js';
@@ -168,7 +169,7 @@ export interface ComponentSection {
   steps: Steps | undefined;
 }
 
-const CHOICES: Reason[] = ['comment', 'fixed', 'changed'];
+const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
 /** Every component's or sheet's row, in the order chosen. */
 function useRows({ design, project }: ReadyWorkspace) {
@@ -176,7 +177,8 @@ function useRows({ design, project }: ReadyWorkspace) {
   const look = lookOf(design, params, useTheme());
   const pages = componentPages(design);
   const index = useComponentIndex(design, look.profile.id, pages.length > 0);
-  const waiting = waitingBy(useDesignReview(project).data);
+  const review = useDesignReview(project).data;
+  const waiting = waitingBy(review);
   const { since } = useChangedHere();
   const on = params.get('component') ?? undefined;
   const byUse = params.get('sort') === 'uses';
@@ -192,6 +194,7 @@ function useRows({ design, project }: ReadyWorkspace) {
       screens: index?.get(page.names[0] ?? '')?.screens.length,
       waiting: page.names.map((name) => waiting.get(name)),
       changed: page.names.some((name) => since?.components?.has(name) === true),
+      stand: standTogether(standsOf(review, partsOfPage(page))),
     }),
     names: page.names,
     goTo,

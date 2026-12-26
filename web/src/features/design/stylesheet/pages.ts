@@ -1,7 +1,7 @@
 /* The Stylesheet's pages, read from a design's own files: tokens.json, styles/motion.css, the kinds of
    components/icon.html and the components marked as artwork. Only pages that hold something are
    listed. Pure. */
-import { stylePageOf, type StylePage } from '@beetle-design/contracts';
+import { iconKinds, stylePageOf, type StylePage } from '@beetle-design/contracts';
 import { isPiece, kindsNamed } from '../componentUses.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
@@ -49,18 +49,9 @@ const PAGES: [PageId, string, string][] = [
 export const variableOf = (token: string) => `--${token.replaceAll('.', '-')}`;
 
 const comments = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g;
-const KIND = /\[\s*data-prop-kind\s*=\s*(?:"([\w-]+)"|'([\w-]+)'|([\w-]+))\s*(?:[is]\s*)?\]/g;
 
 const iconSource = (design: Design): string =>
   Object.hasOwn(design.components, ICON) ? (design.components[ICON] as string) : '';
-
-/** The icons: every kind `components/icon.html` names in `data-kind`, then those it selects with
-    `[data-prop-kind="…"]`, each in the order first written. */
-function iconKinds(design: Design): string[] {
-  const source = iconSource(design);
-  const found = [...source.replace(comments, ' ').matchAll(KIND)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
-  return [...new Set([...kindsNamed(source), ...found])];
-}
 
 /** Each icon with what is written for it alone, by which its change is told. */
 function iconItems(design: Design, icons: string[]): Item[] {
@@ -84,7 +75,7 @@ const sorted = new WeakMap<Design, { artwork: string[]; icons: string[] }>();
 function piecesOf(design: Design) {
   const found = sorted.get(design) ?? {
     artwork: Object.keys(design.components).filter((name) => isArtwork(design.components[name] as string)),
-    icons: iconKinds(design),
+    icons: iconKinds(iconSource(design), kindsNamed(iconSource(design))),
   };
   sorted.set(design, found);
   return found;

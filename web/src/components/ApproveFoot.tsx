@@ -11,6 +11,12 @@ export interface Approving {
   approved?: { by?: string | undefined; at?: string | undefined } | undefined;
   /** Why it cannot be approved here: the button stays, off, with this said. */
   why?: string | undefined;
+  /** Said above Approve, such as what changed since the last approval. */
+  said?: string[] | undefined;
+  /** The button's words where it approves more than what is on view. */
+  label?: string | undefined;
+  /** Said in place of who approved and when. */
+  approvedAs?: string | undefined;
   /** Nothing to approve yet, or a save is on its way. */
   off?: boolean;
   onApprove: () => void;
@@ -22,7 +28,7 @@ export const ApprovingContext = createContext<Approving | undefined>(undefined);
 const saidOf = ({ by, at }: NonNullable<Approving['approved']>) =>
   ['Approved', by, at && when.format(new Date(at))].filter(Boolean).join(' · ');
 
-function Approve({ why, off, onApprove }: Approving) {
+function Approve({ why, off, label, onApprove }: Approving) {
   const disabled = off === true || why !== undefined;
   const reason = useId();
   return (
@@ -37,7 +43,7 @@ function Approve({ why, off, onApprove }: Approving) {
         onClick={() => !disabled && onApprove()}
       >
         <Icon name="approve" />
-        Approve
+        {label ?? 'Approve'}
       </button>
       {why !== undefined && (
         <span id={reason} className="sr-only">
@@ -51,13 +57,18 @@ function Approve({ why, off, onApprove }: Approving) {
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
-  const { approved, onUndo } = approving;
+  const { approved, approvedAs, said, onUndo } = approving;
   return (
-    <nav className="ap-foot" aria-label="Review">
+    <nav className={`ap-foot${said ? ' has-said' : ''}`} aria-label="Review">
+      {said?.map((line) => (
+        <p key={line} className="ap-said">
+          {line}
+        </p>
+      ))}
       {approved ? (
         <p className="ap-approved is-approved">
           <span className="cm-dot" aria-hidden="true" />
-          <span>{saidOf(approved)}</span>
+          <span>{approvedAs ?? saidOf(approved)}</span>
           <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>
             Undo
           </button>

@@ -1,5 +1,5 @@
-/* A Stylesheet page in Review: it stands on the stage in place of a screen, with its comments. It
-   takes no approval, and neither Inspect, Play nor Compare. */
+/* A Stylesheet page in Review: it stands on the stage in place of a screen, with its comments. It is
+   approved as a state is, and has neither Inspect, Play nor Compare. */
 import { useState } from 'react';
 import { CompareOff } from '../../../components/DockParts.js';
 import type { Mode, Off } from '../../../components/Modes.js';
@@ -13,6 +13,7 @@ import { DesignTop } from '../DesignTop.js';
 import type { Marks } from '../FrameMarks.js';
 import { GoneComments } from '../GoneComments.js';
 import type { ScreenDef } from '../model.js';
+import { PartApproving } from '../partApproval.js';
 import { isUnfixed } from '../places.js';
 import { StageBar } from '../StageBar.js';
 import { useBoardZoom } from '../useBoardZoom.js';
@@ -24,7 +25,7 @@ import { useQueryChange } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { PAGE_ID, PLAY_ID } from './board.js';
 import { anchorOn, choicesOn, namedOn, pageOfComment, saidOn, subjectOn } from './comments.js';
-import { changedIn, type Page, type PageId } from './pages.js';
+import { changedIn, pageOfComponent, type Page, type PageId } from './pages.js';
 import { toPage } from './section.js';
 import { StylesheetStage } from './StylesheetStage.js';
 import { usePages } from './usePages.js';
@@ -85,6 +86,12 @@ function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page
       )}
     </>
   );
+}
+
+/** What Approve covers, and the components whose comments it asks about first. */
+function approvalOf({ design }: ReadyWorkspace, page: Page) {
+  const shown = Object.keys(design.components).filter((name) => pageOfComponent(design, name) === page.id);
+  return { parts: [{ kind: 'page' as const, name: page.id }], commentsOn: shown };
 }
 
 /** The side panel's list, and j and k through it. */
@@ -189,7 +196,9 @@ export function StylesheetReview(props: Props) {
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
         />
       )}
-      <Panel {...{ workspace, page, reviewing }} />
+      <PartApproving workspace={workspace} {...approvalOf(workspace, page)}>
+        <Panel {...{ workspace, page, reviewing }} />
+      </PartApproving>
       <StageBar
         workspace={workspace}
         chrome={chrome}

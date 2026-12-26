@@ -1,5 +1,6 @@
 /* A component in Review: it stands alone on the stage in place of a screen, or with the others of its
-   sheet, with their comments. It takes no approval, and neither Inspect, Play nor Compare. */
+   sheet, with their comments. It is approved as a state is, a sheet in one go, and has neither
+   Inspect, Play nor Compare. */
 import { useMemo, useState } from 'react';
 import { CompareOff } from '../../components/DockParts.js';
 import type { Off, Mode } from '../../components/Modes.js';
@@ -18,6 +19,8 @@ import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef } from './model.js';
+import { PartApproving } from './partApproval.js';
+import { partsOfPage } from './partStands.js';
 import { isUnfixed } from './places.js';
 import { StageBar } from './StageBar.js';
 import { useBoardZoom } from './useBoardZoom.js';
@@ -137,6 +140,13 @@ function choicesOf({ design }: ReadyWorkspace, page: ComponentPage, under: strin
   };
 }
 
+/** What Approve covers: the component or its whole sheet. A piece, which no list has, is not
+    approved. */
+function approvalOf({ design }: ReadyWorkspace, page: ComponentPage) {
+  const parts = componentPages(design).includes(page) ? partsOfPage(page) : [];
+  return { parts, name: page.sheet ? page.title : undefined };
+}
+
 /** What a press on the stage does: it says which component is meant, and places a comment. */
 function presses(at: {
   staged: Staged;
@@ -172,6 +182,7 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
   const { staged, kind, press } = useStaged(props, base);
   const [elements, setElements] = useState<Anchor[]>([]);
   const reviewing = useReviewing(workspace, lookedAt(props, view, staged, kind));
+  const approval = approvalOf(workspace, page);
   useReviewKeys({ t: () => reviewing.toggle('comments'), c: reviewing.newComment });
   const zoom = useBoardZoom(`component ${page.key}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
@@ -220,7 +231,9 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
         />
       )}
-      <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} />
+      <PartApproving workspace={workspace} {...approval}>
+        <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} />
+      </PartApproving>
       <StageBar
         workspace={workspace}
         chrome={chrome}

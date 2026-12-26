@@ -384,6 +384,13 @@ export const migrations: readonly Step[] = [
    ) STRICT;
    INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
   resultsStep, // 23: what browsers found on a design.
+  // 24: the approvals of components and Stylesheet pages, beside those of states.
+  `CREATE TABLE design_part_approvals (
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     part TEXT NOT NULL,
+     body TEXT NOT NULL,
+     PRIMARY KEY (project_id, part)
+   ) STRICT;`,
 ];
 
 export const schemaVersion = migrations.length;

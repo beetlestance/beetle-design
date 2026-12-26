@@ -1,9 +1,10 @@
 /* A design's comments, decisions and sorted breaks in SQLite, one row each holding the item as JSON. A write
    that checks stored state does so inside its transaction. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
+import type { DesignComment, DesignDecision, DesignPartApproval, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
 import { decisionKey } from '../decision-rows.js';
+import { partKey } from '../../domain/design-units.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
 import { transaction } from './transaction.js';
@@ -34,6 +35,12 @@ function statements(db: DatabaseSync) {
     ),
     clear: db.prepare('DELETE FROM design_decisions WHERE project_id = ? AND screen = ?'),
     clearStates: db.prepare("DELETE FROM design_decisions WHERE project_id = ? AND screen LIKE ? || '/%'"),
+    parts: db.prepare('SELECT body FROM design_part_approvals WHERE project_id = ? ORDER BY part'),
+    approvePart: db.prepare(
+      `INSERT INTO design_part_approvals (project_id, part, body) VALUES (?, ?, ?)
+       ON CONFLICT (project_id, part) DO UPDATE SET body = excluded.body`,
+    ),
+    clearPart: db.prepare('DELETE FROM design_part_approvals WHERE project_id = ? AND part = ?'),
     remove: db.prepare('DELETE FROM design_comments WHERE project_id = ? AND id = ?'),
     sorted: db.prepare('SELECT body FROM design_sorted WHERE project_id = ? ORDER BY screen, field, problem'),
     otherSorted: db.prepare(
@@ -146,6 +153,23 @@ function decisions(db: DatabaseSync, q: Statements): Decisions {
   };
 }
 
+type Parts = Pick<DesignReviewStore, 'approveParts' | 'clearParts'>;
+
+function parts(db: DatabaseSync, q: Statements): Parts {
+  return {
+    approveParts: async (projectId, approvals) =>
+      transaction(db, () => {
+        if (q.design.get(projectId) === undefined) return 'missing';
+        for (const one of approvals) q.approvePart.run(projectId, partKey(one), JSON.stringify(one));
+        return 'done';
+      }),
+    clearParts: async (projectId, keys) =>
+      transaction(db, () => {
+        for (const key of keys) q.clearPart.run(projectId, key);
+      }),
+  };
+}
+
 export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
   const q = statements(db);
   const rows = <T>(query: Statements['decisions'], projectId: string) =>
@@ -156,7 +180,9 @@ export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
       comments: q.comments.all(projectId, direction ?? null).map((row) => item<DesignComment>(row)),
       decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId) : [],
       sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId) : [],
+      parts: direction === undefined ? rows<DesignPartApproval>(q.parts, projectId) : [],
     }),
+    ...parts(db, q),
     ...decisions(db, q),
     sort: async (projectId, sorted, limit) =>
       transaction(db, () => {

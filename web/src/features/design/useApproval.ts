@@ -5,17 +5,10 @@ import { isUnfixed } from './places.js';
 import { useReviewWrites } from './reviewData.js';
 import { comboKey } from './useCoverage.js';
 import type { Comments, Looked } from './useReviewing.js';
-import { undecidable, versionLabel } from './versions.js';
+import { closedTo } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const NOT_LOADING = 'This state does not load, so it cannot be approved.';
-
-/** Why the version on view takes no approval at all: a draft, or an older one. */
-function closedTo({ answer, version, older }: ReadyWorkspace): string | undefined {
-  const draft = undecidable(answer.versions, version);
-  if (draft) return draft;
-  return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
-}
 
 /** Why the state cannot be approved here: the version, or a state that does not load. */
 function whyNot(workspace: ReadyWorkspace, at: Looked): string | undefined {
@@ -39,7 +32,9 @@ export function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Commen
   const why = whyNot(workspace, at);
   const [asking, setAsking] = useState(false);
   const open = shown.said.filter((p) => isUnfixed(p.comment)).length;
-  const approved = shown.status === 'approved' && shown.decision?.version === design.versionId;
+  // One that holds although components or pages changed it is approved here too.
+  const here = shown.decision?.version === design.versionId || shown.settled !== undefined;
+  const approved = shown.status === 'approved' && here;
 
   const save = () => {
     setAsking(false);

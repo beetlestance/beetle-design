@@ -6,7 +6,7 @@ import { comparisonsFor, movedCarry, type Found } from '../domain/approval-carry
 import { onState, stateKey, type ScreenStates, type StateDecision } from '../domain/design-review.js';
 import type { Place } from '../domain/moved-states.js';
 import { reviewStatus, type StatusComment } from '../domain/review-status.js';
-import type { DesignComment } from '@beetle-design/contracts';
+import type { DesignComment, DesignPartApproval } from '@beetle-design/contracts';
 import {
   carriedOver,
   findings,
@@ -17,6 +17,7 @@ import {
   type Lapsed,
 } from './carried-approvals.js';
 import { boundedCache } from './bounded-cache.js';
+import { partChanges, type PartChange } from './part-approvals.js';
 import { comparisonOf } from './screen-comparison.js';
 import { screenStatesOf } from './state-decisions.js';
 
@@ -155,10 +156,18 @@ export interface Approvals extends Lapsed {
   decisions: StateDecision[];
   /** Those that came along. */
   moved: StateDecision[];
+  /** The states only components or pages changed; those with nothing left to approve are not in
+      `lapsed`. */
+  partChanges: PartChange[];
 }
 
 /** The approvals as they are at a version. */
-export async function approvalsAt(deps: Deps, project: string, shown: Version, stored: Stored): Promise<Approvals> {
+export async function approvalsAt(
+  deps: Deps,
+  project: string,
+  shown: Version,
+  stored: Stored & { parts: readonly DesignPartApproval[] },
+): Promise<Approvals> {
   const { lapsed, pending } = await lapsedApprovals(deps, project, shown, stored.decisions);
   const claims = await claimsAt(deps, project, shown, stored);
   const same = await findings(
@@ -185,7 +194,24 @@ export async function approvalsAt(deps: Deps, project: string, shown: Version, s
       pending.add(key);
     }
   }
-  return { decisions: [...at.values()], moved: [...moved.values()], lapsed, pending };
+  const changes = await settle(deps, project, shown, { decisions: at, lapsed, pending, approvals: stored.parts });
+  return { decisions: [...at.values()], moved: [...moved.values()], lapsed, pending, partChanges: changes };
+}
+
+/** Keeps the approval of each state that only approved components and pages changed. */
+async function settle(
+  deps: Deps,
+  project: string,
+  shown: Version,
+  { decisions, lapsed, pending, approvals }: Lapsed & Parameters<typeof partChanges>[3],
+) {
+  const changes = await partChanges(deps, project, shown.id, { decisions, lapsed, approvals });
+  for (const { screen, state, needs } of changes) {
+    if (needs.length > 0) continue;
+    lapsed.delete(stateKey(screen, state));
+    pending.delete(stateKey(screen, state));
+  }
+  return changes;
 }
 
 /** The places the approvals of these states of a screen came from, at any of the versions. */

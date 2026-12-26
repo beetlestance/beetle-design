@@ -4,7 +4,7 @@
    committed: a refusal or any failure leaves the PostgreSQL schema as empty as it was. */
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import type pg from 'pg';
-import { tables } from './migrations.js';
+import { tables } from './tables.js';
 import { one, rows, transaction, type Sql } from './sql.js';
 
 export type Table = (typeof tables)[number];

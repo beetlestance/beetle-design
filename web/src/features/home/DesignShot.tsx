@@ -52,7 +52,7 @@ function Screen({ design, width }: { design: Design; width: number }) {
   );
 }
 
-/** How many of the design's states do not load; `runner` is the hidden frame that finds out. */
+/** How many of the design's states do not load; `runner` is the pass that finds out. */
 function useBroken(design: Design | undefined) {
   const { results, combos, runner } = useCoverage(design);
   const failed = combos.filter((c) => results.get(c.key)?.ok === false);

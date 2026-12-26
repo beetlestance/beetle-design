@@ -14,6 +14,8 @@ export declare const comparisonResponse: Validate;
 export declare const consentRedirectResponse: Validate;
 export declare const consentRequest: Validate;
 export declare const consentResponse: Validate;
+export declare const designApprovalsRequest: Validate;
+export declare const designApprovalsResponse: Validate;
 export declare const designChangesResponse: Validate;
 export declare const designComment: Validate;
 export declare const designCommentEditRequest: Validate;

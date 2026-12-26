@@ -31,7 +31,8 @@ export function orderOf(view: DOMRect, cell: DOMRect): number {
   return (seen ? 0 : OUT_OF_VIEW) + Math.hypot(x, y);
 }
 
-/** The most cells like this one that the grid can show at once, and one row more. */
+/** The most cells like this one that the grid can show at once. No spare row: each page is memory,
+    and a row part way in already stands past both edges. */
 export function capacityOf(grid: HTMLElement, cell: HTMLElement): number | undefined {
   const cells = cell.parentElement;
   const row = cell.closest<HTMLElement>('.dz-mxrow');
@@ -41,8 +42,8 @@ export function capacityOf(grid: HTMLElement, cell: HTMLElement): number | undef
   const pitch = (row.offsetHeight + (Number.parseFloat(getComputedStyle(row).marginBottom) || 0)) / lines;
   const widths = [...cells.children].map((c) => (c as HTMLElement).offsetWidth).filter(Boolean);
   const across = Math.min(Math.ceil(widths.length / lines), Math.ceil(grid.clientWidth / Math.min(...widths)) + 1);
-  // A row cut at the top and another at the bottom, then the spare one.
-  return (Math.ceil(grid.clientHeight / pitch) + 2) * across;
+  // One more row than fits: one cut at the top and another at the bottom.
+  return (Math.ceil(grid.clientHeight / pitch) + 1) * across;
 }
 
 /** Faster than this the grid is passing by, and nothing new is drawn for it. */
