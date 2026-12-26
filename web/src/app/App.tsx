@@ -4,6 +4,7 @@ import { NoAccess } from '../components/NoAccess.js';
 import { TooSmall, useTooSmall } from '../components/TooSmall.js';
 import { UpgradeNotice } from '../components/UpgradeNotice.js';
 import { ConsentPage } from '../features/consent/ConsentPage.js';
+import { OldDirections } from '../features/directions/OldDirections.js';
 import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
@@ -47,7 +48,7 @@ const pages: RouteObject[] = [
   { path: '/projects/:project/design/checks', element: <DesignScreen view="checks" /> },
   { path: '/projects/:project/design/findings', element: <ToChecks /> },
   { path: '/projects/:project/design/coverage', element: <ToChecks /> },
-  { path: '/projects/:project/design/directions', element: <DesignScreen view="directions" /> },
+  { path: '/projects/:project/design/directions', element: <OldDirections /> },
   { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },

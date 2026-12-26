@@ -1,0 +1,198 @@
+/* Review with Compare on variants: the screens at the left, today's design and the variants at the
+   state on view, and the comments of the one in focus at the right. */
+import { useState } from 'react';
+import type { Anchor } from '../../../frame/protocol.js';
+import type { People } from '../../app/people.js';
+import { Banner } from '../../components/Banner.js';
+import { PanelButton } from '../../components/DockParts.js';
+import { CompareButton } from '../design/CompareButton.js';
+import { DesignDock } from '../design/DesignDock.js';
+import { DesignTalk } from '../design/DesignTalk.js';
+import { DesignTop } from '../design/DesignTop.js';
+import { Run, SizeChoices } from '../design/DesignControls.js';
+import type { Marks } from '../design/FrameMarks.js';
+import type { ScreenDef, StateDef } from '../design/model.js';
+import { useCheckHere, type CheckedHere } from '../design/useChecks.js';
+import { useReviewing, type Looked, type Reviewing } from '../design/useReviewing.js';
+import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
+import type { ReadyWorkspace } from '../design/workspace.js';
+import { useReviewKeys } from '../review/useReviewKeys.js';
+import type { Direction } from './data.js';
+import { columnWorkspace, defaultStateOf, directionAnswer, statesOf } from './model.js';
+import { useVariant } from './useVariant.js';
+import { TODAY, type VariantsView } from './useVariantsView.js';
+import { placeIn, type Shown } from './VariantColumn.js';
+import { VariantsBoard } from './VariantsBoard.js';
+import { VariantsPanels } from './VariantsPanels.js';
+import { VariantsRail } from './VariantsRail.js';
+
+interface Props {
+  workspace: ReadyWorkspace;
+  view: VariantsView;
+  directions: Direction[];
+  people: People | undefined;
+}
+
+const NONE: ScreenDef = { id: '', title: '', profiles: [], states: [] };
+const NO_STATE: StateDef = { id: '', open: null };
+
+/** What is on view, as the comments are told it; a design that lacks the screen has no state. */
+function lookedAt(design: ReadyWorkspace['design'], at: Shown, run: boolean): Looked {
+  const look = { skin: { id: at.skin }, viewport: { id: at.viewport.id }, profile: { id: at.profile } };
+  const lacking = { screen: { ...NONE, id: at.screen }, state: NO_STATE };
+  return { ...(placeIn(design, at) ?? lacking), run, look };
+}
+
+/** The state on view: the link's, else the screen's own default. */
+function shownOf({ workspace, view }: Props, id: string, variant: ReadyWorkspace['design'] | undefined): Shown {
+  const own = workspace.design.screens.find((s) => s.id === id);
+  const first = own ? defaultStateOf(own) : statesOf([variant], id)[0];
+  const { skin, viewport, profile } = view.look;
+  const state = view.params.get('state') ?? first?.id;
+  return { screen: id, state, skin: skin.id, viewport, profile: profile.id };
+}
+
+/** The variant in focus, reviewed: its files, comments and checks. Until its files have arrived,
+    today's design stands in, so that its comments can be read. */
+function useFocused(props: Props) {
+  const { workspace, view, people } = props;
+  const { direction } = view;
+  const variant = useVariant(workspace, direction, people);
+  const reviewed =
+    variant.workspace ??
+    columnWorkspace(
+      workspace.project,
+      directionAnswer(workspace.answer, direction as Direction, people),
+      workspace.design,
+      direction,
+    );
+  const at = shownOf(props, view.screen?.id ?? '', variant.workspace?.design);
+  const looked = lookedAt(reviewed.design, at, view.run);
+  const reviewing = useReviewing(reviewed, looked);
+  const { screen, state } = looked;
+  const checked = useCheckHere(reviewed, { screen, state, profile: at.profile, skin: at.skin }, at.viewport);
+  const drawn = variant.workspace !== undefined && placeIn(reviewed.design, at) !== undefined;
+  return { variant, reviewed, at, looked, reviewing, checked, drawn };
+}
+
+type InFocus = ReturnType<typeof useFocused>;
+
+/** The comments' pins and, under the Findings tab, the findings' outlines. */
+function marksOf({ marks, panel, finding }: Reviewing, { findings }: CheckedHere): Marks | undefined {
+  if (!marks || panel !== 'checks') return marks;
+  const found = findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding }));
+  return { ...marks, found };
+}
+
+/** Comments, findings, approving, and what Escape leaves: Run, one alone, then Compare. */
+function useKeys(view: VariantsView, reviewing: Reviewing, approval: Reviewing) {
+  useReviewKeys({
+    t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
+    h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
+    c: reviewing.newComment,
+    a: approval.approve,
+    Escape: () => {
+      if (view.run) return view.change({ run: undefined });
+      if (view.alone) return view.all();
+      view.stop();
+    },
+  });
+}
+
+function Stage(props: Props & { focused: InFocus; approval: Reviewing; chrome: StageChrome }) {
+  const { workspace, view, directions, people, focused, chrome } = props;
+  const { at, looked, reviewing, checked } = focused;
+  const [elements, setElements] = useState<Anchor[]>([]);
+  const [root, setRoot] = useState<Element | null>(null);
+  const opened = (id: string | null) => {
+    const { screen, state } = looked;
+    const match = id === null ? screen.states.find((s) => s.open === null) : screen.states.find((s) => s.open === id);
+    if (match && match.id !== state.id) view.go(screen.id, match.id);
+  };
+  const focus = { reviewing, marks: marksOf(reviewing, checked), onElements: setElements, onOpened: opened };
+  // A comment half written belongs to the one that was in focus.
+  const moving: VariantsView = {
+    ...view,
+    onFocus: (id) => {
+      if (id !== view.focus) reviewing.close();
+      view.onFocus(id);
+    },
+    show: (id) => {
+      if (id !== view.focus) reviewing.close();
+      view.show(id);
+    },
+  };
+  const title = view.screen?.title ?? '';
+  return (
+    <>
+      <main
+        id="design-main"
+        ref={setRoot}
+        className={`rv-main dz-stage vr-main ${chrome.classOf(reviewing.panel !== 'none', false)}`}
+      >
+        <h1 className="sr-only">{`${workspace.answer.project.name}: variants of ${title}`}</h1>
+        <VariantsBoard
+          {...{ at, people, focus, root }}
+          today={workspace}
+          view={moving}
+          closed={directions.filter((d) => d.state !== 'open')}
+        />
+      </main>
+      <VariantsPanels
+        {...{ reviewing, checked, elements }}
+        workspace={focused.reviewed}
+        drawn={focused.drawn}
+        today={workspace}
+        approval={props.approval}
+        name={view.direction?.name ?? 'Today’s design'}
+        place={{ screen: title, state: at.state }}
+      />
+    </>
+  );
+}
+
+export function VariantsReview(props: Props) {
+  const { workspace, view, directions } = props;
+  const focused = useFocused(props);
+  const { at, reviewing, checked, variant } = focused;
+  const approval = useReviewing(workspace, lookedAt(workspace.design, at, false));
+  const chrome = useStageChrome();
+  useKeys(view, reviewing, approval);
+  const { direction } = view;
+  return (
+    <>
+      <DesignTop
+        workspace={workspace}
+        view="review"
+        screen={at.screen}
+        at={{ key: `${at.screen}/${at.state}`, skin: at.skin, viewport: at.viewport.id }}
+        screens={{ current: at.screen, list: view.screens, onPick: (id) => view.go(id) }}
+      >
+        <DesignTalk {...{ reviewing, checked }} broke={0} />
+      </DesignTop>
+      <Stage {...props} focused={focused} approval={approval} chrome={chrome} />
+      {chrome.shown && (
+        <VariantsRail
+          {...{ workspace, view, directions, reviewing }}
+          variant={view.focus === TODAY ? undefined : variant.workspace?.design}
+          current={at.state}
+        />
+      )}
+      <DesignDock
+        away={chrome.away}
+        onWake={chrome.wake}
+        groups={{
+          panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
+          size: <SizeChoices workspace={workspace} current={at.viewport.id} />,
+          compare: <CompareButton workspace={workspace} on onStop={view.stop} />,
+          // A variant's prototype is run from its own view.
+          play: view.alone && <Run view={view} />,
+        }}
+      />
+      {chrome.exit}
+      {view.closed && direction && (
+        <Banner tone="warn">{`“${direction.name}” is ${direction.state} · read only.`}</Banner>
+      )}
+    </>
+  );
+}

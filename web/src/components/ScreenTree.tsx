@@ -36,6 +36,8 @@ export interface TreeScreen {
   mark?: TreeMark | undefined;
   count?: number | undefined;
   note?: string | undefined;
+  /** Said after the name, open or not: "3 variants". */
+  tag?: string | undefined;
   /** Waits for the reader: shown under Needs you. */
   needs?: boolean | undefined;
   onPick: () => void;
@@ -97,6 +99,7 @@ function Screen({ screen }: { screen: TreeScreen }) {
           <Icon name="next" />
         </span>
         <span className="dz-stname">{screen.title}</span>
+        {screen.tag && <span className="st-tag">{screen.tag}</span>}
         {!screen.open && (
           <>
             {screen.note && <span className="dz-fails">{screen.note}</span>}

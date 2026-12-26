@@ -16,8 +16,8 @@ import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-/** What the panel's foot approves: nothing for a Viewer or a direction, which take no decision. */
-function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving | undefined {
+/** What the panel's foot approves: nothing for a Viewer, nor a variant, which takes no decision. */
+export function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving | undefined {
   if (workspace.direction || reviewing.readOnly) return undefined;
   const { decision, people } = reviewing;
   return {

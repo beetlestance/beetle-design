@@ -7,8 +7,8 @@ import { LEFT_BEHIND, type CasePlace } from '../sides/links.js';
 
 export type Screen = 'review' | 'matrix' | 'checks';
 
-/** A design's views but Directions, which only a design has: the same words on both sides. */
-export const SCREENS = VIEWS.filter((view): view is [Screen, string, string] => view[0] !== 'directions');
+/** A design's views: the same words on both sides. */
+export const SCREENS: [Screen, string, string][] = VIEWS;
 
 /** Findings and Coverage were screens of their own; their links open Checks. */
 const FORMER = new Set(['findings', 'coverage']);
@@ -71,8 +71,7 @@ export function ScreenTabs(props: {
       place={{ side: 'implementation', view: screen, at }}
       views={VIEWS}
       view={screen}
-      off={{ directions: 'they are of the design alone' }}
-      onView={(view) => view !== 'directions' && go(view)}
+      onView={go}
       main="review-main"
       onGuide={onGuide}
       talk={talk}

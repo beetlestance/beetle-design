@@ -15,6 +15,7 @@
 .dz-mx {
   overflow-anchor: none;
 }
+<<<<<<< HEAD
 .dr-main.is-zoomed {
   overflow-anchor: none;
 }
@@ -33,4 +34,10 @@
 }
 .dr-main.is-wide .dr-cols {
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+=======
+.dz-fmsg {
+  color: var(--body);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+>>>>>>> 1047a14 (Compare variants in Review, in place of the Directions tab)
 }

@@ -1,6 +1,5 @@
 /* The top bar of a design's views: home / design / version / screen at the left, then one pill
-   with the views, the view's own controls and the theme. A direction has its name in the path, and only
-   Review and Directions. */
+   with the views, the view's own controls and the theme. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
@@ -16,30 +15,22 @@ import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
-import { keyOf, VIEWS, viewsOf, type View } from './views.js';
-import { carried, checksPath, designPath, directionsPath, screenPath, useQueryChange } from './view.js';
+import { keyOf, VIEWS, type View } from './views.js';
+import { carried, checksPath, designPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, checks: checksPath };
 
-const NOT_IN_A_DIRECTION = 'a direction has only Review';
-const DIRECTION_HAS_NOT = { matrix: NOT_IN_A_DIRECTION, checks: NOT_IN_A_DIRECTION };
-
 const entryOf = (design: Workspace['design']) =>
   design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
 
-/** Opens a view, keeping the version, skin, viewport and profile; Review on the entry screen.
-    Directions opens at the screen and state on view, and what is said of a direction stays there. */
+/** Opens a view, keeping the version, skin, viewport and profile; Review on the entry screen. */
 function useGo(workspace: Workspace, screen: string | undefined, state: string | undefined) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { project, design } = workspace;
   return (view: View) => {
-    if (view === 'directions') {
-      const at = { version: undefined, direction: undefined, screen, state };
-      return void navigate(directionsPath(project) + carried(params, at));
-    }
     if (view !== 'review') return void navigate(PATHS[view](project) + carried(params));
     const entry = screen ?? entryOf(design);
     const to = entry ? screenPath(project, entry) : designPath(project);
@@ -47,15 +38,13 @@ function useGo(workspace: Workspace, screen: string | undefined, state: string |
   };
 }
 
-/** Choosing the head follows it; any other version stays where it is. Directions belong to the
-    newest version, so an older one chosen there opens the design's Matrix at it. */
-function useVersionPick(workspace: Workspace, view: View) {
-  const [params, change] = useQueryChange();
-  const navigate = useNavigate();
+/** Choosing the head follows it; any other version stays where it is. Variants are held against
+    the newest version, so choosing one leaves them. */
+function useVersionPick(workspace: Workspace) {
+  const [, change] = useQueryChange();
   return (version: Version) => {
     const chosen = version.id === workspace.answer.head.id ? undefined : version.id;
-    if (view !== 'directions') return change({ version: chosen }, false);
-    if (chosen) void navigate(designPath(workspace.project) + carried(params, { version: chosen }));
+    change({ version: chosen, compare: undefined, direction: undefined, one: undefined }, false);
   };
 }
 
@@ -89,15 +78,14 @@ function useHandOff({ answer }: Workspace) {
 
 interface VersionPickProps {
   workspace: Workspace;
-  view: View;
   onCompare: (version: Version, against: Version) => void;
   onHandOff: (version: NamedVersion) => void;
   /** Said instead of the version on screen: "v10 → v11". */
   text?: string | undefined;
 }
 
-function VersionPick({ workspace, view, onCompare, onHandOff, text }: VersionPickProps) {
-  const pick = useVersionPick(workspace, view);
+function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps) {
+  const pick = useVersionPick(workspace);
   const { answer, version, older } = workspace;
   const label = text ?? versionLabel(answer.versions, version);
   const entries = useVersionEntries(answer, version, { onPick: pick, onCompare, onHandOff });
@@ -140,22 +128,6 @@ function Screens({ workspace, screen, go }: { workspace: Workspace; screen: stri
   );
 }
 
-/** A direction's name, and what it is. */
-function DirectionName({ workspace }: { workspace: Workspace }) {
-  const { direction } = workspace;
-  if (!direction) return null;
-  const kind = direction.state === 'open' ? 'Direction' : `${direction.state === 'used' ? 'Used' : 'Closed'} direction`;
-  return (
-    <>
-      <span className="crumb-sep" aria-hidden="true">
-        /
-      </span>
-      <span className="crumb-direction">{direction.name}</span>
-      <span className="dz-badge dz-kind">{kind}</span>
-    </>
-  );
-}
-
 /** Screens named by the view, with what it says of each. One screen is only named. */
 export interface Choices {
   current: string;
@@ -176,7 +148,7 @@ function Chosen({ choices }: { choices: Choices }) {
   );
 }
 
-/** The version, or a direction's name, then the screen. */
+/** The version, then the screen. */
 function Where(props: {
   workspace: Workspace;
   screen: string | undefined;
@@ -185,13 +157,6 @@ function Where(props: {
   version: ReactNode;
 }) {
   const { workspace, screen, screens, go, version } = props;
-  if (workspace.direction)
-    return (
-      <>
-        <DirectionName workspace={workspace} />
-        {screens && <Chosen choices={screens} />}
-      </>
-    );
   return (
     <>
       <span className="crumb-sep" aria-hidden="true">
@@ -218,14 +183,13 @@ export function DesignTop(props: {
   screens?: Choices;
 }) {
   const { workspace, view, screen, at, children, screens } = props;
-  const direction = workspace.direction !== undefined;
   const state = at?.key.split('/')[1];
   const go = useGo(workspace, screens?.current ?? screen, state);
   const compare = useCompare(workspace, screen);
   const handoff = useHandOff(workspace);
   const guide = useGuide(false, 0, DESIGN_STEPS);
   useReviewKeys({
-    ...Object.fromEntries(viewsOf(direction).map(([id]) => [keyOf(id), () => (view === id ? undefined : go(id))])),
+    ...Object.fromEntries(VIEWS.map(([id]) => [keyOf(id), () => (view === id ? undefined : go(id))])),
     '?': guide.open,
   });
   return (
@@ -242,22 +206,14 @@ export function DesignTop(props: {
         <Where
           {...{ workspace, screen, screens, go }}
           version={
-            <VersionPick
-              workspace={workspace}
-              view={view}
-              onCompare={compare}
-              onHandOff={handoff.open}
-              text={props.versionText}
-            />
+            <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} text={props.versionText} />
           }
         />
       </nav>
       <ViewBar
-        place={{ side: 'design', view: view === 'directions' ? 'review' : view, at }}
-        stays={view === 'directions' || direction ? 'Directions are of the design alone' : undefined}
+        place={{ side: 'design', view, at }}
         views={VIEWS}
         view={view}
-        off={direction ? DIRECTION_HAS_NOT : undefined}
         onView={go}
         main="design-main"
         onGuide={guide.open}
