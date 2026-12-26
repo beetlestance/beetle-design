@@ -30,7 +30,8 @@ interface ListProps {
 }
 
 function headingOf({ here, states, screen, pending }: ListProps): string {
-  const found = here.length === 0 ? (pending ? 'Checking' : 'No problems') : counted(here.length, 'problem');
+  if (here.length === 0 && pending) return `Checking ${screen ?? counted(states, 'state')}`;
+  const found = here.length === 0 ? 'No problems' : counted(here.length, 'problem');
   if (screen !== undefined) return `${found} on ${screen}`;
   return `${found} in ${counted(states, 'state')}`;
 }
