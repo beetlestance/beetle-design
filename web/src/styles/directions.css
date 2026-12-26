@@ -262,11 +262,10 @@
   align-items: center;
   gap: var(--space-6);
 }
-/* A narrow window has no room for both: the bar keeps the count, and its menu ends with the action. */
-@media (width < 600px) {
-  .vr-picks .vr-make {
-    display: none;
-  }
+.vr-picks .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 .dialog.dr-dialog {
   background: var(--panel);

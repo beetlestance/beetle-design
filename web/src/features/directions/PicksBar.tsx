@@ -11,17 +11,13 @@ interface Props {
 }
 
 export function PicksBar({ picks, onRemove, onMake }: Props) {
-  const entries: MenuEntry[] = [
-    ...picks.map(({ screen, said }) => ({
-      id: screen,
-      name: said,
-      status: 'Remove',
-      stays: true,
-      onPick: () => onRemove(screen),
-    })),
-    'line',
-    { id: 'make:', name: 'Make next version', onPick: onMake },
-  ];
+  const entries: MenuEntry[] = picks.map(({ screen, said }) => ({
+    id: screen,
+    name: said,
+    status: 'Remove',
+    stays: true,
+    onPick: () => onRemove(screen),
+  }));
   return (
     <div className="vr-picks" role="group" aria-label="Picked screens">
       <MenuButton className="btn ghost" menu={{ heading: 'Picked screens', entries, place: 'above' }}>
