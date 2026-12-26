@@ -15,8 +15,9 @@ export interface LoadPayload {
   screen: string;
   screenPath: string;
   fixture: Record<string, unknown>;
-  /** The data-id the state's start condition opens; null for a state without one. */
+  /** What the state opens (address.ts), or null; `state`, its id, where `data-when` asks. */
   open: string | null;
+  state?: string;
   /** Run mode: `data-opens` triggers work. */
   run: boolean;
   /** The data-ids this screen's states open: the only ones a trigger may open. */
@@ -325,6 +326,7 @@ const PAGE: Shape = {
   screenPath: isText,
   fixture: isRecord,
   open: isStringOrNull,
+  state: (v) => v === undefined || typeof v === 'string',
   run: (v) => typeof v === 'boolean',
   opens: isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',

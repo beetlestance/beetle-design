@@ -1,0 +1,81 @@
+/* Which drawn element an address names. An element of the screen's own markup, or of slot content
+   written there, is its file and `data-id`; one a component draws is the screen's file and the
+   address of its use (`m1/title`). A list's copies (`id.0`, `id.1`) count as their source. Plain
+   DOM, shared by the runtime and the viewer. */
+import { FILE, ROOT, USE } from './expand.js';
+import { anchorKey, type Anchor } from './protocol.js';
+
+export const baseId = (el: Element) => (el.getAttribute('data-id') ?? '').split('.')[0] ?? '';
+
+export function anchorFor(el: Element, screenPath: string): Anchor {
+  const use = el.getAttribute(USE);
+  if (use !== null) return { file: screenPath, id: `${use}/${baseId(el)}` };
+  return { file: el.getAttribute(FILE) ?? screenPath, id: baseId(el) };
+}
+
+/** The uses whose place an element stands in, being their component's outermost element. */
+const usesAt = (el: Element) => el.getAttribute(ROOT)?.split(' ') ?? [];
+
+const push = (map: Map<string, Element[]>, key: string, el: Element) => {
+  const list = map.get(key);
+  if (list) list.push(el);
+  else map.set(key, [el]);
+};
+
+/** Finds what anchors name under `root`. Besides its own address, a component's outermost element
+    answers to its use's, so a comment made before the markup moved into the component stays on it;
+    and an anchor made before uses had addresses (a component's file and an id) is the first use. */
+export function finder(root: ParentNode, screenPath: string): (anchor: Anchor) => Element[] {
+  const named = new Map<string, Element[]>();
+  const uses = new Map<string, Element[]>();
+  const files = new Map<string, Element[]>();
+  for (const el of root.querySelectorAll('[data-id]')) {
+    push(named, anchorKey(anchorFor(el, screenPath)), el);
+    for (const use of usesAt(el)) push(uses, use, el);
+    const file = el.getAttribute(FILE);
+    if (file !== null && el.hasAttribute(USE)) push(files, anchorKey({ file, id: baseId(el) }), el);
+  }
+  return (anchor) => {
+    const found = named.get(anchorKey(anchor)) ?? (anchor.file === screenPath ? uses.get(anchor.id) : undefined);
+    if (found) return found;
+    const all = files.get(anchorKey(anchor)) ?? [];
+    return all.filter((el) => el.getAttribute(USE) === all[0]?.getAttribute(USE));
+  };
+}
+
+/** Whether an element is the one an id of states.json or `data-opens` means. */
+export const answersTo = (el: Element, screenPath: string, id: string) =>
+  anchorFor(el, screenPath).id === id || usesAt(el).includes(id) || el.getAttribute('data-id') === id;
+
+/** The element a state opens: by address; a plain id is the screen's own element, else a use's
+    component, else the first element a component draws with it. */
+export function openTarget(root: ParentNode, screenPath: string, id: string): Element | undefined {
+  const all = [...root.querySelectorAll('[data-id]')].filter((el) => !el.getAttribute('data-id')?.includes('.'));
+  const at = (el: Element) => anchorFor(el, screenPath).id === id && anchorFor(el, screenPath).file === screenPath;
+  return (
+    all.find(at) ?? all.find((el) => usesAt(el).includes(id)) ?? all.find((el) => el.getAttribute('data-id') === id)
+  );
+}
+
+/** What a trigger's `data-opens` means where it is: an element of its own use first, then of the
+    uses around it, then of the screen. `name` is how the screen's states list it; undefined when
+    none does. */
+export function triggered(
+  root: ParentNode,
+  screenPath: string,
+  trigger: Element,
+  opens: readonly string[],
+): { element: Element; name: string } | undefined {
+  const id = trigger.getAttribute('data-opens') ?? '';
+  const around = trigger.getAttribute(USE)?.split('/') ?? [];
+  const find = finder(root, screenPath);
+  const near = around
+    .map((_, i) => around.slice(0, around.length - i).join('/'))
+    .flatMap((use) => find({ file: screenPath, id: `${use}/${id}` }))[0];
+  const element = near ?? openTarget(root, screenPath, id);
+  const name = element && [anchorFor(element, screenPath).id, ...usesAt(element)].find((a) => opens.includes(a));
+  if (element && name !== undefined) return { element, name };
+  // A state that lists a plain id opens the first element it means.
+  const first = opens.includes(id) ? openTarget(root, screenPath, id) : undefined;
+  return first && { element: first, name: id };
+}

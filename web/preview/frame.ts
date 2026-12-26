@@ -1,5 +1,6 @@
 /* Inside the preview's sandboxed frame: draws what the page around it asks for, and says which element a
    press opened. A page opened from disk has no origin to name, so each side knows the other by its window. */
+import { openTarget, triggered } from '../frame/address.js';
 import type { LoadPayload } from '../frame/protocol.js';
 import { render } from '../frame/render.js';
 import { calm, still } from '../frame/still.js';
@@ -21,10 +22,12 @@ window.addEventListener('message', (event) => {
 });
 
 /** A trigger opens its element; a press outside what is open closes it. */
-function pressed(target: Element, { open, opens }: LoadPayload) {
-  const trigger = target.closest('[data-opens]')?.getAttribute('data-opens');
-  if (trigger && opens.includes(trigger)) say({ type: 'open', id: trigger === open ? null : trigger });
-  else if (open !== null && !target.closest(`[data-id="${CSS.escape(open)}"]`)) say({ type: 'open', id: null });
+function pressed(target: Element, { open, opens, screenPath }: LoadPayload) {
+  const trigger = target.closest('[data-opens]');
+  const found = trigger && triggered(document.body, screenPath, trigger, opens);
+  if (found) say({ type: 'open', id: found.name === open ? null : found.name });
+  else if (open !== null && !openTarget(document.body, screenPath, open)?.contains(target))
+    say({ type: 'open', id: null });
 }
 
 document.addEventListener('click', (event) => {

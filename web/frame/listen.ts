@@ -3,6 +3,7 @@
    the runtime draws it and answers. A new load re-renders in place.
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
+import { triggered } from './address.js';
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
@@ -19,7 +20,7 @@ import {
   type Wanted,
 } from './protocol.js';
 import { drawnAnew, patch, watchHands } from './patch.js';
-import { byId, draw, type Read } from './render.js';
+import { draw, type Read } from './render.js';
 import { calm, fontsReady, hold, settle, still } from './still.js';
 
 let shown: LoadPayload | undefined;
@@ -40,19 +41,18 @@ function closeAll(): boolean {
 
 const told = (id: string | null) => say({ bd: 1, type: 'opened', key: shown?.key ?? 0, id });
 
-function toggle(id: string) {
-  const el = byId(id);
-  if (!el) return;
-  const on = !el.hasAttribute('data-open');
+function toggle({ element, name }: { element: Element; name: string }) {
+  const on = !element.hasAttribute('data-open');
   closeAll();
-  if (on) el.setAttribute('data-open', '');
-  told(on ? id : null);
+  if (on) element.setAttribute('data-open', '');
+  told(on ? name : null);
 }
 
 /** Run mode's click: a trigger toggles its element, a press outside what is open closes it. */
-function follow(target: Element, opens: string[]) {
-  const trigger = target.closest('[data-opens]')?.getAttribute('data-opens');
-  if (trigger && opens.includes(trigger)) toggle(trigger);
+function follow(target: Element, at: LoadPayload) {
+  const trigger = target.closest('[data-opens]');
+  const found = trigger && triggered(document.body, at.screenPath, trigger, at.opens);
+  if (found) toggle(found);
   else if (!target.closest('[data-open]') && closeAll()) told(null);
 }
 
@@ -61,7 +61,7 @@ function onClick(event: MouseEvent) {
   if (!(target instanceof Element)) return;
   // A design's links never leave the frame.
   if (target.closest('a, area')) event.preventDefault();
-  if (shown?.run) follow(target, shown.opens);
+  if (shown?.run) follow(target, shown);
   else if (shown?.pin) picked(shown, target, event);
 }
 

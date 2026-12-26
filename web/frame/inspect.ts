@@ -1,16 +1,14 @@
 /* Inspect, inside the frame: which part is under the pointer or was pressed, the parts there are,
    and how one of them is drawn, its values named by the tokens that give them. */
+import { anchorFor, finder } from './address.js';
 import { resolved } from './checks/tokens.js';
-import { copyOf, fileOf } from './marks.js';
+import { copyOf } from './marks.js';
 import { colour } from './measure.js';
 import { PARTS_MAX, type Group, type PartDetail, type PartRef, type PartRow, type Pointed } from './parts-protocol.js';
-import type { LoadPayload } from './protocol.js';
-
-const baseId = (el: Element) => (el.getAttribute('data-id') ?? '').split('.')[0] ?? '';
+import { anchorKey, type LoadPayload } from './protocol.js';
 
 const refOf = (el: Element, screenPath: string): PartRef => ({
-  file: fileOf(el, screenPath),
-  id: baseId(el),
+  ...anchorFor(el, screenPath),
   copy: copyOf(el, screenPath),
 });
 
@@ -30,18 +28,16 @@ const visible = (el: Element) => {
 export function partsShown(screenPath: string): PartRef[] {
   const out = new Map<string, PartRef>();
   for (const el of document.body.querySelectorAll('[data-id]')) {
-    const file = fileOf(el, screenPath);
-    const id = baseId(el);
-    if (!out.has(`${file}#${id}`) && visible(el)) out.set(`${file}#${id}`, { file, id, copy: 0 });
+    const anchor = anchorFor(el, screenPath);
+    const key = anchorKey(anchor);
+    if (!out.has(key) && visible(el)) out.set(key, { ...anchor, copy: 0 });
     if (out.size === PARTS_MAX) break;
   }
   return [...out.values()];
 }
 
 const elementOf = (screenPath: string, part: PartRef) =>
-  [...document.body.querySelectorAll('[data-id]')].filter(
-    (el) => baseId(el) === part.id && fileOf(el, screenPath) === part.file && visible(el),
-  )[part.copy];
+  finder(document.body, screenPath)(part).filter(visible)[part.copy];
 
 /** Which token names say what a property is, and the property the token is tried as. */
 const KINDS = {
