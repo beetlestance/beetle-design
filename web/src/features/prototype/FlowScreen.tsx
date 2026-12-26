@@ -1,3 +1,6 @@
+import '../../app/workbenchStyles.js';
+import '../../styles/prototype.css';
+import { flowPath } from './path.js';
 /* The address of a flow, `…/design/flows/<id>`: a tablet or computer opens its start in Play; a
    window too small for the app shows the prototype alone, filling it. Signing in and who may see
    the project are as everywhere. */
@@ -20,9 +23,6 @@ const subscribe = (changed: () => void) => {
 };
 const useWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
 const useHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
-
-export const flowPath = (project: string, flow: string) =>
-  `/projects/${encodeURIComponent(project)}/design/flows/${encodeURIComponent(flow)}`;
 
 /** Why there is nothing to play. */
 function Nothing({ title, said }: { title: string; said?: string | undefined }) {

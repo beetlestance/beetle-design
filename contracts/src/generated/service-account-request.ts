@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/service-account-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { serviceAccountRequest } from './validators.js';
+import { serviceAccountRequest } from './service-account-request.validator.js';
 
 export const serviceAccountRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -70,4 +70,4 @@ export const serviceAccountRequestSchema = {
 
 export type ServiceAccountRequest = FromSchema<typeof serviceAccountRequestSchema>;
 
-export const checkServiceAccountRequest: Check<ServiceAccountRequest> = checker(serviceAccountRequest);
+export const checkServiceAccountRequest: Check<ServiceAccountRequest> = /* @__PURE__ */ checker(serviceAccountRequest);

@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/session-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { sessionRequest } from './validators.js';
+import { sessionRequest } from './session-request.validator.js';
 
 export const sessionRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -15,4 +15,4 @@ export const sessionRequestSchema = {
 
 export type SessionRequest = FromSchema<typeof sessionRequestSchema>;
 
-export const checkSessionRequest: Check<SessionRequest> = checker(sessionRequest);
+export const checkSessionRequest: Check<SessionRequest> = /* @__PURE__ */ checker(sessionRequest);

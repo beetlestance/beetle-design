@@ -11,6 +11,7 @@ export interface Drawing {
   name: string;
   /** The same for every drawing held against this earlier side, so that it is drawn once. */
   was: string;
+  now: string;
 }
 
 /** One state in one content profile and theme, at each size. */
@@ -82,6 +83,7 @@ function unitsOf(
       skin: skin.id,
       drawings: to.file.viewports.map((viewport) => ({
         viewport,
+        now: [hashes.after, is.screen.id, is.state.id, profile, skin.id, viewport.id].join('|'),
         was: [hashes.before, was.screen.id, was.state.id, profile, skin.id, viewport.id].join('|'),
         name: comparisonName({ ...hashes, ...moved, ...at, profile, skin: skin.id, viewport: viewport.id }),
       })),

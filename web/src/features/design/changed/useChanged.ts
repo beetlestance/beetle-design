@@ -1,14 +1,14 @@
 /* What differs on the version shown: from the named version before it, for the Changed list, and
    from each version a state was approved at, so that the installation can say whether the approval
    carries. */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignReviewResponse } from '@beetle-design/contracts';
 import { getJson } from '../../../app/api.js';
 import { earlierThan } from '../CompareButton.js';
-import { decisionFor } from '../decision.js';
 import { filesQuery, pathOf } from '../data.js';
+import { defaultState } from '../places-named.js';
 import { askFor, useKeptChanges } from '../results.js';
 import { useDesignReview } from '../reviewData.js';
 import { labelOfId } from '../versions.js';
@@ -38,73 +38,109 @@ export interface Changed {
   /** What this browser knows of each `screen/state` approved at an earlier version, held against
       that. */
   approvals: Map<string, Verdict>;
-  /** Such states found to differ from what was approved. */
-  moved: Set<string>;
 }
 
 export type Verdict = 'comparing' | 'same' | 'differs' | 'unread';
 
-export const NOTHING: Changed = { since: undefined, approvals: new Map(), moved: new Set() };
+export const NOTHING: Changed = { since: undefined, approvals: new Map() };
 
-/** The versions to hold the shown one against, and for which screens; `null` is every screen. */
-function againstOf(workspace: Workspace, review: DesignReviewResponse | undefined) {
-  const { answer, version } = workspace;
-  // A variant of the design has its own versions: nothing is compared across them.
-  if (workspace.direction) return { previous: undefined, pairs: [] };
-  const previous = earlierThan(answer.versions, version)?.id;
-  const out = new Map<string, Set<string> | null>();
-  if (previous !== undefined) out.set(previous, null);
-  for (const d of decidedEarlier(workspace, review)) {
-    const screens = out.get(d.version);
-    if (screens !== null) out.set(d.version, (screens ?? new Set()).add(d.screen));
+/** Index the effective decisions once, preferring an individual state over its whole screen. */
+function approvedEarlier({ design, answer, version, direction }: Workspace, review: DesignReviewResponse | undefined) {
+  if (!design || !review || direction) return [];
+  const decisions = new Map<string, DesignReviewResponse['decisions'][number]>();
+  for (const d of review.decisions) {
+    const key = d.screen + '/' + (d.state ?? '');
+    if (!decisions.has(key)) decisions.set(key, d);
   }
-  return { previous, pairs: [...out] };
-}
-
-/** Approvals made at a version before the one shown. */
-const decidedEarlier = ({ answer, version }: Workspace, review: DesignReviewResponse | undefined) =>
-  (review?.decisions ?? []).filter((d) => {
-    const at = answer.versions.find((v) => v.id === d.version);
-    return d.decision === 'approved' && d.version !== version.id && !(at && at.seq > version.seq);
-  });
-
-/** The states on screen whose approval is one of those, each with the version approved. */
-function approvedEarlier(workspace: Workspace, review: DesignReviewResponse | undefined) {
-  const earlier = new Set(decidedEarlier(workspace, review));
-  return (workspace.design?.screens ?? []).flatMap((screen) =>
+  const seq = new Map(answer.versions.map((v) => [v.id, v.seq]));
+  return design.screens.flatMap((screen) =>
     screen.states.flatMap((state) => {
-      const found = decisionFor(review?.decisions, screen.id, state.id);
-      return found && earlier.has(found) ? [{ screen: screen.id, state: state.id, version: found.version }] : [];
+      const d = decisions.get(screen.id + '/' + state.id) ?? decisions.get(screen.id + '/');
+      if (!d || d.decision !== 'approved' || d.version === version.id || (seq.get(d.version) ?? 0) > version.seq)
+        return [];
+      return [{ screen: screen.id, state: state.id, version: d.version }];
     }),
   );
 }
 
-function usePlans(workspace: Workspace, pairs: [string, Set<string> | null][]) {
+type Earlier = ReturnType<typeof approvedEarlier>;
+type Pair = [string, Set<string> | null];
+
+/** Keep the last named version for Changed and work through older approvals one version at a time. */
+function nextPairs(previous: string | undefined, earlier: Earlier, done: History, viewed: string | undefined) {
+  const pairs: Pair[] = previous ? [[previous, null]] : [];
+  const waiting = earlier.filter(
+    (d) =>
+      d.version !== previous &&
+      !done.deferred.has(d.version) &&
+      done.answers.get(d.screen + '/' + d.state)?.version !== d.version,
+  );
+  const next = waiting.find((d) => d.screen === viewed) ?? waiting[0];
+  if (next) pairs.push([next.version, new Set(waiting.filter((d) => d.version === next.version).map((d) => d.screen))]);
+  return pairs;
+}
+
+const RETRY_MS = 30_000;
+const retryRead = (query: { state: { status: string } }) => (query.state.status === 'error' ? RETRY_MS : false);
+
+function usePlans(workspace: Workspace, pairs: Pair[]) {
   const { project, version, design } = workspace;
   const differs = useQueries({
     queries: pairs.map(([against]) => ({
       queryKey: ['design-differs', project, version.id, against],
-      queryFn: () =>
-        getJson(`${pathOf(project)}/versions/${version.id}/differs?against=${against}`, checkDesignDiffersResponse),
+      enabled: design?.versionId === version.id,
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getJson(
+          `${pathOf(project)}/versions/${version.id}/differs?against=${against}`,
+          checkDesignDiffersResponse,
+          signal,
+        ),
       staleTime: Infinity,
+      refetchInterval: retryRead,
     })),
   });
-  const files = useQueries({ queries: pairs.map(([against]) => filesQuery(project, against)) });
-  const key = [
+  const changes = pairs.map(([, only], i) => differs[i]?.data?.screens.filter((s) => !only || only.has(s.screen)));
+  const files = useQueries({
+    queries: pairs.map(([id], i) => ({
+      ...filesQuery(project, id),
+      refetchInterval: retryRead,
+      enabled: Boolean(changes[i]?.length),
+    })),
+  });
+  function build(
+    screens: (typeof changes)[number],
+    parsed: NonNullable<(typeof files)[number]['data']>['parsed'] | undefined,
+  ) {
+    if (!design || design.versionId !== version.id || !screens) return undefined;
+    const before = parsed?.ok ? parsed.design : undefined;
+    if (screens.length && !before) return undefined;
+    return planOf(design, before, screens);
+  }
+  const key = JSON.stringify([
+    project,
     design?.versionId,
-    ...pairs.map(([id, only], i) => `${id}:${only?.size}:${differs[i]?.dataUpdatedAt}:${files[i]?.dataUpdatedAt}`),
-  ].join();
-  return useMemo(
-    () =>
-      pairs.map(([against, only], i): [string, Plan | undefined] => {
-        const [found, read] = [differs[i]?.data, files[i]?.data];
-        // The files on screen may still be the version's before; its plan would name the wrong one.
-        if (!design || design.versionId !== version.id || !found || !read) return [against, undefined];
-        const screens = found.screens.filter((s) => !only || only.has(s.screen));
-        return [against, planOf(design, read.parsed.ok ? read.parsed.design : undefined, screens)];
-      }),
-    [key],
-  );
+    version.id,
+    ...pairs.map(([id, only], i) => [
+      id,
+      only && [...only],
+      differs[i]?.dataUpdatedAt,
+      files[i]?.dataUpdatedAt,
+      differs[i]?.isError,
+      files[i]?.isError,
+    ]),
+  ]);
+  return useMemo(() => {
+    const failed = new Set<string>();
+    const plans = pairs.map(([against], i): [string, Plan | undefined] => {
+      const screens = changes[i];
+      const read = files[i];
+      if (!read) return [against, undefined];
+      const parsed = read.data?.parsed;
+      if (differs[i]?.isError || (screens?.length && (read.isError || parsed?.ok === false))) failed.add(against);
+      return [against, build(screens, parsed)];
+    });
+    return { plans, failed };
+  }, [key, design]);
 }
 
 const unitsOf = (plan: Plan) =>
@@ -123,8 +159,6 @@ function inOrder<T extends { screen: string; units: Unit[] }>(all: T[], viewed: 
 interface Asked {
   project: string;
   plans: [string, Plan | undefined][];
-  /** Every state has been loaded once. */
-  ready: boolean;
   approved?: string;
   /** The state on view. */
   state?: string | undefined;
@@ -137,8 +171,8 @@ interface Viewed {
 
 /** Asks what is kept of every drawing wanted, and hands the rest to be drawn. `approved` is the
     screens approved earlier, joined by `/`. */
-export function useDrawing(asker: Asker, { project, plans, ready, approved = '', state }: Asked) {
-  const kept = useKeptChanges();
+export function useDrawing(asker: Asker, { project, plans, approved = '', state }: Asked) {
+  const kept = useKeptChanges(project, 'comparison');
   const { screen: viewed = '' } = useParams();
   useEffect(() => {
     const all = inOrder(
@@ -150,12 +184,11 @@ export function useDrawing(asker: Asker, { project, plans, ready, approved = '',
       project,
       all.flatMap(({ units }) => units.flatMap((u: Unit) => u.drawings.map((d) => d.name))),
     );
-    if (ready)
-      compareAll(
-        all.flatMap(({ units }) => units.map((unit) => ({ project, unit, state: units }))),
-        asker,
-      );
-  }, [asker, project, plans, ready, kept, viewed, state, approved]);
+    compareAll(
+      all.flatMap(({ units }) => units.map((unit) => ({ project, unit, state: units }))),
+      asker,
+    );
+  }, [asker, project, plans, kept, viewed, state, approved]);
   useEffect(() => () => compareAll([], asker), [asker]);
 }
 
@@ -200,47 +233,76 @@ function verdictOf(project: string, plan: Plan | undefined, screen: string, stat
   return same === null ? 'unread' : 'same';
 }
 
-/** The states approved earlier that differ from that version's. */
-function movedSince(
-  project: string,
-  earlier: { screen: string; state: string; version: string }[],
-  plans: [string, Plan | undefined][],
-) {
-  const found = new Set<string>();
-  for (const [at, plan] of plans) {
-    const mine = earlier.filter((d) => d.version === at);
-    if (!plan || mine.length === 0) continue;
-    const { screens } = sinceOf(project, plan);
-    for (const { screen, state } of mine) if (screens.get(screen)?.has(state)) found.add(`${screen}/${state}`);
-  }
-  return found;
+/** Keep one verdict per place, valid only for the version it was approved at. */
+interface History {
+  answers: Map<string, { version: string; verdict: Verdict }>;
+  deferred: Set<string>;
 }
-
-/** After every state has been loaded once, so that loading and comparing do not share the first
-    moments. */
-export const loaded = ({ combos, results }: Workspace['coverage']) => combos.every((c) => results.has(c.key));
+const empty: History = { answers: new Map(), deferred: new Set() };
 
 export function useChanged(workspace: Workspace): Changed {
   const review = useDesignReview(workspace.project).data;
-  const { previous, pairs } = againstOf(workspace, review);
-  const plans = usePlans(workspace, pairs);
-  const { coverage, project, answer, version, direction } = workspace;
-  const ready = loaded(coverage);
-  const earlier = direction ? [] : approvedEarlier(workspace, review);
-  useDrawing('design', { project, plans, ready, approved: earlier.map((d) => d.screen).join('/') });
+  const { project, answer, version, direction, design } = workspace;
+  const { screen } = useParams();
+  const previous = direction ? undefined : earlierThan(answer.versions, version)?.id;
+  const earlier = useMemo(() => approvedEarlier(workspace, review), [design, answer, version.id, direction, review]);
+  const key = JSON.stringify([project, version.id]);
+  const [history, setHistory] = useState({ key, done: empty });
+  const done = history.key === key ? history.done : empty;
+  // A failed historical read must not block other versions or become a decision.
+  const retry = done.deferred.size > 0;
+  useEffect(() => {
+    if (!retry) return;
+    const timer = setTimeout(
+      () => setHistory((old) => (old.key === key ? { key, done: { ...old.done, deferred: new Set() } } : old)),
+      RETRY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [key, retry]);
+  const pairs = useMemo(() => nextPairs(previous, earlier, done, screen), [previous, earlier, done, screen]);
+  const { plans, failed } = usePlans(workspace, pairs);
+  const [params] = useSearchParams();
+  const viewed = design?.screens.find((s) => s.id === screen);
+  const state = viewed && (viewed.states.find((s) => s.id === params.get('state')) ?? defaultState(viewed)).id;
+  useDrawing('design', { project, plans, state, approved: earlier.map((d) => d.screen).join('/') });
   const components = useChangedComponents(workspace, previous);
   const drawn = useSyncExternalStore(subscribe, changesSoFar);
-  const kept = useKeptChanges();
-  // Every state is gone through, so only when what is known of them may have changed.
+  const kept = useKeptChanges(project, 'comparison');
+  const approvals = useMemo(() => {
+    const answers = new Map<string, Verdict>();
+    const active = new Map(plans);
+    for (const d of earlier) {
+      const place = d.screen + '/' + d.state;
+      const saved = done.answers.get(place);
+      const verdict =
+        saved?.version === d.version ? saved.verdict : verdictOf(project, active.get(d.version), d.screen, d.state);
+      answers.set(place, verdict);
+    }
+    return answers;
+  }, [done, plans, earlier, project, drawn, kept]);
+  useEffect(() => {
+    const next = plans.find(([id]) => id !== previous);
+    if (!next) return;
+    const [id, plan] = next;
+    if (!plan) {
+      if (failed.has(id)) setHistory({ key, done: { ...done, deferred: new Set(done.deferred).add(id) } });
+      return;
+    }
+    const batch = earlier.filter((d) => d.version === id);
+    if (batch.some((d) => approvals.get(d.screen + '/' + d.state) === 'comparing')) return;
+    const answers = new Map(done.answers);
+    for (const d of batch) {
+      const place = d.screen + '/' + d.state;
+      const verdict = approvals.get(place);
+      if (!verdict) return;
+      answers.set(place, { version: id, verdict });
+    }
+    setHistory({ key, done: { ...done, answers } });
+  }, [approvals, earlier, plans, failed, previous, key, done]);
   return useMemo(() => {
-    const planFor = (at: string) => plans.find(([id]) => id === at)?.[1];
-    const approvals = new Map(
-      earlier.map((d) => [`${d.screen}/${d.state}`, verdictOf(project, planFor(d.version), d.screen, d.state)]),
-    );
-    const moved = movedSince(project, earlier, plans);
-    if (previous === undefined) return { since: undefined, approvals, moved };
-    const plan = planFor(previous);
+    if (previous === undefined) return { since: undefined, approvals };
+    const plan = plans.find(([id]) => id === previous)?.[1];
     const found = plan ? sinceOf(project, plan) : NOT_READ;
-    return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals, moved };
-  }, [project, plans, previous, review, answer, version.id, direction, drawn, kept, components]);
+    return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals };
+  }, [approvals, previous, plans, project, answer, components, drawn, kept]);
 }

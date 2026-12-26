@@ -2,7 +2,7 @@
 import type { DesignResponse } from '@beetle-design/contracts';
 import type { Direction } from '../directions/data.js';
 import type { Design, FileProblem } from './model.js';
-import type { Coverage } from './useCoverage.js';
+import type { CoverageSource } from './useCoverage.js';
 import type { Version } from './versions.js';
 
 export interface Workspace {
@@ -18,7 +18,7 @@ export interface Workspace {
   problems: FileProblem[] | undefined;
   /** The version's files could not be asked for. */
   failed: boolean;
-  coverage: Coverage;
+  coverage: CoverageSource;
   /** Set when this is a variant of the design (a direction): the versions, comments and locks are
       its own. */
   direction?: Direction | undefined;

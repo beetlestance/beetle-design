@@ -52,7 +52,8 @@ function rest(t: Tally): string[] {
 }
 
 /** The card's status line. `broken`: how many of a design's states do not load. */
-export function statusLine(t: Tally | undefined, broken: number): string {
+export function statusLine(t: Tally | undefined, broken: number | undefined): string {
+  if (broken === undefined) return t ? (headline(t) ?? rest(t).join(' · ')) : '';
   const load = broken > 0 ? [`${counted(broken, 'state does', 'states do')} not load`] : [];
   if (!t) return [...load, 'No revision yet'].join(' · ');
   const one = broken === 0 ? headline(t) : undefined;

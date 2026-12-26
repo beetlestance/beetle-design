@@ -1,7 +1,7 @@
 /* A small still picture of how a comment's screen was, for one made on another version or whose part
    is gone: that version's page, drawn live but still, with the element outlined. It opens that
    version. */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DesignComment } from '@beetle-design/contracts';
 import { anchorKey, type Rect } from '../../../frame/protocol.js';
@@ -60,15 +60,18 @@ function Page({ then, comment, width }: { then: ReturnType<typeof thenOf>; comme
 
 export function ThenPicture({ project, comment }: { project: string; comment: DesignComment }) {
   const [search] = useSearchParams();
-  const files = useDesignFiles(project, comment.version);
+  const { ref, seen } = useOnScreen(document);
+  const files = useDesignFiles(project, seen ? comment.version : undefined, true);
   const parsed = files.data?.version.id === comment.version ? files.data.parsed : undefined;
   const then = parsed?.ok ? thenOf(parsed.design, comment) : undefined;
-  const { ref, seen } = useOnScreen(document);
   const [width, setWidth] = useState(0);
-  const measure = (element: HTMLDivElement | null) => {
-    ref(element);
-    if (element && element.clientWidth !== width) setWidth(element.clientWidth);
-  };
+  const measure = useCallback(
+    (element: HTMLDivElement | null) => {
+      ref(element);
+      if (element && element.clientWidth !== width) setWidth(element.clientWidth);
+    },
+    [ref, width],
+  );
   const to = { version: comment.version, state: comment.state, comment: comment.id, panel: 'comments' };
   const ratio = then ? then.viewport.width / then.viewport.height : 1.6;
   return (

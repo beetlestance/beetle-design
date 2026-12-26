@@ -22,7 +22,7 @@ import {
 
 export interface ListDeps {
   projects: Pick<ProjectStore, 'list' | 'revisionRefs'>;
-  designs: Pick<DesignStore, 'design' | 'version'>;
+  designs: Pick<DesignStore, 'design' | 'version' | 'namedCount'>;
   results: CarryDeps['results'];
   runtime: CarryDeps['runtime'];
   designReviews: Pick<DesignReviewStore, 'read'>;
@@ -52,7 +52,7 @@ async function progressOf(deps: ListDeps, project: string, manifestSha256: strin
 
 /** A screen's status at the head version, counted; comments on screens it no longer has still count
     as open or fixed, since they still wait. */
-async function designProgressOf(deps: ListDeps, project: string) {
+async function designProgressOf(deps: ListDeps, project: string, home: boolean) {
   const head = await deps.designs.version(project, 'head');
   const [screens, review] = await Promise.all([screenStatesOf(deps, head), deps.designReviews.read(project)]);
   const progress = { ...noProgress, screens: screens.size, comparing: 0 };
@@ -65,7 +65,9 @@ async function designProgressOf(deps: ListDeps, project: string) {
     if (status !== 'undecided') progress[status]++;
     else if (screens.get(screen)?.some((state) => pending.has(stateKey(screen, state)))) progress.comparing++;
   countComments(progress, review.comments);
-  return progress;
+  if (!home || !head) return { design: progress };
+  const label = head.name ?? `v${(await deps.designs.namedCount(project)) + 1} draft`;
+  return { design: progress, head: { version: head.id, label, createdAt: head.createdAt } };
 }
 
 async function latestOf(deps: ListDeps, { id, latest }: ProjectListing): Promise<ProjectSummary['latest']> {
@@ -75,18 +77,25 @@ async function latestOf(deps: ListDeps, { id, latest }: ProjectListing): Promise
   return { ...revision, number: refs.length, review };
 }
 
-async function summarize(deps: ListDeps, project: ProjectListing): Promise<ProjectSummary> {
-  const design = project.kind === 'design' ? await designProgressOf(deps, project.id) : null;
-  return { ...project, latest: await latestOf(deps, project), design };
+async function summarize(deps: ListDeps, project: ProjectListing, home: boolean): Promise<ProjectSummary> {
+  const info = project.kind === 'design' ? await designProgressOf(deps, project.id, home) : { design: null };
+  const latest = await latestOf(deps, project);
+  const result: ProjectSummary = { ...project, latest, ...info };
+  if (home && latest && project.kind === 'screenshots' && latest.summary.shots > 0) {
+    const id = /^[0-9a-f]{32}$/.test(latest.id) ? latest.id : 'latest';
+    result.thumbnail = `/api/v1/projects/${encodeURIComponent(project.id)}/revisions/${id}/thumbnail`;
+  }
+  return result;
 }
 
 /** Every project the caller sees, most recent first. */
 export async function listProjects(
   deps: ListDeps,
   visible: (project: string) => boolean,
+  home = false,
 ): Promise<{ projects: ProjectSummary[] }> {
   const projects: ProjectSummary[] = [];
   for (const project of await deps.projects.list())
-    if (visible(project.id)) projects.push(await summarize(deps, project));
+    if (visible(project.id)) projects.push(await summarize(deps, project, home));
   return { projects };
 }

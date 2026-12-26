@@ -1,13 +1,15 @@
-/* A card's picture for a design: its first screen, drawn live at the card's width. Also which of its
-   states do not load, checked in this browser once the card has come near the screen. */
+/* A card's picture for a design: its first screen, drawn live at the card's width. The last completed coverage pass supplies the failure count. */
 import { useEffect, useState } from 'react';
+import { previewRead } from '../design/backgroundReads.js';
 import { useTheme } from '../../components/Theme.js';
-import { useDesign, useDesignFiles } from '../design/data.js';
+import { useQuery } from '@tanstack/react-query';
+import { checkDesignFilesResponse } from '@beetle-design/contracts';
+import { getJson } from '../../app/api.js';
+import { pathOf, useDesign } from '../design/data.js';
 import { LiveFrame } from '../design/LiveFrame.js';
-import type { Kept } from '../design/kept.js';
-import { drawingOf, type Design } from '../design/model.js';
-import { useLive, useOnScreen } from '../design/onScreen.js';
-import { useCoverage } from '../design/useCoverage.js';
+import { versionLabel } from '../design/versions.js';
+import { drawingOf, parseDesign, type Design } from '../design/model.js';
+import { knownFailures } from '../design/coverageSummary.js';
 
 function useWidth() {
   const [element, setElement] = useState<HTMLElement | null>(null);
@@ -52,36 +54,66 @@ function Screen({ design, width }: { design: Design; width: number }) {
   );
 }
 
-/** How many of the design's states do not load; `runner` is the pass that finds out. */
-function useBroken(design: Design | undefined) {
-  const { results, combos, runner } = useCoverage(design);
-  const failed = combos.filter((c) => results.get(c.key)?.ok === false);
-  return { broken: new Set(failed.map((c) => `${c.screen.id}/${c.state.id}`)).size, runner };
+/** A separate cache keeps partial previews out of the editor. */
+function useHead(project: string, listed: string | undefined) {
+  const head = useDesign(project, listed ? 'off' : false);
+  const version = listed ?? head.data?.head.id;
+  const files = useQuery({
+    queryKey: ['design-preview', project, version],
+    enabled: version !== undefined,
+    queryFn: ({ signal }) =>
+      previewRead(signal, async () =>
+        parseDesign(
+          await getJson(`${pathOf(project)}/versions/${version}/files?preview=first`, checkDesignFilesResponse, signal),
+        ),
+      ),
+    staleTime: Infinity,
+    gcTime: 15_000,
+  });
+  const parsed = files.data;
+  return {
+    answer: head.data,
+    design: parsed?.ok ? parsed.design : undefined,
+    failed: head.isError || files.isError || parsed?.ok === false,
+  };
 }
 
-/** The design's head, and once `wanted` its files; neither for a project that is not a design. */
-function useHead(project: string, design: boolean, wanted: boolean) {
-  const head = useDesign(project, design ? false : 'off');
-  const files = useDesignFiles(project, wanted ? head.data?.head.id : undefined);
-  const parsed = files.data?.parsed;
-  const failed = head.isError || files.isError || parsed?.ok === false;
-  return { answer: head.data, design: parsed?.ok ? parsed.design : undefined, failed };
+export interface CardHead {
+  version: string;
+  label: string;
+  createdAt: string;
+  broken: number | undefined;
 }
 
-/** The design's files are read once its card is near the screen (`wanted`); its screen is drawn
-    while it is near or kept. `broken` counts the states that do not load; put `runner` on the card. */
-export function useDesignShot(project: string, kept: Kept, isDesign: boolean) {
-  const { ref: seenRef, seen } = useOnScreen(document);
-  const [wanted, setWanted] = useState(false);
-  if (seen && !wanted) setWanted(true);
-  const live = useLive(seen && isDesign, kept, project);
-  const { answer, design, failed } = useHead(project, isDesign, wanted && isDesign);
-  const { broken, runner } = useBroken(design);
-  const { ref: widthRef, width } = useWidth();
-  const picture = failed ? (
-    <span className="home-noshot">The design could not be shown</span>
-  ) : (
-    live && design && width > 0 && <Screen design={design} width={width} />
+/** Only the small caption survives the preview leaving the viewport. */
+export function DesignShot({
+  project,
+  listed,
+  onHead,
+}: {
+  project: string;
+  listed: string | undefined;
+  onHead: (head: CardHead) => void;
+}) {
+  const { answer, design, failed } = useHead(project, listed);
+  const { ref, width } = useWidth();
+  useEffect(() => {
+    if (!answer) return;
+    const { head, versions } = answer;
+    onHead({
+      version: head.id,
+      label: versionLabel(versions, head),
+      createdAt: head.createdAt,
+      broken: knownFailures(head.id),
+    });
+  }, [answer, onHead]);
+  return (
+    <div className="home-shot" ref={ref}>
+      {failed ? (
+        <span className="home-noshot">The design could not be shown</span>
+      ) : (
+        design && width > 0 && <Screen design={design} width={width} />
+      )}
+    </div>
   );
-  return { seenRef, widthRef, picture, runner, broken, answer };
 }

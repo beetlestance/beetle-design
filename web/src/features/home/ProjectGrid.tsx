@@ -1,8 +1,9 @@
 /* Home's projects: the title, search, quick chips and the cards, or why there is none. */
-import { useState, type ReactNode } from 'react';
+import { WindowRows } from '../../components/WindowRows.js';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SessionResponse } from '@beetle-design/contracts';
 import { roleOn, useAccount, type Organisation } from '../../app/account.js';
-import { keptAway, useKept } from '../design/kept.js';
+import { useKept } from '../design/kept.js';
 import { ProjectCard } from './ProjectCard.js';
 import type { Project } from './projectGroups.js';
 import { MoveProject, type Moving } from './MoveProject.js';
@@ -69,26 +70,56 @@ function Cards({ projects }: { projects: readonly Project[] }) {
   const [removing, setRemoving] = useState<Removing>();
   const [moving, setMoving] = useState<Moving>();
   // A card's picture is a whole page: only a few are kept.
-  const kept = useKept(Math.ceil(keptAway() / 9));
+  const kept = useKept(2);
+  const grid = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(4);
+  useLayoutEffect(() => {
+    const host = grid.current;
+    if (!host) return;
+    const read = () => setColumns(Number(getComputedStyle(host).getPropertyValue('--home-columns')) || 4);
+    const observer = new ResizeObserver(read);
+    observer.observe(host);
+    read();
+    return () => observer.disconnect();
+  }, []);
+  const rows = useMemo(
+    () =>
+      Array.from({ length: Math.ceil(projects.length / columns) }, (_, i) => {
+        const cards = projects.slice(i * columns, (i + 1) * columns);
+        return { key: JSON.stringify(cards.map((p) => p.id)), kind: 'cards', estimate: 300, cards };
+      }),
+    [projects, columns],
+  );
   return (
     <>
-      <ul className="home-grid" aria-label="Projects">
-        {projects.map((project) => (
-          <ProjectCard
-            key={project.id}
-            project={project}
-            kept={kept}
-            onMove={
-              targetsOf(session, project).length > 0
-                ? (opener) => setMoving({ project, opener, targets: targetsOf(session, project) })
-                : undefined
-            }
-            onRemove={
-              roleOn(session, project.id) === 'admin' ? (opener) => setRemoving({ project, opener }) : undefined
-            }
-          />
-        ))}
-      </ul>
+      <div className="home-list" ref={grid} role="list" aria-label="Projects">
+        <WindowRows
+          rows={rows}
+          root={null}
+          layout={String(columns)}
+          render={({ cards }, row) => (
+            <div className="home-grid" role="presentation">
+              {cards.map((project, index) => (
+                <ProjectCard
+                  key={project.id}
+                  position={row * columns + index + 1}
+                  total={projects.length}
+                  project={project}
+                  kept={kept}
+                  onMove={
+                    targetsOf(session, project).length > 0
+                      ? (opener) => setMoving({ project, opener, targets: targetsOf(session, project) })
+                      : undefined
+                  }
+                  onRemove={
+                    roleOn(session, project.id) === 'admin' ? (opener) => setRemoving({ project, opener }) : undefined
+                  }
+                />
+              ))}
+            </div>
+          )}
+        />
+      </div>
       {moving && <MoveProject moving={moving} onClose={() => setMoving(undefined)} />}
       {removing && <RemoveProject removing={removing} onClose={() => setRemoving(undefined)} />}
     </>

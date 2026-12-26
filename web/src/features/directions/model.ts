@@ -5,11 +5,9 @@ import { personOf } from '../../app/people.js';
 import type { People } from '../../app/people.js';
 import { titleOf, type Design, type ScreenDef, type StateDef } from '../design/model.js';
 import type { ReadyWorkspace, Workspace } from '../design/workspace.js';
-import type { Coverage } from '../design/useCoverage.js';
+import { noCoverage } from '../design/useCoverage.js';
 import type { Version } from '../design/versions.js';
 import type { Direction } from './data.js';
-
-const NO_COVERAGE: Coverage = { results: new Map(), combos: [], runner: null };
 
 /** A direction as a design's views read one: its head is the only version, and its locks are its own. */
 export function directionAnswer(answer: DesignResponse, direction: Direction, people?: People): DesignResponse {
@@ -41,7 +39,7 @@ export function columnWorkspace(
     design,
     problems: undefined,
     failed: false,
-    coverage: NO_COVERAGE,
+    coverage: noCoverage,
     direction,
   };
 }

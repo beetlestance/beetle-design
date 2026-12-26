@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-operations-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designOperationsRequest } from './validators.js';
+import { designOperationsRequest } from './design-operations-request.validator.js';
 
 export const designOperationsRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -339,4 +339,4 @@ export const designOperationsRequestSchema = {
 
 export type DesignOperationsRequest = FromSchema<typeof designOperationsRequestSchema>;
 
-export const checkDesignOperationsRequest: Check<DesignOperationsRequest> = checker(designOperationsRequest);
+export const checkDesignOperationsRequest: Check<DesignOperationsRequest> = /* @__PURE__ */ checker(designOperationsRequest);

@@ -1,3 +1,4 @@
+import '../../app/workbenchStyles.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { ProjectsResponse } from '@beetle-design/contracts';

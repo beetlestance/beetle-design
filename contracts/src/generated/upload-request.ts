@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/upload-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { uploadRequest } from './validators.js';
+import { uploadRequest } from './upload-request.validator.js';
 
 export const uploadRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -63,4 +63,4 @@ export const uploadRequestSchema = {
 
 export type UploadRequest = FromSchema<typeof uploadRequestSchema>;
 
-export const checkUploadRequest: Check<UploadRequest> = checker(uploadRequest);
+export const checkUploadRequest: Check<UploadRequest> = /* @__PURE__ */ checker(uploadRequest);

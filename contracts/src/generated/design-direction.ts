@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-direction.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designDirection } from './validators.js';
+import { designDirection } from './design-direction.validator.js';
 
 export const designDirectionSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -318,4 +318,4 @@ export const designDirectionSchema = {
 
 export type DesignDirection = FromSchema<typeof designDirectionSchema>;
 
-export const checkDesignDirection: Check<DesignDirection> = checker(designDirection);
+export const checkDesignDirection: Check<DesignDirection> = /* @__PURE__ */ checker(designDirection);

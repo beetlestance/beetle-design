@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/batch-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { batchResponse } from './validators.js';
+import { batchResponse } from './batch-response.validator.js';
 
 export const batchResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -28,4 +28,4 @@ export const batchResponseSchema = {
 
 export type BatchResponse = FromSchema<typeof batchResponseSchema>;
 
-export const checkBatchResponse: Check<BatchResponse> = checker(batchResponse);
+export const checkBatchResponse: Check<BatchResponse> = /* @__PURE__ */ checker(batchResponse);

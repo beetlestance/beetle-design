@@ -1,18 +1,24 @@
 /* The checks a view needs: Review's combination on view, or the whole plan for Findings and
    Coverage. Only an open view checks, in its own browser. */
+import { useProgress } from './useCoverage.js';
 import { useMemo } from 'react';
 import { CheckRunner } from './CheckRunner.js';
-import { jobOf, planOf, recall, resultOf, useResults, type CheckJob, type Viewport } from './checkStore.js';
+import {
+  jobOf,
+  planOf,
+  recall,
+  resultOf,
+  useJobResult,
+  useResults,
+  type CheckJob,
+  type Viewport,
+} from './checkStore.js';
 import { useKeptChanges } from './results.js';
 import { everyJob } from './useKeptForDesign.js';
 import { findingsOf } from './findings.js';
 import type { Look } from './model.js';
 import { partName } from './partName.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-/** Longer than the time between two presses of someone stepping through states: a check takes most
-    of a second of the process the page on view draws in. */
-const STEPPING_MS = 1000;
 
 /** The findings of the one combination on view; put `runner` on the page. */
 export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: Viewport) {
@@ -22,40 +28,41 @@ export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: V
     [screen, state, profile, skin, viewport],
   );
   const jobs = useMemo(() => [job], [job]);
-  const kept = useKeptChanges();
+  const kept = useKeptChanges(design.project, 'checks');
   useMemo(() => recall(design, jobs), [design, jobs, kept]);
-  const results = useResults(design.versionId);
+  const result = useJobResult(design.versionId, job);
   return {
-    result: resultOf(results, job),
+    result,
     findings: useMemo(
       () =>
-        findingsOf(jobs, results).map((f) => ({
+        findingsOf(jobs, new Map(result ? [[job.key, result]] : [])).map((f) => ({
           ...f,
           part: f.anchors[0] && partName(design, f.anchors[0], profile),
         })),
-      [design, profile, jobs, results],
+      [design, profile, jobs, job, result],
     ),
-    runner: <CheckRunner design={design} jobs={jobs} still={STEPPING_MS} />,
+    // Leave time to step through states without starting a check at every stop.
+    runner: <CheckRunner design={design} jobs={jobs} still={1000} />,
   };
 }
 
 export type CheckedHere = ReturnType<typeof useCheckHere>;
 
-/** Every combination. Those kept from before are answered at once; the others wait for Coverage's
-    own pass to say which load. */
-export function useCheckPlan({ design, coverage }: ReadyWorkspace) {
+/** Every combination. Those kept from before are answered at once; each new combination starts as soon as its own load succeeds. */
+export function useCheckPlan({ design, coverage: source }: ReadyWorkspace) {
+  const coverage = useProgress(source);
   const { combos, results: loaded } = coverage;
-  const settled = combos.every((c) => loaded.has(c.key));
+  const settled = loaded.size === combos.length;
   // Every job there can be, as if each combination loaded.
   const all = useMemo(() => everyJob(design), [design]);
-  const kept = useKeptChanges();
+  const kept = useKeptChanges(design.project, 'checks');
   useMemo(() => recall(design, all), [design, all, kept]);
   const results = useResults(design.versionId);
   // Once settled, a version's coverage does not change.
   const loading = useMemo(() => (settled ? planOf(design, coverage) : undefined), [settled, design]);
   const jobs = useMemo<CheckJob[]>(
-    () => loading ?? all.filter((job) => resultOf(results, job)),
-    [loading, all, results],
+    () => loading ?? all.filter((job) => loaded.get(job.combo)?.ok || resultOf(results, job)),
+    [loading, loaded, all, results],
   );
   const byCombo = useMemo(() => {
     const out = new Map<string, CheckJob[]>();
@@ -68,13 +75,14 @@ export function useCheckPlan({ design, coverage }: ReadyWorkspace) {
     byCombo,
     results,
     findings: useMemo(() => findingsOf(jobs, results), [jobs, results]),
+    coverage,
     done: answers.filter(Boolean).length,
     /** Nothing is left to check: every job there can be has an answer, or every combination has
         loaded or not and every job of those that load has one. */
     finished: all.every((job) => resultOf(results, job)) || (settled && answers.every(Boolean)),
     unchecked: answers.filter((a) => a?.loads && a.reason !== null).length,
     settled,
-    runner: <CheckRunner design={design} jobs={jobs} />,
+    runner: <CheckRunner design={design} jobs={all} loaded={loaded} />,
   };
 }
 

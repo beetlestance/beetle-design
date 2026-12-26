@@ -103,7 +103,8 @@ export function useRegions(project: string, before: string | undefined, after: s
 export function useBeforeModel(project: string, before: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ['revision', project, before],
-    queryFn: () => loadRevision(project, before ?? ''),
+    queryFn: ({ signal }) => loadRevision(project, before ?? '', signal),
+    gcTime: 60000,
     enabled: enabled && before !== undefined && isRevisionId(before),
     staleTime: Infinity,
     retry: (count, error) => count < 1 && !notHere(error),

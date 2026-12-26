@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-picks-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designPicksResponse } from './validators.js';
+import { designPicksResponse } from './design-picks-response.validator.js';
 
 export const designPicksResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -122,4 +122,4 @@ export const designPicksResponseSchema = {
 
 export type DesignPicksResponse = FromSchema<typeof designPicksResponseSchema>;
 
-export const checkDesignPicksResponse: Check<DesignPicksResponse> = checker(designPicksResponse);
+export const checkDesignPicksResponse: Check<DesignPicksResponse> = /* @__PURE__ */ checker(designPicksResponse);

@@ -4,7 +4,7 @@ JSON Schema 2020-12 is the source of every wire and file shape.
 
 - Inputs: `schemas/*.schema.json`, `operations.json` (the HTTP operations list).
 - Outputs: `src/generated/<name>.ts`, each schema as a const, its TypeScript type and
-  `check<Name>()`; `validators.js`, Ajv standalone code, so nothing compiles code at run
+  `check<Name>()`; `<name>.validator.js`, Ajv standalone code, so nothing compiles code at run
   time (the page's CSP forbids eval). `src/index.ts` re-exports them with `operations` and
   `src/batch.ts` (the batch body encoder and send planner) and `src/expected.ts` (the skins a
   case expects, shared by the installation's counts and the page).

@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/member-lookup-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { memberLookupRequest } from './validators.js';
+import { memberLookupRequest } from './member-lookup-request.validator.js';
 
 export const memberLookupRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -23,4 +23,4 @@ export const memberLookupRequestSchema = {
 
 export type MemberLookupRequest = FromSchema<typeof memberLookupRequestSchema>;
 
-export const checkMemberLookupRequest: Check<MemberLookupRequest> = checker(memberLookupRequest);
+export const checkMemberLookupRequest: Check<MemberLookupRequest> = /* @__PURE__ */ checker(memberLookupRequest);

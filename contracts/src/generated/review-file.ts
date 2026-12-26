@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/review-file.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { reviewFile } from './validators.js';
+import { reviewFile } from './review-file.validator.js';
 
 export const reviewFileSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -393,4 +393,4 @@ export const reviewFileSchema = {
 
 export type ReviewFile = FromSchema<typeof reviewFileSchema>;
 
-export const checkReviewFile: Check<ReviewFile> = checker(reviewFile);
+export const checkReviewFile: Check<ReviewFile> = /* @__PURE__ */ checker(reviewFile);

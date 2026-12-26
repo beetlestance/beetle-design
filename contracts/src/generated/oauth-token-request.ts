@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/oauth-token-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { oauthTokenRequest } from './validators.js';
+import { oauthTokenRequest } from './oauth-token-request.validator.js';
 
 export const oauthTokenRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -43,4 +43,4 @@ export const oauthTokenRequestSchema = {
 
 export type OauthTokenRequest = FromSchema<typeof oauthTokenRequestSchema>;
 
-export const checkOauthTokenRequest: Check<OauthTokenRequest> = checker(oauthTokenRequest);
+export const checkOauthTokenRequest: Check<OauthTokenRequest> = /* @__PURE__ */ checker(oauthTokenRequest);

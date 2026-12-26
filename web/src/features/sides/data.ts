@@ -6,6 +6,6 @@ import { getJson } from '../../app/api.js';
 export function useSidesAnswer(project: string) {
   return useQuery({
     queryKey: ['sides', project],
-    queryFn: () => getJson(`/projects/${encodeURIComponent(project)}/sides`, checkSidesResponse),
+    queryFn: ({ signal }) => getJson(`/projects/${encodeURIComponent(project)}/sides`, checkSidesResponse, signal),
   });
 }

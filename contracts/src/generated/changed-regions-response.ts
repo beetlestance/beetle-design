@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/changed-regions-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { changedRegionsResponse } from './validators.js';
+import { changedRegionsResponse } from './changed-regions-response.validator.js';
 
 export const changedRegionsResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -146,4 +146,4 @@ export const changedRegionsResponseSchema = {
 
 export type ChangedRegionsResponse = FromSchema<typeof changedRegionsResponseSchema>;
 
-export const checkChangedRegionsResponse: Check<ChangedRegionsResponse> = checker(changedRegionsResponse);
+export const checkChangedRegionsResponse: Check<ChangedRegionsResponse> = /* @__PURE__ */ checker(changedRegionsResponse);

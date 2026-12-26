@@ -61,6 +61,13 @@ export const commands: readonly Command[] = [
     about: 'One revision: its cases, screenshots and findings',
   },
   {
+    words: 'revision preview',
+    operation: 'revisionPreview',
+    args: ['revision'],
+    defaults: latest,
+    about: 'A revision’s first screenshot, small, in light and dark',
+  },
+  {
     words: 'compare',
     operation: 'compareRevisions',
     query: ['before', 'after', 'unchanged'],

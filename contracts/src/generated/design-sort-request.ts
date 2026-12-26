@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-sort-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designSortRequest } from './validators.js';
+import { designSortRequest } from './design-sort-request.validator.js';
 
 export const designSortRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -133,4 +133,4 @@ export const designSortRequestSchema = {
 
 export type DesignSortRequest = FromSchema<typeof designSortRequestSchema>;
 
-export const checkDesignSortRequest: Check<DesignSortRequest> = checker(designSortRequest);
+export const checkDesignSortRequest: Check<DesignSortRequest> = /* @__PURE__ */ checker(designSortRequest);

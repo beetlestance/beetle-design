@@ -187,6 +187,30 @@
           "organisation": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "head": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "label", "createdAt"],
+            "properties": {
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^v[1-9][0-9]*( draft)?$",
+                "maxLength": 32
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "thumbnail": {
+            "type": "string",
+            "pattern": "^/api/v1/projects/[A-Za-z0-9._:%-]{1,603}/revisions/(latest|[0-9a-f]{32})/thumbnail$"
           }
         }
       }

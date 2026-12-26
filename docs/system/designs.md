@@ -8,6 +8,11 @@ by small operations. Code:
 `adapters/http/design-routes.ts`; [directions](#directions) in `domain/direction.ts`; editing in `domain/design-{html,edit,read}.ts`,
 `application/design-{edit,locks}.ts`, `adapters/http/design-edit-routes.ts`; shapes in `contracts/schemas/design-*.schema.json`.
 
+Home requests `?preview=first` on the design files route. The server reads the first entry in
+`states.json` and selects its screen and first claimed profile before opening the other blobs.
+The response preserves the original file contents and hashes, including the full state index,
+and omits flows. The editor always requests the full version.
+
 ## Workspace files
 
 | Path | Holds |

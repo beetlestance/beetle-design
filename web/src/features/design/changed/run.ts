@@ -87,7 +87,7 @@ export const subscribe = (changed: () => void) => {
 export const changesSoFar = () => changes;
 
 /** Progress is published at most this often: each time redraws what says it. */
-const TELL_MS = 1000;
+const TELL_MS = 250;
 let telling: ReturnType<typeof setTimeout> | undefined;
 let told = -TELL_MS;
 
@@ -109,7 +109,7 @@ const wanted = ({ project, unit, state }: Job) =>
 
 const idle = () =>
   new Promise<void>((done) => {
-    if ('requestIdleCallback' in window) window.requestIdleCallback(() => done(), { timeout: 500 });
+    if ('requestIdleCallback' in window) window.requestIdleCallback(() => done(), { timeout: 100 });
     else setTimeout(done);
   });
 
@@ -142,24 +142,24 @@ async function lookAt(frame: Eyes, page: Page, { viewport }: Drawing) {
 
 type Seen = Awaited<ReturnType<typeof lookAt>>;
 
-/** The earlier sides read in this page's life: several variants are held against one of today's. */
-const earlierSides = new Map<string, Seen>();
+/** Reuse both sides across approvals, moved states and variants. Only the verdict or hash survives. */
+const sides = new Map<string, Seen>();
 const MOST_SIDES = 5000;
 
-async function earlierSide(was: string, draw: () => Promise<Seen>): Promise<Seen> {
-  const known = earlierSides.get(was);
+async function readSide(was: string, draw: () => Promise<Seen>): Promise<Seen> {
+  const known = sides.get(was);
   if (known) return known;
   const seen = await draw();
-  if (earlierSides.size >= MOST_SIDES) earlierSides.clear();
-  earlierSides.set(was, seen);
+  if (sides.size >= MOST_SIDES) sides.clear();
+  sides.set(was, seen);
   return seen;
 }
 
 /** One drawing of both versions, kept when both were read. */
 async function compareAt(project: string, [before, after]: [Page, Page], drawing: Drawing) {
   const [first, second] = [frameOf(0, drawing), frameOf(1, drawing)];
-  const was = () => earlierSide(drawing.was, () => lookAt(first, before, drawing));
-  const is = () => lookAt(second, after, drawing);
+  const was = () => readSide(drawing.was, () => lookAt(first, before, drawing));
+  const is = () => readSide(drawing.now, () => lookAt(second, after, drawing));
   const [a, b] = first === second ? [await was(), await is()] : await Promise.all([was(), is()]);
   // A state that does not load in either is the same nothing.
   const loads = a.reason === null && b.reason === null;
@@ -206,8 +206,13 @@ async function pump() {
   if (going) return;
   going = true;
   clearTimeout(closing);
+  // Each draw already yields to the browser. Request idle time per burst instead of per skin.
+  let yieldAt = 0;
   for (;;) {
-    await idle();
+    if (performance.now() >= yieldAt) {
+      await idle();
+      yieldAt = performance.now() + 40;
+    }
     await quiet();
     while (at < queue.length && !wanted(queue[at] as Job)) at += 1;
     const job = queue[at];

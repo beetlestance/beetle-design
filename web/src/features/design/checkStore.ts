@@ -132,5 +132,8 @@ export const retry = (version: string) =>
     new Map([...(store.get(version) ?? none)].filter(([, result]) => result.reason === null || !result.loads)),
   );
 
+export const useJobResult = (version: string, job: CheckJob) =>
+  useSyncExternalStore(subscribe, () => resultOf(store.get(version) ?? none, job));
+
 export const useResults = (version: string): Results =>
   useSyncExternalStore(subscribe, () => store.get(version) ?? none);

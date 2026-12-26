@@ -74,5 +74,9 @@ const FONTS_MS = 3000;
 export async function fontsReady(): Promise<void> {
   // Layout is what asks for a font.
   void document.body.offsetHeight;
-  await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, FONTS_MS))]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((done) => {
+    timer = setTimeout(done, FONTS_MS);
+  });
+  await Promise.race([document.fonts.ready, late]).finally(() => clearTimeout(timer));
 }

@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/projects-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { projectsResponse } from './validators.js';
+import { projectsResponse } from './projects-response.validator.js';
 
 export const projectsResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -226,6 +226,34 @@ export const projectsResponseSchema = {
           "organisation": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "head": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "label",
+              "createdAt"
+            ],
+            "properties": {
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^v[1-9][0-9]*( draft)?$",
+                "maxLength": 32
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "thumbnail": {
+            "type": "string",
+            "pattern": "^/api/v1/projects/[A-Za-z0-9._:%-]{1,603}/revisions/(latest|[0-9a-f]{32})/thumbnail$"
           }
         }
       }
@@ -235,4 +263,4 @@ export const projectsResponseSchema = {
 
 export type ProjectsResponse = FromSchema<typeof projectsResponseSchema>;
 
-export const checkProjectsResponse: Check<ProjectsResponse> = checker(projectsResponse);
+export const checkProjectsResponse: Check<ProjectsResponse> = /* @__PURE__ */ checker(projectsResponse);

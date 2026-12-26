@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-handoff-file-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designHandoffFileResponse } from './validators.js';
+import { designHandoffFileResponse } from './design-handoff-file-response.validator.js';
 
 export const designHandoffFileResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -28,4 +28,4 @@ export const designHandoffFileResponseSchema = {
 
 export type DesignHandoffFileResponse = FromSchema<typeof designHandoffFileResponseSchema>;
 
-export const checkDesignHandoffFileResponse: Check<DesignHandoffFileResponse> = checker(designHandoffFileResponse);
+export const checkDesignHandoffFileResponse: Check<DesignHandoffFileResponse> = /* @__PURE__ */ checker(designHandoffFileResponse);

@@ -8,7 +8,7 @@ import { checkDesignDiffersResponse, type DesignDiffersResponse } from '@beetle-
 import { getJson } from '../../app/api.js';
 import { planOf, type Plan } from '../design/changed/plan.js';
 import { changesSoFar, sameAmong, subscribe, takenIn } from '../design/changed/run.js';
-import { loaded, useDrawing } from '../design/changed/useChanged.js';
+import { useDrawing } from '../design/changed/useChanged.js';
 import { filesQuery, pathOf } from '../design/data.js';
 import type { Design, ScreenDef } from '../design/model.js';
 import { useKeptChanges } from '../design/results.js';
@@ -171,12 +171,12 @@ export function useVariantsChanged(
   /** The state on view, drawn before the others. */
   state: string | undefined,
 ): ComparedBy {
-  const { project, version, coverage } = workspace;
+  const { project, version } = workspace;
   const read = useRead(workspace, directions);
   const plans = useMemo(() => read.map((r): [string, Plan | undefined] => [r.direction.id, r.plan]), [read]);
-  useDrawing('variants', { project, plans, ready: loaded(coverage), state });
+  useDrawing('variants', { project, plans, state });
   const drawn = useSyncExternalStore(subscribe, changesSoFar);
-  const kept = useKeptChanges();
+  const kept = useKeptChanges(project, 'comparison');
   const found = useMemo(
     () => new Map(read.map((r) => [r.direction.id, comparedOf(project, r)])),
     [project, read, drawn, kept],
