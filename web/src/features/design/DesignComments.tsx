@@ -190,12 +190,17 @@ function List(props: PanelProps & { said: boolean }) {
   );
 }
 
+/** How a comment is started while variants are compared. */
+const HowTo = ({ name, alone }: { name: string; alone: boolean }) => (
+  <p className="quiet">{alone ? PRESS_TO_COMMENT : `Open ${name} to comment, or press c.`}</p>
+);
+
 export function DesignComments(
   props: PanelProps & {
     /** In place of the title: the panel's tabs. */
     tabs?: ReactNode;
     /** Comparing variants: whose comments these are, and of which screen. */
-    variant?: { name: string; screen: string } | undefined;
+    variant?: { name: string; screen: string; alone: boolean } | undefined;
   },
 ) {
   const { workspace, reviewing, tabs, variant } = props;
@@ -231,9 +236,7 @@ export function DesignComments(
         </p>
       )}
       <List {...{ workspace, reviewing }} said={variant !== undefined} />
-      {variant && reviewing.pin && (
-        <p className="quiet">{`Press anywhere on ${variant.name} to comment, or press c.`}</p>
-      )}
+      {variant && reviewing.pin && <HowTo {...variant} />}
       <ApproveFoot />
     </section>
   );

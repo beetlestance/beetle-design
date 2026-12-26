@@ -13,7 +13,7 @@ import { DesignTop } from './DesignTop.js';
 import { DesignTalk } from './DesignTalk.js';
 import { ReviewStage } from './ReviewStage.js';
 import { useCheckHere, type CheckedHere } from './useChecks.js';
-import { DesignRail } from './DesignRail.js';
+import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
 import { useSides } from '../sides/context.js';
@@ -136,6 +136,15 @@ function useModes(view: ReviewView, place: string) {
   return useInspect({ place, on: view.inspect, leave: () => view.change({ inspect: undefined }) });
 }
 
+/** The side panel's list, and j and k through it. */
+function useList(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView) {
+  const { index: at, total, previous, next, step: onStep, state, pick } = view;
+  const steps = { at, total, previous, next, onStep };
+  const list = useDesignList({ workspace, screen: screen.id, current: state.id, onPick: pick, steps });
+  useReviewKeys({ j: () => list.steps?.onStep(1), k: () => list.steps?.onStep(-1) });
+  return list;
+}
+
 interface ScreenProps {
   workspace: ReadyWorkspace;
   screen: ScreenDef;
@@ -171,6 +180,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     conditions: breaks.conditions,
   };
   const counted = findingsCount(checked, breaks.left.length);
+  const list = useList(workspace, screen, view);
   return (
     <>
       <DesignTop
@@ -188,20 +198,11 @@ function Screen({ workspace, screen }: ScreenProps) {
         inspect={inspect}
       />
       {chrome.shown && (
-        <DesignRail
+        <DesignRailOf
           workspace={workspace}
-          screen={screen.id}
-          current={state.id}
+          list={list}
           goneOpen={reviewing.panel === 'gone'}
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
-          onPick={view.pick}
-          steps={{
-            at: view.index,
-            total: view.total,
-            previous: view.previous,
-            next: view.next,
-            onStep: view.step,
-          }}
         />
       )}
       <DesignPanels

@@ -135,8 +135,11 @@
   height: 14px;
 }
 .vr-line {
+  display: flex;
   min-height: 2.9em;
-  margin: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
   padding: 0 var(--space-4);
   color: var(--body);
   font-size: var(--font-size-12);
@@ -153,8 +156,17 @@
   padding: var(--space-4);
   font-size: var(--font-size-13);
 }
-.vr-note .live-dot + * {
-  margin-right: auto;
+.vr-line p {
+  min-width: 0;
+  margin: 0;
+}
+/* Who is at work on it, at the end of the line: its dot beside its words. */
+.vr-editing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--ink);
 }
 .vr-page {
   position: relative;
@@ -176,9 +188,9 @@
   background: transparent;
   cursor: pointer;
 }
-.vr-open:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -4px;
+/* The pins stay above it. */
+.vr-page .dz-overlay {
+  z-index: 4;
 }
 .rv .vr-back,
 .rv .vr-closedbtn {

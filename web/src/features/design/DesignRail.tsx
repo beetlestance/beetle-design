@@ -1,21 +1,30 @@
-/* The side panel of a design's Review: theme and content, then every screen with its states, and
-   the comments on screens that are gone. In a project with screenshots too, the cases of a screen
-   that the design does not have follow its states. */
+/* The side panel of a design's Review: theme and content, then every screen with its states, why
+   each waits, and the comments on screens that are gone. In a project with screenshots too, the
+   cases of a screen that the design does not have follow its states. */
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
-import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import { ScreenTree } from '../../components/ScreenTree.js';
+import {
+  choiceIn,
+  REASON_SHOWN,
+  stepsThrough,
+  type Choice,
+  type Reason,
+  type TreeScreen,
+  type TreeState,
+} from '../../components/screenRows.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useDirections } from '../directions/data.js';
 import { useSeen } from '../directions/sameVariants.js';
 import { useChangedHere } from './changed/context.js';
-import type { Verdict } from './changed/useChanged.js';
 import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
-import { needsYou, standingsOf } from './standing.js';
+import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
@@ -55,9 +64,39 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   );
 }
 
-/** One that could not be compared is not said to have changed. */
-const whyLapsed = (verdict: Verdict | undefined) =>
-  verdict === 'unread' ? 'not compared since approved' : 'changed since approved';
+const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
+
+/** What holds of a state. A lapsed screen's states that did not change themselves are to be approved
+    again. */
+function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boolean): Reason[] {
+  const facts: [Reason, boolean][] = [
+    ['comment', open > 0],
+    ['fixed', fixed],
+    ['changed', differs],
+    ['again', lapsed && !differs],
+    ['undecided', status === 'undecided' && !lapsed],
+  ];
+  return facts.filter(([, holds]) => holds).map(([fact]) => fact);
+}
+
+/** A state's mark and the words at its right: the first that holds, unless it is approved, then what
+    is off about it. */
+function shownAs(status: Standing, facts: Reason[], off: string | undefined) {
+  const [first] = status === 'approved' ? [] : facts;
+  const shown = first && REASON_SHOWN[first];
+  const note = [shown?.word, off].filter(Boolean).join(' · ');
+  return { mark: shown?.mark ?? status, note: note || undefined, facts };
+}
+
+/** What a screen is listed under by itself, where none of its states is: comments on states it no
+    longer has, or a change that is in none of them. */
+function ownOf({ open, fixed }: Stood, differing: Set<string> | undefined): Reason[] {
+  return [
+    ...(open > 0 ? ['comment' as const] : []),
+    ...(fixed ? ['fixed' as const] : []),
+    ...(differing?.size === 0 ? ['changed' as const] : []),
+  ];
+}
 
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, unheld: string[]) {
@@ -65,15 +104,16 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sides = useSides();
-  const { since, approvals } = useChangedHere();
+  const { since, approvals, moved } = useChangedHere();
   // An approval that may yet carry is not asked for again: only one that was found not to.
   const lapsed = new Set(unheld.filter((id) => ['differs', 'unread'].includes(approvals.get(id) ?? 'differs')));
   // Which screens have variants changes seldom.
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const seen = useSeen(workspace.project, workspace.answer.head.id);
   const go = (id: string, change: Record<string, string>) => {
-    const panel = params.get('panel');
-    void navigate(screenPath(workspace.project, id) + carried(params, panel ? { ...change, panel } : change));
+    // The panel and Inspect go along to the next screen.
+    const kept = { panel: params.get('panel') ?? undefined, inspect: params.get('inspect') ?? undefined };
+    void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...change }));
   };
   const fails = (at: ScreenDef, state: StateDef) =>
     at.profiles.some((p) => workspace.coverage.results.get(comboKey(at.id, state.id, p))?.ok === false);
@@ -87,17 +127,18 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
     }));
   const state = (at: ScreenDef, s: StateDef): TreeState => {
     const failed = fails(at, s);
-    const { status, open } = standings.state(at.id, s.id, failed);
-    const changed = since?.screens.get(at.id)?.has(s.id);
+    const stood = standings.state(at.id, s.id, failed);
+    const unread = since?.unread.has(`${at.id}/${s.id}`);
+    // A screen whose approval lapsed is held against what was approved.
+    const differing = (lapsed.has(at.id) ? moved.get(at.id) : undefined) ?? since?.screens.get(at.id);
+    const facts = factsOf(stood, differing?.has(s.id) === true, lapsed.has(at.id));
     return {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      mark: status,
-      count: open,
-      note: failed ? 'fails' : since?.unread.has(`${at.id}/${s.id}`) ? 'not compared' : undefined,
-      unread: since?.unread.has(`${at.id}/${s.id}`),
-      changed,
+      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : undefined),
+      count: stood.open,
+      unread,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });
         onPick(s);
@@ -114,9 +155,7 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
       open: at.id === screen,
       mark: whole.status,
       count: whole.open,
-      needs: needsYou(whole) || lapsed.has(at.id),
-      why: lapsed.has(at.id) ? whyLapsed(approvals.get(at.id)) : undefined,
-      changed: since?.screens.has(at.id),
+      own: ownOf(whole, since?.screens.get(at.id)),
       onPick: () => go(at.id, {}),
       states: [...at.states.map((s) => state(at, s)), ...extra(sides.pairing?.groups.find((g) => g.id === at.id))],
     };
@@ -147,21 +186,36 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
   );
 }
 
-export function DesignRail(props: RailProps) {
-  const { workspace, goneOpen = false, onGone } = props;
-  const review = useDesignReview(workspace.project).data;
+/** The panel's rows, filter and way through them, held by the view so that the keys have them with
+    the panel away. Unfiltered, previous and next are the view's own. */
+export function useDesignList(props: RailProps) {
+  const [choice, setChoice] = useState<Choice>('all');
+  const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
-  const standings = standingsOf(workspace.design, review);
-  const rows = useRows(props, standings, review?.lapsed ?? []);
-  const gone = standings.gone.length;
+  const standings = standingsOf(props.workspace.design, review);
+  const screens = useRows(props, standings, review?.lapsed ?? []);
+  const held = since && { ...since, unread: since.unread.size > 0 };
+  const shown = choiceIn(screens, choice, held);
+  const steps = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
+  return { screens, since: held, choice: shown, onChoice: setChoice, steps, gone: standings.gone.length };
+}
+
+type ListProps = Pick<RailProps, 'workspace' | 'goneOpen' | 'onGone'> & { list: ReturnType<typeof useDesignList> };
+
+export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: ListProps) {
+  const { gone, ...tree } = list;
   return (
     <ScreenTree
-      screens={rows}
-      selects={<Selects {...props} />}
-      needs={countWaiting(rows) + gone}
-      since={since && { ...since, unread: since.unread.size > 0 }}
+      {...tree}
+      choices={CHOICES}
+      badge
+      selects={<Selects workspace={workspace} />}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
-      steps={props.steps}
     />
   );
+}
+
+/** For a view with no keys of its own for the list. */
+export function DesignRail(props: RailProps) {
+  return <DesignRailOf {...props} list={useDesignList(props)} />;
 }

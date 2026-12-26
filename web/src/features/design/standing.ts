@@ -1,7 +1,7 @@
 /* Where each screen and state stands, from the comments and approvals: the words of the side panel
    and Matrix. Pure. */
 import type { DesignReviewResponse } from '@beetle-design/contracts';
-import { MARK_WORDS } from '../../components/ScreenTree.js';
+import { MARK_WORDS } from '../../components/screenRows.js';
 import type { Design } from './model.js';
 import { isUnfixed, placedIn, type Placed } from './places.js';
 
@@ -13,15 +13,20 @@ export interface Stood {
   status: Standing;
   /** Open and reopened comments. */
   open: number;
+  /** A fixed comment waits to be checked. */
+  fixed: boolean;
 }
 
 const openIn = (comments: Placed[]) => comments.filter((p) => isUnfixed(p.comment)).length;
 
+const fixedIn = (comments: Placed[]) => comments.some((p) => p.comment.status === 'fixed');
+
 /** A state of a screen that is not approved, from its comments. */
 const stood = (comments: Placed[]): Stood => {
   const open = openIn(comments);
-  if (open > 0) return { status: 'changes', open };
-  return { status: comments.some((p) => p.comment.status === 'fixed') ? 'fixed' : 'undecided', open };
+  const fixed = fixedIn(comments);
+  if (open > 0) return { status: 'changes', open, fixed };
+  return { status: fixed ? 'fixed' : 'undecided', open, fixed };
 };
 
 const groupedBy = (comments: Placed[], key: (p: Placed) => string) => {
@@ -43,13 +48,14 @@ function standings(design: Design, review: DesignReviewResponse | undefined) {
   const screen = (id: string): Stood => ({
     status: review?.statuses[id] ?? 'undecided',
     open: openIn(onScreen.get(id) ?? []),
+    fixed: fixedIn(onScreen.get(id) ?? []),
   });
   /** An approved screen's states are approved, older open comments and all; one that does not load
       was not there to approve. */
   const state = (id: string, stateId: string, fails: boolean): Stood => {
     const comments = inState.get(`${id}/${stateId}`) ?? [];
     if (screen(id).status !== 'approved') return stood(comments);
-    return { status: fails ? 'undecided' : 'approved', open: openIn(comments) };
+    return { status: fails ? 'undecided' : 'approved', open: openIn(comments), fixed: fixedIn(comments) };
   };
   /** Comments not resolved on screens this version no longer has. */
   const gone = all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved');
@@ -66,5 +72,3 @@ export function standingsOf(design: Design, review: DesignReviewResponse | undef
   mine.set(review ?? NO_REVIEW, found);
   return found;
 }
-
-export const needsYou = ({ status }: Stood) => status === 'changes' || status === 'fixed';

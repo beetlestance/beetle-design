@@ -67,10 +67,62 @@
   font-size: var(--font-size-12);
   white-space: nowrap;
 }
-.dz-chips {
+/* "Screens" and its filter, on one line. */
+.st-line {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-left: var(--space-4);
+}
+.dz-rail .st-line h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-13);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-line h2 span {
+  font-weight: var(--weight-regular);
+}
+.st-filter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.st-filter:hover,
+.st-filter.is-on,
+.st-filter[aria-expanded='true'] {
+  background: var(--press);
+}
+.st-filter .ico {
+  width: 16px;
+  height: 16px;
+}
+.st-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-4);
+  border-radius: var(--pill);
+  background: var(--ink);
+  color: var(--float);
+  font: var(--weight-strong) var(--font-size-12)/18px var(--sans);
+  text-align: center;
+}
+.st-search {
+  flex: none;
+  width: 100%;
 }
 /* Every row of the panel: its fill runs from edge to edge, square, while what it says stays in from
    the edge by --row-start and --row-end. No outline at rest or when chosen. */
@@ -215,17 +267,6 @@
   color: var(--body);
   font-weight: var(--weight-regular);
   white-space: nowrap;
-}
-/* A reason too long to stand beside the name and its tag: under them, in from the chevron. */
-.st-screen.is-noted {
-  flex-wrap: wrap;
-  row-gap: 0;
-  padding-block: var(--space-6);
-}
-.st-tree .st-screen.is-noted .dz-fails {
-  order: 1;
-  flex-basis: 100%;
-  padding-left: calc(16px + var(--space-8));
 }
 .st-count {
   flex: none;

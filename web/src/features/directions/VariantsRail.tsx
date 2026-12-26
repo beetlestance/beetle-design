@@ -2,9 +2,17 @@
    screens and states of today's design and of every open variant, each screen saying how many
    variants change it and whether one is picked. Changed lists the states at least one variant looks
    different at, saying which, and the steps go through them. */
-import { ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import { ScreenTree } from '../../components/ScreenTree.js';
+import {
+  choiceIn,
+  REASON_SHOWN,
+  stepsThrough,
+  type Choice,
+  type TreeScreen,
+  type TreeState,
+} from '../../components/screenRows.js';
 import { GoneLine, Selects } from '../design/DesignRail.js';
-import { stateName, type Design, type StateDef } from '../design/model.js';
+import { stateName, type Design } from '../design/model.js';
 import type { Reviewing } from '../design/useReviewing.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -25,15 +33,8 @@ interface Props {
   reviewing: Reviewing;
   /** The screens with a pick. */
   picked: readonly string[];
-  /** Changed is chosen. */
-  changed: boolean;
-  onChanged: (changed: boolean) => void;
-}
-
-interface Place {
-  screen: VariantsView['screens'][number];
-  /** A screen only an unread variant has is one place, without a state. */
-  state: StateDef | undefined;
+  choice: Choice;
+  onChoice: (choice: Choice) => void;
 }
 
 /** A screen's states across today's design and every variant. */
@@ -49,42 +50,6 @@ function changingAt({ view }: Props, screen: string, state: string | undefined) 
   };
 }
 
-/** Whether a place is listed under Changed. */
-function listed(props: Props, { screen, state }: Place) {
-  const { differing, unread } = changingAt(props, screen.id, state?.id);
-  return differing.length > 0 || unread;
-}
-
-/** Every state of every screen, in order: where previous and next go. Under Changed, only those
-    listed there. */
-function useSteps(props: Props) {
-  const { view, current, changed } = props;
-  const places = view.screens.flatMap((screen): Place[] => {
-    const states = statesIn(props, screen.id);
-    return states.length ? states.map((state) => ({ screen, state })) : [{ screen, state: undefined }];
-  });
-  const at = places.findIndex(
-    (p) => p.screen.id === view.screen?.id && (p.state === undefined || p.state.id === current),
-  );
-  const under = (p: Place) => !changed || listed(props, p);
-  const walked = places.filter(under);
-  // From the place on view, round to it again.
-  const others = [...places.slice(at + 1), ...places.slice(0, Math.max(0, at))].filter(under);
-  const to = (by: 1 | -1) => (by > 0 ? others[0] : others.at(-1));
-  const named = (by: 1 | -1) => {
-    const found = to(by);
-    if (!found) return undefined;
-    const { screen, state } = found;
-    return state ? `${screen.title} · ${stateName(state.id)}` : screen.title;
-  };
-  const onStep = (by: 1 | -1) => {
-    const found = to(by);
-    if (found) view.go(found.screen.id, found.state?.id);
-  };
-  const index = at < 0 ? -1 : walked.indexOf(places[at] as Place);
-  return { at: index, total: walked.length, previous: named(-1), next: named(1), onStep };
-}
-
 /** A screen's states, each saying which variants look different there. */
 function rowsOf(props: Props, screen: string): TreeState[] {
   const { view, current } = props;
@@ -96,20 +61,21 @@ function rowsOf(props: Props, screen: string): TreeState[] {
       key: s.id,
       title: stateName(s.id),
       current: screen === view.screen?.id && s.id === current,
+      mark: differing.length > 0 ? REASON_SHOWN.changed.mark : undefined,
       note: differing.length > 0 ? said : unread ? 'not compared' : undefined,
-      changed: differing.length > 0,
+      facts: differing.length > 0 ? ['changed'] : [],
       unread,
       onPick: () => view.go(screen, s.id),
     };
   });
 }
 
-/** A screen's rows, and whether it is one Changed lists. */
+/** A screen's rows, and whether it is changed with none of its states. */
 function changedRows(props: Props, screen: string) {
   const states = rowsOf(props, screen);
   const { view } = props;
   const whole = view.open.some((d) => view.compared.get(d.id)?.screens.get(screen)?.changed === true);
-  return { states, changed: whole || states.some((s) => s.changed) };
+  return { states, own: whole && !states.some((s) => s.facts?.length) ? (['changed'] as const) : [] };
 }
 
 /** What Changed says while, and after, the variants are compared. */
@@ -130,13 +96,6 @@ const after = (list: readonly { id: string }[], current: string) =>
 export function VariantsRail(props: Props) {
   const { workspace, view, directions, reviewing, picked } = props;
   const { file } = workspace.design;
-  const steps = useSteps(props);
-  useReviewKeys({
-    j: () => steps.onStep(1),
-    k: () => steps.onStep(-1),
-    s: () => view.change({ skin: after(file.skins, view.look.skin.id) }),
-    v: () => view.change({ vp: after(file.viewports, view.look.viewport.id) }),
-  });
   const seen = useSeen(workspace.project, workspace.version.id);
   const same = (direction: Direction, screen: string) => seen(direction, screen)?.same === true;
   const screens = view.screens.map((screen): TreeScreen => {
@@ -154,6 +113,15 @@ export function VariantsRail(props: Props) {
       ...changedRows(props, screen.id),
     };
   });
+  const since = sinceOf(view);
+  const choice = choiceIn(screens, props.choice, since);
+  const steps = stepsThrough(screens, choice, true);
+  useReviewKeys({
+    j: () => steps.onStep(1),
+    k: () => steps.onStep(-1),
+    s: () => view.change({ skin: after(file.skins, view.look.skin.id) }),
+    v: () => view.change({ vp: after(file.viewports, view.look.viewport.id) }),
+  });
   const gone = reviewing.gone.length;
   const goneOpen = reviewing.panel === 'gone';
   return (
@@ -166,9 +134,10 @@ export function VariantsRail(props: Props) {
         )
       }
       steps={steps}
-      since={sinceOf(view)}
-      changed={props.changed}
-      onChanged={props.onChanged}
+      since={since}
+      choice={choice}
+      onChoice={props.onChoice}
+      choices={['changed']}
     />
   );
 }

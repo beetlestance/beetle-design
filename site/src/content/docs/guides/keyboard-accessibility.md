@@ -81,7 +81,7 @@ with `1` to `4` for its tabs:
 | `s` / `v` | Next theme / next viewport of this shot |
 | `b` | Next comparison |
 | `g` | Next surround: dark, mid grey, light |
-| `l` | All screens, or only what needs you |
+| `l` | All screens, or only those with open comments |
 | `f` | Focus mode: the screenshot only |
 | `t` | Comments on this case |
 | `h` | Findings on this case |
