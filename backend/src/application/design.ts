@@ -1,7 +1,7 @@
 /* Designs (D2): reading a design's versions and a version's files, and storing a new version.
    A version's files are checked as a whole (domain/design.ts) before any of them is stored. */
 import { checkDesignStates } from '@beetle-design/contracts';
-import { describeProblem, designProblems, type DesignText } from '../domain/design.js';
+import { describeProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignFileRef, DesignStore, DesignVersion } from '../ports/design-store.js';
@@ -10,6 +10,7 @@ import { blobLock } from './blob-lock.js';
 import { boundedCache } from './bounded-cache.js';
 import type { DesignLocks, Lock } from './design-locks.js';
 import { inParallel } from './in-parallel.js';
+import { checkDesign } from './check-design.js';
 
 export interface DesignDeps {
   designs: DesignStore;
@@ -175,7 +176,7 @@ export async function createDesign(
   deps: DesignDeps,
   design: NewDesign,
 ): Promise<Outcome<'created' | 'taken' | 'elsewhere'>> {
-  const problems = designProblems(design.files);
+  const problems = await checkDesign(design.files);
   if (problems.length)
     return fail(422, 'design_invalid', `The design's files were refused: ${problems.map(describeProblem).join('; ')}`);
   const files = await storeFiles(deps, design.files);
@@ -195,7 +196,7 @@ export async function nameNewVersion(
   projectId: string,
   next: Omit<NewDesign, 'id' | 'name' | 'organisation'>,
 ): Promise<Outcome<'appended' | 'current' | 'stale' | 'missing'>> {
-  const problems = designProblems(next.files);
+  const problems = await checkDesign(next.files);
   if (problems.length)
     return fail(422, 'design_invalid', `The design's files were refused: ${problems.map(describeProblem).join('; ')}`);
   const head = await deps.designs.version(projectId, 'head');

@@ -181,7 +181,7 @@ function rowsOf(model: ReviewModel, cases: Case[]): Row[] {
   for (const section of sections) {
     const inSection = cases.filter((c) => c.section === section);
     const count = inSection.filter((c) => !model.absent?.has(c.id)).length;
-    rows.push({ kind: 'section', section, count, ...(count === 0 ? { note: 'not implemented' } : {}) });
+    rows.push({ kind: 'section', section, count, ...(count === 0 ? { note: 'no screenshot' } : {}) });
     for (const item of inSection) {
       const variants = variantsOf(model, item.id);
       (variants.length > 0 ? variants : ['']).forEach((variant, i) =>

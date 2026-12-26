@@ -16,6 +16,23 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Review can reuse previously rendered sides of a comparison across tabs in the same browser.
 - Opening another version can reuse unchanged files already available in the tab.
 
+## 0.62.0
+
+- Saving a design no longer holds up every other request: the whole-design check is far quicker (about
+  0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
+- A state added since its screen was approved is no longer shown as approved when versions are compared.
+  The review now answers one decision for each state a whole screen's approval covers.
+- A state with no screenshot says **no screenshot**, no longer "not implemented": the app cannot know
+  whether it is built.
+- A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
+  than the rest of the app.
+- On PostgreSQL a save writes its files in two statements, not two for every file.
+- An open design shows a change as it is made: a comment, a decision, a new version or a variant, from the page, an
+  agent or the command, without waiting for the next check. The page no longer asks every few seconds while nothing
+  changes. Behind a proxy that holds long answers back, it goes on asking as before.
+- While one browser compares a new version, its other requests for the review come about every 15 seconds instead of
+  every 5.
+
 ## 0.61.0
 
 - Checks warn where screens are not made of their design's components: controls written by hand, list and table rows

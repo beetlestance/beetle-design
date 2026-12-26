@@ -1,5 +1,5 @@
-/* A design's comments and decisions: read again every 5 s while the tab is visible, so an agent's
-   fix appears, and written one item at a time. */
+/* A design's comments and decisions: read again when the stream says so (../live), else every 5 s
+   while the tab is visible, so an agent's fix appears; written one item at a time. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -15,6 +15,7 @@ import {
   type DesignSortRequest,
 } from '@beetle-design/contracts';
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
+import { useLive } from '../live/useLive.js';
 import { pathOf } from './data.js';
 
 /** Sends a request about the design, or about the direction of it named. */
@@ -27,10 +28,11 @@ export function useDesignReview(project: string, direction?: string, enabled = t
   const named = params.get('version');
   const version = direction === undefined && named !== null && /^[0-9a-f]{32}$/.test(named) ? named : undefined;
   const path = inDirection(`${pathOf(project)}/review`, direction);
+  const heard = useLive(project, enabled);
   return useQuery({
     queryKey: ['design-review', project, direction ?? '', version ?? ''],
     queryFn: ({ signal }) => getJson(version ? `${path}?version=${version}` : path, checkDesignReviewResponse, signal),
-    refetchInterval: 5000,
+    refetchInterval: heard ? false : 5000,
     enabled,
   });
 }

@@ -192,7 +192,7 @@
   background: var(--panel);
 }
 .dialog.ac-sheet h2 {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .dialog.ac-sheet .sheet-close {
   font-size: var(--font-size-13);

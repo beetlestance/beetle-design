@@ -1,12 +1,13 @@
 /* Agents' editing API for a design (D2 step 3): small reads (outline, one element, search, what
    changed) and edits by operation, all or none, as one checkpoint after the head they were
    written against. Screens an edit touches are locked to its holder (decision 006). */
+import { setImmediate } from 'node:timers/promises';
 import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from '@beetle-design/contracts';
 import { applyOperations, screenOf, type DesignOperation } from '../domain/design-edit.js';
 import { ensureIds, markupOf, MarkupError } from '../domain/design-html.js';
 import { changes, outline, search } from '../domain/design-read.js';
 import { partsOf, screensPlacing } from '../domain/handoff-parts.js';
-import { describeProblem, designProblems, type DesignProblem, type DesignText } from '../domain/design.js';
+import { describeProblem, type DesignProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignVersion } from '../ports/design-store.js';
 import { createDesign, storeChecked, withoutFiles } from './design.js';
@@ -21,6 +22,7 @@ import {
   type Place,
   type WorkspaceDeps,
 } from './direction-files.js';
+import { checkDesign } from './check-design.js';
 
 export interface EditDeps extends WorkspaceDeps {
   locks: DesignLocks;
@@ -144,6 +146,16 @@ export interface Edit extends Place {
   holder: Holder;
 }
 
+/** The files with an id on every element, a file at a time. */
+async function withIds(files: readonly DesignText[], random: () => number): Promise<DesignText[]> {
+  const out: DesignText[] = [];
+  for (const { path, text } of files) {
+    out.push({ path, text: path.endsWith('.html') ? ensureIds(text, random).text : text });
+    await setImmediate();
+  }
+  return out;
+}
+
 /** Creates a design from an agent's or a person's files: a new project named as its design.json
     says, or the design of an existing screenshot project. Elements without a `data-id` get one. */
 export async function addDesign(
@@ -157,13 +169,10 @@ export async function addDesign(
   }: { files: readonly DesignText[]; message: string | null; by: string; organisation: string | null },
 ): Promise<Outcome<DesignCreateResponse>> {
   // Checked before ids are given, which needs well-shaped markup.
-  const problems = designProblems(files);
+  const problems = await checkDesign(files);
   if (problems.length)
     return refused(422, 'design_invalid', `Nothing was created: ${problems.map(describeProblem).join('; ')}`, problems);
-  const identified = files.map(({ path, text }) => ({
-    path,
-    text: path.endsWith('.html') ? ensureIds(text, deps.random).text : text,
-  }));
+  const identified = await withIds(files, deps.random);
   const { name } = JSON.parse(files.find((f) => f.path === 'design.json')?.text ?? '{}') as DesignFile;
   const created = await createDesign(deps, { id: project, name, files: identified, message, by, organisation });
   if (!created.ok) return created;
@@ -231,7 +240,7 @@ export async function editDesign(deps: EditDeps, edit: Edit): Promise<Outcome<De
     );
   const { files, touched, inserted } = applied.edited;
   const texts = [...files].map(([path, text]) => ({ path, text }));
-  const problems = designProblems(texts);
+  const problems = await checkDesign(texts);
   if (problems.length)
     return refused(422, 'design_invalid', `Nothing was changed: ${problems.map(describeProblem).join('; ')}`, problems);
   // Checked and taken with no await between, so no other holder can slip in.

@@ -1,5 +1,5 @@
-/* A design's directions: one list, read again every 2 s while the tab is visible; a direction's
-   files are asked for only when its head has moved. */
+/* A design's directions: one list, read again when the stream says so (../live), else every 2 s
+   while the tab is visible; a direction's files are asked for only when its head has moved. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   checkDesignDirectionResponse,
@@ -11,6 +11,7 @@ import {
 } from '@beetle-design/contracts';
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
 import { pathOf } from '../design/data.js';
+import { useLive } from '../live/useLive.js';
 import { parseDesign } from '../design/model.js';
 
 export type Direction = DesignDirectionsResponse['directions'][number];
@@ -20,10 +21,11 @@ const listPath = (project: string) => `${pathOf(project)}/directions`;
 
 /** `every`: how often it is read again; a view that only says how many there are asks seldom. */
 export function useDirections(project: string, { enabled = true, every = 2000 } = {}) {
+  const heard = useLive(project, enabled);
   return useQuery({
     queryKey: ['directions', project],
     queryFn: () => getJson(listPath(project), checkDesignDirectionsResponse),
-    refetchInterval: every,
+    refetchInterval: heard ? false : every,
     staleTime: 0,
     enabled,
   });

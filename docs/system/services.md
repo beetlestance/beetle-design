@@ -175,9 +175,39 @@ sign-in start. API clients, and `POST /api/v1/session`, keep the JSON 503.
 The backend is run with 512 MB, of which Node takes about half for its heap. What it keeps to
 answer faster is bounded so that all of it together stays under about 80 MB. The caches of design
 review are bounded by the estimated bytes of what they hold, and keep only what was concluded from
-a version (hashes, verdicts, names), never a version that was read: that holds every element and
+a version (hashes, verdicts, names, what a file breaks), never a version that was read: that holds every element and
 JSON value parsed from its files, about 10 MB for a design of 360 files. One answer, or one save of
 such a design, needs up to about 100 MB while it is made.
+
+## Live updates
+
+Code: `application/live-feed.ts`, `application/announced.ts`, `adapters/http/live-routes.ts`,
+`contracts/src/live.ts`.
+
+`GET /api/v1/projects/{p}/events` is a Server-Sent Events stream on which an open page hears that
+the project's design changed. A message is one word and names nothing: `ready` (the stream is
+open), `beat` (every 25 s), `design` (a version, a checkpoint's name, or who is editing),
+`review` (comments, decisions, approvals, sorted breaks), `comparisons` and `directions`. The page
+reads what it needs by the requests it has anyway, so the stream adds nothing a reader could not
+ask for. Uploads are not told (they belong to no one project), nor screenshots' reviews.
+
+A word is said after the write it is about has returned, by the stores themselves (`announced.ts`
+wraps them where the backend is wired) and by the screen locks, so it is the same for the page, MCP
+and the command. A write that fails or is refused says nothing. Words said within 100 ms go
+together. A browser keeps comparisons every few seconds while it compares, so `comparisons` is
+said at most every 15 s, and once more 5 s after they stop.
+
+It takes a session that may read the project (no token), and asks again before every message
+whether the session is live and still may: one that ended, or lost the project, gets its stream
+closed within a beat. At most 4 streams a session and 32 in all (429 `too_many_streams`); a reader
+that falls 16 KiB behind is dropped. When the server stops it ends the streams first, so no one
+waits for them.
+
+Who listens is held in the backend's memory, which one instance per installation makes enough
+([decision 026](../decisions.md)). A second instance would not hear the first one's writes: it
+would take PostgreSQL `LISTEN`/`NOTIFY` (a notification of project and word after each commit,
+which every instance passes to its own readers), and SQLite installations stay at one. That is not
+built.
 
 ## Moving to a service
 

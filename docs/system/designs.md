@@ -276,6 +276,11 @@ between versions.
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal
 names each file, and the line when one is to blame (up to 50):
 
+The check runs a step at a time (`application/check-design.ts`), so the server answers other
+requests while a save is checked. What a file's content alone breaks is kept by its hash (2 MB),
+so an unchanged file is not judged again. A save whose base stopped being the head meanwhile is
+refused as any stale save is.
+
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
 - Only the paths above; at most 600 files, 256 KiB each, 4 MiB together, UTF-8.
@@ -672,7 +677,9 @@ the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments mad
 `approved`, and `changes` with its `comment` only in what was stored before 0.32.0. With `state` it is
 that state's; without, the whole screen's, which covers the states the screen had at `version` (a state
 added since is not covered). Every decision stored before states were approved one by one is such a
-whole screen's. In `design_decisions`, keyed by `(project_id, screen)`, a state's row is under
+whole screen's. A review answers one decision for each state instead, a whole screen's repeated with
+`state` for each state it covers, so that no reader has to know which states that version had. In
+`design_decisions`, keyed by `(project_id, screen)`, a state's row is under
 `screen/state`.
 
 ### Comments on a component
@@ -733,7 +740,8 @@ Rules:
 
 ## Asking again
 
-An open Review asks for `GET /design/review` every few seconds. The answer has an `ETag` and
+An open Review asks for `GET /design/review` when the [live stream](services.md#live-updates) says
+something changed, and every few seconds while it is down. The answer has an `ETag` and
 `Cache-Control: private, no-cache`: the browser keeps it, sends the tag back before using it again,
 and gets 304 with no body while nothing changed. The page sees a 200 either way.
 `application/review-stamp.ts` makes the tag without making the answer, from: the server's start,

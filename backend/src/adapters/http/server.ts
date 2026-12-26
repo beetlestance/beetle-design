@@ -45,6 +45,9 @@ import { designResultRoutes } from './design-result-routes.js';
 import type { ResultStore } from '../../ports/result-store.js';
 import { handoffRoutes } from './handoff-routes.js';
 import { sidesRoutes } from './sides-routes.js';
+import { announcedLocks } from '../../application/announced.js';
+import type { LiveFeed } from '../../application/live-feed.js';
+import { liveRoutes } from './live-routes.js';
 import { designLocks } from '../../application/design-locks.js';
 import { mcpRoutes } from './agents/mcp-routes.js';
 import { consentRoutes } from './oauth/consent-routes.js';
@@ -62,6 +65,8 @@ export interface ServerOptions {
   directions: DirectionStore;
   designReviews: DesignReviewStore;
   results: ResultStore;
+  /** Who is listening for changes; the stores announce to it. */
+  feed: LiveFeed;
   sides: SidesStore;
   version: string;
   oauth: OAuthStore;
@@ -199,7 +204,7 @@ const designDepsOf = (options: ServerOptions) => ({
   directions: options.directions,
   blobs: options.uploads.blobs,
   runtime: options.uploads.runtime,
-  locks: designLocks(),
+  locks: announcedLocks(designLocks(), options.feed),
 });
 
 interface BrowserDeps {
@@ -236,6 +241,7 @@ function browserRoutes(
   });
   viewerRoutes(scope, options.store, options.uploads.blobs, standingOf);
   compareRoutes(scope, compareDeps);
+  liveRoutes(scope, options, session);
   activityRoutes(scope, options.uploads, { standingOf, projects: options.session.projects });
   commentExportRoutes(scope, exportDeps);
   designRoutes(scope, designDeps, directory);

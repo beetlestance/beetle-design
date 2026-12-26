@@ -12,9 +12,10 @@ import {
 } from '@beetle-design/contracts';
 import pkg from '../../package.json' with { type: 'json' };
 import { styleLineRules } from './css-rules.js';
-import { markupProblems as parsedMarkupProblems } from './design-html.js';
+import { markupProblems as parsedMarkupProblems, type Element } from './design-html.js';
 import { partProblems } from './design-parts.js';
 import { linkProblems } from './links.js';
+import { readingOf } from './design-reading.js';
 
 /** The paths a design may hold, as `design-files-response` names them. */
 export const designPathPattern =
@@ -85,10 +86,22 @@ const unsafeMarkup = new RegExp(
   'i',
 );
 
-function lineProblems(file: DesignText, rule: RegExp, message: string, problems: DesignProblem[]): void {
+/** What one rule found in a file. A line rule stops once the list is full. */
+export interface Finding {
+  line?: number;
+  message: string;
+  capped: boolean;
+}
+
+/** Answers what `make` answers for this file, from an earlier check of the same content if it can. */
+export type Keep = (file: DesignText, make: () => Finding[]) => Finding[];
+
+function lineFindings(file: DesignText, rule: RegExp, message: string): Finding[] {
   const lines = file.text.split('\n');
-  for (let i = 0; i < lines.length && problems.length < 50; i++)
-    if (rule.test(lines[i] ?? '')) problems.push({ path: file.path, line: i + 1, message });
+  const found: Finding[] = [];
+  for (let i = 0; i < lines.length && found.length < 50; i++)
+    if (rule.test(lines[i] ?? '')) found.push({ line: i + 1, message, capped: true });
+  return found;
 }
 
 function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): void {
@@ -104,28 +117,45 @@ function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): 
   for (const path of required) if (!files.some((f) => f.path === path)) problems.push({ path, message: 'is missing' });
 }
 
-function markupProblems(file: DesignText, problems: DesignProblem[]): void {
-  lineProblems(file, unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts', problems);
-  for (const p of parsedMarkupProblems(file.text)) problems.push({ path: file.path, ...p });
-}
+const markupFindings = (file: DesignText, parse: (text: string) => Element[]): Finding[] => [
+  ...lineFindings(file, unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts'),
+  ...parsedMarkupProblems(file.text, parse).map((p) => ({ ...p, capped: false })),
+];
 
 /** Fixtures and the content schema are JSON objects, and the schema's `x-kind`s name kinds. */
-function jsonProblems(file: DesignText, problems: DesignProblem[]): void {
+function jsonFindings(file: DesignText): Finding[] {
+  const problems: DesignProblem[] = [];
   const value = parseJson(file, problems);
-  if (value === undefined) return;
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    problems.push({ path: file.path, message: 'must be a JSON object' });
-  else if (file.path === 'content.schema.json')
-    for (const message of kindProblems(value).slice(0, 5)) problems.push({ path: file.path, message });
+  if (value !== undefined) {
+    if (typeof value !== 'object' || value === null || Array.isArray(value))
+      problems.push({ path: file.path, message: 'must be a JSON object' });
+    else if (file.path === 'content.schema.json')
+      for (const message of kindProblems(value).slice(0, 5)) problems.push({ path: file.path, message });
+  }
+  return problems.map(({ message }) => ({ message, capped: false }));
 }
 
-function contentProblems(files: readonly DesignText[], problems: DesignProblem[]): void {
+/** Every rule one file's content breaks by itself, whatever the other files hold. */
+function fileFindings(file: DesignText, parse: (text: string) => Element[]): Finding[] {
+  const found: Finding[] = [];
+  if (file.path.startsWith('styles/'))
+    for (const [rule, message] of styleLineRules) found.push(...lineFindings(file, rule, message));
+  if (file.path.endsWith('.html')) found.push(...markupFindings(file, parse));
+  if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') found.push(...jsonFindings(file));
+  return found;
+}
+
+function* contentProblems(
+  files: readonly DesignText[],
+  problems: DesignProblem[],
+  { parse, keep }: { parse: (text: string) => Element[]; keep: Keep },
+): Generator<void, void> {
   for (const file of files) {
-    if (file.path.startsWith('styles/')) {
-      for (const [rule, message] of styleLineRules) lineProblems(file, rule, message, problems);
+    for (const { capped, line, message } of keep(file, () => fileFindings(file, parse))) {
+      if (capped && problems.length >= 50) continue;
+      problems.push({ path: file.path, ...(line !== undefined && { line }), message });
     }
-    if (file.path.endsWith('.html')) markupProblems(file, problems);
-    if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') jsonProblems(file, problems);
+    yield;
   }
 }
 
@@ -165,20 +195,27 @@ function stateProblems(
   }
 }
 
-/** Every problem with a version's files; empty when they may be stored. */
-export function designProblems(files: readonly DesignText[]): DesignProblem[] {
+/** Every problem with a version's files; empty when they may be stored. It pauses between steps,
+    so that whoever runs it may let other work in. */
+export function* designChecks(
+  files: readonly DesignText[],
+  keep: Keep = (_file, make) => make(),
+): Generator<void, DesignProblem[]> {
   const problems: DesignProblem[] = [];
   const byPath = new Map(files.map((f) => [f.path, f]));
   if (byPath.size !== files.length) problems.push({ path: '/', message: 'a path appears twice' });
   sizeProblems(files, problems);
-  contentProblems(files, problems);
+  yield;
+  const reading = readingOf(new Map(files.map((f) => [f.path, f.text])));
+  yield* contentProblems(files, problems, { parse: reading.parse, keep });
   const design = checked(byPath.get('design.json'), checkDesignFile, problems);
   const tokens = checked(byPath.get('tokens.json'), checkDesignTokens, problems);
   const states = checked(byPath.get('states.json'), checkDesignStates, problems);
   if (design && tokens && states) referenceProblems(files, { design, tokens, states }, problems);
+  yield;
   // Read only when every file parses.
-  if (problems.length === 0) partProblems(files, problems);
-  if (problems.length === 0) linkProblems(files, problems);
+  if (problems.length === 0) yield* partProblems(files, problems, reading);
+  if (problems.length === 0) yield* linkProblems(files, problems, reading);
   return problems.slice(0, 50);
 }
 
