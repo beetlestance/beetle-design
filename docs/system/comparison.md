@@ -24,7 +24,7 @@ two manifests. 404 `project_not_found`, `revision_not_found`, `revision_in_other
   `unchanged=1`.
 - Order: After's sections and cases in manifest order, then Before-only cases; in a case
   After's slots first.
-- Cached in memory by the pair of manifest hashes (LRU, 80,000 entries in all; one build per
+- Cached in memory by the pair of manifest hashes (LRU, 20,000 entries in all, the newest pair always; one build per
   pair). 20,000 captures a side build in about 0.1 s.
 
 A side whose [pictures were cleared](services.md#old-screenshots) has `cleared`; as Before the

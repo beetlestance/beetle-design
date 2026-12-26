@@ -7,6 +7,9 @@ import { transaction } from './transaction.js';
 function statements(db: DatabaseSync) {
   return {
     design: db.prepare("SELECT 1 FROM projects WHERE id = ? AND kind = 'design'"),
+    stamp: db.prepare(
+      "SELECT count(*) AS n, sum(bytes) AS bytes, max(used_at) AS used FROM design_results WHERE project_id = ? AND name LIKE 's|%'",
+    ),
     find: db.prepare(
       `SELECT name, browser, body FROM design_results
        WHERE project_id = ? AND name IN (SELECT value FROM json_each(?))`,
@@ -36,6 +39,7 @@ function statements(db: DatabaseSync) {
 export function sqliteResultStore(db: DatabaseSync): ResultStore {
   const q = statements(db);
   return {
+    stamp: async (projectId) => JSON.stringify(q.stamp.get(projectId)),
     find: async (projectId, names, now) => {
       const asked = JSON.stringify(names);
       const found = q.find.all(projectId, asked) as unknown as StoredResult[];

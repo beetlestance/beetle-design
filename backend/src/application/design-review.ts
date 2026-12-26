@@ -37,7 +37,7 @@ import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import { partStands } from './part-approvals.js';
-import { boundedCache } from './bounded-cache.js';
+import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { stateDecisions } from './state-decisions.js';
 import {
@@ -72,14 +72,17 @@ export const unknownVersion = (version: string, { direction }: Place) => ({
 });
 
 /** Why the place is not there: not a design, or no such direction of it. */
-async function absent(deps: DesignReviewDeps, { project, direction }: Place) {
+export async function absent(deps: DesignReviewDeps, { project, direction }: Place) {
   if (direction === undefined) return (await deps.designs.design(project)) ? undefined : missing();
   const found = await findDirection(deps, project, direction);
   return found.ok ? undefined : found;
 }
 
 /* Element ids by a file's hash: a file never changes, and the panel asks every few seconds. */
-const elementIds = boundedCache<string, ReadonlySet<string>>(100_000, (ids) => ids.size + 1);
+const elementIds = boundedCache<string, ReadonlySet<string>>(
+  megabytes(4),
+  (ids, key) => entryBytes(key) + 60 * ids.size,
+);
 
 function idsIn(files: readonly { path: string; sha256: string; text: string }[]) {
   return (path: string): ReadonlySet<string> => {
@@ -87,7 +90,10 @@ function idsIn(files: readonly { path: string; sha256: string; text: string }[])
     if (!file) return new Set();
     const cached = elementIds.get(file.sha256);
     if (cached) return cached;
-    const ids = new Set(elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [e.id])));
+    // Copied: an id cut out of the file would keep the file's whole text for as long as it is kept.
+    const ids = new Set(
+      elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [Buffer.from(e.id).toString()])),
+    );
     elementIds.set(file.sha256, ids);
     return ids;
   };
@@ -113,13 +119,19 @@ type Standing = Pick<
 
 type Stored = Pick<DesignReviewResponse, 'comments' | 'decisions'> & { parts: readonly DesignPartApproval[] };
 
+/** What one answer is made at: the head version's id and the stored review. */
+export interface ReviewBasis {
+  head: string;
+  review: Awaited<ReturnType<DesignReviewStore['read']>>;
+}
+
 /** What the head version says of the comments: where each screen stands, and those no screen shows. */
 async function atHead(
   deps: DesignReviewDeps,
   at: Place,
-  review: Stored,
+  { head, review }: ReviewBasis,
 ): Promise<Outcome<Standing & Pick<DesignReviewResponse, 'gone'>>> {
-  const read = await readFiles(deps, at, 'head');
+  const read = await readFiles(deps, at, head);
   if (!read.ok) return read;
   const { files } = read.value;
   const texts = new Map(files.map((f) => [f.path, f.text]));
@@ -165,9 +177,13 @@ async function standing(deps: DesignReviewDeps, at: Place, review: Stored, versi
   };
 }
 
-/** The component files a screen of the head version draws, also through other components. */
-async function componentsOn(deps: DesignReviewDeps, at: Place, screen: string): Promise<ReadonlySet<string>> {
-  const read = await readFiles(deps, at, 'head');
+/** The component files a screen of a version draws, also through other components. */
+async function componentsOn(
+  deps: DesignReviewDeps,
+  at: Place,
+  { version, screen }: { version: string; screen: string },
+): Promise<ReadonlySet<string>> {
+  const read = await readFiles(deps, at, version);
   if (!read.ok) return new Set();
   return partsOf(new Map(read.value.files.map((f) => [f.path, f.text])), screen).components;
 }
@@ -178,18 +194,20 @@ export async function readDesignReview(
   deps: DesignReviewDeps,
   at: Place,
   { screen, you, version }: { screen: string | undefined; you: string; version?: string | undefined },
+  known?: ReviewBasis,
 ): Promise<Outcome<DesignReviewResponse>> {
   const gone = await absent(deps, at);
   if (gone) return gone;
-  const review = await deps.designReviews.read(at.project, at.direction);
-  const head = await atHead(deps, at, review);
+  const basis = known ?? { head: 'head', review: await deps.designReviews.read(at.project, at.direction) };
+  const { review } = basis;
+  const head = await atHead(deps, at, basis);
   if (!head.ok) return head;
   // An older version is asked for by the page that shows it: approvals stand as they do there.
   const older = version === undefined ? undefined : await readFiles(deps, at, version);
   const stands = older?.ok ? await standing(deps, at, review, older.value.version) : head.value;
   const here = <T extends { screen: string }>(list: T[]) =>
     screen === undefined ? list : list.filter((x) => x.screen === screen);
-  const drawn = screen === undefined ? undefined : await componentsOn(deps, at, screen);
+  const drawn = screen === undefined ? undefined : await componentsOn(deps, at, { version: basis.head, screen });
   // A screen's comments, with those on the components it draws.
   const ofScreen = (c: DesignComment) =>
     c.component === undefined ? onScreen(c, screen as string) : drawn?.has(componentFile(c.component)) === true;

@@ -9,7 +9,7 @@ import { movedSteps } from '../domain/moved-states.js';
 import { looksOf, readVersion, type Memo } from '../domain/screen-differs.js';
 import { comparing } from '../domain/screen-pair.js';
 import type { Outcome } from '../domain/upload.js';
-import { boundedCache } from './bounded-cache.js';
+import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 
 export interface Comparison {
   /** The screens added, removed or made of something else, by name. */
@@ -20,7 +20,12 @@ export interface Comparison {
 
 export const hashOfLooks = (looks: string) => createHash('sha256').update(looks).digest('hex').slice(0, 32);
 
-const kept = boundedCache<string, Comparison>(100_000, (c) => c.listed.length + c.screens.length + 1);
+const comparisonBytes = ({ listed, screens }: Comparison, key: string) =>
+  screens.reduce(
+    (sum, s) => (s.moved ?? []).reduce((all, m) => all + 150 + 150 * m.from.length, sum + 250),
+    entryBytes(key) + 60 * listed.length,
+  );
+const kept = boundedCache<string, Comparison>(megabytes(6), comparisonBytes);
 const underWay = new Map<string, Promise<Outcome<Comparison>>>();
 
 async function compare(start: Files, latest: Files): Promise<Comparison> {

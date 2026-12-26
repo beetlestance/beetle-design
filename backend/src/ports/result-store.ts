@@ -18,6 +18,10 @@ export interface ResultLimits {
 }
 
 export interface ResultStore {
+  /** Differs after a comparison (`s|`) is kept or dropped for the project, told without reading the
+      results: the only kind a review's answer is made of. A browser keeps checks all the while it
+      has the design open. */
+  stamp(projectId: string): Promise<string>;
   /** Those of these names that are kept; a read counts as a use, noted at most once a day. */
   find(projectId: string, names: readonly string[], now: Date): Promise<StoredResult[]>;
   /** Keeps each under its name, replacing what was there, except that a comparison once said to
