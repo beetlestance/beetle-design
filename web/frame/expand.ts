@@ -2,9 +2,12 @@
    element saying which component file it came from and which content object it reads. Plain DOM,
    shared by the runtime (render.ts) and the viewer, which reads a design the same way
    (features/design/drawn.ts). */
+import { ATTR_PREFIX } from '@beetle-design/contracts/attributes';
 import { isDataPath } from '@beetle-design/contracts/data-path';
+import { DesignError } from './error.js';
+import { fillFromUse, ownIds } from './fill.js';
 
-export class DesignError extends Error {}
+export { DesignError };
 
 /** The attribute that says which component file an expanded element came from. */
 export const FILE = 'data-bd-file';
@@ -97,21 +100,28 @@ function stamp(node: Element, use: Element, file: string) {
   if (stands) node.setAttribute(ROOT, stands);
 }
 
-/** The element a component's template holds, with the use's attributes as `data-prop-*`. */
-function component(source: Source, use: Element): Element {
+/** What a use says to the component, not to the runtime. */
+const isProperty = (name: string) => !['name', 'data', ...STAMPS].includes(name) && !name.startsWith(ATTR_PREFIX);
+
+/** The element a component's template holds, with the use's attributes as `data-prop-*`, its own
+    ids, and what its `data-attr-*` take from the use. */
+function component(source: Source, use: Element, ids: Set<string>): Element {
   const name = use.getAttribute('name') ?? '';
   const node = templateRoot(source, name).cloneNode(true) as Element;
   unstamp(node);
+  // Its template as written, before anything is put into its slots.
+  const own = [node, ...node.querySelectorAll('*')];
+  ownIds(own, ids);
+  for (const el of own) fillFromUse(el, use);
   stamp(node, use, `components/${name}.html`);
   fill(node, use);
-  for (const a of use.attributes)
-    if (!['name', 'data', ...STAMPS].includes(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
+  for (const a of use.attributes) if (isProperty(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
   return node;
 }
 
-function place(source: Source, use: Element) {
+function place(source: Source, use: Element, ids: Set<string>) {
   try {
-    use.replaceWith(component(source, use));
+    use.replaceWith(component(source, use, ids));
   } catch (error) {
     if (!source.lenient || !(error instanceof DesignError)) throw error;
     use.remove();
@@ -119,6 +129,7 @@ function place(source: Source, use: Element) {
 }
 
 export function expand(source: Source, root: Element) {
+  const ids = new Set([...root.querySelectorAll('[id]')].map((el) => el.id));
   for (let pass = 0; pass < DEEPEST; pass += 1) {
     const uses = root.querySelectorAll('bd-use');
     if (uses.length === 0) return;
@@ -127,7 +138,7 @@ export function expand(source: Source, root: Element) {
       throw new DesignError(`${source.screenPath} places more than ${MOST} components`);
     }
     // One given to a slot the component does not have is gone by now.
-    for (const use of uses) if (root.contains(use)) place(source, use);
+    for (const use of uses) if (root.contains(use)) place(source, use, ids);
   }
   if (!source.lenient) throw new DesignError(`components nest more than ${DEEPEST} deep`);
 }

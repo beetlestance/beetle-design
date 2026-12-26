@@ -2,6 +2,7 @@
    of its states cannot be drawn. It follows the live frame (web/frame/render.ts) without content: a
    component that is missing, or a state that opens an element the page does not have. */
 import type { DesignStates } from '@beetle-design/contracts';
+import { textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -27,8 +28,10 @@ export interface Parts {
 const deepest = 8;
 const mostPlaced = 2000;
 
-/** What binds content: the runtime's `data-k`, `data-v`, `data-bind-*` and `data-each`. */
-const binds = /^data-(k|v|each|bind-.+)$/;
+/** What binds content: the runtime's `data-k`, `data-v`, `data-bind-*` and `data-each`, and a
+    `data-attr-*` that people read. */
+const binds = (name: string, value: string) =>
+  /^data-(k|v|each|bind-.+)$/.test(name) || textKeyOf(name, value) !== undefined;
 
 /** Where markup is read, as web/frame/render.ts reads it. */
 interface At {
@@ -138,7 +141,7 @@ function readerOf(files: Files) {
     addressed(parts, el, at);
     let inside = { ...at, stands: [] as string[] };
     for (const [name, key] of el.attrs) {
-      if (!binds.test(name)) continue;
+      if (!binds(name, key)) continue;
       if (name !== 'data-each') parts.bound.push(bindingOf(at, key));
       else {
         const list = [...at.chain, key].join('.');

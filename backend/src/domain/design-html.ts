@@ -2,7 +2,9 @@
    its file, so an operation, a comment or a change can name one element. Edits splice the
    source text at the positions the parser reports, so the rest of a file keeps its formatting.
    Pure: text in, text out. */
+import { isScriptUrl } from '@beetle-design/contracts/attributes';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
+import { isEventHandler } from './event-handlers.js';
 
 type Node = DefaultTreeAdapterMap['childNode'] | DefaultTreeAdapterMap['documentFragment'];
 type ParsedElement = DefaultTreeAdapterMap['element'];
@@ -267,17 +269,11 @@ const unsafeTags = new Set([
   'base',
   'form',
 ]);
-/** A URL that runs script, after the parser decoded entities; browsers ignore whitespace and
-    control characters in the scheme. */
-const scriptUrl = (value: string) =>
-  /^(javascript|vbscript|data):/i.test([...value].filter((c) => c > ' ').join('')) &&
-  !/^data:image\//i.test(value.trim());
-
 function elementProblem(el: Element): string | undefined {
   if (unsafeTags.has(el.tag)) return `<${el.tag}>`;
   for (const [name, value] of el.attrs) {
-    if (name.startsWith('on')) return `the ${name} handler on <${el.tag}>`;
-    if (scriptUrl(value)) return `a script URL in ${name} on <${el.tag}>`;
+    if (isEventHandler(name)) return `the ${name} handler on <${el.tag}>`;
+    if (isScriptUrl(value)) return `a script URL in ${name} on <${el.tag}>`;
   }
   return undefined;
 }

@@ -3,6 +3,7 @@
    them is as it was. The files have passed the other checks. Pure. */
 import { isDataPath, type DesignStates } from '@beetle-design/contracts';
 import { statesNamed } from '@beetle-design/contracts/address';
+import { ATTR_PREFIX, isFillable, isMarkName, MARK_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { rulesOf, styleLineRules } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import type { DesignProblem, DesignText } from './design.js';
@@ -155,16 +156,51 @@ function stateProblems(files: Files, sources: readonly Source[], say: Say) {
   for (const { path, elements } of sources) for (const el of elements) conditionProblems(path, el, statesFor, say);
 }
 
+/** The states a `data-when` or a mark names; says what is wrong with the mark itself. */
+function namedBy(path: string, el: Element, [attribute, value]: [string, string], say: Say): string[] | undefined {
+  if (attribute === 'data-when') return statesNamed(value);
+  if (!attribute.startsWith(MARK_PREFIX)) return undefined;
+  const named = statesNamed(value);
+  if (!isMarkName(attribute.slice(MARK_PREFIX.length)))
+    say(path, el.line, `has ${attribute}, whose name is taken or not lower case; use one such as data-mark-busy`);
+  else if (!named) say(path, el.line, `has ${attribute}="${value}"; write state: and the states`);
+  return named;
+}
+
 function conditionProblems(path: string, el: Element, statesFor: (path: string) => Set<string>, say: Say) {
-  const named = statesNamed(el.attrs.get('data-when') ?? '');
-  if (!named) return;
-  if (undrawn.has(el.tag))
-    return say(path, el.line, `has data-when="state:…" on <${el.tag}>, which does not read it; put it on an element`);
-  if (named.length === 0) say(path, el.line, 'has data-when="state:" without a state');
-  const states = statesFor(path);
   const whose = path.startsWith('components/') ? 'no screen that uses it has' : 'this screen does not have';
-  for (const name of named)
-    if (!states.has(name)) say(path, el.line, `names state "${name}" in data-when, which ${whose}`);
+  for (const entry of el.attrs) {
+    const named = namedBy(path, el, entry, say);
+    if (!named) continue;
+    const [attribute] = entry;
+    if (undrawn.has(el.tag))
+      say(path, el.line, `has ${attribute}="state:…" on <${el.tag}>, which does not read it; put it on an element`);
+    if (named.length === 0) say(path, el.line, `has ${attribute}="state:" without a state`);
+    const states = statesFor(path);
+    for (const name of named)
+      if (!states.has(name)) say(path, el.line, `names state "${name}" in ${attribute}, which ${whose}`);
+  }
+}
+
+/** What is wrong with one `data-attr-*`; undefined when nothing is. */
+function fillProblem(path: string, el: Element, attribute: string, value: string): string | undefined {
+  const name = attribute.slice(ATTR_PREFIX.length);
+  if (!isFillable(name))
+    return `has ${attribute}; only aria-*, role, title, alt, placeholder, value, type, disabled, checked, selected, open, tabindex, for and href can be filled`;
+  const fromUse = value.startsWith(PROP_PREFIX);
+  if (fromUse && path.startsWith('screens/')) return `has ${attribute}="${value}"; only a component has a use to read`;
+  if (!fromUse && undrawn.has(el.tag)) return `has ${attribute} on <${el.tag}>, which reads no content; write prop:…`;
+  if (!isDataPath(fromUse ? value.slice(PROP_PREFIX.length) : value))
+    return `has ${attribute}="${value}"; write a content key, or prop: and a property of the use`;
+  return undefined;
+}
+
+function attributeProblems(path: string, el: Element, say: Say) {
+  for (const [attribute, value] of el.attrs) {
+    if (!attribute.startsWith(ATTR_PREFIX)) continue;
+    const problem = fillProblem(path, el, attribute, value);
+    if (problem) say(path, el.line, problem);
+  }
 }
 
 export function partProblems(texts: readonly DesignText[], problems: DesignProblem[]): void {
@@ -178,6 +214,7 @@ export function partProblems(texts: readonly DesignText[], problems: DesignProbl
   for (const source of sources) {
     for (const el of source.elements) {
       if (el.tag === 'bd-use') useProblems(source, el, slots, say);
+      attributeProblems(source.path, el, say);
       if (isPlace(el) && source.path.startsWith('screens/'))
         say(source.path, el.line, 'has <bd-slot> outside a <bd-use>; a screen has no slot to offer');
     }

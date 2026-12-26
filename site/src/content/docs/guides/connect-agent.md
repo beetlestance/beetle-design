@@ -81,6 +81,9 @@ carry its own `<style>`, which styles that part and nothing else, and `<bd-slot 
 differs, such as a dialog's body. Ask an agent to build screens this way; a change to a part is then one small edit,
 and every screen that uses it follows.
 
+What differs from one use to the next can be an attribute too: `data-attr-aria-label="close"` reads the content, and
+`data-attr-aria-label="prop:label"` reads `<bd-use label="…">`. One icon button then serves every label.
+
 A comment on a part stays with the one use it was made on: two menus on a screen are told apart, as `m1/title` and
 `m2/title`. An element may also be shown only in some states, with `data-when="state:loading failed"`.
 
