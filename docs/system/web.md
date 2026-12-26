@@ -534,15 +534,15 @@ With variants (`/design/screens/{screen}?compare=variants`, then `direction=` fo
 `comment`) today's design and the open variants that look different in the state on view stand side
 by side, two across (four at a phone size), each live at the same screen, state, skin and size
 ([which those are](#what-differs)). Below 1240 px they scroll above the right panel, two across, one
-where a page of two would be under about 300 px. A link with `direction=` alone opens the same. They
-are held against the newest version.
+where a page of two would be under about 300 px. A link with `direction=` alone opens the same. Today's
+design is the newest version.
 
 - The left panel is Review's: Theme, Content, the [Screens line](#the-screens-line), whose filter
   here offers **All** and **Changed** and has no badge, the screens and states, previous and next. The states are those of today's design and of every open variant.
-  **Changed** (on at first) lists the states at least one variant looks different at, each saying
+  **Changed** (on at first) lists the states at least one variant [changes](#what-differs), each saying
   which ("2 variants" when more than one), and previous and next go through them. A screen says how
-  many open variants change it ("3 variants"), in Review too, not counting one found to look the
-  same there.
+  many open variants change it ("3 variants"), in Review too, not counting one found to change
+  nothing that is seen there.
 - Compare on variants, from the Compare menu, keeps the state on view unless it knows that no variant
   changes it and another of the screen's that one does; it then opens there. A link that names a state
   opens that state.
@@ -567,16 +567,21 @@ are held against the newest version.
   was looking at and opens the design's new version. A refusal keeps the dialog open: picks that
   change one file differently; files changed on both sides, with a sentence for an agent to copy; a
   result that would not be valid; or a head that moved.
-- <a id="what-differs"></a>**What differs** (`useVariantsChanged.ts`): found as [Changed](#changed-since-the-version-before)
-  is. The installation lists the screens a variant makes of something else
-  ([differs](designs.md#directions)); this browser draws their states, the one on view first, once the
-  reader is still, and keeps what it finds. Today's side of a state is drawn once for all the
-  variants. A state only one side has differs without drawing. A variant still being compared is
-  drawn; one found the same is not, and stands by name under the pages ("Same here:", a press shows it
-  alone). It stays on the board once the reader has pressed or commented on it there, or a comment's
-  link names it. Where no variant changes the state, today's design stands with "No variant changes
-  this state" and the way to the first that one does. A screen that only today's design changed since
-  a variant began is not listed, so that variant is taken as the same there.
+- <a id="what-differs"></a>**What differs** (`useVariantsChanged.ts`): a variant changes a state that
+  it draws differently from the version it began from (`from`), found as
+  [Changed](#changed-since-the-version-before) is. The installation lists the screens a variant makes
+  of something else than in that version ([differs](designs.md#directions)); this browser draws their
+  states, the one on view first, once the reader is still, and keeps what it finds. That version's
+  side of a state is drawn once for all the variants that began there. A state only one of the two
+  has differs without drawing. A screen or state that only today's design added, removed or changed
+  since a variant began is not the variant's: it is not listed or counted, and the variant is not
+  drawn there; one both changed is. A variant still being compared is drawn; one that does not change
+  the state is not, and stands by name under the pages ("Same here:", a press shows it alone). Where
+  today's design has moved on since it began, so that it may not look like today's, the line reads
+  "Not changed here:" (and "Not changed here" for "Looks the same here" on its page). It stays on the
+  board once the reader has pressed or commented on it there, or a comment's link names it. Where no
+  variant changes the state, today's design stands with "No variant changes this state" and the way
+  to the first that one does.
 - **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
   read only.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,

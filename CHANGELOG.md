@@ -15,6 +15,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   release does not understand a comment with a move, so do not go back to one after making such.
 - Inspect's **Goes to** row opens the place.
 - From 1240 to 1440 px the bottom bar starts further left, to make room.
+- Compare variants no longer lists as a variant's what only today's design added, removed or changed
+  since the variant began. A variant changes a state when it draws it differently from the version it
+  began from; "N variants" counts the same way. Where today's design has moved on, "Same here" reads
+  "Not changed here".
 
 ## 0.51.0
 

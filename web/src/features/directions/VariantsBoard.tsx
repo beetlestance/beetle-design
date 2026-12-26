@@ -15,6 +15,7 @@ import type { ReadyWorkspace } from '../design/workspace.js';
 import { ClosedDialog } from './ClosedDialog.js';
 import { designsOf, firstDiffering } from './compared.js';
 import { useDirectionWrites, type Direction } from './data.js';
+import { movedOn } from './model.js';
 import type { Picking } from './usePicks.js';
 import { useVariant } from './useVariant.js';
 import { TODAY, type VariantsView } from './useVariantsView.js';
@@ -30,7 +31,7 @@ interface Common {
   kept: ColumnProps['kept'];
   root: Element | null;
   picking: Picking;
-  /** What a column says where it looks as today's design does. */
+  /** What a column says where it does not change the state. */
   sameAt: (direction: string) => ColumnProps['same'];
 }
 
@@ -219,14 +220,16 @@ function Unchanged({ common }: { common: Common }) {
   );
 }
 
-/** Under the pages: the variants not drawn because they look the same here, and the closed ones. */
+/** Under the pages: the variants not drawn because they do not change this state, and the closed
+    ones. */
 function Foot({ common, closed, openClosed }: { common: Common; closed: Direction[]; openClosed: () => void }) {
-  const { view } = common;
+  const { view, today } = common;
+  const moved = view.same.some((d) => movedOn(d, today.version.id));
   return (
     <div className="vr-foot">
       {view.same.length > 0 && (
         <p className="vr-none">
-          Same here:
+          {moved ? 'Not changed here:' : 'Same here:'}
           {view.same.map((d) => (
             <button key={d.id} type="button" className="btn ghost" onClick={() => view.show(d.id)}>
               {d.name}

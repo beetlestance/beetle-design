@@ -21,7 +21,7 @@ import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { designsOf, firstDiffering, looksOfVariant } from './compared.js';
 import type { Direction } from './data.js';
-import { columnWorkspace, directionAnswer, nextName } from './model.js';
+import { columnWorkspace, directionAnswer, movedOn, nextName } from './model.js';
 import { PicksBar } from './PicksBar.js';
 import { PicksDialog, type Asked } from './PicksDialog.js';
 import { usePicks, type Picking } from './usePicks.js';
@@ -164,14 +164,15 @@ function useVariantZoom(view: VariantsView, at: Shown) {
 
 type Sized = ReturnType<typeof useVariantZoom>;
 
-/** What a variant's page says where it looks as today's design does, and the way to where it first
-    does not. */
+/** What a variant's page says where it does not change the state, and the way to the first it
+    does. */
 function sameAt({ workspace, view }: Props, at: Shown, id: string): ColumnProps['same'] {
   const direction = view.open.find((d) => d.id === id);
   if (!direction || looksOfVariant(view.compared, direction, at.screen, at.state) !== 'same') return undefined;
   const designs = designsOf(workspace.design, view.compared, [direction]);
   const first = firstDiffering(view.compared, [direction], { screens: view.screens, designs, from: at.screen });
-  return { onFirst: first && (() => view.go(first.screen, first.state)) };
+  const moved = movedOn(direction, workspace.version.id);
+  return { moved, onFirst: first && (() => view.go(first.screen, first.state)) };
 }
 
 /** The stage's classes; full screen keeps only the surround. */

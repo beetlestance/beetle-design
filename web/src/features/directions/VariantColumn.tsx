@@ -58,8 +58,9 @@ export interface ColumnProps {
   /** Pick, and Close, for who may. */
   actions: ReactNode;
   focus: Focused | undefined;
-  /** It looks as today's design does here; `onFirst` goes to where it first does not. */
-  same?: { onFirst: (() => void) | undefined } | undefined;
+  /** It does not change this state; `onFirst` goes to the first it does. `moved`: today's design
+      has moved on since it began, so it may not look as today's does. */
+  same?: { onFirst: (() => void) | undefined; moved: boolean } | undefined;
   /** The only one on view. */
   alone: boolean;
   run: boolean;
@@ -171,13 +172,13 @@ const Note = ({ children, action }: { children: ReactNode; action?: ReactNode })
   </div>
 );
 
-export function Same({ onFirst }: NonNullable<ColumnProps['same']>) {
+export function Same({ onFirst, moved }: NonNullable<ColumnProps['same']>) {
   const action = onFirst && (
     <button type="button" className="btn ghost" onClick={onFirst}>
       First difference
     </button>
   );
-  return <Note action={action}>Looks the same here</Note>;
+  return <Note action={action}>{moved ? 'Not changed here' : 'Looks the same here'}</Note>;
 }
 
 /** Why there is no page, or who is at work on it. */

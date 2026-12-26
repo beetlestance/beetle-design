@@ -87,7 +87,11 @@ export function closedWhen(direction: Direction, people: People | undefined): st
   return closed.for === null ? `Closed ${on} by ${who}` : `Closed ${on}, when “${closed.for}” was used`;
 }
 
-/** The open variants that change this screen, but those `same` says look as today's design does. */
+/** Today's design is another version than the one the variant began from: what it does not change
+    may still look different from today's. */
+export const movedOn = (direction: Direction, today: string) => direction.from.id !== today;
+
+/** The open variants that change this screen, but those `same` says change no look of it. */
 export const changing = (
   directions: readonly Direction[],
   screen: string,
