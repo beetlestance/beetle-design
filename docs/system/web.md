@@ -1023,9 +1023,10 @@ does not draw by itself gives way to the next; a kind none of whose uses draws i
 counted in the caption. A state that opens it opens it. Comments are the
 component's ([designs](designs.md#comments-on-a-component)). **Approve** and Undo stand at the
 foot of the right panel, under both tabs (`partApproval.tsx`; [designs](designs.md#approving-components-and-pages)),
-also with `a`: after a change it says who approved before and which files differ, and how many states
-approving settles. On a component with a `data-sheet` it covers the whole sheet and says so
-("Approve Controls · 4"). It has no findings, Inspect, Play or Compare.
+also with `a`: after a change it says who approved before and which files differ, and where approving
+would settle states it [asks what to approve](#changed-by-one-part). On a component with a `data-sheet` it covers the whole sheet and says so
+("Approve Controls · 4"). It has no findings, Inspect or Play; for Compare see
+[changed by one part](#changed-by-one-part).
 
 Its right panel has two tabs (`ComponentPanel.tsx`): **Uses** and **Comments**. Uses is open when a
 component is opened, unless the link names a comment or another panel; a closed panel stays closed
