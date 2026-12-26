@@ -1,7 +1,8 @@
 /* Picks: the next version made from a different direction for each of several screens. A file only
    one screen uses comes from that screen's direction. A file screens share is taken from whichever
    picked direction changed it, unless two changed it differently. By whole file, as ever. Pure. */
-import { differingScreens, withChanges, type DirectionChange } from './direction.js';
+import { withChanges, type DirectionChange } from './direction.js';
+import { differingScreens } from './screen-pair.js';
 import { partsOf, type Files } from './handoff-parts.js';
 
 /** One direction some screens were picked from. */

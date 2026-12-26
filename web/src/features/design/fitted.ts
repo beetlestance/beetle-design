@@ -35,7 +35,7 @@ function defaultsFor(schema: Drawn['schema'], keys: ReadonlySet<string>): Drawn[
 
 function fit({ components, css, schema, screen }: Drawn): Fit {
   // As the runtime parses it: a `<template>` of the screen's own is not drawn.
-  const page = readPage(components, parseMarkup(`<body>${screen}</body>`).body, screen);
+  const page = readPage(components, parseMarkup(screen), screen);
   return {
     css: rulesFor(css, page),
     components: Object.fromEntries(Object.entries(components).filter(([name]) => page.used.has(name))),

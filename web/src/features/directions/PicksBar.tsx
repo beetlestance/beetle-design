@@ -21,11 +21,11 @@ export function PicksBar({ picks, onRemove, onMake }: Props) {
   return (
     <div className="vr-picks" role="group" aria-label="Picked screens">
       <MenuButton className="btn ghost" menu={{ heading: 'Picked screens', entries, place: 'above' }}>
-        {picks.length} picked
+        {picks.length} <span className="vr-long">picked</span>
         <Icon name="down" />
       </MenuButton>
       <button type="button" className="btn vr-make" onClick={(event) => onMake(event.currentTarget)}>
-        Make next version
+        Make <span className="vr-long">next version</span>
       </button>
     </div>
   );

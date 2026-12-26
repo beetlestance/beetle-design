@@ -673,8 +673,41 @@ html:has(.dz-stage.surround-light) {
   background: var(--ring-strong);
   box-shadow: 0 0 0 1px var(--ring-strong);
 }
-.dz-mx .dz-cell:has(.dz-cell-page) {
+/* A cell under its picture. */
+.dz-mx .dz-cell[data-drawn] {
   background: var(--surround);
+}
+.dz-cell[data-drawn] .dz-ph {
+  visibility: hidden;
+}
+/* The pooled pages (pool.ts), over the cells and under their links, the lines between them and the
+   names that stay while the grid scrolls. */
+.dz-pool {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+}
+.dz-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--surround);
+  opacity: 0;
+}
+.dz-slot.is-shown {
+  opacity: 1;
+}
+.dz-slot.is-free {
+  visibility: hidden;
+}
+.dz-mx:not(.is-fit) .dz-slot.is-first {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.dz-mx:not(.is-fit) .dz-slot.is-last {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
 .dz-mxnote {
   display: flex;

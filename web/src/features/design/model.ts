@@ -170,8 +170,16 @@ export interface Look {
 
 const stateCondition = /data-(when|mark-[a-z0-9-]+)\s*=\s*["']?state:/;
 
-const asksState = ({ components }: Design, screen: string) =>
-  [screen, ...Object.values(components)].some((html) => stateCondition.test(html));
+/** By design, then by screen: every component is searched, and a Matrix asks for each cell. */
+const asked = new WeakMap<Design, Map<string, boolean>>();
+
+function asksState(design: Design, screen: string, html: string): boolean {
+  const screens = asked.get(design) ?? new Map<string, boolean>();
+  asked.set(design, screens);
+  const asks = screens.get(screen) ?? [html, ...Object.values(design.components)].some((s) => stateCondition.test(s));
+  screens.set(screen, asks);
+  return asks;
+}
 
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
 export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: false; reason: string };
@@ -196,7 +204,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
       fixture,
       open: state.open,
       // Only where markup asks for it: opening a menu in Run mode else draws nothing anew.
-      ...(asksState(design, html) ? { state: state.id } : {}),
+      ...(asksState(design, screen.id, html) ? { state: state.id } : {}),
       run,
       pin,
       ...inspecting,

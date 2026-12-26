@@ -15,3 +15,41 @@
 .dz-mx {
   overflow-anchor: none;
 }
+
+/* Swipe and Difference over live pages (features/design/LiveOverlay): the later page over the
+   earlier, each on paper so that the lower one never shows through. */
+.lo-box {
+  --cmp-amber: #f2b53d;
+  isolation: isolate;
+}
+.lo-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--thumb);
+}
+.lo-layer .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* What is the same is black; the rest is lifted so that a faint difference is seen. A page that says
+   why it is not drawn is read as it is. */
+.lo-box.is-diff {
+  filter: brightness(2);
+}
+.lo-box.is-diff > .lo-layer + .lo-layer {
+  mix-blend-mode: difference;
+}
+.lo-box.is-diff:has(.dz-failnote, .dz-failed) {
+  filter: none;
+}
+.lo-box.is-diff:has(.dz-failnote, .dz-failed) > .lo-layer + .lo-layer {
+  mix-blend-mode: normal;
+}
+/* A page that is measured and not looked at: After alone still says what Before draws. */
+.dz-unseen {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}

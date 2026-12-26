@@ -7,7 +7,8 @@ import type { Picture } from '../model.js';
 import { Figure } from '../Figure.js';
 import type { Size } from '../useViewPrefs.js';
 import { diffPixels, workingScale } from './diffPixels.js';
-import { shortName, unionOf, type Side } from './Swipe.js';
+import { unionOf, type Side } from './Swipe.js';
+import { shortName } from './SwipeHandle.js';
 
 type Drawn = { state: 'drawing' } | { state: 'drawn'; changed: number } | { state: 'failed'; why: string };
 
@@ -78,7 +79,7 @@ function OnlyOne({ after, before }: { after: Side; before: Side }) {
     notes.push({
       key: 'rows',
       style: { top: `${(top / outer.height) * 100}%`, left: 0, right: 0, bottom: 0 },
-      text: `Only in ${shortName(longer)}: rows ${top}–${outer.height}`,
+      text: `Only in ${shortName(longer.label)}: rows ${top}–${outer.height}`,
     });
   }
   if (a.width !== b.width) {
@@ -87,7 +88,7 @@ function OnlyOne({ after, before }: { after: Side; before: Side }) {
     notes.push({
       key: 'columns',
       style: { left: `${(left / outer.width) * 100}%`, top: 0, right: 0, bottom: 0 },
-      text: `Only in ${shortName(wider)}: columns ${left}–${outer.width}`,
+      text: `Only in ${shortName(wider.label)}: columns ${left}–${outer.width}`,
     });
   }
   return notes.map((n) => (

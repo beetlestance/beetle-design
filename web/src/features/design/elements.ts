@@ -33,7 +33,7 @@ export function elementIn(design: Design, anchor: Anchor): Element | null {
 }
 
 function writtenIn(design: Design, { file, id }: Anchor): Element | null {
-  const page = rootOf(design, file) as Document | undefined;
+  const page = rootOf(design, file);
   const selector = `[data-id="${CSS.escape(id)}"]`;
   return page?.querySelector('template')?.content.querySelector(selector) ?? page?.querySelector(selector) ?? null;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import type { Pinched } from '../../../frame/pinch-protocol.js';
 import { wheelDelta } from './zoom.js';
 
@@ -50,54 +50,87 @@ function relayed(event: Event, handlers: PinchHandlers): void {
   else handlers.onGesture(pinched.scale, target);
 }
 
-/** While a screen with boards is up, a pinch zooms what it chooses and never the page: every Ctrl/⌘
-    wheel event and Safari gesture event in the document is cancelled, over bars, panels and dialogs
-    too, and a live frame's own are told to it (`relayPinch`). The listeners are not passive, which
-    React's `onWheel` cannot do. A plain two-finger scroll is left alone, so it pans. */
-export function usePinch(element: HTMLElement | null, handlers: PinchHandlers): void {
+/** What the workbench's one set of listeners (PinchGuard.tsx) acts for. */
+export interface Guard {
+  /** What a pinch over the boards of the screen on view zooms. */
+  zooms: PinchHandlers | undefined;
+  /** Something on the page that keeps the browser's own zoom, such as sign-in. */
+  released: number;
+}
+
+export const PinchContext = createContext<Guard | null>(null);
+
+/** Cancels every Ctrl/⌘ wheel event and Safari gesture event in the document, over bars, panels and
+    dialogs too, so none zooms the browser page; a live frame's own are told to it (`relayPinch`).
+    The listeners are not passive, which React's `onWheel` cannot do. A plain two-finger scroll is
+    left alone, so it pans. */
+export function catchPinch(at: Document, guard: Guard): () => void {
+  const options = { passive: false } as const;
+  /** The event's target, the event cancelled; nothing while the browser's zoom is kept. */
+  const taken = (event: Event): Element | null => {
+    if (guard.released > 0) return null;
+    event.preventDefault();
+    return targetOf(event);
+  };
+  const onWheel = (event: WheelEvent) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    const target = taken(event);
+    const point = { x: event.clientX, y: event.clientY };
+    if (target) guard.zooms?.onWheel(wheelDelta(event.deltaY, event.deltaMode), point, target);
+  };
+  const onStart = (event: Event) => {
+    const g = event as GestureEvent;
+    const target = taken(event);
+    if (target) guard.zooms?.onGestureStart({ x: g.clientX, y: g.clientY }, target);
+  };
+  const onChange = (event: Event) => {
+    const target = taken(event);
+    if (target) guard.zooms?.onGesture((event as GestureEvent).scale, target);
+  };
+  const onEnd = (event: Event) => void taken(event);
+  const onRelayed = (event: Event) => guard.zooms && relayed(event, guard.zooms);
+  at.addEventListener('wheel', onWheel, options);
+  at.addEventListener('gesturestart', onStart, options);
+  at.addEventListener('gesturechange', onChange, options);
+  at.addEventListener('gestureend', onEnd, options);
+  at.addEventListener(RELAYED, onRelayed);
+  return () => {
+    at.removeEventListener('wheel', onWheel);
+    at.removeEventListener('gesturestart', onStart);
+    at.removeEventListener('gesturechange', onChange);
+    at.removeEventListener('gestureend', onEnd);
+    at.removeEventListener(RELAYED, onRelayed);
+  };
+}
+
+/** Says what a pinch zooms while this screen is up. Keeping the page from zooming is not a screen's
+    to do: PinchGuard does it for every workbench view. */
+export function usePinch(handlers: PinchHandlers): void {
+  const guard = useContext(PinchContext);
   const current = useRef(handlers);
   useEffect(() => {
     current.current = handlers;
   });
   useEffect(() => {
-    if (!element) return;
-    const at = element.ownerDocument;
-    const options = { passive: false } as const;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      const target = targetOf(event);
-      if (target)
-        current.current.onWheel(
-          wheelDelta(event.deltaY, event.deltaMode),
-          { x: event.clientX, y: event.clientY },
-          target,
-        );
+    if (!guard) return undefined;
+    const mine: PinchHandlers = {
+      onWheel: (...args) => current.current.onWheel(...args),
+      onGestureStart: (...args) => current.current.onGestureStart(...args),
+      onGesture: (...args) => current.current.onGesture(...args),
     };
-    const onStart = (event: Event) => {
-      event.preventDefault();
-      const g = event as GestureEvent;
-      const target = targetOf(event);
-      if (target) current.current.onGestureStart({ x: g.clientX, y: g.clientY }, target);
-    };
-    const onChange = (event: Event) => {
-      event.preventDefault();
-      const target = targetOf(event);
-      if (target) current.current.onGesture((event as GestureEvent).scale, target);
-    };
-    const onEnd = (event: Event) => event.preventDefault();
-    const onRelayed = (event: Event) => relayed(event, current.current);
-    at.addEventListener('wheel', onWheel, options);
-    at.addEventListener('gesturestart', onStart, options);
-    at.addEventListener('gesturechange', onChange, options);
-    at.addEventListener('gestureend', onEnd, options);
-    at.addEventListener(RELAYED, onRelayed);
+    guard.zooms = mine;
     return () => {
-      at.removeEventListener('wheel', onWheel);
-      at.removeEventListener('gesturestart', onStart);
-      at.removeEventListener('gesturechange', onChange);
-      at.removeEventListener('gestureend', onEnd);
-      at.removeEventListener(RELAYED, onRelayed);
+      if (guard.zooms === mine) guard.zooms = undefined;
     };
-  }, [element]);
+  }, [guard]);
+}
+
+/** While the caller is on the page, a pinch is the browser's again. */
+export function useBrowserZoom(): void {
+  const guard = useContext(PinchContext);
+  useEffect(() => {
+    if (!guard) return undefined;
+    guard.released += 1;
+    return () => void (guard.released -= 1);
+  }, [guard]);
 }

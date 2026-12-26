@@ -3,6 +3,27 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.49.0
+
+- A pinch or Ctrl/⌘ + scroll no longer zooms the whole browser page on any review screen, its
+  waiting and error messages included.
+- Compare variants zooms like Review: pinch, Ctrl/⌘ + scroll, + and −, Fit, Width, 1:1 and the
+  percentage.
+- Compare variants and Compare with an earlier version have Review's bottom bar, with surround,
+  Focus and Pin.
+- Both can also show one page alone, swipe between two pages or show their difference.
+- Compare variants shows only the variants that look different in the state you are on, and names
+  the others.
+- Its side panel lists the states any variant changes and says which variant; a screen or state that
+  looks the same says so.
+- Play can be pressed while all variants are shown: it plays the one in focus, and leaving it brings
+  them all back.
+- Designs with variants open much faster, and finding which screens a variant changes no longer
+  holds up everything else on the server.
+- Scrolling the Matrix of a large design takes much less memory and processor time: the same pages are
+  used again as cells come into view. A cell may show **Drawn when scrolled to** a moment longer, and
+  while you scroll very fast, new cells are drawn once you slow down.
+
 ## 0.48.2
 
 - A design with thousands of content fields, or with many components, opens Review much faster and

@@ -40,6 +40,7 @@ const directed = new Set(
     'GET /elements',
     'GET /search',
     'GET /versions/:version/changes',
+    'GET /versions/:version/differs',
     'POST /operations',
     'PUT /locks/:screen',
     'DELETE /locks/:screen',

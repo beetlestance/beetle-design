@@ -37,6 +37,8 @@ export interface LiveFrameProps {
   height: number;
   scale: number;
   title: string;
+  /** Changes when the frame must answer anew for a page it may already show. */
+  turn?: number | undefined;
   /** Out of the tab order and deaf to the pointer: a thumbnail. */
   inert?: boolean;
   /** Drawn with nothing moving, for one too small to be read. */
@@ -78,6 +80,7 @@ interface LinkState {
   key: number;
   /** What the frame was last asked to draw. */
   drawn: Omit<LoadPayload, 'key'> | undefined;
+  turn: number | undefined;
   open: string | null;
 }
 
@@ -167,7 +170,7 @@ function useSender(frame: RefObject<HTMLIFrameElement | null>) {
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
-  const link = useRef<LinkState>({ ready: false, key: 0, drawn: undefined, open: null });
+  const link = useRef<LinkState>({ ready: false, key: 0, drawn: undefined, turn: undefined, open: null });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useLayoutEffect(() => {
@@ -199,14 +202,15 @@ function useFrameLink(props: LiveFrameProps) {
   });
 
   const send = useRef(() => {
-    const { payload: whole, inert, still = false } = latest.current;
+    const { payload: whole, inert, still = false, turn } = latest.current;
     const state = link.current;
     if (!state.ready) return;
     // Thumbnails are many, and each frame keeps a copy of what it is sent.
     const payload = inert ? fitted(whole) : whole;
     // A state Run mode reached by itself is already on screen: redrawing would lose what was typed.
-    const same = state.drawn && payload.open === state.open && sameDrawing(state.drawn, payload);
-    state.drawn = payload;
+    const before = state.turn === turn && payload.open === state.open ? state.drawn : undefined;
+    const same = before && sameDrawing(before, payload);
+    Object.assign(state, { drawn: payload, turn });
     if (same) return;
     Object.assign(state, { open: payload.open, key: state.key + 1 });
     const move = latest.current.play?.takeMove();
@@ -233,7 +237,7 @@ function useFrameLink(props: LiveFrameProps) {
     };
   }, [loads]);
 
-  useEffect(() => send.current(), [props.payload]);
+  useEffect(() => send.current(), [props.payload, props.turn]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed]);
   useEffect(() => ask.current(), [asked]);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;

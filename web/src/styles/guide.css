@@ -60,6 +60,12 @@
   padding-bottom: var(--space-32);
   pointer-events: none;
 }
+/* Below a desktop it starts further left: a bar with five ways of comparing still fits. */
+@container screen (width < 1240px) {
+  .rv-dock-zone {
+    --dock-left: max(var(--edge), calc(50% - 440px));
+  }
+}
 /* In the zone the dock is placed by it; Matrix's dock stands alone. */
 .rv-dock-zone > .rv-dock {
   position: static;

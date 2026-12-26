@@ -44,11 +44,23 @@ export const NO_COMPARE: Change = {
   compare: undefined,
   direction: undefined,
   one: undefined,
+  way: undefined,
   run: undefined,
+  back: undefined,
   inspect: undefined,
   comment: undefined,
   finding: undefined,
 };
+
+/** The two ways that lay one live page over another, as the link's `way` says them. */
+export const overlayOf = (params: URLSearchParams): 'swipe' | 'diff' | undefined => {
+  const way = params.get('way');
+  return way === 'swipe' || way === 'diff' ? way : undefined;
+};
+
+/** The way the link asks to compare an earlier version by; side by side without one. */
+export const wayOf = (params: URLSearchParams) =>
+  overlayOf(params) ?? (params.get('way') === 'alone' ? 'alone' : 'beside');
 
 /** What a change of mode takes into the link; the panel opens on what the mode shows. */
 export const toMode = (mode: 'comment' | 'inspect' | 'play') => ({

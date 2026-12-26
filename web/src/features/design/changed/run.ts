@@ -112,10 +112,25 @@ async function lookAt(frame: Eyes, page: Page, { viewport }: Drawing) {
   return reason === null ? { reason, hash: await frame.see(size) } : { reason, hash: '' };
 }
 
+type Seen = Awaited<ReturnType<typeof lookAt>>;
+
+/** The earlier sides read in this page's life: several variants are held against one of today's. */
+const earlierSides = new Map<string, Seen>();
+const MOST_SIDES = 5000;
+
+async function earlierSide(was: string, draw: () => Promise<Seen>): Promise<Seen> {
+  const known = earlierSides.get(was);
+  if (known) return known;
+  const seen = await draw();
+  if (earlierSides.size >= MOST_SIDES) earlierSides.clear();
+  earlierSides.set(was, seen);
+  return seen;
+}
+
 /** One drawing of both versions, kept when both were read. */
 async function compareAt(project: string, [before, after]: [Page, Page], drawing: Drawing) {
   const [first, second] = [frameOf(0, drawing), frameOf(1, drawing)];
-  const was = () => lookAt(first, before, drawing);
+  const was = () => earlierSide(drawing.was, () => lookAt(first, before, drawing));
   const is = () => lookAt(second, after, drawing);
   const [a, b] = first === second ? [await was(), await is()] : await Promise.all([was(), is()]);
   // A state that does not load in either is the same nothing.
@@ -178,10 +193,16 @@ async function pump() {
   closing = setTimeout(close, IDLE_MS);
 }
 
-/** What is to be found out now, in this order; what was asked before and is not here is dropped. */
-export function compareAll(jobs: Job[]) {
+/** Who asks: the variants on view, or the design's Changed. Variants are on view, so go first. */
+export type Asker = 'variants' | 'design';
+const asked: Record<Asker, Job[]> = { variants: [], design: [] };
+
+/** What is to be found out now, in this order; what the same asker asked before and is not here is
+    dropped. */
+export function compareAll(jobs: Job[], asker: Asker) {
+  asked[asker] = jobs;
   const seen = new Set<string>();
-  queue = jobs.filter((job) => {
+  queue = [...asked.variants, ...asked.design].filter((job) => {
     const name = job.unit.drawings[0]?.name ?? '';
     if (seen.has(name)) return false;
     seen.add(name);

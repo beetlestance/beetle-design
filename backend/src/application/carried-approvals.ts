@@ -2,18 +2,19 @@
    while every drawing of it was compared in a browser and found the same
    (docs/system/designs.md#approvals-that-carry). Decided here, from kept comparisons, never from
    what a page says of itself. */
-import { createHash } from 'node:crypto';
 import type { DesignDecision, DesignDiffersResponse } from '@beetle-design/contracts';
 import { comparisonsFor } from '../domain/approval-carry.js';
 import type { Files } from '../domain/handoff-parts.js';
-import { looksOf } from '../domain/screen-differs.js';
+import { looksOf, readVersion, type Version as ReadVersion } from '../domain/screen-differs.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore, DesignVersion } from '../ports/design-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import type { Runtime } from '../ports/runtime.js';
 import { boundedCache } from './bounded-cache.js';
+import { comparisonOf, hashOfLooks } from './screen-comparison.js';
 import { textOf, versionPattern } from './design.js';
+import { findDirection, readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
 import { inParallel } from './in-parallel.js';
 
 export interface CarryDeps {
@@ -48,15 +49,23 @@ function reader(deps: CarryDeps, project: string) {
 
 type Read = ReturnType<typeof reader>;
 
+/* What is made of a version's files for every screen, for as long as they are held. */
+const readVersions = new WeakMap<Files, ReadVersion>();
+
+function versionOf(files: Files): ReadVersion {
+  const version = readVersions.get(files) ?? readVersion(files);
+  readVersions.set(files, version);
+  return version;
+}
+
+type DifferDeps = CarryDeps & WorkspaceDeps;
+
 /** A hash of what the screen is made of in a version. */
 async function hashOf(read: Read, version: string, screen: string): Promise<string> {
   const key = `${version}|${screen}`;
   let found = hashes.get(key);
   if (found === undefined) {
-    found = createHash('sha256')
-      .update(looksOf(await read(version), screen))
-      .digest('hex')
-      .slice(0, 32);
+    found = hashOfLooks(looksOf(versionOf(await read(version)), screen));
     hashes.set(key, found);
   }
   return found;
@@ -133,26 +142,45 @@ export async function lapsedApprovals(
   return out;
 }
 
-const screensIn = (files: Files) =>
-  Object.keys((JSON.parse(files.get('states.json') ?? 'null') as { screens?: object } | null)?.screens ?? {});
+/** The version compared, the design's own or a direction's checkpoint, and how to read it. */
+async function nowOf(deps: DifferDeps, read: Read, { project, direction }: Place, version: string) {
+  if (direction === undefined) {
+    const found = await deps.designs.version(project, version);
+    if (!found) return fail(404, 'version_not_found', 'No such version of this design.');
+    return { ok: true as const, value: { id: found.id, files: () => filesOf(read(found.id)) } };
+  }
+  if (!versionPattern.test(version)) return fail(400, 'invalid_request', 'Need a version id or head.');
+  const found = await findDirection(deps, project, direction);
+  if (!found.ok) return found;
+  const checkpoint = await deps.directions.version(project, direction, version);
+  if (!checkpoint) return fail(404, 'version_not_found', 'No such version of this direction.');
+  const files = async (): Promise<Outcome<Files>> => {
+    const all = await readFiles(deps, { project, direction }, checkpoint.id);
+    return all.ok ? { ok: true, value: new Map(all.value.files.map((f) => [f.path, f.text])) } : all;
+  };
+  return { ok: true as const, value: { id: checkpoint.id, files } };
+}
 
-/** The screens of `version` that may look different from `against`, with what each is made of. */
+const filesOf = async (files: Promise<Files>): Promise<Outcome<Files>> => ({ ok: true, value: await files });
+
+/** The screens of `version` that may look different from `against`, with what each is made of.
+    With a direction, `version` is that direction's; `against` is always the design's. */
 export async function differingFrom(
-  deps: CarryDeps,
-  project: string,
+  deps: DifferDeps,
+  place: Place,
   { version, against }: { version: string; against: string },
 ): Promise<Outcome<DesignDiffersResponse>> {
+  const { project } = place;
   if (!(await deps.designs.design(project))) return fail(404, 'project_not_found', 'No such design.');
   if (!versionPattern.test(against)) return fail(400, 'invalid_request', 'Need a version id or head.');
-  const [now, then] = [await deps.designs.version(project, version), await deps.designs.version(project, against)];
-  if (!now || !then) return fail(404, 'version_not_found', 'No such version of this design.');
+  const then = await deps.designs.version(project, against);
+  if (!then) return fail(404, 'version_not_found', 'No such version of this design.');
   const read = reader(deps, project);
-  const before = new Set(screensIn(await read(then.id)));
-  const screens: DesignDiffersResponse['screens'] = [];
-  for (const screen of screensIn(await read(now.id))) {
-    const after = await hashOf(read, now.id, screen);
-    const was = before.has(screen) ? await hashOf(read, then.id, screen) : null;
-    if (was !== after) screens.push({ screen, before: was, after });
-  }
-  return { ok: true, value: { screens } };
+  const now = await nowOf(deps, read, place, version);
+  if (!now.ok) return now;
+  const found = await comparisonOf(`${project}|${then.id}|${now.value.id}`, async () => {
+    const after = await now.value.files();
+    return after.ok ? { ok: true, value: [await read(then.id), after.value] as const } : after;
+  });
+  return found.ok ? { ok: true, value: { screens: found.value.screens } } : found;
 }

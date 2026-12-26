@@ -1,5 +1,6 @@
 /* Compare, in the bar of a design's Review: what the screen on view can be held against, an earlier
    version, the implementation or the variants. Filled while comparing, and pressed again it stops. */
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff } from '../../components/DockParts.js';
@@ -9,6 +10,7 @@ import { MenuButton, type MenuRow } from '../../components/Menu.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useDirections } from '../directions/data.js';
 import { changing } from '../directions/model.js';
+import { useSeen } from '../directions/sameVariants.js';
 import { useSides } from '../sides/context.js';
 import { toImplementation, WITH_PARAM, type DesignPlace } from '../sides/links.js';
 import { useDesignReview } from './reviewData.js';
@@ -53,20 +55,36 @@ function useImplementationRow(place: DesignPlace): MenuRow[] {
   return [{ ...row, onPick: () => void navigate(`${to.pathname}?${query.toString()}`) }];
 }
 
+/** The state Compare on variants opens on, when not the one on view: that one is kept where a
+    variant is known to change it, and where nothing is known yet. */
+function openingState({ design }: ReadyWorkspace, known: string[], { screen, place }: Compared): string | undefined {
+  const [, state = ''] = place.key.split('/');
+  if (known.includes(state)) return undefined;
+  const own = design.screens.find((s) => s.id === screen)?.states ?? [];
+  return own.find((s) => known.includes(s.id))?.id ?? known[0];
+}
+
 /** Only a design that has had variants has this row. */
-function useVariantsRow(project: string, screen: string): MenuRow[] {
+function useVariantsRow(workspace: ReadyWorkspace, at: Compared): MenuRow[] {
+  const { project, answer } = workspace;
   const [, change] = useQueryChange();
   const directions = useDirections(project, { every: 10_000 }).data?.directions ?? [];
+  const seen = useSeen(project, answer.head.id);
   if (directions.length === 0) return [];
-  const here = changing(directions, screen);
-  const open = directions.filter((d) => d.state === 'open').length;
-  const none = open > 0 ? 'none change this screen' : `${directions.length} closed`;
+  const { screen } = at;
+  const here = changing(directions, screen, (d, id) => seen(d, id)?.same === true);
+  const open = directions.filter((d) => d.state === 'open');
+  const none = open.length > 0 ? 'none change this screen' : `${directions.length} closed`;
+  const known = open.flatMap((d) => seen(d, screen)?.differs ?? []);
   return [
     {
       id: 'variants',
       name: 'Variants',
       status: here > 0 ? `${here} for this screen` : none,
-      onPick: () => change({ compare: 'variants', version: undefined }, false),
+      onPick: () => {
+        const state = openingState(workspace, known, at);
+        change({ compare: 'variants', version: undefined, ...(state === undefined ? {} : { state }) }, false);
+      },
     },
   ];
 }
@@ -74,7 +92,7 @@ function useVariantsRow(project: string, screen: string): MenuRow[] {
 function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Compared) {
   const earlier = useEarlierRow(workspace, screen);
   const implementation = useImplementationRow(place);
-  const variants = useVariantsRow(workspace.project, screen);
+  const variants = useVariantsRow(workspace, { screen, place });
   const entries = [earlier, ...implementation, ...variants];
   const [only] = entries;
   if (entries.length === 1 && only?.off !== undefined) return <CompareOff why={only.off.toLowerCase()} />;
@@ -96,10 +114,11 @@ function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Co
   );
 }
 
-function Stop({ onStop }: { onStop: () => void }) {
+function Stop({ onStop, ways }: { onStop: () => void; ways?: ReactNode }) {
   return (
     <CompareControl
       on
+      ways={ways}
       button={
         <button
           type="button"
@@ -118,8 +137,10 @@ function Stop({ onStop }: { onStop: () => void }) {
 }
 
 export function CompareButton(
-  props: { workspace: ReadyWorkspace } & ({ on: true; onStop: () => void } | ({ on?: false } & Compared)),
+  props: { workspace: ReadyWorkspace } & (
+    { on: true; onStop: () => void; ways?: ReactNode } | ({ on?: false } & Compared)
+  ),
 ) {
-  if (props.on) return <Stop onStop={props.onStop} />;
+  if (props.on) return <Stop onStop={props.onStop} ways={props.ways} />;
   return <Choose {...props} />;
 }

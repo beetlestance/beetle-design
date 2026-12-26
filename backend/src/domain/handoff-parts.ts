@@ -98,12 +98,12 @@ function addressed(parts: Parts, el: Element, { file, use, stands, row }: At) {
   if (row === null) for (const name of [el.id, ...stands, ...own]) parts.ids.add(name);
 }
 
-function readerOf(files: Files) {
+function readerOf(files: Files, parse: (text: string) => Element[]) {
   const parts: Parts = { components: new Set(), ids: new Set(), addresses: new Map(), bound: [], data: [], links: [] };
   let placed = 0;
   const parsed = new Map<string, Element[]>();
   const elementsIn = (path: string, text: string) => {
-    const known = parsed.get(path) ?? elementsOf(text);
+    const known = parsed.get(path) ?? parse(text);
     parsed.set(path, known);
     return known;
   };
@@ -179,10 +179,11 @@ function readerOf(files: Files) {
   return { parts, visit };
 }
 
-export function partsOf(files: Files, screen: string): Parts {
-  const { parts, visit } = readerOf(files);
+/** `parse` may answer from what it has read before; its elements are not changed here. */
+export function partsOf(files: Files, screen: string, parse = elementsOf): Parts {
+  const { parts, visit } = readerOf(files, parse);
   const file = `screens/${screen}.html`;
-  for (const el of elementsOf(files.get(file) ?? ''))
+  for (const el of parse(files.get(file) ?? ''))
     if (!el.parent) visit(el, { file, chain: [], row: null, depth: 0, use: '', stands: [], given: new Map() });
   return parts;
 }

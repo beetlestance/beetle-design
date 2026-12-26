@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { checkSignInResponse, type SignInResponse } from '@beetle-design/contracts';
 import { getJson } from '../app/api.js';
+import { useBrowserZoom } from '../features/review/usePinch.js';
 import { Message } from './Message.js';
 
 /** The provider's name and whether there is an owner yet, read before anyone signs in. */
@@ -126,6 +127,8 @@ export function SignIn({ ended = false, link = false }: { ended?: boolean; link?
   const problem = useProblem() ?? (ended ? 'session_ended' : undefined);
   const shown = card(useSignIn().data, problem, link);
   const href = useStart(shown.again);
+  // Sign-in is an ordinary page, though it can stand where a workbench view would.
+  useBrowserZoom();
   return (
     <Message
       art="mark"

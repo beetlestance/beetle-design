@@ -1,6 +1,7 @@
 /* A part of a design in words a person knows, "Mark done button" or "Notes card": its accessible
    name or its own words, else what its content is called, then its kind. Read from a version's
    markup and fixtures. The one place a part is named. */
+import { attributesOf } from '../../../frame/attrs.js';
 import { ATTR_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import { chainOf, FILE, ROOT } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
@@ -215,7 +216,7 @@ function drawnOf(design: Design, anchor: Named, el: Element, screen: string | un
   if (!/^components\//.test(anchor.file)) return [el];
   const drawn = drawnAt(design, anchor, screen).map((d) => d.el);
   // A slot, the content read, or an attribute the use fills.
-  const filled = [...el.attributes].some((a) => a.name.startsWith(ATTR_PREFIX));
+  const filled = attributesOf(el).some((a) => a.name.startsWith(ATTR_PREFIX));
   const says = filled || el.querySelector('bd-slot') !== null || drawn.some((d) => chainOf(d).length > 0);
   if (!says || drawn.length === 0) return [el];
   // Outside lists the copies are these, in the page's order.

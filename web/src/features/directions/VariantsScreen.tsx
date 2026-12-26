@@ -6,11 +6,14 @@ import { CompareButton } from '../design/CompareButton.js';
 import { DesignDock } from '../design/DesignDock.js';
 import { DesignTop } from '../design/DesignTop.js';
 import { NoScreen } from '../design/NoScreen.js';
+import { useQueryChange } from '../design/view.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { ClosedDialog } from './ClosedDialog.js';
 import { CopyLine } from './CopyLine.js';
-import { useDirections } from './data.js';
+import { useDirections, type Direction } from './data.js';
+import { defaultStateOf } from './model.js';
+import { useVariantsChanged } from './useVariantsChanged.js';
 import { useVariantsView, type VariantsView } from './useVariantsView.js';
 import { VariantsReview } from './VariantsReview.js';
 
@@ -92,10 +95,26 @@ function NoneYet(shell: Pick<Shell, 'workspace' | 'screen' | 'view'>) {
   );
 }
 
+/** How every open variant, and a closed one the link names, looks against today's design; the one in
+    focus is drawn first. */
+function useCompared(workspace: ReadyWorkspace, screen: string, directions: readonly Direction[]) {
+  const [params] = useQueryChange();
+  const asked = params.get('direction');
+  const own = workspace.design.screens.find((s) => s.id === screen);
+  return useVariantsChanged(
+    workspace,
+    directions
+      .filter((d) => d.state === 'open' || d.id === asked)
+      .sort((a, b) => Number(b.id === asked) - Number(a.id === asked)),
+    params.get('state') ?? (own && defaultStateOf(own)?.id),
+  );
+}
+
 export function VariantsScreen({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
   const { data } = useDirections(workspace.project);
   const directions = data?.directions ?? [];
-  const view = useVariantsView(workspace, directions, screen);
+  const compared = useCompared(workspace, screen, directions);
+  const view = useVariantsView(workspace, directions, screen, compared);
   const shell = { workspace, screen, view };
   if (!data) return <Nothing {...shell} role="status" title="Opening the variants" />;
   if (view.gone) return <Gone {...shell} />;

@@ -27,8 +27,10 @@ export function Modes(props: {
   mode: Mode;
   onMode: (mode: Mode) => void;
   off?: Partial<Record<Mode, Off>> | undefined;
+  /** Where a view can say more than the mode's own title, such as what Play will play. */
+  titles?: Partial<Record<Mode, string>> | undefined;
 }) {
-  const { mode, onMode, off = {} } = props;
+  const { mode, onMode, off = {}, titles = {} } = props;
   // A Viewer writes nothing, so has no comment mode to choose.
   const readOnly = useReadOnly();
   return (
@@ -40,7 +42,7 @@ export function Modes(props: {
         label: off[m.id]?.name ?? m.label,
         short: m.label,
         icon: m.icon,
-        title: m.title,
+        title: titles[m.id] ?? m.title,
         why: off[m.id]?.why,
         pressed: m.id === mode,
         onPick: () => onMode(m.id),
