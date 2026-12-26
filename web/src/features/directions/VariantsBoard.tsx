@@ -199,7 +199,7 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
   const common = { ...rest, kept };
   const { view } = common;
   const { asking, dialogs, openClosed } = useDialogs(common, closed);
-  const shown = view.alone ? view.open.filter((d) => d.id === view.focus) : view.open;
+  const shown = view.alone ? view.open.filter((d) => d.id === view.focus) : view.shown;
   // A closed one is shown alone though it is not among the open ones.
   const columns = view.alone && view.closed && view.direction ? [view.direction] : shown;
   return (
@@ -216,6 +216,7 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
           <DirectionColumn key={direction.id} {...{ direction, common, asking }} />
         ))}
       </div>
+      {!view.alone && view.shown.length === 0 && <p className="vr-none">None of the variants change this screen.</p>}
       {!view.alone && closed.length > 0 && (
         <button type="button" className="btn ghost vr-closedbtn" onClick={openClosed}>
           Closed {closed.length}

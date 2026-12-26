@@ -14,7 +14,12 @@ export function useVariantsView(today: ReadyWorkspace, directions: readonly Dire
   const navigate = useNavigate();
   const { project, design } = today;
   const open = directions.filter((d) => d.state === 'open');
-  const focus = params.get('direction') ?? open[0]?.id ?? TODAY;
+  const asked = params.get('direction');
+  // Those that change this screen, and one a comment's link names.
+  const shown = open.filter((d) => d.differs.includes(screen) || (d.id === asked && params.has('comment')));
+  // One in focus that does not change the screen gives way, unless it is the one shown alone.
+  const passed = params.get('one') !== '1' && open.some((d) => d.id === asked && !shown.includes(d));
+  const focus = (passed ? null : asked) ?? shown[0]?.id ?? TODAY;
   const direction = directions.find((d) => d.id === focus);
   // A used or closed one is not among the variants: it is shown alone.
   const closed = direction !== undefined && direction.state !== 'open';
@@ -34,6 +39,8 @@ export function useVariantsView(today: ReadyWorkspace, directions: readonly Dire
     change,
     look: lookOf(design, params, useTheme()),
     open,
+    /** The open ones on this screen. */
+    shown,
     screens,
     screen: screens.find((s) => s.id === screen),
     focus,

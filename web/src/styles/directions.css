@@ -156,6 +156,14 @@
   background: var(--float);
   color: var(--ink);
 }
+.vr-none {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--r);
+  background: var(--float);
+  font-size: var(--font-size-13);
+}
 .vr-who {
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;

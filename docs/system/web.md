@@ -422,8 +422,9 @@ screen against (`features/design/CompareButton.tsx`): the earlier named version,
 
 With variants (`/design/screens/{screen}?compare=variants`, then `direction=` for the one in focus,
 `today` for the design itself, `one=1` for it alone, `state`, `skin`, `vp`, `profile`, `panel`,
-`comment`) today's design and the open variants stand side by side, two across (four at a phone
-size, one below 1240 px), each live at the same screen, state, skin and size. A link with
+`comment`) today's design and the open variants that change the screen stand side by side, two across (four at
+a phone size), each live at the same screen, state, skin and size; with none it says so. Below 1240 px
+they scroll above the right panel, two across, one where a page of two would be under about 300 px. A link with
 `direction=` alone opens the same. They are held against the newest version.
 
 - The left panel is Review's: Theme, Content, the screens and states, previous and next. A screen
@@ -432,7 +433,7 @@ size, one below 1240 px), each live at the same screen, state, skin and size. A 
   project Admin, **Make next version**. A press on the page in focus comments on it; a press on any
   other page, or on a name, shows that one alone, with **All variants** to go back.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
-  approves the screen of today's design.
+  Approve is off there: a screen is approved in Review.
 - Alone, a variant also has **Close** (Admins) and **Run**.
 - **Make next version** confirms, sends the head the person was looking at and opens the design's
   new version. A refusal keeps the dialog open: files changed on both sides, with a sentence for an

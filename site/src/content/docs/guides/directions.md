@@ -21,7 +21,7 @@ Each variant arrives with a name and one sentence saying what is different.
 ## Compare them
 
 Open a screen in **Review**, choose **Compare** in the bottom bar, then **Variants**. Today's design
-and each variant stand side by side, on the same screen, state, theme and size, and all live. Move
+and each variant that changes the screen stand side by side, on the same screen, state, theme and size, and all live. Move
 between screens and states in the left panel, where a screen says how many variants change it. The
 page's address keeps what you are looking at, so you can send it to someone. Press **Compare** again,
 or Escape, to return.
