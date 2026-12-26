@@ -1,5 +1,5 @@
 import { tip } from '../../components/HoverLabel.js';
-import { useEffect, type MouseEvent } from 'react';
+import { useEffect, type CSSProperties, type MouseEvent } from 'react';
 import type { Pin } from './Composer.js';
 import type { Shot } from './model.js';
 import { clampPin } from './pinPlace.js';
@@ -24,6 +24,15 @@ const place = (pin: Pin, shot: Shot) => ({
   left: `${(pin.x / shot.width) * 100}%`,
   top: `${(pin.y / shot.height) * 100}%`,
 });
+
+/** A comment's pin stands up and right of its point, so what is under the point stays readable. */
+const beside = (pin: Pin, shot: Shot) => {
+  const { left, top } = place(pin, shot);
+  return { '--x': left, '--y': top } as CSSProperties;
+};
+
+/** What the comment box keeps clear around a point, in window pixels. */
+const CLEAR = 60;
 
 /** While a comment box is open, a layer that takes pins says so (Place pin is offered); the
     point being placed, if this layer takes pins. */
@@ -52,6 +61,7 @@ export function PinLayer(props: {
   const { shot, pins, draft, onPoint, placing } = props;
   const takes = props.place ?? true;
   const point = usePlacingPoint(takes, placing);
+  const chosen = point ?? draft;
   return (
     <>
       {takes && (
@@ -67,8 +77,8 @@ export function PinLayer(props: {
         <button
           type="button"
           key={comment.id}
-          className={`pin st-${comment.status}${comment.id === props.linked ? ' is-linked' : ''}`}
-          style={place(comment.pin as Pin, shot)}
+          className={`pin at-point st-${comment.status}${comment.id === props.linked ? ' is-linked' : ''}`}
+          style={beside(comment.pin as Pin, shot)}
           aria-label={`Show comment ${n}`}
           onClick={() => props.onShow?.(comment.id)}
         >
@@ -76,10 +86,11 @@ export function PinLayer(props: {
         </button>
       ))}
       {draft && !point && (
-        <span className="pin is-draft" style={place(draft, shot)} aria-hidden="true">
+        <span className="pin at-point is-draft" style={beside(draft, shot)} aria-hidden="true">
           +
         </span>
       )}
+      {chosen && <span className="pin-chosen" data-chosen="0 0" data-keep={CLEAR} style={place(chosen, shot)} />}
       {point && placing && <PinPlacer shot={shot} at={point} placing={placing} />}
     </>
   );

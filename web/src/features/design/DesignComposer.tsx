@@ -1,8 +1,9 @@
 /* The comment box of a design's Review: pinned to the element pressed on the frame, or one chosen
    from the list. */
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { useFocusWhileOpen } from '../review/Composer.js';
+import { useBesideChosen } from '../review/useBesideChosen.js';
 import { elementLabel, percent } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
 import type { Design } from './model.js';
@@ -71,6 +72,8 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
   const { draft } = reviewing.writing;
   const hit = draft?.hit;
   const { text, setText, field } = useText(hit);
+  const form = useRef<HTMLFormElement>(null);
+  const style = useBesideChosen(form, hit !== undefined);
   const trimmed = text.trim();
   const ready = Boolean(trimmed && hit && !reviewing.writes.saving);
   const send = () => void (ready && reviewing.send(trimmed));
@@ -86,6 +89,8 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Ctrl+Enter inside the form
     <form
+      ref={form}
+      style={style}
       className="rv-composer dz-composer"
       aria-label="New comment"
       onKeyDown={onKey}

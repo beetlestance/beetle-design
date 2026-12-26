@@ -56,13 +56,50 @@ interface Frame {
   height: number;
 }
 
-/** Where a pin lies on the scaled frame; undefined while its element is hidden or scrolled away. */
-function pointOf({ rects, scale, width, height }: Frame, hit: Hit) {
-  const r = rects[anchorKey(hit)]?.[0];
-  if (!r) return undefined;
-  const x = r.x + hit.fx * r.w;
-  const y = r.y + hit.fy * r.h;
-  return x < 0 || y < 0 || x > width || y > height ? undefined : { left: x * scale, top: y * scale };
+/** A pin's middle stays this far inside the picture (half the pin and its ring), and pins that
+    would meet stand this far apart. */
+const INSET = 13;
+const APART = 24;
+const PIN = 22;
+
+interface Spot {
+  left: number;
+  top: number;
+}
+
+const inside = (v: number, size: number) => Math.max(INSET, Math.min(v, size - INSET));
+
+/** Each pin on the top right corner of its element, so it hides none of its words; further pins
+    there stand to the left along the top edge. Undefined while the element is hidden or scrolled
+    away. */
+function spotsOf({ rects, scale, width, height }: Frame, hits: Hit[]): (Spot | undefined)[] {
+  const taken: Spot[] = [];
+  const meets = (left: number, top: number) =>
+    taken.some((t) => Math.abs(t.left - left) < PIN && Math.abs(t.top - top) < PIN);
+  return hits.map((hit) => {
+    const r = rects[anchorKey(hit)]?.[0];
+    if (!r || r.x + r.w < 0 || r.y + r.h < 0 || r.x > width || r.y > height) return undefined;
+    const top = inside(r.y * scale, height * scale);
+    let left = inside((r.x + r.w) * scale, width * scale);
+    while (left > INSET && meets(left, top)) left = Math.max(INSET, left - APART);
+    taken.push({ left, top });
+    return { left, top };
+  });
+}
+
+/** Says where the element being commented on is, so the comment box stays off it. */
+function Chosen({ frame, hit }: { frame: Frame; hit: Hit }) {
+  const { scale } = frame;
+  const r = frame.rects[anchorKey(hit)]?.[0];
+  return (
+    r && (
+      <span
+        className="dz-chosen"
+        data-chosen={`${hit.fx} ${hit.fy}`}
+        style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
+      />
+    )
+  );
 }
 
 function Boxes({ frame, anchors }: { frame: Frame; anchors: Anchor[] }) {
@@ -102,14 +139,16 @@ function FoundBoxes({ frame, found }: { frame: Frame; found: Found[] }) {
 export function FrameMarks(props: Frame & { marks: Marks; onSelect?: (comment: string) => void }) {
   const { marks, onSelect, ...frame } = props;
   const selected = marks.pins.filter((p) => p.selected);
-  const draft = marks.draft && pointOf(frame, marks.draft);
+  const spots = spotsOf(frame, [...marks.pins, ...(marks.draft ? [marks.draft] : [])]);
+  const draft = marks.draft && spots[marks.pins.length];
   return (
     <div className="dz-overlay">
       <Boxes frame={frame} anchors={[...marks.boxes, ...selected, ...(marks.draft ? [marks.draft] : [])]} />
       <FoundBoxes frame={frame} found={marks.found ?? []} />
       {marks.numbered && <BreakMarks marks={marks.numbered} {...frame} onSelect={marks.onNumber} />}
-      {marks.pins.map((pin) => {
-        const at = pointOf(frame, pin);
+      {marks.draft && <Chosen frame={frame} hit={marks.draft} />}
+      {marks.pins.map((pin, i) => {
+        const at = spots[i];
         return (
           at && (
             <button

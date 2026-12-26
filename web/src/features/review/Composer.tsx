@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useBesideChosen } from './useBesideChosen.js';
 
 export type Pin = { x: number; y: number };
 
@@ -87,6 +88,8 @@ export function Composer(
   const [text, setText] = useState('');
   const { field, button: placeButton } = useFocusAfterPlacing(props.placing, props.pin !== undefined);
   const trimmed = text.trim();
+  const form = useRef<HTMLFormElement>(null);
+  const style = useBesideChosen(form, props.pin !== undefined || props.placing);
   const send = async () => {
     if (!trimmed || saving) return;
     if (await onSend(trimmed)) onClose();
@@ -104,6 +107,8 @@ export function Composer(
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Ctrl+Enter inside the form
     <form
+      ref={form}
+      style={style}
       className={`rv-composer ${props.pin ? 'at-pin' : ''}`}
       aria-label="New comment"
       onKeyDown={onKey}

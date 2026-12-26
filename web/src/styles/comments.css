@@ -274,6 +274,18 @@
     transform: scale(1.1);
   }
 }
+/* On a screenshot: up and right of its point, the lower left edge touching it, kept on the picture. */
+.pin.at-point {
+  margin: 0;
+  left: clamp(2px, calc(var(--x) - 3px), calc(100% - 24px));
+  top: clamp(2px, calc(var(--y) - 19px), calc(100% - 24px));
+}
+/* Where the comment box must not go (useBesideChosen.ts); nothing to see. */
+.pin-chosen,
+.dz-chosen {
+  position: absolute;
+  pointer-events: none;
+}
 .pin.is-draft {
   pointer-events: none;
   background: var(--ink);
