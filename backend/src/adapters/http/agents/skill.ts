@@ -83,6 +83,7 @@ const componentsGuide = `## Components
 
 A part used in more than one place, or with its own content, is a component: screens say where it goes and what it reads.
 A screen is then a few lines, and a change to the part is one file.
+Markup you only repeat (a picture, a sample drawing, a page frame) is no component: write \`<template data-piece>\` and it is not listed as one.
 
 \`\`\`html
 <bd-use name="menu" data="menus.screens" side="right"></bd-use>

@@ -12,7 +12,7 @@ import { toComponent } from './componentSection.js';
 import { ComponentPanel } from './ComponentPanel.js';
 import { ComponentStage } from './ComponentStage.js';
 import { hitInFile, inFile, onPage, stageOf, type Staged } from './componentBoard.js';
-import { useComponentIndex, type ComponentUses } from './componentUses.js';
+import { listedComponents, useComponentIndex, type ComponentUses } from './componentUses.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
 import type { Marks } from './FrameMarks.js';
@@ -94,7 +94,7 @@ function useList(props: Props, view: ReviewView) {
 const choicesOf = ({ design }: ReadyWorkspace, current: string, onPick: (id: string) => void) => ({
   heading: 'Components',
   current,
-  list: Object.keys(design.components).map((id) => ({ id, title: titleOf(id) })),
+  list: listedComponents(design).map((id) => ({ id, title: titleOf(id) })),
   onPick,
 });
 

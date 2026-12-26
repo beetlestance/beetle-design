@@ -184,6 +184,26 @@ export function templateRoot(design: Design, name: string): Element | null {
   return parseComponent(source).querySelector('template')?.content.firstElementChild ?? null;
 }
 
+const pieces = new WeakMap<Design, ReadonlySet<string>>();
+
+/** Markup a design only repeats (`<template data-piece>`), such as a picture: drawn as any other
+    component, but not listed, counted or named as one. */
+export function isPiece(design: Design, name: string): boolean {
+  let found = pieces.get(design);
+  if (!found) {
+    const marked = Object.entries(design.components).filter(
+      ([, source]) => parseComponent(source).querySelector('template')?.hasAttribute('data-piece') === true,
+    );
+    found = new Set(marked.map(([piece]) => piece));
+    pieces.set(design, found);
+  }
+  return found.has(name);
+}
+
+/** The components a design shows as such. */
+export const listedComponents = (design: Design): string[] =>
+  Object.keys(design.components).filter((name) => !isPiece(design, name));
+
 function place(b: Building, use: Element, at: Context) {
   const name = use.getAttribute('name') ?? '';
   b.placed += 1;

@@ -15,6 +15,7 @@ import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
+import { titleOf } from './model.js';
 import { keyOf, VIEWS, type View } from './views.js';
 import { carried, checksPath, designPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
@@ -145,7 +146,7 @@ function Chosen({ choices }: { choices: Choices }) {
       <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="crumb-name">{list[0]?.title}</span>
+      <span className="crumb-name">{list.find((c) => c.id === current)?.title ?? titleOf(current)}</span>
     </>
   );
 }

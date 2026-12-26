@@ -55,10 +55,20 @@ function cssProblems({ path, text }: Source, style: Element, say: Say) {
     );
 }
 
+/** The label of the sheet a component is shown on with others. */
+function sheetProblems({ path, elements }: Source, say: Say) {
+  for (const template of elements.filter((e) => e.tag === 'template')) {
+    const label = template.attrs.get('data-sheet');
+    if (label !== undefined && (!label.trim() || label.length > 40))
+      say(path, template.line, 'has a data-sheet label that is empty or longer than 40 characters');
+  }
+}
+
 /** The component's own style and the slots it offers, by name. */
 function componentProblems(source: Source, say: Say): Set<string> {
   const { path, elements } = source;
   for (const el of elements) if (!el.parent && el.tag === 'style') cssProblems(source, el, say);
+  sheetProblems(source, say);
   const slots = new Set<string>();
   for (const el of elements.filter((e) => isPlace(e) && inTemplate(e))) {
     const name = el.attrs.get('name') ?? '';

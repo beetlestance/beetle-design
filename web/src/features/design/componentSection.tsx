@@ -21,7 +21,7 @@ import { FilterButton, SectionName } from '../../components/ScreensLine.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
-import { useComponentIndex, type ComponentIndex } from './componentUses.js';
+import { listedComponents, useComponentIndex, type ComponentIndex } from './componentUses.js';
 import { useDesignReview } from './reviewData.js';
 import { lookOf, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -157,7 +157,7 @@ const CHOICES: Reason[] = ['comment', 'fixed', 'changed'];
 function useRows({ design, project }: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const look = lookOf(design, params, useTheme());
-  const names = Object.keys(design.components);
+  const names = listedComponents(design);
   const index = useComponentIndex(design, look.profile.id, names.length > 0);
   const waiting = waitingBy(useDesignReview(project).data);
   const { since } = useChangedHere();

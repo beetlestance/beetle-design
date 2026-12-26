@@ -953,6 +953,10 @@ search, and in the heading the screens' filter (**All**, **Open comments**, **Fi
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
+A component marked [`data-piece`](designs.md#components) has no row, no place in the top bar's menu
+and no Checks warning (`listedComponents`), and Inspect passes it over for the component around it.
+A link to a comment on one still puts it on the stage.
+
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
 each kind the design's screens use, at most 12, and how many more; where there is more than one,
