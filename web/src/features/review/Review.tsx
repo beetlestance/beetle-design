@@ -54,7 +54,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
         <h1 className="sr-only">{known.name}</h1>
         <StageNote surround={review ? prefs.surround : 'dark'}>
           {slow && (
-            <Message role="status" going>
+            <Message role="status" going="Opening">
               <p>{known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}</p>
             </Message>
           )}

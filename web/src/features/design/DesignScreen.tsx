@@ -104,7 +104,7 @@ function Nothing({ workspace }: { workspace: Workspace }) {
   const { problems, failed } = workspace;
   if (!problems && !failed)
     return (
-      <Message role="status" going>
+      <Message role="status" going="Opening">
         <p>Opening the design</p>
       </Message>
     );
@@ -140,7 +140,7 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
     <Chrome>
       <main className="page">
         {slow && (
-          <Message role="status" going>
+          <Message role="status" going="Opening">
             <p>Opening the design</p>
           </Message>
         )}

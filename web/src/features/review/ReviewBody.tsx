@@ -48,7 +48,7 @@ export interface ScreenState {
 function Opening() {
   const slow = useDelayed(true);
   return slow ? (
-    <Message role="status" going>
+    <Message role="status" going="Opening">
       <p>Opening the review</p>
     </Message>
   ) : null;

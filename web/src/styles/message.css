@@ -21,10 +21,6 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.msg-going {
-  width: min(220px, 100%);
-  height: 4px;
-}
 .msg-art {
   flex: none;
   color: var(--body);

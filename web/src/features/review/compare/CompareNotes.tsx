@@ -86,7 +86,7 @@ export function CompareNote(props: {
     <div className={`rv-stage surround-${surround}`}>
       <div className="stage-note">
         {slow && cmp.state === 'loading' && (
-          <Message role="status" going>
+          <Message role="status" going="Opening">
             <p>Comparing with {cmp.labels.before}</p>
           </Message>
         )}
