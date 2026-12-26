@@ -1,6 +1,7 @@
 /* What browsers found on a design's screens, kept by the installation under a name that stands for
    everything it was found from, so nobody who sees the project finds it again. A name is asked for
-   once, many in one request. What a Viewer's browser finds stays in that browser. */
+   once, many in one request. What is found is sent a few seconds later, together, and at once when
+   the tab is hidden or closed. What a Viewer's browser finds stays in that browser. */
 import { useSyncExternalStore } from 'react';
 import { checkDesignResults, checkDesignResultsFindRequest, type DesignResults } from '@beetle-design/contracts';
 import { csrfToken, sendJson, write } from '../../app/api.js';
@@ -19,7 +20,9 @@ type Item = DesignResults['results'][number];
 const ASKED = 10_000;
 const BATCH = 200;
 const BATCH_CHARACTERS = 2_000_000;
-const WAIT_MS = 1500;
+const WAIT_MS = 5000;
+/** A closing page can send 64 KiB in all (`fetch` with `keepalive`); this leaves room around it. */
+const PARTING_BYTES = 60_000;
 
 const isKept = (v: unknown): v is Kept =>
   typeof v === 'object' && v !== null && typeof Reflect.get(v, 'browser') === 'string' && 'result' in v;
@@ -175,23 +178,72 @@ function batchOf(unsent: Item[]): Item[] {
   return unsent.splice(0, n);
 }
 
+/** Sends one batch; `parting` lets it arrive although the page closes. */
+async function post(id: string, results: Item[], parting = false) {
+  try {
+    if (projectOf(id).local) stayHere(id, results);
+    else await sendJson('POST', `${pathOf(id)}/results`, { results }, parting);
+  } catch {
+    // Refused or not answering: it stays in this browser.
+    stayHere(id, results);
+  }
+}
+
 async function send(id: string) {
   const project = projectOf(id);
   project.timer = undefined;
   project.busy += 1;
-  while (project.unsent.length > 0) {
-    const results = batchOf(project.unsent);
-    try {
-      if (project.local) stayHere(id, results);
-      else await sendJson('POST', `${pathOf(id)}/results`, { results });
-    } catch {
-      // Refused or not answering: it stays in this browser.
-      stayHere(id, results);
-    }
-  }
+  while (project.unsent.length > 0) await post(id, batchOf(project.unsent));
   project.busy -= 1;
   trim();
 }
+
+/** Sends what waits, without waiting longer. */
+export function sendWaiting() {
+  for (const [id, project] of projects) {
+    if (project.unsent.length === 0) continue;
+    clearTimeout(project.timer);
+    void send(id);
+  }
+}
+
+const bytesOf = (item: Item) => new TextEncoder().encode(JSON.stringify(item)).length + 1;
+
+/** Takes out what still fits in `room`, comparisons first: approvals carry by them. */
+function partingOf(unsent: Item[], room: number) {
+  const rank = (item: Item) => (kindOf(item.name) === 'comparison' ? 0 : 1);
+  unsent.sort((a, b) => rank(a) - rank(b));
+  let bytes = 0;
+  let n = 0;
+  for (const item of unsent.slice(0, BATCH)) {
+    const size = bytesOf(item);
+    if (bytes + size > room) break;
+    bytes += size;
+    n += 1;
+  }
+  return { some: unsent.splice(0, n), bytes };
+}
+
+/** The tab is hidden or closing: what waits goes now. */
+function part() {
+  let room = PARTING_BYTES;
+  for (const [id, project] of projects) {
+    if (project.unsent.length === 0) continue;
+    if (!project.local) {
+      const { some, bytes } = partingOf(project.unsent, room);
+      room -= bytes;
+      if (some.length > 0) void post(id, some, true);
+    }
+    // What does not fit goes as usual while the page lives, and is kept here in case it does not.
+    stayHere(id, project.unsent);
+  }
+  sendWaiting();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) part();
+});
+window.addEventListener('pagehide', part);
 
 /** Keeps one result; `name` begins with its kind (`c|`, `b|`, `s|`, `u|`). */
 export function keep(id: string, name: string, found: Kept) {

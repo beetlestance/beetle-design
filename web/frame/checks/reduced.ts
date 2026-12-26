@@ -23,10 +23,10 @@ const MOVES =
 /** A time this short is how many designs write "none". */
 const NONE_MS = 10;
 
-const sheets = () => [...document.styleSheets, ...document.adoptedStyleSheets];
+export const sheets = () => [...document.styleSheets, ...document.adoptedStyleSheets];
 
 /** Every rule under these, the ones in groups too. */
-function* rulesOf(rules: CSSRuleList): Generator<CSSRule> {
+export function* rulesOf(rules: CSSRuleList): Generator<CSSRule> {
   for (const rule of rules) {
     yield rule;
     if ('cssRules' in rule && !(rule instanceof CSSKeyframesRule)) yield* rulesOf(rule.cssRules as CSSRuleList);

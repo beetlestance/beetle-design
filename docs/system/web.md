@@ -827,6 +827,12 @@ a decision. The browser and system are named beside the results (`app/browser.ts
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
 
+axe reads every element, those in a `display: none` part too, so what is in those parts is taken out
+while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). What a `:has()` rule
+of the page looks for stays, as does what is named from outside, a label of a shown control, a
+repeated id, media, styles and a drawing's definitions. What is shown is read before and after; where
+a box or a style differs, a hidden part comes to show or a transition starts, axe reads the whole page.
+
 | Check | Finds |
 | --- | --- |
 | Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot |
@@ -994,7 +1000,10 @@ Coverage publishes through a stable source. Checks reads progress,
 the Matrix and screen tree watch failures, and approval watches the selected state's load result.
 Review reads findings for its current job. Component and stylesheet panels subscribe to the named
 version's component changes separately from state comparisons. Only missing results need checks.
-The check page loads only when there is work. New results are sent in batches. A Viewer's
+The check page loads only when there is work. New results wait about 5 s and go in batches. They go
+sooner when a comparison run ends, when the state on view has been compared, and when the tab is
+hidden or closed: what a closing page can still send (64 KiB, with `keepalive`), comparisons first,
+and the rest is kept in the browser. A Viewer's
 results, and any that could not be sent, stay in that browser (`localStorage`,
 `beetle-design.results.2`, at most 1.5 million characters, the least recently written dropped).
 
@@ -1388,8 +1397,12 @@ their own policy, written by the build to `dist/frame-headers.conf` (the image's
 scripts' hashes) `; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none';
 form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
 snippet in a location with that expression (quoted, for its braces). Schema checks are
-precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
-no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), and
+precompiled Ajv code. Gzip for HTML, CSS and JavaScript (no image), and of the API only for the
+comparison index, `…/design`, `…/design/review`, `…/design/versions/{v}/files` and
+`…/revisions/{r}`: large answers that hold no session, check or access token, so none is ever in a
+compressed body (BREACH). Their `ETag`s turn weak (`W/`), which `If-None-Match` accepts;
+`review.json`, written with `If-Match`, stays uncompressed. A deployment with its own Nginx config
+copies that location. `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), and
 `/api/v1/projects/{p}/events` unbuffered, uncompressed and left open while it speaks (90 s of
 quiet ends it). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
