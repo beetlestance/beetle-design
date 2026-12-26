@@ -35,11 +35,12 @@ for (const old of ['beetle-design.checks.1', 'beetle-design.break.1']) {
 
 const shelf = shelfOf<Kept>('beetle-design.results.2', isKept, 4000);
 
-type ResultKind = 'coverage' | 'checks' | 'comparison' | 'break';
+type ResultKind = 'coverage' | 'checks' | 'comparison' | 'break' | 'styles';
 
 function kindOf(name: string): ResultKind {
   if (name.startsWith('s|')) return 'comparison';
   if (name.startsWith('b|')) return 'break';
+  if (name.startsWith('u|')) return 'styles';
   return name.endsWith('|load') ? 'coverage' : 'checks';
 }
 
@@ -73,7 +74,7 @@ function projectOf(id: string): Project {
       unsent: [],
       timer: undefined,
       local: false,
-      revision: { coverage: 0, checks: 0, comparison: 0, break: 0 },
+      revision: { coverage: 0, checks: 0, comparison: 0, break: 0, styles: 0 },
       readers: 0,
       busy: 0,
     };
@@ -192,7 +193,7 @@ async function send(id: string) {
   trim();
 }
 
-/** Keeps one result; `name` begins with its kind (`c|`, `b|`, `s|`). */
+/** Keeps one result; `name` begins with its kind (`c|`, `b|`, `s|`, `u|`). */
 export function keep(id: string, name: string, found: Kept) {
   const project = projectOf(id);
   project.held.set(name, found);

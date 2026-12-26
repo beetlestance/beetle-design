@@ -874,8 +874,8 @@ files or parsed markup.
 
 What browsers found on a design is kept, so nobody who sees the project finds it again
 (`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
-combination or whether it loads (`c|`), a screen's Break UI run (`b|`) and, for the Changed list, a comparison of two
-drawings (`s|`). Each is a name that stands for everything it came from, the browser that found it
+combination or whether it loads (`c|`), a screen's Break UI run (`b|`), for the Changed list a comparison of two
+drawings (`s|`) and, for Styles in use, what one drawing uses (`u|`). Each is a name that stands for everything it came from, the browser that found it
 and the result (`contracts/schemas/design-results.schema.json`); the same name is the same result in
 any version.
 

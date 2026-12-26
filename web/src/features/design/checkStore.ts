@@ -48,7 +48,7 @@ export function jobOf(at: Omit<CheckJob, 'key' | 'combo' | 'colourOnly'>, colour
 export const resultOf = (results: Results, job: CheckJob): CheckResult | undefined =>
   results.get(job.key) ?? (job.colourOnly ? results.get(jobOf(job).key) : undefined);
 
-const widest = (viewports: readonly Viewport[]) =>
+export const widest = (viewports: readonly Viewport[]) =>
   viewports.reduce((wide, v) => (v.width > wide.width ? v : wide), viewports[0] as Viewport);
 
 /** Every combination that loads: the layout at each viewport in the first skin, the colours of

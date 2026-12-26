@@ -1,6 +1,8 @@
 /* Checks of a design: one list of what is wrong with every screen and state, from this browser's
    checks, the states that do not load and Break UI. */
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTheme } from '../../components/Theme.js';
 import { Message } from '../../components/Message.js';
 import { ChecksView, type Former } from '../checks/ChecksView.js';
 import { NoPicture } from '../checks/Detail.js';
@@ -14,12 +16,15 @@ import { isGoing } from './breaking/findings.js';
 import { SortedList } from './breakUi/SortedList.js';
 import { checkProblems } from './checkProblems.js';
 import { foundIn, resultOf, retry } from './checkStore.js';
-import { COMPONENTS_ROW, useComponentProblems, type ComponentProblem } from './componentProblems.js';
+import { COMPONENTS_ROW, useComponentProblems } from './componentProblems.js';
 import { DesignTop } from './DesignTop.js';
 import { stateName } from './model.js';
 import { showProblem, type DesignProblem } from './showProblem.js';
+import { useInUse } from './stylesInUse/inUse.js';
+import { STYLES_ROW, styleProblems } from './stylesInUse/problems.js';
+import { StylesInUse } from './stylesInUse/StylesInUse.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
-import { carried, screenPath } from './view.js';
+import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -105,20 +110,29 @@ function screensOf({ design }: ReadyWorkspace, plan: CheckedPlan): ScreenRef[] {
   });
 }
 
+const OWN_ROWS = [
+  { id: COMPONENTS_ROW, title: 'Components' },
+  { id: STYLES_ROW, title: 'Styles' },
+];
+
 /** A row of its own for what is on no screen, only where there is some. */
-const componentsRow = (problems: ComponentProblem[] | undefined): ScreenRef[] =>
-  problems?.some((p) => p.screen === COMPONENTS_ROW) ? [{ id: COMPONENTS_ROW, title: 'Components' }] : [];
+const ownRows = (problems: readonly DesignProblem[]): ScreenRef[] =>
+  OWN_ROWS.filter((row) => problems.some((p) => p.screen === row.id));
 
 export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace }) {
-  const [params] = useSearchParams();
+  const [params, change] = useQueryChange();
   const plan = useCheckPlan(workspace);
   const rows = useRows(workspace);
   const { design } = workspace;
   const ofComponents = useComponentProblems(design);
+  // Styles in use shows the link's theme, else the design's of the reader's own.
+  const inUse = useInUse(design, plan, lookOf(design, params, useTheme()).skin.id);
+  const ofStyles = useMemo(() => styleProblems(design, inUse), [design, inUse]);
   const problems: DesignProblem[] = [
     ...checkProblems(design, plan, plan.coverage),
     ...breakProblems(design, rows),
     ...(ofComponents ?? []),
+    ...ofStyles,
   ];
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
   const at = { workspace, params, results: plan.results };
@@ -129,14 +143,20 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
       <main id="design-main" className="ck" aria-label="Checks">
         <h1 className="sr-only">{`${workspace.answer.project.name}: Checks`}</h1>
         <p className="sr-only" role="status">
-          {plan.finished ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
+          {plan.finished && inUse.done ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
         </p>
         <ChecksView
-          screens={[...screensOf(workspace, plan), ...componentsRow(ofComponents)]}
+          screens={[...screensOf(workspace, plan), ...ownRows(problems)]}
+          other={{
+            label: 'Styles in use',
+            shown: params.get('page') === 'styles',
+            onPick: () => change({ page: 'styles', of: undefined, problem: undefined, show: undefined }),
+            page: <StylesInUse workspace={workspace} inUse={inUse} />,
+          }}
           components={ofComponents?.filter((p) => p.source === 'unused').length}
           problems={problems}
           states={states}
-          pending={!plan.finished || !ofComponents || rows.some((r) => isGoing(r.result))}
+          pending={!plan.finished || !inUse.done || !ofComponents || rows.some((r) => isGoing(r.result))}
           run={<DesignRun workspace={workspace} rows={rows} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={

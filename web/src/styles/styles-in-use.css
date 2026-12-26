@@ -1,0 +1,328 @@
+/* Styles in use, on a design's Checks: the board beside the screens, and where a value is used at
+   its right. The colours, fonts, radius and shadows shown are the design's own, set inline. */
+.ck > .su {
+  grid-column: 2 / -1;
+  grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-12) var(--space-14) var(--space-24);
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: thin;
+}
+.ck > .su:has(~ .ck-detail) {
+  grid-column: 2 / 3;
+}
+.su-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-12);
+}
+.su h2 {
+  margin: 0;
+  font-size: var(--font-size-16);
+}
+.su-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+.su-head .bk-bar {
+  width: 120px;
+  margin: 0;
+}
+.su-sec {
+  min-width: 0;
+  margin-top: var(--space-14);
+}
+.su h3 {
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-13);
+}
+.su h4 {
+  margin: 0 0 var(--space-6);
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+.su-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+}
+.su-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 0 var(--space-4) var(--space-4);
+  overflow: hidden;
+  border-radius: 4px;
+}
+.su-seg {
+  display: flex;
+  flex-basis: 0;
+  min-width: 3px;
+}
+.su-seg > span {
+  flex: 1;
+  box-shadow: var(--edge-strong);
+}
+.su-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: var(--space-4);
+}
+.su-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-8) var(--space-12);
+}
+.su-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--space-24);
+}
+.su-pair > .su-sub {
+  margin-top: var(--space-12);
+}
+.su-pick {
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-12) / 1.35 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.su-pick:hover {
+  background: var(--hover);
+}
+.su-pick[aria-pressed='true'] {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+}
+.su-cap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+  color: var(--body);
+  white-space: nowrap;
+}
+.su-swatch {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4);
+}
+/* A swatch says its name above its count. */
+.su-swatch .su-cap {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.su-swatch .su-name {
+  overflow: hidden;
+  max-width: calc(100% - 16px);
+  color: var(--ink);
+  font-family: var(--mono);
+  text-overflow: ellipsis;
+}
+.su-swatch .su-dot {
+  display: none;
+}
+.su-swatch .su-n {
+  flex-basis: 100%;
+}
+.su-chip {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--edge-strong);
+}
+.su-nt {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px dashed var(--warn);
+  border-radius: 50%;
+}
+.su-specimen {
+  overflow: hidden;
+  max-width: 240px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.su-lines {
+  display: grid;
+  width: 88px;
+}
+.su-lines i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--field-line);
+}
+.su-lines i:last-child {
+  width: 60%;
+}
+.su-space {
+  justify-self: center;
+  height: 32px;
+  background: var(--info);
+}
+.su-radius {
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--ink);
+}
+.su-hold {
+  padding: var(--space-12);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+.su-hold > span {
+  display: block;
+  width: 112px;
+  height: 56px;
+  border-radius: var(--r-sm);
+  background: var(--float);
+}
+.su-ruler {
+  position: relative;
+  margin: 0 var(--space-4);
+  padding: 0;
+  border-top: 2px solid var(--field-line);
+  list-style: none;
+}
+.su-ruler li {
+  position: absolute;
+  top: 0;
+  display: grid;
+  padding-left: var(--space-6);
+  border-left: 2px solid var(--ink);
+  font-size: var(--font-size-12);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.su-ruler span,
+.su-ends {
+  color: var(--body);
+}
+.su-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-4) var(--space-4) 0;
+  font-size: var(--font-size-12);
+}
+
+/* Where a value is used. */
+.su-usedhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.su-usedhead .su-chip {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.su-usedhead h2 {
+  flex: 1;
+  min-width: 0;
+}
+.su-uses,
+.su-uses ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.su-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.su-line:hover {
+  background: var(--hover);
+}
+.su-line .ck-count {
+  margin-left: auto;
+}
+.su-screen[aria-expanded='true'] {
+  font-weight: var(--weight-strong);
+}
+.su-screen[aria-expanded='true'] .st-chev {
+  transform: rotate(90deg);
+}
+.su-state {
+  padding-left: var(--space-32);
+}
+.su-all {
+  margin-left: var(--space-24);
+}
+
+/* The two colours of a near twin, touching. */
+.su-twins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.su-twins > div > span {
+  display: block;
+  height: 200px;
+}
+.su-twins > div:first-child > span {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.su-twins > div:last-child > span {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.su-twins p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-6) var(--space-6) 0;
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+.su-twins b {
+  color: var(--ink);
+  font-family: var(--mono);
+}
+
+@container screen (width < 1240px) {
+  .ck > .su:has(~ .ck-detail) {
+    grid-column: 2 / -1;
+    grid-row: 1 / 2;
+  }
+  .su-twins > div > span {
+    height: 120px;
+  }
+}

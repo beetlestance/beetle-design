@@ -2,6 +2,7 @@
    a result across designs, profiles, sizes, conditions or altered fixtures. */
 import { count } from './background.js';
 import { jobOf, known, record, completed, type CheckJob } from './checkStore.js';
+import { recordReading, unread } from './readingStore.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
 import { cleanText, type Coverage } from './useCoverage.js';
 import type { Bench } from './breaking/bench.js';
@@ -32,14 +33,15 @@ function claim(design: Design, job: CheckJob) {
   };
 }
 
-export async function startCheck(design: Design, job: CheckJob, signal: AbortSignal) {
+/** Waits for whoever draws the job now, then takes it; undefined when that left nothing to do. */
+export async function startCheck(design: Design, job: CheckJob, signal: AbortSignal, readings = false) {
   for (;;) {
     signal.throwIfAborted();
     const pending = running.get(design)?.get(job.key);
     if (!pending) break;
     await pending;
   }
-  return completed(design, job) ? undefined : claim(design, job);
+  return completed(design, job) && !(readings && unread(design, job)) ? undefined : claim(design, job);
 }
 
 interface Baseline {
@@ -66,11 +68,16 @@ export async function baselineLook(at: Baseline, state: StateDef, place: Place) 
   const job = matching(at, state, place);
   if (!job) return at.bench.look();
   const done = claim(at.design, job);
+  const styles = unread(at.design, job);
   try {
-    const result = await at.bench.check(false, true, cleanText(at.design, job.combo));
+    const result = await at.bench.check({
+      ...{ colourOnly: false, baseline: true, styles },
+      cleanText: cleanText(at.design, job.combo),
+    });
     at.signal.throwIfAborted();
     if (result.reason !== null || !result.baseline) return at.bench.look();
     record(at.design, [job], { loads: true, reason: null, findings: result.findings, dropped: result.dropped });
+    if (styles && result.styles) recordReading(at.design, job, result.styles);
     count('shared check');
     return result.baseline;
   } finally {

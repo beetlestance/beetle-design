@@ -15,6 +15,8 @@ export interface Shown {
   more?: ReactNode;
   /** Review at this place; undefined where Review has nothing to open. */
   to?: string | undefined;
+  /** What that link says, where it is not to Review. */
+  go?: string | undefined;
 }
 
 export function NoPicture({ children }: { children: ReactNode }) {
@@ -53,7 +55,7 @@ export function Detail({ problem, show }: { problem: Problem; show: (place: stri
       {shown.to !== undefined && (
         <div className="ck-go">
           <Link className="btn" to={shown.to}>
-            Open in Review
+            {shown.go ?? 'Open in Review'}
           </Link>
         </div>
       )}

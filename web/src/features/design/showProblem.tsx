@@ -13,6 +13,8 @@ import type { ComponentProblem } from './componentProblems.js';
 import type { WrittenProblem } from './componentWritten.js';
 import type { Spot } from './componentFiles.js';
 import { resultOf, type Results } from './checkStore.js';
+import type { StyleProblem } from './stylesInUse/problems.js';
+import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
 import { LivePicture } from './LivePicture.js';
 import { drawingOf, stateName, titleOf, type Design } from './model.js';
@@ -21,7 +23,7 @@ import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-export type DesignProblem = CheckProblem | BreakProblem | ComponentProblem;
+export type DesignProblem = CheckProblem | BreakProblem | ComponentProblem | StyleProblem;
 
 export interface At {
   workspace: ReadyWorkspace;
@@ -246,6 +248,7 @@ export function showProblem(at: At, problem: DesignProblem, place: string): Show
   if (problem.source === 'unused') return showUnused(at, problem.component);
   if (problem.source === 'written') return showWritten(at, problem, place);
   if (problem.source === 'copy') return showCopy(at, problem);
+  if (problem.source === 'style') return showStyle(at, problem, place);
   if (problem.source === 'load') return showLoad(at, problem.load);
   if (problem.source === 'check') return showCheck(at, problem.finding, place);
   return showBreak(at, problem, place);
