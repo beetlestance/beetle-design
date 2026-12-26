@@ -959,6 +959,11 @@ descriptions, examples and defaults), or when a bug's comment is resolved. A fin
 is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,
 links a bug's comment, and has **Undo**. A link to a sorted finding says how it was sorted.
 
+A finding that stands for several fields (those that break alike) says which its answer covers, and
+is left out only while every one is answered for, each at its own schema. When another field joins,
+it is listed again and says which are answered for and which are not; answering it covers them all.
+An answer from before `also` was kept holds for the whole finding of the field it names.
+
 ### Components in Review
 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,

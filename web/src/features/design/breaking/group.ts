@@ -181,6 +181,15 @@ function told(content: ScreenContent, one: Observed, page: Page, also: string): 
 const smallest = (all: Shown[]) =>
   all.reduce((least, one) => ((one.from?.size ?? Infinity) < (least.from?.size ?? Infinity) ? one : least));
 
+/** The fields besides the first's that the finding's breaks are of. */
+function othersOf(content: ScreenContent, [first, ...rest]: readonly Observed[]): Pick<Finding, 'also'> {
+  const names = new Set(rest.map((m) => m.field).filter((name) => name !== first?.field));
+  const also = content.fields
+    .filter((f) => names.has(f.name))
+    .map((f) => ({ field: f.name, name: nameOf(content, f.name), schema: f.schema }));
+  return also.length > 0 ? { also } : {};
+}
+
 function findingOf(content: ScreenContent, { kind, members, also: left }: Group, places: readonly Place[]) {
   const one = members[0] as Observed;
   const at: Finding['at'] = {};
@@ -222,6 +231,7 @@ function findingOf(content: ScreenContent, { kind, members, also: left }: Group,
     uses: least.uses,
     state: one.state,
     schema: field.schema,
+    ...othersOf(content, members),
     limit: limitFor(content, { ...one, from: least.from?.size, fits: least.fits }),
   };
   return finding;

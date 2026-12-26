@@ -288,7 +288,7 @@ A refusal answers \`{ "error", "message", "problems"? }\` and changes nothing.
 const reviewSection = `## Review
 
 \`read_review\` lists comments, decisions, \`statuses\` and \`sorted\`: what people said of content values that broke a
-screen, which a later version may hold. A person approves one state at a time; \`decide\` and \`clear_decision\` take a
+screen, which a later version may hold, for its \`field\` and those in \`also\`. A person approves one state at a time; \`decide\` and \`clear_decision\` take a
 \`state\` and without it mean every state of the screen. \`stateStatuses\` has each state's status, and a screen is
 \`approved\` only when every state is. A state's status is the first of: \`approved\`, with no comment or reopening of
 it by a person since; \`changes\`, an open or reopened comment by a person; \`fixed\`, fixed ones waiting to be checked;

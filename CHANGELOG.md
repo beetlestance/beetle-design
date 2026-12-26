@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Changed: an answer to a Break UI finding that stands for several fields now covers each of them.
+  When another field joins the finding, it is listed again and says which fields are not answered for.
+  Answers given before hold as they did. Screens are looked at again.
+
 ## 0.56.0
 
 - Changed: Break UI looks at text at 200 % and right to left at every size of a design, not only the

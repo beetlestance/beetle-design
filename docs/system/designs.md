@@ -748,7 +748,7 @@ table refuses the database (`schema_newer`).
 
 [Break UI](web.md#break-ui) finds what content breaks a screen in the reader's browser, a word cut
 in the middle by a narrow box among it; what a person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
-code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, browser?, at, by }`:
+code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, also?, says, version, browser?, at, by }`:
 `problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words, `browser` where it was seen.
 
 | Route | Who | Answer |
@@ -758,6 +758,9 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
 
 - `choice` is `bug` (needs `comment`, one of the screen's), `expected`, or `never`: the product cannot send
   it, and `limit` is the `maxLength` or `maxItems` that would say so. The schema is not changed.
+- `also` (at most 200 `{ field, schema }`) is every other field a finding of several stands for. The
+  viewer always sends it, empty for a finding of one field; an entry without it is from before and
+  holds as it did. A handoff's `knownLimits` has a line for each field whose schema still matches.
 - Refused (422 `sort_refused`, with `problems`): a version that is not this design's, a screen or a field
   that version lacks, a comment that is missing or not the screen's; or more than 5,000 a design.
 - An entry is an answer from its time: it stays when a later version holds the value. `schema` is the viewer's fingerprint of the field's schema without its prose, stored as sent. The viewer

@@ -9,7 +9,7 @@ import { Segment } from '../../../components/Segment.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { Finding } from '../breaking/findings.js';
-import { ANSWERS, commentOf, saysOf, type Answer } from './sorting.js';
+import { ANSWERS, commentOf, fieldsOf, saysOf, type Answer } from './sorting.js';
 
 export interface Asked {
   project: string;
@@ -55,6 +55,8 @@ function useSorts(asked: Asked, onSorted: (entry: DesignSorted, stayed: boolean)
       value: finding.value,
       choice,
       schema: fingerprint(finding.schema),
+      // Sent also when empty: it says the answer names its fields.
+      also: (finding.also ?? []).map((a) => ({ field: a.field, schema: fingerprint(a.schema) })),
       says: saysOf(finding),
       version: design.versionId,
       browser: thisBrowser,
@@ -157,6 +159,11 @@ function About({ limit }: { limit: Finding['limit'] }) {
   );
 }
 
+const names = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
+/** "Title, Due date and Owner". */
+export const allOf = (fields: readonly { name: string }[]) => names.format(fields.map((f) => f.name));
+
 /** The question under a finding, and what each answer does before it is given. */
 export function Sort(props: Asked & { onSorted: (entry: DesignSorted, stayed: boolean) => void }) {
   const { finding, design, onSorted } = props;
@@ -181,6 +188,7 @@ export function Sort(props: Asked & { onSorted: (entry: DesignSorted, stayed: bo
           onPick: () => setChoice(key === choice ? undefined : key),
         }))}
       />
+      {finding.also && <p className="bk-say">Your answer covers {allOf(fieldsOf(finding))}.</p>}
       {!choice && <About limit={finding.limit} />}
       {choice === 'bug' &&
         (pin ? (

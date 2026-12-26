@@ -83,6 +83,8 @@ export interface Finding {
   state: string;
   /** The field's schema: an answer ends when it changes. */
   schema: Schema;
+  /** The other fields that break the same way, for which this finding stands too. */
+  also?: { field: string; name: string; schema: Schema }[];
   /** The limit that would rule it out, when the schema can say one. */
   limit: DesignSortRequest['limit'];
 }
