@@ -495,7 +495,7 @@ server no longer has, and draws again after a reload. In development the dev ser
 Home row), a Compare picture, the design beside a screenshot and a preview's `bare=1` page are
 drawn `still`: finite animations are shown ended, endless ones held where they begin, and there are
 no transitions (`still.ts`). The check page holds them the same way before it reads the page, so
-Checks and Break UI judge the end state. Review and the preview move, except for a reader who asks
+Checks and Break UI judge the end state. Inspect's Behaviour rows name a part's motion. Review and the preview move, except for a reader who asks
 for reduced motion: the live page and the preview then run no animation or transition, whatever the
 design's CSS says (a first-declared layer of `!important` rules, `calm()`; what a `style` attribute
 declares is held as it starts). The check page has no such rules, so that the speeds it reads are

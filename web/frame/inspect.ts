@@ -253,7 +253,12 @@ function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: 
     if (probe.style.color === '') return [row('Behaviour', label, `${property} ${value}`)];
     return [coloured(named, getComputedStyle(probe).color, 'Behaviour', label)];
   });
-  return [...(opens ? [row('Behaviour', 'Opens', opens)] : []), ...states];
+  const { animationName } = getComputedStyle(el);
+  return [
+    ...(opens ? [row('Behaviour', 'Opens', opens)] : []),
+    ...(animationName === 'none' ? [] : [row('Behaviour', 'Motion', animationName)]),
+    ...states,
+  ];
 }
 
 /** The pointer is over what was pressed, which may draw it in its hover style: a copy beside it,
