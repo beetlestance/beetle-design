@@ -109,6 +109,7 @@ const PATHS = {
   prev: <path d="M15 18l-6-6 6-6" />,
   next: <path d="M9 18l6-6-6-6" />,
   edit: <path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3" />,
+  reply: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4" />,
   trash: <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" />,
   filter: <path d="M3 5h18l-7 8v6l-4-2v-4z" />,
   sort: <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />,

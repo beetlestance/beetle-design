@@ -1,5 +1,6 @@
 /* One comment of a design: what it says and where it is, with what its reader may do about it. Its
-   author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened. */
+   author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened; any
+   unresolved one is replied to. */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DesignComment } from '@beetle-design/contracts';
@@ -11,6 +12,8 @@ import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { PartName } from '../../components/PartName.js';
+import { CommentAnswers, ReplyButton, useAnswering, type Answering } from '../../components/CommentAnswer.js';
+import { CommentHistory } from '../../components/CommentHistory.js';
 import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
 import { commentRoute } from './commentRoute.js';
@@ -25,8 +28,6 @@ import { ThenPicture } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
 import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
 
 const STATUS = { open: 'Open', fixed: 'Fixed', resolved: 'Resolved', reopened: 'Reopened' } as const;
 
@@ -54,21 +55,18 @@ function SeeFix({ workspace, placed: { comment: c } }: ItemProps) {
   );
 }
 
-function Resolution(props: ItemProps) {
+/** What was done with it; a direction's checkpoints have no names to say. */
+function History(props: ItemProps) {
   const { workspace, reviewing } = props;
-  const c = props.placed.comment;
-  const resolver = c.status === 'resolved' && c.resolvedBy && personOf(reviewing.people, c.resolvedBy).name;
-  const on = c.resolvedAt === undefined ? '' : `, ${day.format(new Date(c.resolvedAt))}`;
-  const resolved = resolver ? `Resolved by ${resolver}${on}.` : '';
-  if (!c.resolution) return resolved ? <p className="cm-res">{resolved}</p> : null;
-  // A direction's checkpoints have no names to say.
-  const fixedIn = workspace.direction ? '' : ` in ${labelOfId(workspace.answer.versions, c.resolution.version)}`;
   return (
-    <p className="cm-res">
-      Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}:</b> {c.resolution.note}
-      {resolved && ` ${resolved}`}
-      <SeeFix {...props} />
-    </p>
+    <CommentHistory
+      comment={props.placed.comment}
+      people={reviewing.people}
+      versionOf={({ version }) =>
+        workspace.direction || version === undefined ? undefined : labelOfId(workspace.answer.versions, version)
+      }
+      fixLink={<SeeFix {...props} />}
+    />
   );
 }
 
@@ -154,34 +152,6 @@ function CopyLink({ workspace, placed: { comment: c, spot, lacks }, n }: ItemPro
   );
 }
 
-function Fixed({ placed: { comment: c }, reviewing }: ItemProps) {
-  if (c.status !== 'fixed' || reviewing.readOnly) return null;
-  const { move, saving } = reviewing.writes;
-  return (
-    <div className="cm-acts">
-      <button
-        type="button"
-        className="btn ghost cm-resolve"
-        disabled={saving}
-        onClick={() => {
-          resolving(c.id);
-          move.mutate({ id: c.id, step: 'resolve' });
-        }}
-      >
-        Resolve
-      </button>
-      <button
-        type="button"
-        className="btn ghost"
-        disabled={saving}
-        onClick={() => move.mutate({ id: c.id, step: 'reopen' })}
-      >
-        Reopen
-      </button>
-    </div>
-  );
-}
-
 /** Edit, delete and resolve, for the reader's own comment while it is open; an Admin resolves anyone's. */
 function Own(props: ItemProps & { onEdit: () => void }) {
   const { placed, reviewing, onEdit } = props;
@@ -221,6 +191,36 @@ function onComponentSaid(
   return `${onPart(name, element.id)} in ${whole}`;
 }
 
+function Answers({ placed: { comment: c }, reviewing, answering }: ItemProps & { answering: Answering }) {
+  if (reviewing.readOnly) return null;
+  const { move, saving } = reviewing.writes;
+  return (
+    <CommentAnswers
+      status={c.status}
+      answering={answering}
+      saving={saving}
+      onResolve={() => {
+        resolving(c.id);
+        move.mutate({ id: c.id, step: 'resolve' });
+      }}
+      onReopen={(text, done) => move.mutate({ id: c.id, step: 'reopen', ...(text && { text }) }, { onSuccess: done })}
+      onReply={(text, done) => move.mutate({ id: c.id, step: 'reply', text }, { onSuccess: done })}
+    />
+  );
+}
+
+/** Edit, delete, resolve, reply and Copy link, at the end of its first line. */
+function Tools(props: ItemProps & { onEdit: () => void; answering: Answering }) {
+  const { placed, reviewing, answering, n } = props;
+  return (
+    <span className="cm-tools">
+      <Own {...props} />
+      {!reviewing.readOnly && placed.comment.status !== 'resolved' && <ReplyButton answering={answering} n={n} />}
+      <CopyLink {...props} />
+    </span>
+  );
+}
+
 /** The part it is on; for one that is gone, in the words of the version the comment was made on. */
 function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
   const gone = lacks !== undefined && !workspace.direction;
@@ -239,6 +239,7 @@ export function DesignCommentItem(props: ItemProps) {
   const ref = useRef<HTMLLIElement>(null);
   const textId = useId();
   const [editing, setEditing] = useState(false);
+  const answering = useAnswering();
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
@@ -261,10 +262,7 @@ export function DesignCommentItem(props: ItemProps) {
           <span className="cm-status">{STATUS[c.status]}</span>
         </button>
         <From {...props} />
-        <span className="cm-tools">
-          <Own {...props} onEdit={() => setEditing(true)} />
-          <CopyLink {...props} />
-        </span>
+        <Tools {...props} answering={answering} onEdit={() => setEditing(true)} />
       </div>
       {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
       <OnPart {...props} />
@@ -285,9 +283,9 @@ export function DesignCommentItem(props: ItemProps) {
         <Who person={personOf(reviewing.people, c.by)} />
         {` · ${when.format(new Date(c.at))}`}
       </p>
-      <Resolution {...props} />
+      <History {...props} />
       {selected && <Where {...props} />}
-      <Fixed {...props} />
+      <Answers {...props} answering={answering} />
     </li>
   );
 }
