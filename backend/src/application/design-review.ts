@@ -27,6 +27,7 @@ import {
   stepComment,
   type CommentStep,
 } from '../domain/design-review.js';
+import { styleHeld } from '../domain/style-comments.js';
 import { elementsOf } from '../domain/design-html.js';
 import { describeProblem, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
@@ -123,7 +124,7 @@ async function atHead(
   const { files } = read.value;
   const texts = new Map(files.map((f) => [f.path, f.text]));
   const screens = new Set(screenStatesIn(texts.get('states.json')).keys());
-  const places = { elements: idsIn(files), drawn: addressesIn(texts) };
+  const places = { elements: idsIn(files), drawn: addressesIn(texts), styled: styleHeld(texts) };
   const gone = review.comments.flatMap((c) => {
     const missing = missingIn(screens, places, c);
     return missing ? [{ comment: c.id, missing }] : [];

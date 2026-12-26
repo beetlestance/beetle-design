@@ -31,9 +31,12 @@ const namesOf = (parts: readonly Pick<DesignPartRef, 'kind' | 'name'>[]) => ({
   pages: parts.filter((p) => p.kind === 'page').map((p) => p.name),
 });
 
-const openOn = (review: DesignReviewResponse | undefined, components: readonly string[]) =>
-  (review?.comments ?? []).filter((c) => c.component !== undefined && components.includes(c.component) && isUnfixed(c))
-    .length;
+/** The comments not yet fixed on these components, or on these pages of the Stylesheet. */
+function openOn(review: DesignReviewResponse | undefined, components: readonly string[], pages: readonly string[]) {
+  const on = ({ component, style }: DesignReviewResponse['comments'][number]) =>
+    component === undefined ? style !== undefined && pages.includes(style.page) : components.includes(component);
+  return (review?.comments ?? []).filter((c) => on(c) && isUnfixed(c)).length;
+}
 
 /** What the foot says above Approve: what was approved and has changed, and what approving settles. */
 function saidAbove(
@@ -94,7 +97,8 @@ function usePartApproval(asked: PartsAsked) {
   const stands = standsOf(review, parts);
   const writes = usePartWrites(asked, stands);
   const why = closedTo(workspace);
-  const openComments = openOn(review, commentsOn ?? namesOf(parts).components);
+  const named = namesOf(parts);
+  const openComments = openOn(review, commentsOn ?? named.components, named.pages);
   // A direction takes no decision.
   const shown = viewer || workspace.direction || stands.length === 0 ? undefined : review;
   const usable = shown !== undefined && !writes.saving;

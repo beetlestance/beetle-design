@@ -166,6 +166,22 @@ or walked in Components.
 - **Artwork** is a component whose `<template>`, or the template's element, has
   `data-piece="artwork"`: a picture or a sample drawing.
 
+### Comments on the Stylesheet
+
+A comment with `style` (`{ page, name? }`) is on a page of the Stylesheet, `colours`, `type`,
+`spacing`, `radius`, `shadow` or `motion`, and with `name` on that token of `tokens.json` (such as
+`color.accent`) or motion of `styles/motion.css`. `element.file` is one of those two files and
+`element.id` is `style`; `screen` and `state` are required as for a component and say only where it
+was made from. It takes no `move` and no `component`, counts on no screen, and a fix's `place` does
+not move it. It is refused when the version has no such name on that page, or, without a name,
+nothing on the page. `gone` names it when the head version lacks it (`missing: "element"`), and the
+viewer lists it with the gone comments. `?screen=` leaves it out. A handoff lists every unresolved
+one, with the token or motion to change. Nothing is migrated; a release before this one refuses to
+show a review that holds such a comment.
+
+Icons and Artwork take [comments on a component](#comments-on-a-component) instead: `icon` with the
+variant `kind=<name>`, or the artwork's own, pinned in that component's file.
+
 ## Motions
 
 A motion is written once, as `@keyframes <name>` in `styles/motion.css`, and used by that name with
@@ -692,9 +708,9 @@ comparison carries it: any other change to what it covers ends it. Components th
 approved only when all are.
 
 The review answers `parts`: every component and page of the version on view with its status
-([status](review.md#status): its approval, and the comments on the component, on `icon` or on the
-artwork), its `approval` and, where that no longer holds, `changed`, the files or tokens that differ.
-An open comment does not block an approval; the viewer asks first.
+([status](review.md#status): its approval, and the comments on the component, or on the page, also
+those on `icon` or on the artwork), its `approval` and, where that no longer holds, `changed`, the
+files or tokens that differ. An open comment does not block an approval; the viewer asks first.
 
 **States that only they changed.** A state's approval that does not [carry](#approvals-that-carry)
 is held against the version it was made at, on the server (`application/part-approvals.ts`,

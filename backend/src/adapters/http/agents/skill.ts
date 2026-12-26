@@ -302,6 +302,8 @@ changed some other way too needs its own, and one never approved stays so.
 A comment with \`component\` is on the component, not on a screen: it is about every use of it (\`variant\`, such as
 \`kind=quiet\`, is the kind that was looked at), so fix \`components/<component>.html\` or its styles. Its \`screen\` and
 \`state\` say only where the drawing took its content from, and it changes no screen's status.
+A comment with \`style\` is on the Stylesheet (\`page\`, and \`name\`, a token or motion): change it in \`tokens.json\` or
+\`styles/motion.css\`, not in a screen.
 When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
 A comment's \`history\` is what was done with it, oldest first: \`fixed\` (its note), \`reopened\` (what is still wrong, when
 said), \`replied\` and \`resolved\`; read it before answering, the last reopening or reply may say more than the comment. To

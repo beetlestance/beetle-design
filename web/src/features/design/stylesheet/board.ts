@@ -3,6 +3,17 @@
    `var()`; text is escaped. */
 import { variableOf, type Item, type Page } from './pages.js';
 
+/** The page's own name; no screen of a design can take it. */
+export const BOARD = 'bd style';
+export const BOARD_FILE = `screens/${BOARD}.html`;
+
+/** The `data-id`s by which a press and a pin find the page, an item and an item's drawing. */
+export const PAGE_ID = 'bdp';
+export const cellId = (k: number) => `bds${k}`;
+export const useId = (k: number) => `bda${k}`;
+/** A motion's Play, a press of which starts no comment. */
+export const PLAY_ID = /^bdy\d+$/;
+
 /** The room an artwork has in its cell, in the page's pixels. */
 export const ART = { width: 224, height: 160 };
 
@@ -85,9 +96,9 @@ function motionRow(item: Item, k: number, changed: boolean): { row: string; rule
     ? `animation:${item.motion.as ?? `${item.name} 600ms ease both`}`
     : `animation:bd-sm-run ${duration ? `${reading(item)} ease` : `600ms ${reading(item)}`} both`;
   const said = item.motion ? (item.motion.as ?? 'not used') : valued(item);
-  const play = `<button class="bd-sm-play" type="button" tabindex="0" aria-label="Play ${escaped(item.name)}">Play</button>`;
+  const play = `<button data-id="bdy${k}" class="bd-sm-play" type="button" tabindex="0" aria-label="Play ${escaped(item.name)}">Play</button>`;
   return {
-    row: `<div class="bd-sm-row">${stage}${facts(item, changed, said)}${play}</div>`,
+    row: `<div data-id="${cellId(k)}" class="bd-sm-row">${stage}${facts(item, changed, said)}${play}</div>`,
     // Not while pressed, so that pressing again plays it again.
     rule: `.bd-sm-row:has(.bd-sm-play:focus:not(:active)) .bd-sm-m${k}{${run}}`,
   };
@@ -99,32 +110,34 @@ function motions(page: Page, changed: ReadonlySet<string>): string {
   return `<style>@media (prefers-reduced-motion:no-preference){${rules}}</style>${rows.map((r) => r.row).join('')}`;
 }
 
-const cell = (inside: string) => `<div class="bd-sm-cell">${inside}</div>`;
+const cell = (inside: string, k: number) => `<div data-id="${cellId(k)}" class="bd-sm-cell">${inside}</div>`;
 
 function cellsOf(page: Page, changed: ReadonlySet<string>, zooms: Record<string, number>): string[] | undefined {
   const name = (item: Item) => named(item, changed.has(item.name));
   if (page.id === 'colours')
-    return page.items.map((item) =>
+    return page.items.map((item, k) =>
       cell(
         `<span class="bd-sm-swatch" style="background:${reading(item)}"></span>${name(item)}` +
           `${meta(item.value ?? '')}${meta(times(item.used ?? 0))}`,
+        k,
       ),
     );
   if (page.id === 'icons')
-    return page.items.map((item) =>
-      cell(`<span class="bd-sm-icon"><bd-use name="icon" kind="${escaped(item.name)}"></bd-use></span>${name(item)}`),
+    return page.items.map((item, k) =>
+      cell(
+        `<span class="bd-sm-icon"><bd-use data-id="${useId(k)}" name="icon" kind="${escaped(item.name)}"></bd-use></span>${name(item)}`,
+        k,
+      ),
     );
   if (page.id !== 'artwork') return undefined;
   return page.items.map((item, k) =>
     cell(
-      `<div class="bd-sm-art"><div style="zoom:${zooms[artId(k)] ?? 1}">` +
-        `<bd-use data-id="${artId(k)}" name="${escaped(item.name)}"></bd-use></div></div>${name(item)}`,
+      `<div class="bd-sm-art"><div style="zoom:${zooms[useId(k)] ?? 1}">` +
+        `<bd-use data-id="${useId(k)}" name="${escaped(item.name)}"></bd-use></div></div>${name(item)}`,
+      k,
     ),
   );
 }
-
-/** The `data-id` of an artwork's use, by which its size is asked for. */
-export const artId = (k: number) => `bda${k}`;
 
 /** The page's markup; `zooms` scales the artworks that are larger than their cells. */
 export function boardOf(page: Page, changed: ReadonlySet<string>, zooms: Record<string, number>): string {
@@ -136,10 +149,10 @@ export function boardOf(page: Page, changed: ReadonlySet<string>, zooms: Record<
     : shape
       ? page.items
           .map(
-            (item) =>
-              `<div class="bd-sm-row"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
+            (item, k) =>
+              `<div data-id="${cellId(k)}" class="bd-sm-row"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
           )
           .join('')
       : motions(page, changed);
-  return `<div class="bd-sm"><style>${CSS}</style>${body}</div>`;
+  return `<div data-id="${PAGE_ID}" class="bd-sm"><style>${CSS}</style>${body}</div>`;
 }

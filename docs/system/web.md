@@ -1054,11 +1054,16 @@ run from small to large, the rest as the file has them. **Play** runs a motion o
 with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
 on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
 of every drawing, one larger than its cell scaled down, each laid out and painted only when near the
-view (`content-visibility`). There is nothing to edit, comment on or inspect on these pages. The right
-panel holds the page's **Approve** (`StylePanel.tsx`, also `a`;
-[designs](designs.md#approving-components-and-pages)); a Viewer and a variant have no panel.
-A link to an icon's or an artwork's component opens its page; a link to a comment on one still opens
-it alone.
+view (`content-visibility`). There is nothing to edit or inspect on these pages. A link to an icon's
+or an artwork's component, or to a comment on one, opens its page. The page's **Approve** stands at
+the foot of the comments panel (`partApproval.tsx`, also `a`;
+[designs](designs.md#approving-components-and-pages)).
+
+A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
+panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). A press on
+an item comments on it, a press beside them on the page; on Icons and Artwork only items take
+comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
+gone comments.
 
 The screens list may have named groups ([designs](designs.md#groups-of-screens),
 `components/ScreenGroups.tsx`): a heading that folds, with a rule around it, saying while folded the

@@ -1,5 +1,6 @@
 /* The Stylesheet section of a design's Review panel: its pages, marked and filtered as the other
    sections' rows are, and the way through them. The page on the stage (`style`) is in the link. */
+import type { DesignPartStand } from '@beetle-design/contracts';
 import { useTheme } from '../../../components/Theme.js';
 import type { RailSection } from '../../../components/RailSections.js';
 import { StateRow, type Folding } from '../../../components/ScreenTree.js';
@@ -16,13 +17,14 @@ import {
 import { FilterButton, SectionName } from '../../../components/ScreensLine.js';
 import type { Steps } from '../../../components/StateSteps.js';
 import { Message } from '../../../components/Message.js';
-import { partSaid, together, waitingBy } from '../componentRows.js';
+import { rowSaid, waitingBy, type Waiting } from '../componentRows.js';
 import { useComponentSection, useHeld } from '../componentSection.js';
 import { standsOf } from '../partStands.js';
 import { useDesignReview } from '../reviewData.js';
+import { pageOfComment } from './comments.js';
 import { lookOf, NO_COMPARE, useQueryChange, type Change } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
-import { pageChanged, pageOfComponent, type Page, type PageId } from './pages.js';
+import { pageChanged, type Page, type PageId } from './pages.js';
 import { usePages } from './usePages.js';
 
 /** What choosing a page changes in the link. */
@@ -30,6 +32,8 @@ export const toPage = (page: PageId): Change => ({
   ...NO_COMPARE,
   style: page,
   list: 'stylesheet',
+  comment: undefined,
+  finding: undefined,
   component: undefined,
   case: undefined,
   break: undefined,
@@ -38,35 +42,36 @@ export const toPage = (page: PageId): Change => ({
 const choices = new Map<string, Choice>();
 const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
-/** What the review says of the pages: their stands, and what waits on the comments of each. */
-function usePageReview({ project, design }: ReadyWorkspace) {
-  const review = useDesignReview(project).data;
-  const waiting = [...waitingBy(review)];
-  return (page: PageId) => ({
-    stand: standsOf(review, [{ kind: 'page', name: page }])[0],
-    waiting: together(waiting.filter(([name]) => pageOfComponent(design, name) === page).map(([, w]) => w)),
-  });
+function rowOf(page: Page, said: RowSaid, current: boolean, onPick: () => void): TreeState {
+  const size = String(page.items.length);
+  const row = rowSaid(said.waiting, { changed: said.changed, size, stand: said.stand });
+  return { key: page.id, title: page.title, current, onPick, ...row, hint: page.holds };
 }
 
-function rowOf(
-  page: Page,
-  { stand, waiting, changed }: ReturnType<ReturnType<typeof usePageReview>> & { changed: boolean },
-  current: boolean,
-  onPick: () => void,
-): TreeState {
-  const { mark, shown, facts } = partSaid(waiting, changed, stand);
-  return {
-    key: page.id,
-    title: page.title,
-    current,
-    mark,
-    unsaid: true,
-    note: shown?.word ?? (waiting.open > 0 ? undefined : String(page.items.length)),
-    count: waiting.open,
-    hint: page.holds,
-    facts,
-    onPick,
-  };
+interface RowSaid {
+  waiting: Waiting;
+  changed: boolean;
+  stand: DesignPartStand | undefined;
+}
+
+/** Each page's row, with what waits on its comments and its approval. */
+function useRows(workspace: ReadyWorkspace) {
+  const [params, change] = useQueryChange();
+  const look = lookOf(workspace.design, params, useTheme());
+  const { pages, before, since } = usePages(workspace, look.skin.id);
+  const review = useDesignReview(workspace.project).data;
+  const waiting = waitingBy(review, (c) => pageOfComment(workspace.design, c));
+  const on = params.get('style');
+  const rows = pages.map((page) => {
+    const was = before?.find((p) => p.id === page.id);
+    const said = {
+      waiting: waiting.get(page.id) ?? { open: 0, fixed: false },
+      changed: before !== undefined && pageChanged(page, was),
+      stand: standsOf(review, [{ kind: 'page', name: page.id }])[0],
+    };
+    return rowOf(page, said, page.id === on, () => change(toPage(page.id)));
+  });
+  return { pages, rows, since };
 }
 
 /** Previous and next through the pages listed; from none of them they go to the first. */
@@ -84,7 +89,7 @@ function stepsOf(rows: TreeState[]): Steps {
   };
 }
 
-function PageList({ rows, choice }: { rows: TreeState[]; choice: Choice }) {
+function PageList({ rows, empty }: { rows: TreeState[]; empty: string | undefined }) {
   return (
     <>
       <ul className="st-list st-states">
@@ -92,9 +97,9 @@ function PageList({ rows, choice }: { rows: TreeState[]; choice: Choice }) {
           <StateRow key={row.key} state={row} />
         ))}
       </ul>
-      {rows.length === 0 && choice !== 'all' && (
+      {rows.length === 0 && empty && (
         <Message small>
-          <p>{NOTHING_SAID[choice]}</p>
+          <p>{empty}</p>
         </Message>
       )}
     </>
@@ -109,17 +114,9 @@ export interface StyleSection {
 
 export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
   const [params, change] = useQueryChange();
-  const look = lookOf(workspace.design, params, useTheme());
-  const { pages, before, since } = usePages(workspace, look.skin.id);
+  const { pages, rows, since } = useRows(workspace);
   const [chosen, onChoice] = useHeld<Choice>(choices, workspace.project, 'all');
-  const said = usePageReview(workspace);
   if (pages.length === 0) return { section: undefined, steps: undefined };
-  const on = params.get('style');
-  const rows = pages.map((page) => {
-    const was = before?.find((p) => p.id === page.id);
-    const changed = before !== undefined && pageChanged(page, was);
-    return rowOf(page, { ...said(page.id), changed }, page.id === on, () => change(toPage(page.id)));
-  });
   const screens: TreeScreen[] = [
     { id: 'stylesheet', title: 'Stylesheet', open: true, states: rows, onPick: () => undefined },
   ];
@@ -146,7 +143,7 @@ export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
         <FilterButton {...filter} />
       </span>
     ),
-    children: <PageList rows={listed} choice={choice} />,
+    children: <PageList rows={listed} empty={choice === 'all' ? undefined : NOTHING_SAID[choice]} />,
   };
   return { section, steps: stepsOf(listed.length > 0 ? listed : rows) };
 }

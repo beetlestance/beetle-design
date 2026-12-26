@@ -1,4 +1,5 @@
 /* Checks' Sorted fold: every break a person answered for, by whom, and Undo. */
+import { onAScreen } from '@beetle-design/contracts';
 import type { DesignComment, DesignSorted } from '@beetle-design/contracts';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -23,7 +24,7 @@ function BugComment({
   comments: DesignComment[];
 }) {
   const [params] = useSearchParams();
-  const mine = comments.filter((c) => c.screen === entry.screen && !c.component);
+  const mine = comments.filter((c) => c.screen === entry.screen && onAScreen(c));
   const comment = mine.find((c) => c.id === entry.comment);
   if (!comment) return null;
   const to = carried(params, { panel: 'comments', comment: comment.id, state: comment.state });

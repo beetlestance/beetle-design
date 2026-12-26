@@ -11,6 +11,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   listed.
 - **Icons** and **Artwork** pages in the Stylesheet: every kind of a component named `icon`, and every
   component marked `data-piece="artwork"`. These are no longer listed under Components.
+- Comment on the Stylesheet: on a colour, type style, spacing, radius, shadow or motion, on a page,
+  or on one icon or artwork. Agents are told which token or drawing to change. Each page's row says
+  what waits on it, and the filter has **Open comments** and **Fixed, check it**.
 - Screens can be put in named groups that fold in the side panel: add `group` to a screen in
   `states.json`. Grouping changes nothing that is drawn, so no approval lapses.
 - Component sheets: components that name the same `<template data-sheet="…">` are one row in

@@ -10,6 +10,7 @@ import {
   checkDesignReopenRequest,
   checkDesignReplyRequest,
   checkDesignSortRequest,
+  type DesignComment,
 } from '@beetle-design/contracts';
 import {
   addDesignComment,
@@ -82,12 +83,17 @@ function authorRoutes(scope: FastifyInstance, deps: DesignReviewDeps, session: D
           action: 'comment_deleted',
           target: id,
           project,
-          detail: comment.component ? `on component ${comment.component}` : `on screen ${spotOf(comment).screen}`,
+          detail: subjectOf(comment),
         },
       );
     return answer(reply, await deleteDesignComment(deps, placeOf(request), { id, record }, actor(request)), 204);
   });
 }
+
+const subjectOf = (comment: DesignComment): string => {
+  if (comment.style) return `on stylesheet ${comment.style.page}`;
+  return comment.component ? `on component ${comment.component}` : `on screen ${spotOf(comment).screen}`;
+};
 
 /** The screens of a version that may look different from another, for the page to compare. */
 function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {

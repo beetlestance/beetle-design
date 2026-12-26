@@ -133,9 +133,11 @@ function screensOf(source: HandoffSource) {
 const enc = encodeURIComponent;
 const pageOf = ({ viewer, project }: HandoffSource) => `${viewer}/projects/${enc(project.id)}/design/screens`;
 
-/** What a link adds to open a comment on a component. */
-const componentQuery = ({ component }: DesignComment): Record<string, string> =>
-  component === undefined ? {} : { list: 'components', component };
+/** What a link adds to open a comment on a component or on the Stylesheet. */
+function offScreenQuery({ component, style }: DesignComment): Record<string, string> {
+  if (style) return { list: 'stylesheet', style: style.page };
+  return component === undefined ? {} : { list: 'components', component };
+}
 
 /** What was done with a comment, by a person or an agent but without saying who. */
 function historyListed(source: HandoffSource, c: DesignComment) {
@@ -165,6 +167,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     state,
     ...(c.component !== undefined && { component: c.component }),
     ...(c.variant !== undefined && { variant: c.variant }),
+    ...(c.style && { style: c.style }),
     madeOn: nameOf(c.version),
     element: { file: element.file, id: element.id },
     look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
@@ -173,15 +176,17 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     ...(c.move && { move: c.move }),
     text: c.text,
     ...historyListed(source, c),
-    link: `${pageOf(source)}/${screen}?${new URLSearchParams({ ...at, ...componentQuery(c) }).toString()}`,
+    link: `${pageOf(source)}/${screen}?${new URLSearchParams({ ...at, ...offScreenQuery(c) }).toString()}`,
   };
 }
 
-/** What is not resolved on these screens and on the components they place, oldest first, without who
+/** What is not resolved on these screens, on the components they place and on the Stylesheet, oldest first, without who
     wrote it. */
 function commentsOf(source: HandoffSource, screens: ReadonlySet<string>, components: ReadonlySet<string>) {
-  const here = (c: DesignComment) =>
-    c.component === undefined ? screens.has(spotOf(c).screen) : components.has(componentFile(c.component));
+  const here = (c: DesignComment) => {
+    if (c.style) return true;
+    return c.component === undefined ? screens.has(spotOf(c).screen) : components.has(componentFile(c.component));
+  };
   const left = source.comments.filter((c) => c.status !== 'resolved' && here(c));
   const listed = left.slice(0, handoffLimits.comments).map((c, i) => listedComment(source, c, i + 1));
   return { comments: listed, moreComments: left.length - listed.length };

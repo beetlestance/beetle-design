@@ -1,7 +1,7 @@
 /* What is approved beside states: a component, and each page of the Stylesheet section
    (docs/system/designs.md#approving-components-and-pages). Here: what each covers in a version, and a
    version with some of them put back as another has them. Pure. */
-import { iconComponent, iconKinds, pageOfToken, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
+import { iconComponent, iconKinds, stylePageOf, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
 import { rulesOf } from './css-rules.js';
 import type { Files } from './handoff-parts.js';
 import type { Memo } from './screen-differs.js';
@@ -40,7 +40,7 @@ const tokensIn = (files: Files): TokenFile => JSON.parse(files.get('tokens.json'
 
 /** The set's tokens that are on the page, or those that are not. */
 const named = (set: Record<string, string> | undefined, page: string, on: boolean) =>
-  Object.entries(set ?? {}).filter(([name]) => (pageOfToken(name) === page) === on);
+  Object.entries(set ?? {}).filter(([name]) => (stylePageOf(name) === page) === on);
 
 /** The page's tokens as `name in skin` to value. */
 function tokenValues(files: Files, page: string): Map<string, string> {

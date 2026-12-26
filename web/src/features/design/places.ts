@@ -3,6 +3,7 @@
 import type { DesignComment } from '@beetle-design/contracts';
 import { tagOf } from './elements.js';
 import type { Design } from './model.js';
+import { styleHeld } from './stylesheet/comments.js';
 
 export interface Spot {
   screen: string;
@@ -40,8 +41,16 @@ function onComponent(design: Design, comment: DesignComment, component: string):
   return { comment, spot: { screen: comment.screen, state: comment.state, element }, moved: false, lacks };
 }
 
-export function placedIn(design: Design, comment: DesignComment): Placed {
-  if (comment.component !== undefined) return onComponent(design, comment, comment.component);
+/** A comment on the Stylesheet stays on its token or motion; one whose token or motion is gone is
+    gone. */
+function onStyle(design: Design, comment: DesignComment, style: NonNullable<DesignComment['style']>): Placed {
+  const { screen, state, element } = comment;
+  const lacks = styleHeld(design, style) ? undefined : ('screen' as const);
+  return { comment, spot: { screen, state, element }, moved: false, lacks };
+}
+
+/** A comment on a screen: where its fix says, else where it was made. */
+function onItsScreen(design: Design, comment: DesignComment): Placed {
   const place = comment.resolution?.place;
   // A version from before the fix may lack the new place: the comment is then where it was made.
   if (place && hasScreen(design, place.screen) && tagOf(design, place.element) !== undefined) {
@@ -53,4 +62,10 @@ export function placedIn(design: Design, comment: DesignComment): Placed {
   const { screen, state, element } = comment;
   const lacks = !hasScreen(design, screen) ? 'screen' : tagOf(design, element) === undefined ? 'element' : undefined;
   return { comment, spot: { screen, state, element }, moved: false, lacks };
+}
+
+export function placedIn(design: Design, comment: DesignComment): Placed {
+  if (comment.style) return onStyle(design, comment, comment.style);
+  if (comment.component !== undefined) return onComponent(design, comment, comment.component);
+  return onItsScreen(design, comment);
 }

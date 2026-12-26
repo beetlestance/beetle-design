@@ -35,6 +35,9 @@ const keyframes = /^@(?:-\w+-)?keyframes\s+["']?([^"']+?)["']?$/i;
 
 const namesDefined = (css: string) => rulesOf(css).flatMap((rule) => keyframes.exec(rule.selector)?.[1] ?? []);
 
+/** The motions one stylesheet defines, by name. */
+export const motionsIn = (css: string): string[] => namesDefined(css);
+
 interface Declaration {
   property: string;
   value: string;

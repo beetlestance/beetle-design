@@ -1,6 +1,6 @@
 /* A component's row in the panel, said as a state's row is: its mark, one word or count at the end,
    and what the filter lists it under. */
-import type { DesignPartStand, DesignReviewResponse } from '@beetle-design/contracts';
+import type { DesignComment, DesignPartStand, DesignReviewResponse } from '@beetle-design/contracts';
 import { REASON_SHOWN, type Reason, type TreeState } from '../../components/screenRows.js';
 import type { ComponentPage } from './componentSheets.js';
 import { isUnfixed } from './places.js';
@@ -17,13 +17,17 @@ export interface Waiting {
   fixed: boolean;
 }
 
-/** What waits on each component's comments. */
-export function waitingBy(review: DesignReviewResponse | undefined): Map<string, Waiting> {
+/** What waits on the comments of each component, or of whatever `keyOf` says each is on. */
+export function waitingBy(
+  review: DesignReviewResponse | undefined,
+  keyOf: (comment: DesignComment) => string | undefined = (c) => c.component,
+): Map<string, Waiting> {
   const by = new Map<string, Waiting>();
   for (const c of review?.comments ?? []) {
-    if (c.component === undefined) continue;
-    const found = by.get(c.component) ?? { open: 0, fixed: false };
-    by.set(c.component, {
+    const key = keyOf(c);
+    if (key === undefined) continue;
+    const found = by.get(key) ?? { open: 0, fixed: false };
+    by.set(key, {
       open: found.open + Number(isUnfixed(c)),
       fixed: found.fixed || c.status === 'fixed',
     });
@@ -64,6 +68,16 @@ export const together = (all: (Waiting | undefined)[]): Waiting =>
     fixed: false,
   });
 
+/** A row's mark, word and count: what waits on it, what changed and its approval, else `size`. */
+export function rowSaid(
+  waiting: Waiting,
+  { changed, size, stand }: { changed: boolean; size: string | undefined; stand: Stand | undefined },
+): Pick<TreeState, 'mark' | 'unsaid' | 'note' | 'hint' | 'count' | 'facts'> {
+  const { mark, shown, facts } = partSaid(waiting, changed, stand);
+  const note = shown?.word ?? (waiting.open > 0 ? undefined : size);
+  return { mark, unsaid: true, note, hint: note === size ? undefined : size, count: waiting.open, facts };
+}
+
 /** A component's row says how many screens use it; a sheet's how many components are on it, and what
     waits on any of them. */
 export function componentRow(
@@ -75,18 +89,6 @@ export function componentRow(
     stand: Stand | undefined;
   },
 ): Omit<TreeState, 'current' | 'onPick'> {
-  const waiting = together(said.waiting);
-  const { mark, shown, facts } = partSaid(waiting, said.changed, said.stand);
   const size = sheet ? `${names.length} ${names.length === 1 ? 'component' : 'components'}` : usedSaid(said.screens);
-  const note = shown?.word ?? (waiting.open > 0 ? undefined : size);
-  return {
-    key,
-    title,
-    mark,
-    unsaid: true,
-    note,
-    hint: note === size ? undefined : size,
-    count: waiting.open,
-    facts,
-  };
+  return { key, title, ...rowSaid(together(said.waiting), { changed: said.changed, size, stand: said.stand }) };
 }

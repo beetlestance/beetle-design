@@ -32,21 +32,3 @@ export function iconKinds(source: string): string[] {
   const found = [...source.replace(comments, ' ').matchAll(KIND)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
   return [...new Set(found)];
 }
-
-const GROUPS: Record<string, StylesheetPage> = {
-  color: 'colours',
-  font: 'type',
-  text: 'type',
-  type: 'type',
-  space: 'spacing',
-  spacing: 'spacing',
-  radius: 'radius',
-  shadow: 'shadow',
-  motion: 'motion',
-};
-
-/** The page a token is on, by the first word of its name; some are on none. */
-export function pageOfToken(name: string): StylesheetPage | undefined {
-  const group = name.split('.')[0] ?? '';
-  return Object.hasOwn(GROUPS, group) ? GROUPS[group] : undefined;
-}

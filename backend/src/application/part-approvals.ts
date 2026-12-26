@@ -81,11 +81,12 @@ async function heldAt(read: Read, project: string, shown: string, approvals: rea
   return out;
 }
 
-/** The comments a part counts: its component's, the icons', or the artworks'. */
+/** The comments a part counts: its component's, or its page's, also those on the icons and artworks
+    the page shows. */
 function commentsOf(now: Covers, ref: PartRef, comments: readonly DesignComment[]) {
   const artwork = now.get(partKey({ kind: 'page', name: 'artwork' }))?.cover;
   const on = (c: DesignComment): boolean => {
-    if (c.component === undefined) return false;
+    if (c.component === undefined) return ref.kind === 'page' && c.style?.page === ref.name;
     if (ref.kind === 'component') return c.component === ref.name;
     if (ref.name === 'icons') return c.component === iconComponent;
     return ref.name === 'artwork' && artwork?.has(componentFile(c.component)) === true;

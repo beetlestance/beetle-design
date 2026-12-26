@@ -7,6 +7,7 @@ export type { Check, CheckResult } from './check.js';
 export const operations = operationsFile;
 export * from './batch.js';
 export * from './browser.js';
+export * from './comments.js';
 export * from './content-fields.js';
 export * from './content-guess.js';
 export * from './content-kinds.js';
