@@ -60,10 +60,14 @@ const creatingGuide = `## Creating a design
 
 - \`design.json\`: name, entry screen, skins, viewports and content profiles.
 - \`tokens.json\`: values per skin and for all skins; \`color.bg\` is \`var(--color-bg)\` in styles.
-- \`states.json\`: for each screen, the profiles it claims and its states.
+- \`states.json\`: for each screen, the profiles it claims and its states, and optionally \`group\`, the heading the
+  screen is listed under (\`{ "setJson": { "file": "states.json", "pointer": "/screens/inbox/group", "value": "Account" } }\`).
 - \`content.schema.json\` and \`fixtures/<profile>.json\` for each profile: the text, bound with \`data-k\`.
 - \`styles/<name>.css\`, using tokens only, and \`screens/<id>.html\`, without scripts, forms or links.
 - \`components/<name>.html\` for the parts screens share ([Components](#components)).
+- Icons are one component, \`components/icon.html\`, whose kinds its \`<style>\` selects with \`[data-prop-kind="name"]\`
+  (\`<bd-use name="icon" kind="back">\`). A picture or sample drawing is a component with
+  \`<template data-piece="artwork">\`.
 
 Read the installation's sample, project \`_design\`, for a complete example when it is there
 (\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in

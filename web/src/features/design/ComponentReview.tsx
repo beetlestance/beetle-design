@@ -21,6 +21,7 @@ import { GoneComments } from './GoneComments.js';
 import { titleOf, type ScreenDef } from './model.js';
 import { isUnfixed } from './places.js';
 import { StageBar } from './StageBar.js';
+import { listedComponents } from './stylesheet/pages.js';
 import { useBoardZoom } from './useBoardZoom.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
@@ -111,7 +112,7 @@ function Panel(props: { workspace: ReadyWorkspace; reviewing: Reviewing; element
 const choicesOf = ({ design }: ReadyWorkspace, current: string, onPick: (id: string) => void) => ({
   heading: 'Components',
   current,
-  list: Object.keys(design.components).map((id) => ({ id, title: titleOf(id) })),
+  list: listedComponents(design).map((id) => ({ id, title: titleOf(id) })),
   onPick,
 });
 

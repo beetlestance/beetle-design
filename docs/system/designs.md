@@ -14,7 +14,7 @@ by small operations. Code:
 | --- | --- |
 | `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
+| `states.json` | Per screen: the profiles it claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
@@ -27,6 +27,16 @@ Names are lower case, digits and hyphens, up to 40 characters.
 
 An element that shows a status is marked `data-tone="<name>"` and uses that tone's tokens
 (`color.<name>`, `color.<name>-*`); the viewer's [checks](web.md#checks) compare the two.
+
+### Groups of screens
+
+A screen's entry of `states.json` may say `group`, up to 40 characters: one level, named as written.
+The viewer lists the screens of a group together under its name, at the place of the group's first
+screen; screens without one stay where they are. It only says where a screen is listed: setting,
+changing or removing it marks no state Changed and lapses no approval
+(`drawnEntry`, `domain/handoff-parts.ts`). Agents set it with
+`{ "setJson": { "file": "states.json", "pointer": "/screens/<id>/group", "value": "Account" } }`,
+and the outline gives each screen's.
 
 ## Components
 
@@ -128,6 +138,23 @@ are base styles and are not counted. The viewer does not show it.
 Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
 [Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent
 may [comment on a component](#comments-on-a-component).
+
+### Icons and artwork
+
+Two kinds of component are pages of the [Stylesheet](web.md#stylesheet) and are not listed, counted
+or walked in Components.
+
+- **Icons** are one component named `icon`, whose kinds are the icons, chosen by the attribute
+  `kind`: `<bd-use name="icon" kind="back">`. The kinds are read from the text of
+  `components/icon.html` alone: every attribute selector of the exact form
+  `[data-prop-kind="name"]`, the quotes double, single or left out, with `=` and no other operator,
+  where `name` is letters, digits, `-` and `_`. It is written in the component's `<style>`, beside or
+  inside the template; comments are not read, and neither are `styles/`. Each name is listed once, in
+  the order first written, used by a screen or not. So each icon needs its own selector, for example
+  `.icon[data-prop-kind="back"] .back { display: inline; }`. Without the file, or with no such
+  selector, there is no Icons page and `icon` is an ordinary component.
+- **Artwork** is a component whose `<template>`, or the template's element, has
+  `data-piece="artwork"`: a picture or a sample drawing.
 
 ## Motions
 

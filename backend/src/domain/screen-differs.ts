@@ -6,7 +6,7 @@ import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
 import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
-import { partsOf, type Files } from './handoff-parts.js';
+import { drawnEntry, partsOf, type Files } from './handoff-parts.js';
 
 type Json = Record<string, unknown>;
 
@@ -233,7 +233,7 @@ function tokensRead(values: ReadonlyMap<string, string>, text: string): [string,
 }
 
 export const stateEntry = ({ files, memo }: Version, screen: string) =>
-  at(jsonOf(memo, files.get('states.json')), ['screens', screen]);
+  drawnEntry(at(jsonOf(memo, files.get('states.json')), ['screens', screen]));
 
 /** What the screen and its components say in `<style>`, which may name a definition of styles/. */
 const ownStyles = ({ memo }: Version, sources: readonly string[]) =>

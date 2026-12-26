@@ -5,6 +5,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Stylesheet**, a third section of a design's Review panel: pages for its colours, type, spacing,
+  radius, shadow and motion, drawn with the design's own values in the theme chosen, with what changed
+  since the last named version. **Play** runs each motion. Only pages with something in them are
+  listed.
+- **Icons** and **Artwork** pages in the Stylesheet: every kind of a component named `icon`, and every
+  component marked `data-piece="artwork"`. These are no longer listed under Components.
+- Screens can be put in named groups that fold in the side panel: add `group` to a screen in
+  `states.json`. Grouping changes nothing that is drawn, so no approval lapses.
 - The headings of **Screens** and **Components** keep their filter and sort icons while folded, and
   choosing there opens the section. A filter chosen for Screens while a component is on the page now
   stays when the page goes to the first screen in the list.
