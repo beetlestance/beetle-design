@@ -65,6 +65,28 @@ is never joined as text, so nothing written in it can close the scope, and the f
 security policy holds for it as for every style. Both runtime stamps (`data-bd-file`,
 `data-bd-data`) are removed from a design's own markup first.
 
+### Per use
+
+- `data-attr-<name>="key"` fills an attribute from the content, read as `data-k` reads (under `data`,
+  in a list's rows, else the schema's default; an unknown key stops the screen).
+  `data-attr-<name>="prop:label"` takes the use's `label`; when the use gives none, what the template
+  writes stays. On a `bd-use` in a template only `prop:` is read, which hands a property on.
+- The list is closed (`contracts/src/attributes.ts`): `aria-*`, `role`, `title`, `alt`, `placeholder`,
+  `value`, `type`, `disabled`, `checked`, `selected`, `open`, `tabindex`, `for`, `href`. A filled `href`
+  that runs script stops the screen, as one written is refused. `class` is not on it: the styles a
+  thumbnail is sent, and whether a screen differs, are judged by the classes written.
+- `disabled`, `checked`, `selected` and `open` are set or removed: `false`, `0`, `null` and, from the
+  content, empty text remove them.
+- What people read (`title`, `alt`, `placeholder`, `value` and the `aria-` texts) is content: Break
+  UI fills it, the outline lists its key, builder notes cover it, and Checks judge it for
+  unformatted values.
+- Ids a component's elements both have and name (`aria-labelledby`, `aria-describedby`,
+  `aria-controls`, `for`, `href="#…"` and the like) are the first use's as written; a further use,
+  and a further row, gets `<id>-bd2`, `-bd3`, and its references follow (`web/frame/fill.ts`). So a
+  style by `#id` reaches the first only. `data-opens` names a `data-id` and already means its own use.
+- `data-mark-<name>="state:a b"` sets `data-<name>="true"` in those states, with the rules of
+  `data-when` above. The name may not be one the runtime uses (`open`, `tone`, `prop-…`, `bind-…`).
+
 ### Addresses
 
 An element drawn from a component has, on each screen, an address: the `data-id` of its use and its
@@ -92,6 +114,14 @@ state names only, not `empty:` as well, and not on `bd-use`, `bd-slot` or `templ
 state has is refused with file and line: a screen's file is judged by that screen's states, a
 component by the states of the screens that place it.
 
+### Styling a part does not hold
+
+The outline's `unheld` counts, for each file of `styles/`, the rules whose last part matches an
+element of a component, and of a list's rows, with up to five examples
+(`backend/src/domain/unheld-styles.ts`). A rule counts when it could match: it reads markup as
+written, by one element's tag, classes, id and attributes. A bare tag (`button {}`), `body` and `*`
+are base styles and are not counted. The viewer does not show it.
+
 ## Motions
 
 A motion is written once, as `@keyframes <name>` in `styles/motion.css`, and used by that name with
@@ -115,6 +145,8 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal
 names each file, and the line when one is to blame (up to 50):
 
+- No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
+  attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
 - Only the paths above; at most 600 files, 256 KiB each, 4 MiB together, UTF-8.
 - `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.

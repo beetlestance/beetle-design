@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A component can differ per use in its attributes: `data-attr-<name>` fills `aria-*`, `role`,
+  `title`, `alt`, `placeholder`, `value`, `type`, `disabled`, `checked`, `selected`, `open`,
+  `tabindex`, `for` or `href` from a content key, or with `prop:name` from an attribute of the use.
+  Text filled this way is content: Break UI, the outline and Checks read it.
+- Two uses of a component no longer point at each other's ids: `aria-labelledby`, `for` and the like
+  mean the element of the same use.
+- `data-mark-busy="state:loading"` sets `data-busy="true"` in the states named.
+- A property or attribute that only starts with "on", such as `only-mine`, is no longer refused as an
+  event handler.
+- The outline lists the styling of shared stylesheets that components and lists' rows do not hold.
+
 ## 0.44.0
 
 - Each use of a component has its own parts. An element drawn from a component is addressed by its
