@@ -51,13 +51,24 @@ interface Props {
   inspect: Inspecting;
   rects: Record<string, Rect[]>;
   scale: number;
+  /** The page's own width, to keep the name inside it. */
+  width: number;
 }
 
 /** The name and size, on the chosen part, else on the one under the pointer. */
-function Tag({ design, profile, part, rect, scale }: Omit<Props, 'inspect' | 'rects'> & { part: PartRef; rect: Rect }) {
+function Tag({
+  design,
+  profile,
+  part,
+  rect,
+  scale,
+  width,
+}: Omit<Props, 'inspect' | 'rects'> & { part: PartRef; rect: Rect }) {
+  const below = rect.y * scale < 24 ? ' is-below' : '';
+  const end = rect.x + rect.w / 2 > width / 2 ? ' is-end' : '';
   return (
     <span className="ins-hl is-tag" style={styleOf(rect, scale)}>
-      <span className={rect.y * scale < 24 ? 'ins-tag is-below' : 'ins-tag'}>{tagOf(design, part, rect, profile)}</span>
+      <span className={`ins-tag${below}${end}`}>{tagOf(design, part, rect, profile)}</span>
     </span>
   );
 }

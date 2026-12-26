@@ -26,6 +26,10 @@
   top: calc(100% + 2px);
   bottom: auto;
 }
+.ins-tag.is-end {
+  right: -1.5px;
+  left: auto;
+}
 .ins-gap {
   position: absolute;
   border-top: 1px solid var(--info);

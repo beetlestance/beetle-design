@@ -150,7 +150,12 @@ export function ReviewStage(props: {
           )}
           {drawing.ok && marks && <FrameMarks {...{ marks, rects, scale, onSelect }} {...sizeOf(viewport)} />}
           {drawing.ok && inspect && (
-            <InspectOverlay {...{ inspect, rects, scale }} design={workspace.design} profile={look.profile} />
+            <InspectOverlay
+              {...{ inspect, rects, scale }}
+              design={workspace.design}
+              profile={look.profile}
+              width={viewport.width}
+            />
           )}
           {failed !== undefined && (
             <p className="dz-failnote" role="alert">

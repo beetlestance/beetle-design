@@ -11,6 +11,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   right panel, with the distance between two parts on the page.
 - Comments, findings, problems in Checks and breaks name their part in words, such as "On the Mark
   done button"; the id shows on hover and a press copies it.
+- A project Admin can **Pick** a variant for each screen and make the next version from the picks,
+  in place of **Make next version** on one variant.
 - New shortcuts `d` and `r`. If you gave another action one of these letters, your changed letters go
   back to the defaults.
 
@@ -21,8 +23,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   Today's design and the variants stand side by side, with the comments and findings of the one in
   focus beside them. Old links open there.
 - A screen with variants says how many in the left panel.
-- A project Admin can **Pick** a variant for each screen and make the next version from the picks,
-  in place of **Make next version** on one variant.
 
 ## 0.38.0
 
