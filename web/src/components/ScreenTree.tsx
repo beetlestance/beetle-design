@@ -12,6 +12,7 @@ import {
   filtered,
   MARK_WORDS,
   NOTHING_SAID,
+  countOf,
   pickChoice,
   searched,
   type Choice,
@@ -158,6 +159,7 @@ function List(props: {
       {more.map(({ key, said, onPick }) => (
         <button key={key} type="button" className="st-row st-more" onClick={onPick}>
           {said}
+          <Icon name="next" />
         </button>
       ))}
       {screens.length === 0 && more.length === 0 && empty && (
@@ -258,8 +260,8 @@ function useFound({ screens, choice, find }: TreeProps) {
   const listed = filtered(screens, choice);
   const found = searched(listed, query);
   const first = (found[0]?.states[0] ?? found[0])?.onPick;
-  // One field over every section counts what it finds; the screens' own leaves the count alone.
-  return { query, setQuery, found, first, count: find ? found.length : listed.length };
+  // One field over every section counts the rows it lists; the screens' own counts screens.
+  return { query, setQuery, found, first, count: find ? countOf(found, 'all') : listed.length };
 }
 
 /** The screens' own section: their list, with its search and filter where the view has no one. */

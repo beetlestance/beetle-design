@@ -403,7 +403,14 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--font-size-13);
+  font-size: var(--font-size-12);
+}
+.st-sechead:hover {
+  background: var(--hover);
+}
+/* The sections shut under the open one stand under a rule. */
+.st-sec.is-open + .st-sec {
+  border-top: 1px solid var(--ring-strong);
 }
 .st-sechead h2 button {
   display: flex;
@@ -431,9 +438,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Headings as the design draws them: small capitals, spaced. */
+.st-secname,
+.dz-rail .st-line.is-head h2 {
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .st-secname span,
 .st-seccount {
   font-weight: var(--weight-regular);
+}
+.st-secname span {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.dz-rail .st-line.is-head h2 {
+  font-size: var(--font-size-12);
+}
+.st-line.is-head h2 span {
+  letter-spacing: normal;
 }
 .st-seccount {
   color: var(--body);
@@ -455,18 +479,26 @@
 }
 /* Under Changed, the way to the states a part alone changed. */
 .dz-rail .st-more {
-  --row-start: var(--space-10);
+  --row-start: var(--space-14);
+  display: flex;
   flex: none;
-  min-height: 34px;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 36px;
   border: 0;
   background: none;
   color: var(--body);
   font: var(--weight-regular) var(--font-size-12) var(--sans);
   text-align: left;
-  text-decoration: underline;
   cursor: pointer;
+}
+.dz-rail .st-more .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 .dz-rail .st-more:hover {
   background: var(--hover);
   color: var(--ink);
+  text-decoration: underline;
 }

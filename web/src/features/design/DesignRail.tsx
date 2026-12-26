@@ -233,7 +233,10 @@ export function useDesignList(props: RailProps) {
   const { choice } = rail;
   const { query } = rail.find;
   const whole = choice === 'all' && !query.trim();
-  const own = whole || !props.steps ? props.steps : stepsThrough(screens, choice, true, query);
+  // Compare picks a state and has no steps of its own, where `j` and `k` walk the changes instead.
+  const walked = !props.steps && props.onPick !== undefined;
+  const through = walked || (!whole && props.steps !== undefined);
+  const own = through ? { ...stepsThrough(screens, choice, true, query), keyless: walked } : props.steps;
   const list = { ...rail, screens, steps: rail.steps ?? own };
   const goneParts = standings.gone.some((p) => !onAScreen(p.comment));
   return { ...list, gone: standings.gone.length, goneParts };

@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Added: a screen's compare view has previous, the place and next at the panel's foot.
+- Changed: a design Review's headings are small capitals, and Screens counts the rows it lists.
 - Changed: while an implementation is compared with its design, the top bar reads the version,
   "vs", and the design's version, which can be changed there.
 - Fixed: a component's page draws what a use's `data-` attributes ask for, as a screen does, and

@@ -124,11 +124,15 @@ export function filtered(screens: TreeScreen[], choice: Choice): TreeScreen[] {
   });
 }
 
-/** Under Changed a part's row says at its end how many states only it changed. */
+/** Under Changed a part's row says at its end that it is approved, else how many states only it
+    changed. */
 export const statesSaid = <Row extends TreeState>(rows: Row[], choice: Choice): Row[] =>
-  choice === 'changed'
-    ? rows.map((r) => (r.states ? { ...r, note: `${r.states} ${r.states === 1 ? 'state' : 'states'}` } : r))
-    : rows;
+  choice === 'changed' ? rows.map(changedSaid) : rows;
+
+function changedSaid<Row extends TreeState>(row: Row): Row {
+  if (row.mark === 'approved') return { ...row, note: 'approved' };
+  return row.states ? { ...row, note: `${row.states} ${row.states === 1 ? 'state' : 'states'}` } : row;
+}
 
 /** What the search leaves: a state where its name and its screen's hold every word, and all of a
     screen whose own name does. */

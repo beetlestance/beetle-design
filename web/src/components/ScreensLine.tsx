@@ -82,7 +82,7 @@ export function FilterButton(props: LineProps) {
 
 /** "Screens" and how many, where one field above has the filter. */
 export const ScreensHead = ({ count }: { count: number }) => (
-  <div className="st-line">
+  <div className="st-line is-head">
     <h2>
       Screens <span>{count}</span>
     </h2>

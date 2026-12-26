@@ -1106,7 +1106,8 @@ work through the groups.
 A state whose approval does not carry and that one component or Stylesheet page alone changed
 ([designs](designs.md#approving-components-and-pages)) is looked at on that part, not on its screen.
 Under **Changed**, Screens does not list it; a link at the end of the list, "5 more changed only by
-Button", opens the part in its section, where its row says "5 states" (`partStands.ts`). A state the
+Button", opens the part in its section, where its row says "5 states" (`partStands.ts`), and
+"approved" once the part is. A state the
 screen itself changed, or that two or more parts did ("changed by Button and Tag"), stays listed. So
 does one never approved, and each state of a part approved alone ("changed by Button"). The row's count
 and the link leave out states whose approval stands again, so both go once the part is approved with
@@ -1126,8 +1127,10 @@ filter icon inside it at its right end (`features/design/useRail.ts`). What is t
 applies to Screens, Components and Stylesheet together, is kept from page to page and is not in the
 link. Its menu counts the rows of all three, and there is no badge; filtered, the icon looks pressed
 and the field says "Search in Changed". A section without a match shows 0 and, open, says so.
+Each heading's number is of the rows it lists, a screen's states each counted.
 The count at the panel's foot goes through the rows listed in the open section: `0`, with both
-arrows off, when there is none.
+arrows off, when there is none. A screen's compare view has this foot too; `j` and `k` walk the
+changes there, so its labels do not name them.
 
 A screenshot Review and Compare on variants have instead a line over their list: **Screens** and a
 filter icon (`components/ScreensLine.tsx`). The filter's menu, **Show**, opens
