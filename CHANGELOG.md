@@ -8,6 +8,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Checks finish much sooner on screens that hold many menus, sheets and states in one page: about 1 s
   in place of 7 to 13 s for the accessibility rules on such a screen, and seconds less where the same
   look also serves Break UI.
+- A design, its review, a version's files and a screenshot revision are sent compressed, often at a
+  fraction of the size. A deployment with its own Nginx configuration must update the location in
+  `web/container/nginx.conf`.
 
 ## 0.63.0
 

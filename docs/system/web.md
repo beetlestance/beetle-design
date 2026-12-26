@@ -1394,8 +1394,12 @@ their own policy, written by the build to `dist/frame-headers.conf` (the image's
 scripts' hashes) `; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none';
 form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
 snippet in a location with that expression (quoted, for its braces). Schema checks are
-precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
-no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), and
+precompiled Ajv code. Gzip for HTML, CSS and JavaScript (no image), and of the API only for the
+comparison index, `…/design`, `…/design/review`, `…/design/versions/{v}/files` and
+`…/revisions/{r}`: large answers that hold no session, check or access token, so none is ever in a
+compressed body (BREACH). Their `ETag`s turn weak (`W/`), which `If-None-Match` accepts;
+`review.json`, written with `If-Match`, stays uncompressed. A deployment with its own Nginx config
+copies that location. `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), and
 `/api/v1/projects/{p}/events` unbuffered, uncompressed and left open while it speaks (90 s of
 quiet ends it). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
