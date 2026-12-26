@@ -406,7 +406,9 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another in one hidden frame (a new one after a
-  failure), in this browser, then checked. A check's errors are errors, its warnings and notices
+  failure), in this browser, then checked. The pass publishes its answers together, at most four
+  times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
+  combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
   warnings; a page that does not load is broken, with the reason; Break UI's **Broken** is broken,
   **Ugly** and **Fragile** warnings. What was not checked says so above the list, with **Check again**.
   Under the list, folded: sorted Break UI answers and not in the design.
@@ -681,13 +683,15 @@ leaving the design ends it.
 
 #### Kept results
 
-Break UI keeps each screen's result and Checks each combination's on the installation
+Break UI keeps each screen's result and Checks each combination's, and whether it loads
+(`c|stamp|state|load`, a check's result with no findings), on the installation
 (`results.ts`; [designs](designs.md#kept-results)), so a version is checked once for everybody who
 sees the project. The name is a stamp (`stamp.ts`): the screen's page and components, states, the
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
 (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins, the check
 page's build (`FRAMES.check`, named by what it holds) and `RUN`. So a later version has the results of
-every screen that is the same. Failed looks are not kept.
+every screen that is the same. Failed looks are not kept, nor is a frame that did not answer or
+failed by itself.
 
 A release that changes the check page or the runtime in it therefore finds everything again; any
 other release, and a browser's update, does not: each result says which browser found it, and the

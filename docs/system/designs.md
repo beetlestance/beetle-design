@@ -617,7 +617,7 @@ in those is not changed and its approval carries, unless a style selects on thos
 
 What browsers found on a design is kept, so nobody who sees the project finds it again
 (`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
-combination (`c|`), a screen's Break UI run (`b|`) and, for the Changed list, a comparison of two
+combination or whether it loads (`c|`), a screen's Break UI run (`b|`) and, for the Changed list, a comparison of two
 drawings (`s|`). Each is a name that stands for everything it came from, the browser that found it
 and the result (`contracts/schemas/design-results.schema.json`); the same name is the same result in
 any version.
