@@ -3,7 +3,7 @@
    that the design does not have follow its states. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
-import { ScreenTree, TreeSelect, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import { countWaiting, ScreenTree, TreeSelect, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
@@ -132,7 +132,7 @@ export function DesignRail(props: RailProps) {
       sheetRef={sheet}
       screens={rows}
       selects={<Selects {...props} />}
-      needs={rows.filter((r) => r.needs).length + gone}
+      needs={countWaiting(rows) + gone}
       open={open}
       onClose={onClose}
       foot={

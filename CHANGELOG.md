@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.35.4
+
+**Needs you** lists only what needs you.
+
+- In a design's Review, **Needs you** shows only the states with an open comment or a fix to check,
+  under every screen that has one. It showed every state of those screens. Its number counts the
+  same rows.
+
 ## 0.35.3
 
 Commenting no longer hides what you are commenting on.
