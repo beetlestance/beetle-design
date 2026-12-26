@@ -5,6 +5,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it
+  works as before but is not listed or counted as one, and Inspect names the component around it.
+  `<template data-sheet="…">` is accepted for sheets of small components, not shown yet.
+- A component's right panel has a **Uses** tab beside **Comments**, open first: each kind with its
+  number of uses and the screens that use it, a press opening one in Inspect. The stage no longer
+  counts uses under the component, and names kinds only where there is more than one.
 - The headings of **Screens** and **Components** keep their filter and sort icons while folded, and
   choosing there opens the section. A filter chosen for Screens while a component is on the page now
   stays when the page goes to the first screen in the list.

@@ -40,6 +40,8 @@ export interface Kind {
   /** What tells it apart, such as "kind=quiet"; empty for a plain one. */
   variant: string;
   uses: number;
+  /** How often each screen that uses it does. */
+  on: Map<string, number>;
   /** Uses of it to draw it from, the likeliest first. */
   samples: Sample[];
 }
@@ -164,9 +166,10 @@ function record(b: Building, name: string, { use, at, props, chain, address }: R
   on.times += at.times;
   if (address !== null) on.addresses.add(address);
   const variant = variantOf(b.rules, name, props);
-  const kind = entry.kinds.get(variant) ?? { variant, uses: 0, samples: [] };
+  const kind = entry.kinds.get(variant) ?? { variant, uses: 0, on: new Map<string, number>(), samples: [] };
   entry.kinds.set(variant, kind);
   kind.uses += at.times;
+  kind.on.set(at.screen, (kind.on.get(at.screen) ?? 0) + at.times);
   const said = [...props].filter(([prop]) => !HIDES.has(prop));
   const sample = { screen: at.screen, address, use, at, props: said, chain };
   const last = kind.samples.at(-1);
@@ -180,6 +183,26 @@ export function templateRoot(design: Design, name: string): Element | null {
   if (source === undefined) return null;
   return parseComponent(source).querySelector('template')?.content.firstElementChild ?? null;
 }
+
+const pieces = new WeakMap<Design, ReadonlySet<string>>();
+
+/** Markup a design only repeats (`<template data-piece>`), such as a picture: drawn as any other
+    component, but not listed, counted or named as one. */
+export function isPiece(design: Design, name: string): boolean {
+  let found = pieces.get(design);
+  if (!found) {
+    const marked = Object.entries(design.components).filter(
+      ([, source]) => parseComponent(source).querySelector('template')?.hasAttribute('data-piece') === true,
+    );
+    found = new Set(marked.map(([piece]) => piece));
+    pieces.set(design, found);
+  }
+  return found.has(name);
+}
+
+/** The components a design shows as such. */
+export const listedComponents = (design: Design): string[] =>
+  Object.keys(design.components).filter((name) => !isPiece(design, name));
 
 function place(b: Building, use: Element, at: Context) {
   const name = use.getAttribute('name') ?? '';

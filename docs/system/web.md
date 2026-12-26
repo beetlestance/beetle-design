@@ -953,10 +953,14 @@ search, and in the heading the screens' filter (**All**, **Open comments**, **Fi
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
+A component marked [`data-piece`](designs.md#components) has no row, no place in the top bar's menu
+and no Checks warning (`listedComponents`), and Inspect passes it over for the component around it.
+A link to a comment on one still puts it on the stage.
+
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
-each kind the design's screens use, with its label and number of uses, at most 12, and how many
-more. A kind is what a use's properties change of the look: those that a style selects on
+each kind the design's screens use, at most 12, and how many more; where there is more than one,
+each with its name under it. A kind is what a use's properties change of the look: those that a style selects on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
 such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A label is
 in words where the property and value read as words, else as written (`v5=13`). Other properties are
@@ -967,7 +971,14 @@ counted in the caption. A state that opens it opens it. Comments are the
 component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
 findings, Inspect, Play or Compare.
 
-A kind's cell is at least as wide as its label, and cells wrap to rows. The frame keeps the chosen
+Its right panel has two tabs (`ComponentPanel.tsx`): **Uses** and **Comments**. Uses is open when a
+component is opened, unless the link names a comment or another panel; a closed panel stays closed
+from one component to the next, and the top bar's comments button and `t` go to Comments. A comment
+can be started from either. Uses lists every kind, those not drawn too, as a row with its number of
+uses that folds open to the screens that use it, each with how often, a press opening it in Inspect.
+A component of one kind lists its screens directly; an unused one says "No screen uses it."
+
+A named kind's cell is at least as wide as its label, and cells wrap to rows. The frame keeps the chosen
 size's width, so the design is the one of that size; **Fit** scales to what is drawn, not to the page
 (`useDrawingSize.ts`): 1:1 or more unless it does not fit, up to 2x. Width, 1:1 and zoom keep their
 meaning.
