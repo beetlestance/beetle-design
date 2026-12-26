@@ -1000,7 +1000,10 @@ Coverage publishes through a stable source. Checks reads progress,
 the Matrix and screen tree watch failures, and approval watches the selected state's load result.
 Review reads findings for its current job. Component and stylesheet panels subscribe to the named
 version's component changes separately from state comparisons. Only missing results need checks.
-The check page loads only when there is work. New results are sent in batches. A Viewer's
+The check page loads only when there is work. New results wait about 5 s and go in batches. They go
+sooner when a comparison run ends, when the state on view has been compared, and when the tab is
+hidden or closed: what a closing page can still send (64 KiB, with `keepalive`), comparisons first,
+and the rest is kept in the browser. A Viewer's
 results, and any that could not be sent, stay in that browser (`localStorage`,
 `beetle-design.results.2`, at most 1.5 million characters, the least recently written dropped).
 

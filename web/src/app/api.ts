@@ -228,10 +228,17 @@ export async function write<T>(path: string, init: RequestInit & { csrf: string 
 }
 
 /** A write with a JSON body and the session's CSRF token, where the page does not read the answer
-    (it reads the list again); any status but 2xx is an ApiError. */
-export async function sendJson(method: 'POST' | 'PATCH' | 'PUT', path: string, value: unknown): Promise<void> {
+    (it reads the list again); any status but 2xx is an ApiError. With `keepalive` it is sent although
+    the page closes, up to the browser's 64 KiB. */
+export async function sendJson(
+  method: 'POST' | 'PATCH' | 'PUT',
+  path: string,
+  value: unknown,
+  keepalive = false,
+): Promise<void> {
   const { response, body } = await signed(path, {
     method,
+    keepalive,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(value),
   });

@@ -5,12 +5,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
-- Checks finish much sooner on screens that hold many menus, sheets and states in one page: about 1 s
-  in place of 7 to 13 s for the accessibility rules on such a screen, and seconds less where the same
+- Checks finish much sooner on screens that hold many menus, sheets and states in one page: 1 to 1.5 s
+  in place of 8 to 13 s for the accessibility rules on such a screen, and seconds less where the same
   look also serves Break UI.
 - A design, its review, a version's files and a screenshot revision are sent compressed, often at a
   fraction of the size. A deployment with its own Nginx configuration must update the location in
   `web/container/nginx.conf`.
+- What a browser finds is sent about every 5 s in place of every 1.5 s, so a comparison makes far
+  fewer requests and other open pages read the review again less often. It still goes at once when a
+  comparison ends and when the tab is hidden or closed.
 
 ## 0.63.0
 
