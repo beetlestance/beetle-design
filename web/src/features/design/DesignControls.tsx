@@ -1,5 +1,6 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
    Compare, Run, and an agent editing now. */
+import { CompareControl } from '../../components/CompareControl.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
@@ -87,26 +88,31 @@ export const earlierThan = (versions: readonly Version[], shown: Version) =>
 const before = ({ answer, version, direction }: ReadyWorkspace) =>
   direction ? undefined : earlierThan(answer.versions, version)?.id;
 
-/** Compare: pressed while comparing. Without an earlier named version there is nothing to hold. */
+/** Compare: filled while comparing. Without an earlier named version there is nothing to hold. */
 export function CompareButton({ workspace, against }: { workspace: ReadyWorkspace; against: string | undefined }) {
   const [, change] = useQueryChange();
   const { answer } = workspace;
   const other = against ?? before(workspace);
   if (other === undefined) return null;
   const on = against !== undefined;
-  const said = on ? 'Stop comparing (Escape)' : `Compare with ${labelOfId(answer.versions, other)}`;
+  const said = on ? 'Stop comparing (Escape)' : 'Compare';
   return (
-    <button
-      type="button"
-      className="icon-btn"
-      aria-label="Compare"
-      aria-pressed={on}
-      {...tip(said)}
-      onClick={() => change({ against: on ? undefined : other, sel: undefined }, false)}
-    >
-      <Icon name="board" />
-      <ShortLabel text="Compare" />
-    </button>
+    <CompareControl
+      on={on}
+      button={
+        <button
+          type="button"
+          className="icon-btn dock-compare"
+          aria-label={on ? 'Stop comparing' : `Compare with ${labelOfId(answer.versions, other)}`}
+          aria-pressed={on}
+          {...tip(said)}
+          onClick={() => change({ against: on ? undefined : other, sel: undefined }, false)}
+        >
+          <Icon name="board" />
+          <ShortLabel text="Compare" />
+        </button>
+      }
+    />
   );
 }
 

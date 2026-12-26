@@ -11,7 +11,7 @@ export type AgainstMode = 'beside' | 'alone' | 'swipe' | 'opacity';
 
 /** In the drawn order. Difference cannot be: the design is a live page, not a picture. */
 const MODES: Tray['options'] = [
-  { key: 'beside', label: 'Beside', icon: 'board', title: 'Beside (b): one next to the other', disabled: false },
+  { key: 'beside', label: 'Beside', icon: 'beside', title: 'Beside (b): one next to the other', disabled: false },
   { key: 'alone', label: 'Alone', icon: 'alone', title: 'Alone (b): the implementation alone', disabled: false },
   {
     key: 'swipe',
@@ -29,9 +29,9 @@ const MODES: Tray['options'] = [
   },
   {
     key: 'diff',
-    label: 'Diff',
+    label: 'Difference',
     icon: 'diff',
-    title: 'Diff: the design is a live page, not a picture, so its pixels cannot be compared',
+    title: 'Difference: the design is a live page, not a picture, so its pixels cannot be compared',
     disabled: true,
   },
 ];

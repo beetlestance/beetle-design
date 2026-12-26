@@ -279,10 +279,35 @@
     display: none;
   }
 }
-/* The icon before the ways of comparing: ringed while comparing, dimmed where it cannot. */
-.rv-dock-zone .dock-compare[aria-pressed='true'] {
-  background: var(--press);
-  box-shadow: var(--edge-field);
+/* Compare (components/CompareControl): filled while comparing and joined to its ways, dimmed
+   where it cannot compare. */
+.cmpbar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.cmpbar.is-on {
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--track);
+}
+.cmpbar .seg.tray {
+  padding: 0;
+  background: none;
+}
+.cmp-line {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-6) var(--space-4);
+  background: var(--ring-strong);
+}
+.rv-dock .icon-btn.dock-compare[aria-pressed='true'] {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pill);
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--bg);
 }
 .rv-dock-zone .dock-compare[aria-disabled='true'] {
   opacity: 0.45;

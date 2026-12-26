@@ -48,6 +48,12 @@ const PATHS = {
       <rect x="13" y="5" width="9" height="14" rx="1.5" />
     </>
   ),
+  beside: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16M6 9h3M6 13h3M15 9h3M15 13h3" />
+    </>
+  ),
   alone: <rect x="5" y="4" width="14" height="16" rx="2" />,
   swipe: (
     <>

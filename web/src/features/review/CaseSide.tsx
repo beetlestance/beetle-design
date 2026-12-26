@@ -136,19 +136,19 @@ export function CompareWithDesign(props: { side: CaseSide; sel: Selection; on: b
     if (reason !== undefined) return;
     setParams(withChange(params, { case: sel.item?.id, shot: sel.shot?.id, [WITH_PARAM]: 'beside' }));
   };
-  const why = reason ? `Compare with design: ${reason}` : 'Compare with design';
+  const why = reason ? `Compare: ${reason}` : 'Compare';
   return (
     <button
       type="button"
       className="icon-btn dock-compare"
-      aria-label="Compare with design"
+      aria-label={on ? 'Stop comparing' : 'Compare with design'}
       aria-pressed={on}
       aria-disabled={reason !== undefined}
-      {...tip(on ? 'Compare with design: press again to stop (Escape)' : why)}
+      {...tip(on ? 'Stop comparing (Escape)' : why)}
       onClick={toggle}
     >
       <Icon name="board" />
-      <ShortLabel text="Design" />
+      <ShortLabel text="Compare" />
     </button>
   );
 }
