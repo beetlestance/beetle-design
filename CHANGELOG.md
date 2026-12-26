@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- **Checks** is one list of problems, for a design and its implementation: screens worst first,
+  each problem once with where it occurs, and the chosen one with its picture and **Open in
+  Review**. The table of cells is gone.
+- Check findings, Break UI, pages that do not load and missing screenshots share one list and three
+  severities: Broken, Error and Warning.
+- **Break all** is at the top of the list. One screen is broken from Review's Findings.
+
 ## 0.37.0
 
 - Previous and next are at the foot of the left panel, and **Approve** at the foot of the right

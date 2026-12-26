@@ -36,13 +36,16 @@ program finds only some problems.
 
 ## The whole design
 
-**Checks**, the tab beside Review and Matrix (`3`), shows every state in one table: a row per
-state, and a column per theme and size. Each cell says how many errors, warnings and notices it
-has, "nothing found", or "does not load". The totals above the table filter it.
+**Checks**, the tab beside Review and Matrix (`3`), is one list of what is wrong.
 
-Click a cell to read its findings under its row, and click it again or press `Escape` to close
-it. **Open in Review** shows the same thing on the live page. A state the screen also claims with
-empty or extreme content has a row for each.
+- **Screens**, on the left, stand worst first with their counts. Those with nothing found are folded
+  into one line. Choose a screen to see only its problems.
+- **Problems**, in the middle, are listed once each, however many states, themes and sizes they are
+  in, and say where. **Broken** is a page that does not load or content Break UI broke badly,
+  **Error** a check's error, and **Warning** everything less, what Break UI calls Ugly and Fragile
+  included. Choose a severity above the list to see only that one.
+- **The chosen problem**, on the right, shows the page with the part marked. Choose one of the places
+  under the picture, and **Open in Review** shows the same thing on the live page.
 
 It checks every combination while it is open: the layout at each viewport, and the colours in
 each skin.
@@ -69,8 +72,8 @@ The interface's own words, such as menu entries and buttons, stay as they are: o
 
 ### Break it
 
-**Break it** checks one screen, from Review's Findings tab or from the screen's line in Checks. **Break all**, in
-Checks, checks every screen. **Stop** stops it, and **Break again** runs it once more. All fields are filled at once, a few times over with different values.
+**Break it** checks one screen, from Review's Findings tab. **Break all**, at the top of the list in
+Checks, checks every screen, and what breaks joins the list. **Stop** stops it, and **Break again** runs it once more. All fields are filled at once, a few times over with different values.
 The field behind a break is then tried alone, and its text is shortened until the longest that fits is known.
 
 It looks at each screen in these conditions:
@@ -127,7 +130,7 @@ Under **What is this?**:
 - **Can't happen**: the product never sends this value. It needs a limit that says so, such as `maxLength 30`; the schema
   is not changed for you, but an agent can do it.
 
-The finding leaves the list for everyone. **Checks** keeps the answers under **Sorted**, with who answered and **Undo**.
+The finding leaves the list for everyone. **Checks** keeps the answers under **Sorted**, below its list, with who answered and **Undo**.
 An answer holds while the same problem appears at the same length or longer. It comes back when a shorter value breaks
 the page, when the field's schema changes, or when a bug's comment is resolved and the page still breaks. Problems that
 Break UI finds for the first time are asked about once. Viewers can read the answers but not give them.
