@@ -313,9 +313,10 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.
 - **Resolved comments**, on designs, directions and screenshots, leave the list and fold at its end
-  behind "N resolved". Their pins are on the picture only while the fold is open, compares included.
-  The fold is closed at first and keeps the reader's choice for the session (nothing stored). A link
-  to a resolved comment, or selecting one, opens it. Resolving moves focus to the fold. Numbers never
+  behind "N resolved". Their pins are on the picture only while the reader has the fold open, compares
+  included. The fold is closed at first and keeps the reader's choice for the session (nothing stored). A
+  resolved comment that a link names, or that is selected, opens it only while it is, and shows its own
+  pin alone (`components/resolved.ts`). Resolving moves focus to the fold. Numbers never
   change, the Comments tab counts comments that are not resolved, and a list with only resolved ones
   says "No open comments."
 - **Gone parts**: comments from earlier versions, on parts that are gone, that are not resolved fold

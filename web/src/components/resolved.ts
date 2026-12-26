@@ -1,16 +1,21 @@
-/* Whether the fold of resolved comments is open: one choice for the session, kept from screen to
-   screen and never stored. Their pins show only while it is open. */
+/* Whether the fold of resolved comments is open. Opened by the reader, it stays so from screen to
+   screen for the session (never stored), and their pins show. A resolved comment that is selected, or
+   that a link names, opens it only while it is, and shows its own pin alone. */
 import { useSyncExternalStore } from 'react';
 
+/** The reader opened it. */
 let open = false;
-/** The resolved comment that last opened the fold, so that closing it holds while the link stays. */
+/** The resolved comment that has it open for now. */
+let shown: string | undefined;
+/** The resolved comment that was last selected, so that closing the fold holds while the link stays. */
 let seen: string | undefined;
 /** A comment being resolved from the list, until the fold has it. */
 let leaving: string | undefined;
 const listeners = new Set<() => void>();
 
-const set = (next: boolean) => {
+const set = (next: boolean, one?: string) => {
   open = next;
+  shown = one;
   listeners.forEach((listener) => listener());
 };
 
@@ -19,15 +24,24 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-export const useResolvedOpen = () => useSyncExternalStore(subscribe, () => open);
+const isOpen = () => open || shown !== undefined;
 
-export const toggleResolved = () => set(!open);
+export const useResolvedOpen = () => useSyncExternalStore(subscribe, isOpen);
 
-/** A link to a resolved comment, or selecting one, opens the fold. */
+/** Whether a resolved comment's pin is on the picture. */
+export function useResolvedPin() {
+  const all = useSyncExternalStore(subscribe, () => open);
+  const one = useSyncExternalStore(subscribe, () => shown);
+  return (id: string) => all || id === one;
+}
+
+export const toggleResolved = () => set(!isOpen());
+
+/** The resolved comment selected now, or that a link names; `undefined` when there is none. */
 export function revealResolved(id: string | undefined) {
   if (id === seen) return;
   seen = id;
-  if (id !== undefined) set(true);
+  set(open, id);
 }
 
 /** Said when the reader resolves a comment: it goes into the fold as it is, without opening it. */

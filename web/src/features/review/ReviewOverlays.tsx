@@ -1,5 +1,5 @@
 import { ApproveDialog } from '../../components/ApproveDialog.js';
-import { useResolvedOpen } from '../../components/resolved.js';
+import { useResolvedPin } from '../../components/resolved.js';
 import { CommentsPanel } from './CommentsPanel.js';
 import { Composer, type Pin } from './Composer.js';
 import { FindingsPanel } from './FindingsPanel.js';
@@ -22,12 +22,12 @@ export function ShotPins(props: {
   onShow?: ((id: string) => void) | undefined;
 }) {
   const { work, shot, place = true, linked, onShow } = props;
-  const resolvedOpen = useResolvedOpen();
+  const pinned = useResolvedPin();
   if (!shot || !work.ready) return null;
   const pins = work.entry.comments
     .map((comment, i) => ({ n: i + 1, comment }))
     .filter(({ comment }) => comment.shot === shot.id && comment.pin)
-    .filter(({ comment }) => resolvedOpen || comment.status !== 'resolved');
+    .filter(({ comment }) => comment.status !== 'resolved' || pinned(comment.id));
   return (
     <PinLayer
       shot={shot}
