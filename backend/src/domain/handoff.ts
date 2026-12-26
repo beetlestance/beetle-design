@@ -34,6 +34,8 @@ export interface HandoffSource {
   files: Files;
   /** Every named version of the design, by id. */
   names: ReadonlyMap<string, NamedVersion>;
+  /** The screens whose approval does not carry to this version (application/carried-approvals.ts). */
+  lapsed: ReadonlySet<string>;
   /** The files of each version a screen is approved at. */
   approved: ReadonlyMap<string, Files>;
   comments: readonly DesignComment[];
@@ -67,10 +69,9 @@ function statusOf(source: HandoffSource, screen: string, parts: Parts): Status {
   if (!decided) return { status: 'undecided' };
   const at = decided.name;
   if (decided.seq > source.version.seq) return { status: 'later', at };
-  if (decided.id === source.version.id) return { status: 'approved', at };
+  if (!source.lapsed.has(screen)) return { status: 'approved', at };
   const before = source.approved.get(decided.id);
-  const changed = before ? changedFor(screen, before, source.files, parts) : [];
-  return changed.length > 0 ? { status: 'changed', at, changed } : { status: 'approved', at };
+  return { status: 'changed', at, changed: before ? changedFor(screen, before, source.files, parts) : [] };
 }
 
 function statesOf(screen: string, states: DesignStates['screens'][string]['states'], parts: Parts) {

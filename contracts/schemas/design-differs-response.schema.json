@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-differs-response.schema.json",
+  "title": "DesignDiffersResponse",
+  "description": "The screens of a version that may look different from another one: something they are made of changed. Each with a hash of what it is made of in both; before is null where the other version has no such screen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["screens"],
+  "properties": {
+    "screens": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["screen", "before", "after"],
+        "properties": {
+          "screen": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              }
+            ]
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        }
+      }
+    }
+  }
+}

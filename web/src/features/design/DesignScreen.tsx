@@ -14,6 +14,10 @@ import { DesignReview } from './DesignReview.js';
 import { DesignTop } from './DesignTop.js';
 import { useDesign, useDesignFiles } from './data.js';
 import { useCoverage } from './useCoverage.js';
+import { useKeptForDesign } from './useKeptForDesign.js';
+import { ChangedContext } from './changed/context.js';
+import { useChanged } from './changed/useChanged.js';
+import type { ReactNode } from 'react';
 import { useJustUpdated } from './useJustUpdated.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
@@ -165,10 +169,16 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
   );
 }
 
+/** What differs on the version shown is found out once, for every view of it. */
+function Compared({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
+  return <ChangedContext value={useChanged(workspace)}>{children}</ChangedContext>;
+}
+
 function Design({ project, view }: { project: string; view: View }) {
   const { workspace, design, files } = useWorkspace(project);
   const { both } = useSides();
   useBreakEnds();
+  useKeptForDesign(project, workspace?.design);
   const error = design.error ?? files.error;
   const signIn = signInCode(error);
   if (signIn)
@@ -184,7 +194,9 @@ function Design({ project, view }: { project: string; view: View }) {
     <>
       {workspace ? (
         <div className={both ? 'rv dz has-sides' : 'rv dz'}>
-          <Loaded workspace={workspace} view={view} />
+          <Compared workspace={workspace}>
+            <Loaded workspace={workspace} view={view} />
+          </Compared>
           {workspace.coverage.runner}
         </div>
       ) : (

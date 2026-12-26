@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Pinched } from '../../../frame/protocol.js';
+import type { Pinched } from '../../../frame/pinch-protocol.js';
 import { wheelDelta } from './zoom.js';
 
 /** Safari's pinch: not in the DOM typings. `scale` is relative to the gesture's start. */

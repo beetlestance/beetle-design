@@ -741,6 +741,31 @@
       "path": "/projects/{project}/design/sorted/{id}",
       "status": 204,
       "auth": "token, or session + csrf (Reviewer)"
+    },
+    {
+      "name": "getDesignDiffers",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/differs",
+      "response": "design-differs-response",
+      "status": 200,
+      "auth": "token or session"
+    },
+    {
+      "name": "findDesignResults",
+      "method": "POST",
+      "path": "/projects/{project}/design/results/find",
+      "request": "design-results-find-request",
+      "response": "design-results",
+      "status": 200,
+      "auth": "token, or session + csrf (Viewer)"
+    },
+    {
+      "name": "keepDesignResults",
+      "method": "POST",
+      "path": "/projects/{project}/design/results",
+      "request": "design-results",
+      "status": 204,
+      "auth": "session + csrf (Reviewer)"
     }
   ]
 }

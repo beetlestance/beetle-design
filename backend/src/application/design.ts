@@ -45,7 +45,7 @@ export async function readDesign(deps: DesignDeps, projectId: string): Promise<O
 const texts = boundedCache<string, string>(16 * 1024 * 1024, (text) => text.length * 2);
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-export async function textOf(deps: DesignDeps, sha256: string): Promise<string> {
+export async function textOf(deps: Pick<DesignDeps, 'blobs'>, sha256: string): Promise<string> {
   const cached = texts.get(sha256);
   if (cached !== undefined) return cached;
   const text = decoder.decode(await deps.blobs.read(sha256));

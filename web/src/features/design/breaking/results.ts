@@ -12,4 +12,6 @@ export interface Run {
   unknown: string[];
   worst: Partial<Record<string, Use[]>>;
   reason: string | null;
+  /** The browser that found it; left out, this one. */
+  browser?: string;
 }

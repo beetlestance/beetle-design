@@ -23,7 +23,6 @@ interface PinProps {
   /** A screenshot on screen takes pins (Beside or Alone), so Place pin is offered. */
   canPlace: boolean;
   onPlace: () => void;
-  onClearPin: () => void;
 }
 
 /** Focus after placing a pin from the keyboard: the text once placed, Place pin after Escape. */
@@ -38,26 +37,10 @@ function useFocusAfterPlacing(placing: boolean, placed: boolean) {
   return { field, button };
 }
 
-/** Where the comment is pinned, and how to pin it. */
-function PinLine({
-  shot,
-  pin,
-  placing,
-  canPlace,
-  onPlace,
-  onClearPin,
-  button,
-}: PinProps & { shot: Size | undefined; button: Ref<HTMLButtonElement> }) {
+/** How to pin the comment; nothing once it is pinned, as the pin shows on the screenshot. */
+function PinLine({ pin, placing, canPlace, onPlace, button }: PinProps & { button: Ref<HTMLButtonElement> }) {
   if (placing) return <p className="composer-at">Placing a pin…</p>;
-  if (pin)
-    return (
-      <p className="composer-at">
-        <span>{shot ? `Comment pinned at ${share(pin.x, shot.width)}, ${share(pin.y, shot.height)}` : 'Pinned'}</span>
-        <button type="button" className="btn ghost" onClick={onClearPin}>
-          Remove pin
-        </button>
-      </p>
-    );
+  if (pin) return null;
   if (!canPlace) return <p className="composer-at">Pins go on Beside or Alone</p>;
   return (
     <p className="composer-at">
@@ -69,18 +52,11 @@ function PinLine({
   );
 }
 
-type Size = { width: number; height: number };
-
-/** A place on the screenshot as its share of the side: "90 %". */
-const share = (at: number, of: number) => `${Math.round((at / of) * 100)} %`;
-
 /** The comment popover (viewer plan): opened by `c`, New comment or a click on the
     screenshot, which pins it there; Place pin pins it from the keyboard. Focus goes to the text
     and returns where it was on close. */
 export function Composer(
   props: PinProps & {
-    /** The screenshot commented on, to say where the pin is on it. */
-    shot: Size | undefined;
     saving: boolean;
     onSend: (text: string) => Promise<boolean>;
     onClose: () => void;

@@ -38,7 +38,8 @@ neither.
   another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
   another role or lose access; where only the Owner may move it, it says why and Move stays off.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
-  to check or something not decided; **Changes requested**; **Approved** (everything is);
+  to check, something not decided or an approval not yet compared with the newest version;
+  **Changes requested**; **Approved** (everything is);
   **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
 - An organisation with no project says "No projects in <name> yet.", with **Add project** for its
   Admin. A new project goes into the open organisation; the dialog says so, and the push command
@@ -167,9 +168,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
   newest revision can be approved. The keys work with both panels closed.
-- **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), **All** / **Needs you** (`l`), screens (the
+- **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), **All** / **Changed** / **Needs you** (`l`), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
-  status mark and open count; a line for comments on screens that are gone; **Export comments**.
+  status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
+  screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone; **Export comments**.
   It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
   only when the screenshot is gone, or a fix did not change it.
@@ -197,7 +199,9 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
   A pin stands up and right of its point, its lower left edge touching it, kept on the picture.
-- **Comment box**: at the bottom middle until something is chosen. Then it stands 8 px from it
+- **Comment box**: on a design, one field names the element, its id in grey beside it, and opens the
+  menu of the others; on a screenshot the pin itself shows the place, so the box says nothing of it.
+  It is at the bottom middle until something is chosen. Then it stands 8 px from it
   (right, else left, above, below) between the top and bottom bars, clear of the side panels
   where a side allows, else over one; with no side free, in the corner farthest from the pressed
   point (`useBesideChosen.ts`, `place.ts`, shared with a finding's details). On a screenshot it
@@ -332,8 +336,9 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
-  the theme and content rows ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
-  states with changes requested or a fix to check, under each such screen), and
+  the theme and content rows ([below](#content-and-conditions)), chips **All**, **Changed**
+  ([below](#changed-since-the-version-before)) and **Needs you** (only the states with changes requested, a fix to
+  check or an approval that did not carry, under each such screen), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
@@ -563,7 +568,7 @@ what they measure (boxes, computed styles, which elements show, lines of text; `
 and nothing is kept for the next look. Two frames draw at once
 (one on a small machine, `workers.ts`), each its share of the combinations.
 Before it measures, a look waits up to 3 s for the fonts the page uses. Results are
-[remembered](#remembered-results) in the browser; nothing is sent to the server. Findings never hold back
+[kept](#kept-results) on the installation. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
@@ -631,7 +636,7 @@ them. An old `?try=` link opens the screen as designed.
   **Break again**) with what is being broken and a bar. What breaks is listed with the other
   problems, one for each finding. A screen that could not be tried is named. One screen is broken
   from Review's Findings.
-- Results are [remembered](#remembered-results) in this browser; the server stores only what a
+- Results are [kept](#kept-results); what a person says of a break is stored
   person answers.
 
 #### The run
@@ -669,16 +674,55 @@ leaving the design ends it.
    there is one of, stay off. The page is looked at once, and the board draws it after a run; before
    and during one it draws the set.
 
-#### Remembered results
+#### Kept results
 
-Break UI keeps each screen's result and Checks each combination's (`localStorage`,
-`beetle-design.break.1` and `beetle-design.checks.1`, at most 1.5 million characters each, the least
-recently written dropped; `remembered.ts`). The name is a stamp (`stamp.ts`): the screen's page and
-components, states, the fixture values it binds and their schema, the tokens, the CSS rules that can
-apply to it (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins,
-the check page's hash, the browser and `RUN` in `stamp.ts`, which is raised when the run makes
-something else of a page. So a later version has the results of every screen that is the same.
-Failed looks are not kept.
+Break UI keeps each screen's result and Checks each combination's on the installation
+(`results.ts`; [designs](designs.md#kept-results)), so a version is checked once for everybody who
+sees the project. The name is a stamp (`stamp.ts`): the screen's page and components, states, the
+fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
+(`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins, the check
+page's build (`FRAMES.check`, named by what it holds) and `RUN`. So a later version has the results of
+every screen that is the same. Failed looks are not kept.
+
+A release that changes the check page or the runtime in it therefore finds everything again; any
+other release, and a browser's update, does not: each result says which browser found it, and the
+page says so. **Raise `RUN` in `stamp.ts` by hand** when the same page would now be found different
+for a reason outside the check page, such as Break UI's values, places or grouping. Raising it costs
+every design one more pass.
+
+Opening a version asks once for every name of it, and only what has no answer is checked; the check
+page is not loaded while there is nothing to check. New results are sent in batches. A Viewer's
+results, and any that could not be sent, stay in that browser (`localStorage`,
+`beetle-design.results.2`, at most 1.5 million characters, the least recently written dropped).
+
+#### Changed since the version before
+
+**Changed** lists what looks different from the newest named version before the one shown, which its
+hover label names; there is no chip where there is none. The installation says which screens are
+made of something else (`GET /design/versions/{version}/differs`). The browser then draws each state of
+those screens as both versions have it, in every theme and size, in hidden live frames
+(`features/design/changed/`), and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
+the words where they stand, what is painted, pictures, what a control is called and the hover and
+focus rules. Markup that draws the same is the same. A new screen or state is changed without drawing;
+so is every state where themes, sizes or direction changed. One difference settles a state.
+
+There is a frame for each side and size, and none is ever resized: a hidden frame learns of a resize
+only when the page around it is next rendered. Nothing in `seen.ts` may wait for a frame to be
+painted (`requestAnimationFrame`, `image.decode()`): a hidden one never is.
+
+A page that does not answer, or whose pictures do not arrive, is neither changed nor the same: its
+state is listed under Changed as "not compared", the count does not include it (with none found it
+reads "?"), and an approval waiting on it says it could not be compared. After three states in a row
+the rest are not tried. Nothing is kept of them, so a reload tries again.
+
+The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one
+browser; a later visit, or another reader, draws nothing. It runs in idle time while the tab is
+visible, after the version's states have loaded. Until it is done the chip reads "…" in place of a
+number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
+100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
+were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
+has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the runtime would
+now say otherwise.
 
 #### Measured
 

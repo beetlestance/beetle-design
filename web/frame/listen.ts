@@ -8,6 +8,8 @@ import { applyConditions, clearConditions, refreshConditions } from './condition
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
+import { hashOf } from './hash.js';
+import { picturesReady, seen } from './seen.js';
 import {
   parseToFrame,
   type Explained,
@@ -228,6 +230,18 @@ async function measured({ key, width, look }: Extract<ToFrame, { type: 'measure'
   say({ bd: 1, type: 'measured', key, look, elements: measure(shown.screenPath) });
 }
 
+/** What a reader gets of the page, at the width asked for, with its fonts and pictures in and
+    nothing still moving. */
+async function looking({ key, width }: Extract<ToFrame, { type: 'see' }>) {
+  try {
+    await ready(width);
+    await picturesReady();
+    say({ bd: 1, type: 'seen', key, hash: hashOf(seen()) });
+  } catch {
+    say({ bd: 1, type: 'seen', key, hash: null });
+  }
+}
+
 /** The checks running now: what arrives meanwhile waits, so the page does not change under them. */
 let checking: Promise<void> | undefined;
 
@@ -241,7 +255,6 @@ function heard(message: ToFrame, page: CheckPage | undefined): void {
         .finally(() => (checking = undefined));
     return;
   }
-  if (message.type === 'measure') return void measured(message).catch(() => undefined);
   if (message.type === 'parts' || message.type === 'details') return inspected(message);
   asked(message);
 }
@@ -254,10 +267,12 @@ function inspected(message: Extract<ToFrame, { type: 'parts' | 'details' }>) {
   else say({ bd: 1, type: 'detailed', key, detail: detailOf(shown, message.part) });
 }
 
-/** Questions about where elements are. */
-function asked(message: Extract<ToFrame, { type: 'reveal' | 'rects' | 'elements' }>) {
+/** Questions about where elements are and how the page is drawn. */
+function asked(message: Extract<ToFrame, { type: 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>) {
   const path = shown?.screenPath ?? '';
-  if (message.type === 'reveal') reveal(path, message.anchor);
+  if (message.type === 'measure') void measured(message).catch(() => undefined);
+  else if (message.type === 'see') void looking(message);
+  else if (message.type === 'reveal') reveal(path, message.anchor);
   else if (message.type === 'rects')
     say({ bd: 1, type: 'rects', key: message.key, rects: rectsOf(path, message.anchors) });
   else say({ bd: 1, type: 'elements', key: message.key, anchors: elementsShown(path) });

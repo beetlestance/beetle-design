@@ -41,7 +41,7 @@ export const designStatesSchema = {
           "states": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 50,
+            "maxItems": 100,
             "items": {
               "type": "object",
               "additionalProperties": false,

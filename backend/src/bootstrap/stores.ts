@@ -1,5 +1,6 @@
 /* The installation's durable metadata behind its ports: SQLite on the data volume by default, or
    the PostgreSQL that BEETLE_DESIGN_POSTGRES_URL names. Both answer the same contracts. */
+import type { ResultStore } from '../ports/result-store.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type pg from 'pg';
 import { postgresAccessStore } from '../adapters/postgres/access-store.js';
@@ -9,6 +10,7 @@ import { postgresDesignReviewStore } from '../adapters/postgres/design-review-st
 import { postgresSidesStore } from '../adapters/postgres/sides-store.js';
 import { postgresDesignStore } from '../adapters/postgres/design-store.js';
 import { postgresDirectionStore } from '../adapters/postgres/direction-store.js';
+import { postgresResultStore } from '../adapters/postgres/result-store.js';
 import { schemaVersion as postgresSchema } from '../adapters/postgres/migrations.js';
 import { postgresOAuth } from '../adapters/postgres/oauth.js';
 import { postgresMachines } from '../adapters/postgres/machines.js';
@@ -26,6 +28,7 @@ import { sqliteDesignReviewStore } from '../adapters/sqlite/design-review-store.
 import { sqliteSidesStore } from '../adapters/sqlite/sides-store.js';
 import { sqliteDesignStore } from '../adapters/sqlite/design-store.js';
 import { sqliteDirectionStore } from '../adapters/sqlite/direction-store.js';
+import { sqliteResultStore } from '../adapters/sqlite/result-store.js';
 import { schemaVersion as sqliteSchema } from '../adapters/sqlite/migrations.js';
 import { sqliteOAuth } from '../adapters/sqlite/oauth.js';
 import { sqliteMachines } from '../adapters/sqlite/machines.js';
@@ -60,6 +63,7 @@ export interface DataStores {
   designs: DesignStore;
   directions: DirectionStore;
   designReviews: DesignReviewStore;
+  results: ResultStore;
   sides: SidesStore;
   uploads: UploadStore;
   tokens: TokenStore;
@@ -83,6 +87,7 @@ export function sqliteStores(db: DatabaseSync): DataStores {
     designs: sqliteDesignStore(db),
     directions: sqliteDirectionStore(db),
     designReviews: sqliteDesignReviewStore(db),
+    results: sqliteResultStore(db),
     sides: sqliteSidesStore(db),
     uploads: sqliteUploadStore(db),
     tokens: sqliteTokens(db),
@@ -107,6 +112,7 @@ export function postgresStores(pool: pg.Pool): DataStores {
     designs: postgresDesignStore(pool),
     directions: postgresDirectionStore(pool),
     designReviews: postgresDesignReviewStore(pool),
+    results: postgresResultStore(pool),
     sides: postgresSidesStore(pool),
     uploads: postgresUploadStore(pool),
     tokens: postgresTokens(pool),

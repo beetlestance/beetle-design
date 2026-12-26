@@ -105,6 +105,8 @@ export interface ScreenResult {
   unknown: string[];
   /** Why it could not be done. */
   reason: string | null;
+  /** The browser that found it; left out, this one. */
+  browser?: string;
 }
 
 /** What a finding's page shows: one of the four sets, or a fixture of its own. */

@@ -86,6 +86,9 @@
 }
 .menu .menu-status {
   flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--body);
   font-size: var(--font-size-12);
 }

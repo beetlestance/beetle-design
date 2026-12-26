@@ -52,6 +52,7 @@ function statements(db: DatabaseSync) {
     dropDesignComments: db.prepare('DELETE FROM design_comments WHERE project_id = ?'),
     dropDesignDecisions: db.prepare('DELETE FROM design_decisions WHERE project_id = ?'),
     dropDesignSorted: db.prepare('DELETE FROM design_sorted WHERE project_id = ?'),
+    dropDesignResults: db.prepare('DELETE FROM design_results WHERE project_id = ?'),
     dropGrants: db.prepare('DELETE FROM grants WHERE project = ?'),
     dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),
     orphans: blobOrphans(db),
@@ -107,6 +108,7 @@ function remove(db: DatabaseSync, q: Statements, removing: Removing): ProjectRem
     q.dropDesignComments.run(projectId);
     q.dropDesignDecisions.run(projectId);
     q.dropDesignSorted.run(projectId);
+    q.dropDesignResults.run(projectId);
     q.dropGrants.run(projectId);
     q.dropProject.run(projectId);
     insertAuditEvent(db, record);

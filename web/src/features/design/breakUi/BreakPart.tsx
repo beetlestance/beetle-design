@@ -221,7 +221,7 @@ export function BreakPart({ at, breaks }: { at: At; breaks: BreakLook }) {
         <>
           <HeldUp result={result} open={left.length === 0} />
           <Unknown result={result} />
-          <p className="bk-say">Checked in {thisBrowser}</p>
+          <p className="bk-say">Checked in {result.browser ?? thisBrowser}</p>
         </>
       )}
     </section>

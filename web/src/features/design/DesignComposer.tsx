@@ -2,20 +2,16 @@
    from the list. */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
-import { PartName } from '../../components/PartName.js';
+import { Icon } from '../../components/Icon.js';
+import { MenuButton } from '../../components/Menu.js';
 import { useFocusWhileOpen } from '../review/Composer.js';
 import { useBesideChosen } from '../review/useBesideChosen.js';
-import { percent, tagOf } from './elements.js';
+import { tagOf } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
 import type { Design } from './model.js';
-import { onPart, partName } from './partName.js';
+import { partName } from './partName.js';
 
-/** The element's name in a list: "Notes card (el:d5)", else its id and tag. */
-function labelOf(design: Design, anchor: Anchor): string {
-  const name = partName(design, anchor);
-  return name ? `${name} (el:${anchor.id})` : `el:${anchor.id} ${tagOf(design, anchor) ?? ''}`.trim();
-}
-
+/** What the comment is on: the element's name, its id beside it in grey, and the others in a menu. */
 function ElementPick({ design, reviewing, elements }: { design: Design; reviewing: Reviewing; elements: Anchor[] }) {
   const { draft, choose } = reviewing.writing;
   const hit = draft?.hit;
@@ -24,27 +20,28 @@ function ElementPick({ design, reviewing, elements }: { design: Design; reviewin
   useEffect(() => {
     if (!hit && first) choose(first);
   });
-  const current = hit && anchorKey(hit);
+  if (!hit) return null;
+  const nameOf = (anchor: Anchor) => partName(design, anchor) ?? tagOf(design, anchor) ?? 'Element';
+  const current = anchorKey(hit);
+  const listed = elements.some((a) => anchorKey(a) === current) ? elements : [hit, ...elements];
+  const entries = listed.map((a) => ({
+    id: anchorKey(a),
+    name: nameOf(a),
+    status: `el:${a.id}`,
+    checked: anchorKey(a) === current,
+    // The one already chosen keeps the point that was pressed.
+    onPick: () => anchorKey(a) !== current && choose(a),
+  }));
   return (
-    <label className="dz-el">
-      <span>Element</span>
-      <select
-        value={current ?? ''}
-        onChange={(event) => {
-          const next = elements.find((a) => anchorKey(a) === event.target.value);
-          if (next) choose(next);
-        }}
-      >
-        {hit && !elements.some((a) => anchorKey(a) === current) && (
-          <option value={current}>{labelOf(design, hit)}</option>
-        )}
-        {elements.map((a) => (
-          <option key={anchorKey(a)} value={anchorKey(a)}>
-            {labelOf(design, a)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <MenuButton
+      className="dz-on"
+      aria-label={`Element: ${nameOf(hit)}, el:${hit.id}`}
+      menu={{ heading: 'Element', entries, place: 'below' }}
+    >
+      <span className="dz-on-name">{nameOf(hit)}</span>
+      <span className="dz-on-id">el:{hit.id}</span>
+      <Icon name="down" />
+    </MenuButton>
   );
 }
 
@@ -108,12 +105,6 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
       }}
     >
       <h2>New comment</h2>
-      {hit && <PartName said={onPart(partName(props.design, hit), hit.id)} id={hit.id} />}
-      {hit && (
-        <p className="composer-at">
-          {percent(hit.fx)} %, {percent(hit.fy)} %
-        </p>
-      )}
       <ElementPick design={props.design} reviewing={reviewing} elements={elements} />
       <label htmlFor="design-comment">What should change here?</label>
       <textarea
@@ -125,7 +116,6 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
         onChange={(event) => setText(event.target.value)}
       />
       <Problems reviewing={reviewing} />
-      <p className="composer-hint quiet">Stored with the element id, so it follows the element.</p>
       <div className="composer-foot">
         <button type="button" className="btn ghost" onClick={reviewing.close}>
           Cancel

@@ -4,6 +4,9 @@ import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
+import { useChangedHere } from './changed/context.js';
+import type { Verdict } from './changed/useChanged.js';
+import { labelOfId } from './versions.js';
 import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import { useChangedSince } from './handoff/data.js';
@@ -20,20 +23,31 @@ interface PanelProps {
   reviewing: Reviewing;
 }
 
-function Approval({ workspace, reviewing }: PanelProps) {
-  const { decision, people, readOnly } = reviewing;
-  const changed = useChangedSince(workspace.project, workspace.version, decision);
-  if (!decision) return null;
+/** What made an approval stop holding. */
+function Since({ changed, readOnly, unread }: { changed: string[] | undefined; readOnly: boolean; unread: boolean }) {
+  const files = changed?.length ? `Changed since: ${someOf(changed)}.` : 'Changed since approval.';
   return (
-    <p className="cm-decision is-approved">
+    <span className="ho-since">
+      {unread ? 'Could not be compared with the version it was approved at.' : files}
+      {!readOnly && ' Approve again to hand it off.'}
+    </span>
+  );
+}
+
+/** An approval made at another version than the one on screen: it holds here, or it did not carry. */
+function Approval({ workspace, reviewing, holds, unread = false }: PanelProps & { holds: boolean; unread?: boolean }) {
+  const { decision, people, readOnly } = reviewing;
+  const changed = useChangedSince(workspace.project, workspace.version, holds ? undefined : decision);
+  if (!decision) return null;
+  const { versions } = workspace.answer;
+  const before = versions.find((v) => v.id === decision.version);
+  const unchanged = holds && before !== undefined && before.seq < workspace.version.seq;
+  return (
+    <p className={holds ? 'cm-decision is-approved' : 'cm-decision'}>
       <span className="cm-dot" aria-hidden="true" />
       <span>
-        {approvalLine(decision, workspace.answer.versions, people)}
-        {changed && (
-          <span className="ho-since">
-            Changed since: {someOf(changed)}.{!readOnly && ' Approve again to hand it off.'}
-          </span>
-        )}
+        {approvalLine(decision, versions, people, unchanged)}
+        {!holds && <Since changed={changed} readOnly={readOnly} unread={unread} />}
       </span>
       {!readOnly && (
         <button type="button" className="btn ghost" disabled={reviewing.writes.saving} onClick={reviewing.undo}>
@@ -44,14 +58,42 @@ function Approval({ workspace, reviewing }: PanelProps) {
   );
 }
 
+/** An earlier approval that the installation does not yet hold here, while nothing says it is not
+    to: what is being done about it. */
+function Pending({ workspace, reviewing, verdict }: PanelProps & { verdict: Verdict }) {
+  const { versions } = workspace.answer;
+  const at = labelOfId(versions, reviewing.decision?.version ?? '');
+  // A Viewer's comparisons stay in their browser.
+  const waits = verdict === 'same' && reviewing.readOnly;
+  const now = labelOfId(versions, workspace.version.id);
+  return (
+    <StandingLine status="undecided">
+      {waits ? `Approved at ${at}, not yet compared by a reviewer` : `Approved at ${at}, comparing with ${now}`}
+    </StandingLine>
+  );
+}
+
 function ScreenStatus(props: PanelProps) {
   const { reviewing } = props;
-  const { status, mine, earlier } = reviewing;
+  const { status, mine, earlier, decision } = reviewing;
+  const { approvals } = useChangedHere();
   // Approved at the version on view is said at the panel's foot; an earlier approval stays here.
-  if (status === 'approved') return reviewing.approved ? null : <Approval {...props} />;
+  if (status === 'approved') return reviewing.approved ? null : <Approval {...props} holds />;
   const here = [...mine, ...earlier].map((p) => p.comment);
   const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
-  return <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
+  const line = <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
+  if (!reviewing.lapsed || !decision) return line;
+  const verdict = approvals.get(decision.screen) ?? 'differs';
+  return (
+    <>
+      {verdict === 'differs' || verdict === 'unread' ? (
+        <Approval {...props} holds={false} unread={verdict === 'unread'} />
+      ) : (
+        <Pending {...props} verdict={verdict} />
+      )}
+      {status !== 'undecided' && line}
+    </>
+  );
 }
 
 /** A draft or an older version, said over the comments as well as at the Approve it turns off. */

@@ -186,9 +186,15 @@ export const projectsResponseSchema = {
                   "changes",
                   "fixed",
                   "openComments",
-                  "fixedComments"
+                  "fixedComments",
+                  "comparing"
                 ],
                 "properties": {
+                  "comparing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Undecided screens approved earlier that no browser has yet compared with the newest version."
+                  },
                   "screens": {
                     "type": "integer",
                     "minimum": 0

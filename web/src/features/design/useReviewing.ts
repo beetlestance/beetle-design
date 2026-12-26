@@ -1,5 +1,6 @@
 /* Commenting and approving on the screen under review: the panel, the selected comment (in the
    link), the comment being written, and the screen's status. */
+import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
@@ -41,6 +42,14 @@ export interface Host {
   goTo: (screen: string, change: Change) => void;
 }
 
+/** Where the screen stands: its status, its approval, and whether that did not carry to the version
+    on screen. */
+const standingAt = (review: DesignReviewResponse | undefined, screen: string) => ({
+  status: review?.statuses[screen] ?? 'undecided',
+  decision: review?.decisions.find((d) => d.screen === screen),
+  lapsed: review?.lapsed.includes(screen) === true,
+});
+
 /** The comments by where they are in the version on screen: this screen's, numbered in the order
     made; those of it whose element is gone; and those on screens that are gone. */
 function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean) {
@@ -54,8 +63,7 @@ function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean
     earlier: here.filter((p) => p.lacks === 'element'),
     gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
     goneResolved: all.filter((p) => p.lacks === 'screen' && p.comment.status === 'resolved'),
-    status: review.data?.statuses[screen] ?? 'undecided',
-    decision: review.data?.decisions.find((d) => d.screen === screen),
+    ...standingAt(review.data, screen),
     failed: review.isError && !review.data,
     reload: () => void review.refetch(),
   };

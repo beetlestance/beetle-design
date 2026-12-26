@@ -1,6 +1,7 @@
 /* The messages of Inspect, part of the frame's bridge (protocol.ts) and checked the same way: the
    part pointed at or pressed, the parts there are, and how one of them is drawn. */
 import type { Anchor, Rect } from './protocol.js';
+import { isRecord, matches as fits, type Shape } from './shapes.js';
 
 /** One copy of an element, counted as `rects` lists them. */
 export interface PartRef extends Anchor {
@@ -49,10 +50,7 @@ const ROWS_MAX = 40;
 const PATH_MAX = 40;
 const VALUE_MAX = 300;
 
-type Shape = Record<string, (v: unknown) => boolean>;
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const matches = (v: unknown, shape: Shape) => isRecord(v) && Object.entries(shape).every(([k, is]) => is(v[k]));
+const matches = (v: unknown, shape: Shape) => isRecord(v) && fits(v, shape);
 const isListOf = (shape: Shape, max: number) => (v: unknown) =>
   Array.isArray(v) && v.length <= max && v.every((item) => matches(item, shape));
 const isShort = (v: unknown) => typeof v === 'string' && v.length <= VALUE_MAX;

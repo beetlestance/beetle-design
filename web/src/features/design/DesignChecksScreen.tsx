@@ -1,7 +1,6 @@
 /* Checks of a design: one list of what is wrong with every screen and state, from this browser's
    checks, the states that do not load and Break UI. */
 import { useSearchParams } from 'react-router-dom';
-import { thisBrowser } from '../../app/browser.js';
 import { Message } from '../../components/Message.js';
 import { ChecksView, type Former } from '../checks/ChecksView.js';
 import { NoPicture } from '../checks/Detail.js';
@@ -11,9 +10,10 @@ import { useSides } from '../sides/context.js';
 import { breakProblems } from './breakUi/breakProblems.js';
 import { DesignRun } from './breakUi/DesignRun.js';
 import { useRows } from './breakUi/rows.js';
+import { isGoing } from './breaking/findings.js';
 import { SortedList } from './breakUi/SortedList.js';
 import { checkProblems } from './checkProblems.js';
-import { resultOf, retry } from './checkStore.js';
+import { foundIn, resultOf, retry } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
 import { stateName } from './model.js';
 import { showProblem, type DesignProblem } from './showProblem.js';
@@ -57,7 +57,9 @@ function Notes({ workspace, plan }: { workspace: ReadyWorkspace; plan: CheckedPl
           <div>{`${missed.screen.title} · ${stateName(missed.state.id)} · not checked`}</div>
         </div>
       )}
-      {plan.finished && <p className="ck-note">{`Checked in ${thisBrowser}. Another browser may differ.`}</p>}
+      {plan.finished && (
+        <p className="ck-note">{`Checked in ${foundIn(plan.results.values())}. Another browser may differ.`}</p>
+      )}
     </>
   );
 }
@@ -123,7 +125,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           screens={screensOf(workspace, plan)}
           problems={problems}
           states={states}
-          pending={!plan.finished}
+          pending={!plan.finished || rows.some((r) => isGoing(r.result))}
           run={<DesignRun workspace={workspace} rows={rows} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={
@@ -134,7 +136,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           }
           nothing={
             <Message art="empty" title="Nothing found">
-              <p>{`${counted(states, 'state')}, checked in ${thisBrowser}.`}</p>
+              <p>{`${counted(states, 'state')}, checked in ${foundIn(plan.results.values())}.`}</p>
               {untried && <p>{`Break all ${counted(rows.length, 'screen')} to try other content.`}</p>}
             </Message>
           }

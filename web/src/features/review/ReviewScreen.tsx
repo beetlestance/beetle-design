@@ -253,12 +253,13 @@ function themeOf({ model, sel }: ScreenState): PanelTheme {
 }
 
 /** The side panel: theme, screens and states, or what needs you. */
-function Side({ screen }: { screen: Screen }) {
+function Side({ screen, project }: { screen: Screen; project: string }) {
   const { state, order, steps } = screen;
   const { model, layers } = state;
   const gone = goneComments(model, order.file).length;
   return (
     <ScreenPanel
+      at={{ project, revision: model.revision.id }}
       groups={order.groups}
       current={steps.key}
       reviewOf={order.reviewOf}
@@ -310,7 +311,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           }
         />
       </header>
-      {layers.side && <Side screen={screen} />}
+      {layers.side && <Side screen={screen} project={project} />}
       <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
       {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}

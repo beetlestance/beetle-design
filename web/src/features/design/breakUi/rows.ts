@@ -1,5 +1,6 @@
 /* What Checks' Break UI says of all screens together. */
 import { useMemo } from 'react';
+import { thisBrowser } from '../../../app/browser.js';
 import type { ScreenDef } from '../model.js';
 import { useDesignReview } from '../reviewData.js';
 import type { ReadyWorkspace } from '../workspace.js';
@@ -51,7 +52,9 @@ export function runOf(rows: Row[]) {
   if (rows.some((r) => r.result.state !== 'none')) {
     const n = rows.reduce((sum, r) => sum + r.left.length, 0);
     const said = `Done: ${n === 0 ? 'nothing broke' : counted(n, 'finding', 'findings')}`;
-    return { going, line: 'Tried in this browser', button: 'Break again', progress, said };
+    const browsers = new Set(rows.flatMap((r) => (r.result.state === 'none' ? [] : [r.result.browser ?? thisBrowser])));
+    const tried = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(browsers);
+    return { going, line: `Tried in ${tried}`, button: 'Break again', progress, said };
   }
   const line = rows.length > 0 ? 'Try long, missing and odd content' : 'No screen has content to try.';
   const button = `Break all ${counted(rows.length, 'screen', 'screens')}`;

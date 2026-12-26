@@ -17,3 +17,4 @@ export * from './expected.js';
 export * from './fingerprint.js';
 export * from './preview.js';
 export * from './tokens-css.js';
+export * from './results.js';

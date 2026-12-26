@@ -78,7 +78,7 @@ function useDraft(shot: Shot | undefined, ready: boolean) {
       if (ready && shot) setDraft({ shot: shot.id, pin });
     },
     closeComposer: () => setDraft(undefined),
-    setPin: (pin: Pin | undefined) => setDraft((d) => d && { ...d, pin }),
+    setPin: (pin: Pin) => setDraft((d) => d && { ...d, pin }),
   };
 }
 
