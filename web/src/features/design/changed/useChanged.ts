@@ -13,7 +13,7 @@ import { useDesignReview } from '../reviewData.js';
 import { labelOfId } from '../versions.js';
 import type { Workspace } from '../workspace.js';
 import { planOf, type Plan, type Unit } from './plan.js';
-import { changesSoFar, compareAll, sameState, subscribe } from './run.js';
+import { changesSoFar, compareAll, sameState, subscribe, type Asker } from './run.js';
 
 export interface Changed {
   /** Undefined when there is no earlier named version. */
@@ -90,31 +90,53 @@ function usePlans(workspace: Workspace, pairs: [string, Set<string> | null][]) {
 const unitsOf = (plan: Plan) =>
   [...plan.screens].flatMap(([screen, s]) => [...s.states.values()].map((units) => ({ screen, units })));
 
-/** The screen on view first, then those approved earlier, then the rest. */
-function inOrder<T extends { screen: string }>(all: T[], viewed: string, approved: string) {
+/** The state on view first where it is said, then its screen, then those approved earlier, then the
+    rest. */
+function inOrder<T extends { screen: string; units: Unit[] }>(all: T[], viewed: Viewed, approved: string) {
   const earlier = new Set(approved.split('/'));
-  const rank = ({ screen }: T) => (screen === viewed ? 0 : earlier.has(screen) ? 1 : 2);
+  const place = `${viewed.screen}/${viewed.state}`;
+  const rank = ({ screen, units }: T) =>
+    units[0]?.place === place ? -1 : screen === viewed.screen ? 0 : earlier.has(screen) ? 1 : 2;
   return all.sort((a, b) => rank(a) - rank(b));
+}
+
+interface Asked {
+  project: string;
+  plans: [string, Plan | undefined][];
+  /** Every state has been loaded once. */
+  ready: boolean;
+  approved?: string;
+  /** The state on view. */
+  state?: string | undefined;
+}
+
+interface Viewed {
+  screen: string;
+  state: string | undefined;
 }
 
 /** Asks what is kept of every drawing wanted, and hands the rest to be drawn. `approved` is the
     screens approved earlier, joined by `/`. */
-function useDrawing(project: string, plans: [string, Plan | undefined][], ready: boolean, approved: string) {
+export function useDrawing(asker: Asker, { project, plans, ready, approved = '', state }: Asked) {
   const kept = useKeptChanges();
   const { screen: viewed = '' } = useParams();
   useEffect(() => {
     const all = inOrder(
       plans.flatMap(([, plan]) => (plan ? unitsOf(plan) : [])),
-      viewed,
+      { screen: viewed, state },
       approved,
     );
     askFor(
       project,
       all.flatMap(({ units }) => units.flatMap((u: Unit) => u.drawings.map((d) => d.name))),
     );
-    if (ready) compareAll(all.flatMap(({ units }) => units.map((unit) => ({ project, unit, state: units }))));
-  }, [project, plans, ready, kept, viewed, approved]);
-  useEffect(() => () => compareAll([]), []);
+    if (ready)
+      compareAll(
+        all.flatMap(({ units }) => units.map((unit) => ({ project, unit, state: units }))),
+        asker,
+      );
+  }, [asker, project, plans, ready, kept, viewed, state, approved]);
+  useEffect(() => () => compareAll([], asker), [asker]);
 }
 
 function sinceOf(project: string, plan: Plan) {
@@ -146,15 +168,18 @@ function verdictOf(project: string, plan: Plan | undefined, screen: string): Ver
   return states.includes(null) ? 'unread' : 'same';
 }
 
+/** After every state has been loaded once, so that loading and comparing do not share the first
+    moments. */
+export const loaded = ({ combos, results }: Workspace['coverage']) => combos.every((c) => results.has(c.key));
+
 export function useChanged(workspace: Workspace): Changed {
   const review = useDesignReview(workspace.project).data;
   const { previous, pairs } = againstOf(workspace, review);
   const plans = usePlans(workspace, pairs);
   const { coverage, project, answer, version, direction } = workspace;
-  // After every state has been loaded once, so the two do not share the first moments.
-  const ready = coverage.combos.every((c) => coverage.results.has(c.key));
+  const ready = loaded(coverage);
   const earlier = direction ? [] : approvedEarlier(workspace, review);
-  useDrawing(project, plans, ready, earlier.map((d) => d.screen).join('/'));
+  useDrawing('design', { project, plans, ready, approved: earlier.map((d) => d.screen).join('/') });
   const drawn = useSyncExternalStore(subscribe, changesSoFar);
   const kept = useKeptChanges();
   // Every state is gone through, so only when what is known of them may have changed.

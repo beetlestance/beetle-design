@@ -44,6 +44,10 @@
 .vr-grid.is-tall {
   --cols: 4;
 }
+.vr-grid > .vr-none {
+  justify-content: center;
+  padding: var(--space-24) var(--space-8);
+}
 .vr-grid.is-one {
   --cols: 1;
 }
@@ -186,7 +190,19 @@
   background: var(--float);
   color: var(--ink);
 }
+/* Under the pages, one quiet line: what is not drawn because it is the same, and the closed ones. */
+.vr-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
 .vr-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
   align-self: flex-start;
   margin: 0;
   padding: var(--space-8) var(--space-12);

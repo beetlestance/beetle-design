@@ -87,9 +87,12 @@ export function closedWhen(direction: Direction, people: People | undefined): st
   return closed.for === null ? `Closed ${on} by ${who}` : `Closed ${on}, when “${closed.for}” was used`;
 }
 
-/** The open variants that change this screen. */
-export const changing = (directions: readonly Direction[], screen: string) =>
-  directions.filter((d) => d.state === 'open' && d.differs.includes(screen)).length;
+/** The open variants that change this screen, but those `same` says look as today's design does. */
+export const changing = (
+  directions: readonly Direction[],
+  screen: string,
+  same: (direction: Direction, screen: string) => boolean,
+) => directions.filter((d) => d.state === 'open' && d.differs.includes(screen) && !same(d, screen)).length;
 
 export const variantsSaid = (n: number) => (n === 1 ? '1 variant' : `${n} variants`);
 

@@ -8,6 +8,8 @@ export interface Drawing {
   viewport: Design['file']['viewports'][number];
   /** What the answer is kept under. */
   name: string;
+  /** The same for every drawing held against this earlier side, so that it is drawn once. */
+  was: string;
 }
 
 /** One state in one content profile and theme, at each size. */
@@ -67,6 +69,7 @@ function unitsOf(
       skin: skin.id,
       drawings: to.file.viewports.map((viewport) => ({
         viewport,
+        was: [hashes.before, is.id, state.id, profile, skin.id, viewport.id].join('|'),
         name: comparisonName({
           ...hashes,
           ...{ screen: is.id, state: state.id, profile, skin: skin.id, viewport: viewport.id },

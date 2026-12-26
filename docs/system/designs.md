@@ -611,7 +611,8 @@ Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a scre
 in those is not changed and its approval carries, unless a style selects on those attributes.
 
 `GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
-`against`, each with both hashes: what a browser has to compare.
+`against`, each with both hashes: what a browser has to compare. With `direction={d}`, `{v}` is that
+direction's checkpoint and `against` the design's version.
 
 ## Kept results
 

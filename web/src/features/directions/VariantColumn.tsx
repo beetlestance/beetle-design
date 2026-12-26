@@ -50,6 +50,8 @@ export interface ColumnProps {
   /** Pick, and Close, for who may. */
   actions: ReactNode;
   focus: Focused | undefined;
+  /** It looks as today's design does here; `onFirst` goes to where it first does not. */
+  same?: { onFirst: (() => void) | undefined } | undefined;
   /** The only one on view. */
   alone: boolean;
   run: boolean;
@@ -142,8 +144,17 @@ const Note = ({ children, action }: { children: ReactNode; action?: ReactNode })
   </div>
 );
 
+export function Same({ onFirst }: NonNullable<ColumnProps['same']>) {
+  const action = onFirst && (
+    <button type="button" className="btn ghost" onClick={onFirst}>
+      First difference
+    </button>
+  );
+  return <Note action={action}>Looks the same here</Note>;
+}
+
 /** Why there is no page, or who is at work on it. */
-function Notes({ variant, id, at, editing }: ColumnProps) {
+function Notes({ variant, id, at, editing, same }: ColumnProps) {
   const { workspace, failed, retry } = variant;
   const retrying = (
     <button type="button" className="btn ghost" onClick={retry}>
@@ -156,6 +167,7 @@ function Notes({ variant, id, at, editing }: ColumnProps) {
       {!placeIn(workspace.design, at) && (
         <Note>{id === 'today' ? 'Not in today’s design' : 'Not in this variant'}</Note>
       )}
+      {same && <Same {...same} />}
       {editing !== undefined && (
         <p className="vr-note" role="status">
           <span className="live-dot pulse" aria-hidden="true" />
@@ -190,7 +202,10 @@ function Box(props: ColumnProps) {
       data-w={at.viewport.width}
       style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}
     >
-      {workspace && place && near && <Page {...props} workspace={workspace} {...place} width={width} />}
+      {/* As in Review, a new screen starts a new frame, without the last one's result or pins. */}
+      {workspace && place && near && (
+        <Page key={place.screen.id} {...props} workspace={workspace} {...place} width={width} />
+      )}
       {opens && (
         <button
           type="button"

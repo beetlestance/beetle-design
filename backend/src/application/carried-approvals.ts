@@ -14,6 +14,7 @@ import type { ResultStore } from '../ports/result-store.js';
 import type { Runtime } from '../ports/runtime.js';
 import { boundedCache } from './bounded-cache.js';
 import { textOf, versionPattern } from './design.js';
+import { readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
 import { inParallel } from './in-parallel.js';
 
 export interface CarryDeps {
@@ -47,6 +48,8 @@ function reader(deps: CarryDeps, project: string) {
 }
 
 type Read = ReturnType<typeof reader>;
+
+type DifferDeps = CarryDeps & WorkspaceDeps;
 
 /** A hash of what the screen is made of in a version. */
 async function hashOf(read: Read, version: string, screen: string): Promise<string> {
@@ -136,21 +139,39 @@ export async function lapsedApprovals(
 const screensIn = (files: Files) =>
   Object.keys((JSON.parse(files.get('states.json') ?? 'null') as { screens?: object } | null)?.screens ?? {});
 
-/** The screens of `version` that may look different from `against`, with what each is made of. */
+/** The files of the version compared: the design's own, or a direction's checkpoint. */
+async function nowOf(deps: DifferDeps, read: Read, { project, direction }: Place, version: string) {
+  if (direction === undefined) {
+    const found = await deps.designs.version(project, version);
+    if (!found) return fail(404, 'version_not_found', 'No such version of this design.');
+    return { ok: true as const, value: { id: found.id, read } };
+  }
+  const found = await readFiles(deps, { project, direction }, version);
+  if (!found.ok) return found;
+  const { id } = found.value.version;
+  const files: Files = new Map(found.value.files.map((f) => [f.path, f.text]));
+  return { ok: true as const, value: { id, read: (at: string) => (at === id ? Promise.resolve(files) : read(at)) } };
+}
+
+/** The screens of `version` that may look different from `against`, with what each is made of.
+    With a direction, `version` is that direction's; `against` is always the design's. */
 export async function differingFrom(
-  deps: CarryDeps,
-  project: string,
+  deps: DifferDeps,
+  place: Place,
   { version, against }: { version: string; against: string },
 ): Promise<Outcome<DesignDiffersResponse>> {
+  const { project } = place;
   if (!(await deps.designs.design(project))) return fail(404, 'project_not_found', 'No such design.');
   if (!versionPattern.test(against)) return fail(400, 'invalid_request', 'Need a version id or head.');
-  const [now, then] = [await deps.designs.version(project, version), await deps.designs.version(project, against)];
-  if (!now || !then) return fail(404, 'version_not_found', 'No such version of this design.');
-  const read = reader(deps, project);
+  const then = await deps.designs.version(project, against);
+  if (!then) return fail(404, 'version_not_found', 'No such version of this design.');
+  const now = await nowOf(deps, reader(deps, project), place, version);
+  if (!now.ok) return now;
+  const { id, read } = now.value;
   const before = new Set(screensIn(await read(then.id)));
   const screens: DesignDiffersResponse['screens'] = [];
-  for (const screen of screensIn(await read(now.id))) {
-    const after = await hashOf(read, now.id, screen);
+  for (const screen of screensIn(await read(id))) {
+    const after = await hashOf(read, id, screen);
     const was = before.has(screen) ? await hashOf(read, then.id, screen) : null;
     if (was !== after) screens.push({ screen, before: was, after });
   }

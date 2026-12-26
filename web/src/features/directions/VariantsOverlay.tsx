@@ -7,7 +7,7 @@ import type { BoardZoom } from '../design/useBoardZoom.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import type { Direction } from './data.js';
 import { useVariant } from './useVariant.js';
-import { placeIn, type Shown } from './VariantColumn.js';
+import { placeIn, Same, type ColumnProps, type Shown } from './VariantColumn.js';
 
 interface Props {
   workspace: ReadyWorkspace;
@@ -16,6 +16,7 @@ interface Props {
   at: Shown;
   people: People | undefined;
   zoom: BoardZoom;
+  same: ColumnProps['same'];
 }
 
 const TODAY_NAME = 'Today’s design';
@@ -34,7 +35,7 @@ function Said({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function VariantsOverlay({ workspace, way, direction, at, people, zoom }: Props) {
+export function VariantsOverlay({ workspace, way, direction, at, people, zoom, same }: Props) {
   const variant = useVariant(workspace, direction, people);
   if (!variant.workspace) {
     if (!variant.failed) return <Said>Opening…</Said>;
@@ -53,10 +54,11 @@ export function VariantsOverlay({ workspace, way, direction, at, people, zoom }:
   const { screen, state } = after.look;
   return (
     <LiveOverlay
-      key={`${direction.id} ${way}`}
+      key={`${direction.id} ${way} ${screen.id}`}
       {...{ way, before, after, zoom }}
       viewport={at.viewport}
       what={`${screen.title} · ${stateName(state.id)}`}
+      note={same && <Same {...same} />}
     />
   );
 }

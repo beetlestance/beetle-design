@@ -22,7 +22,7 @@ function useTray(view: VariantsView) {
       swipe: `today’s design on the left of the handle, ${name} on its right`,
       diff: `what differs between today’s design and ${name}, on black`,
     },
-    view.against ? '' : 'no variant changes this screen',
+    view.against ? '' : 'no variant changes this state',
   );
   useReviewKeys({ b: () => view.setWay(nextMode(options, view.way) as LiveWay) });
   return <WayTray options={options} way={view.way} onPick={view.setWay} />;

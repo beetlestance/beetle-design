@@ -7,6 +7,7 @@ import { ListChoice } from '../../components/PanelChoice.js';
 import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useDirections } from '../directions/data.js';
+import { useSeen } from '../directions/sameVariants.js';
 import { useChangedHere } from './changed/context.js';
 import type { Verdict } from './changed/useChanged.js';
 import { changing, variantsSaid } from '../directions/model.js';
@@ -69,6 +70,7 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
   const lapsed = new Set(unheld.filter((id) => ['differs', 'unread'].includes(approvals.get(id) ?? 'differs')));
   // Which screens have variants changes seldom.
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
+  const seen = useSeen(workspace.project, workspace.answer.head.id);
   const go = (id: string, change: Record<string, string>) => {
     const panel = params.get('panel');
     void navigate(screenPath(workspace.project, id) + carried(params, panel ? { ...change, panel } : change));
@@ -104,7 +106,7 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
   };
   const own = workspace.design.screens.map((at): TreeScreen => {
     const whole = standings.screen(at.id);
-    const differing = changing(variants, at.id);
+    const differing = changing(variants, at.id, (d, id) => seen(d, id)?.same === true);
     return {
       id: at.id,
       title: at.title,

@@ -30,22 +30,23 @@ export function useDirections(project: string, { enabled = true, every = 2000 } 
 }
 
 /** A direction's files at one checkpoint. They never change; unused ones are let go after a minute. */
+export const directionFilesQuery = (project: string, id: string, head: string | undefined) => ({
+  queryKey: ['direction-files', project, id, head],
+  queryFn: async () => {
+    const path = `${pathOf(project)}/versions/${head}/files?direction=${encodeURIComponent(id)}`;
+    const answer = await getJson(path, checkDesignFilesResponse);
+    // The id says whose they are, where the files of the one asked for before are still held.
+    const parsed = parseDesign(answer);
+    if (parsed.ok) parsed.design.project = project;
+    return { id, version: answer.version, parsed };
+  },
+  enabled: head !== undefined,
+  staleTime: Infinity,
+  gcTime: 60_000,
+});
+
 export function useDirectionFiles(project: string, id: string, head: string | undefined) {
-  return useQuery({
-    queryKey: ['direction-files', project, id, head],
-    queryFn: async () => {
-      const path = `${pathOf(project)}/versions/${head}/files?direction=${encodeURIComponent(id)}`;
-      const answer = await getJson(path, checkDesignFilesResponse);
-      // The id says whose they are, where the files of the one asked for before are still held.
-      const parsed = parseDesign(answer);
-      if (parsed.ok) parsed.design.project = project;
-      return { id, version: answer.version, parsed };
-    },
-    enabled: head !== undefined,
-    staleTime: Infinity,
-    gcTime: 60_000,
-    placeholderData: keepPreviousData,
-  });
+  return useQuery({ ...directionFilesQuery(project, id, head), placeholderData: keepPreviousData });
 }
 
 const posted = async (value?: unknown) => ({

@@ -1,6 +1,6 @@
 /* Review with Compare on variants: the screens at the left, today's design and the variants at the
    state on view, and the comments of the one in focus at the right. */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { useProjectRole } from '../../app/account.js';
@@ -17,14 +17,15 @@ import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
 import { carried, screenPath, toMode } from '../design/view.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { designsOf, firstDiffering, looksOfVariant } from './compared.js';
 import type { Direction } from './data.js';
-import { columnWorkspace, defaultStateOf, directionAnswer, nextName, statesOf } from './model.js';
+import { columnWorkspace, directionAnswer, nextName } from './model.js';
 import { PicksBar } from './PicksBar.js';
 import { PicksDialog, type Asked } from './PicksDialog.js';
 import { usePicks, type Picking } from './usePicks.js';
 import { useVariant } from './useVariant.js';
 import { TODAY, type VariantsView } from './useVariantsView.js';
-import { placeIn, useWidth, type Shown } from './VariantColumn.js';
+import { placeIn, useWidth, type ColumnProps, type Shown } from './VariantColumn.js';
 import { VariantsBar } from './VariantsBar.js';
 import { VariantsBoard } from './VariantsBoard.js';
 import { VariantsOverlay } from './VariantsOverlay.js';
@@ -51,13 +52,10 @@ function lookedAt(design: ReadyWorkspace['design'], at: Shown, run: boolean): Lo
   return { ...(placeIn(design, at) ?? lacking), run, look };
 }
 
-/** The state on view: the link's, else the screen's own default. */
-function shownOf({ workspace, view }: Props, id: string, variant: ReadyWorkspace['design'] | undefined): Shown {
-  const own = workspace.design.screens.find((s) => s.id === id);
-  const first = own ? defaultStateOf(own) : statesOf([variant], id)[0];
+/** The state on view, and the look everything is drawn in. */
+function shownOf({ view }: Props, screen: string): Shown {
   const { skin, viewport, profile } = view.look;
-  const state = view.params.get('state') ?? first?.id;
-  return { screen: id, state, skin: skin.id, viewport, profile: profile.id };
+  return { screen, state: view.state, skin: skin.id, viewport, profile: profile.id };
 }
 
 /** The variant in focus, reviewed: its files, comments and checks. Until its files have arrived,
@@ -74,7 +72,7 @@ function useFocused(props: Props) {
       workspace.design,
       direction,
     );
-  const at = shownOf(props, view.screen?.id ?? '', variant.workspace?.design);
+  const at = shownOf(props, view.screen?.id ?? '');
   // Over another, a page takes no pins, as when it runs.
   const looked = lookedAt(reviewed.design, at, view.run || view.overlay !== undefined);
   const reviewing = useReviewing(reviewed, looked);
@@ -139,6 +137,16 @@ function useVariantZoom(view: VariantsView, at: Shown) {
 
 type Sized = ReturnType<typeof useVariantZoom>;
 
+/** What a variant's page says where it looks as today's design does, and the way to where it first
+    does not. */
+function sameAt({ workspace, view }: Props, at: Shown, id: string): ColumnProps['same'] {
+  const direction = view.open.find((d) => d.id === id);
+  if (!direction || looksOfVariant(view.compared, direction, at.screen, at.state) !== 'same') return undefined;
+  const designs = designsOf(workspace.design, view.compared, [direction]);
+  const first = firstDiffering(view.compared, [direction], { screens: view.screens, designs, from: at.screen });
+  return { onFirst: first && (() => view.go(first.screen, first.state)) };
+}
+
 function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: Picking; sized: Sized }) {
   const { workspace, view, directions, people, focused, chrome, picking, sized } = props;
   const { at, looked, reviewing, checked } = focused;
@@ -169,6 +177,11 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
       view.show(id);
     },
   };
+  const writing = reviewing.writing.draft !== undefined;
+  const { focus: inFocus, hold } = view;
+  useEffect(() => {
+    if (writing && inFocus !== TODAY) hold(inFocus);
+  }, [writing, inFocus, hold]);
   const title = view.screen?.title ?? '';
   return (
     <>
@@ -184,6 +197,7 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
             zoom={sized.zoom}
             way={view.overlay}
             direction={view.against}
+            same={sameAt(props, at, view.against.id)}
           />
         ) : (
           <VariantsBoard
@@ -192,6 +206,7 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
             view={moving}
             closed={directions.filter((d) => d.state !== 'open')}
             page={sized.page}
+            sameAt={(id) => sameAt(props, at, id)}
           />
         )}
       </main>
@@ -252,6 +267,7 @@ export function VariantsReview(props: Props) {
   const sized = useVariantZoom(view, at);
   const { picking, bar, dialog } = useMaking(props);
   useKeys(view, reviewing);
+  const [onlyChanged, setOnlyChanged] = useState(true);
   const { direction } = view;
   return (
     <>
@@ -271,6 +287,8 @@ export function VariantsReview(props: Props) {
           variant={view.focus === TODAY ? undefined : variant.workspace?.design}
           current={at.state}
           picked={Object.keys(picking.picks)}
+          changed={onlyChanged}
+          onChanged={setOnlyChanged}
         />
       )}
       <VariantsBar {...{ workspace, view, chrome }} zoom={sized.zoom} viewport={at.viewport.id} picks={bar} />

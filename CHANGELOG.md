@@ -12,6 +12,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Compare variants and Compare with an earlier version have Review's bottom bar, with surround,
   Focus and Pin.
 - Both can also show one page alone, swipe between two pages or show their difference.
+- Compare variants shows only the variants that look different in the state you are on, and names
+  the others.
+- Its side panel lists the states any variant changes and says which variant; a screen or state that
+  looks the same says so.
 
 ## 0.48.2
 
