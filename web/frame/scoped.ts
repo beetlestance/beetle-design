@@ -4,7 +4,7 @@
    narrowed is deleted, and only then is the sheet attached. No text of a design is joined into CSS,
    so nothing in one can end the narrowing. The frame's policy holds for it as for any style. */
 import { FILE } from './expand.js';
-import { componentBody, recall } from './parsed.js';
+import { componentBody } from './parsed.js';
 
 const QUOTE = /["']/;
 
@@ -79,7 +79,7 @@ function narrow(holder: Holder, only: string) {
 export const componentCss = (parsed: Element): string =>
   [...parsed.querySelectorAll(':scope > style')].map((s) => s.textContent).join('\n');
 
-const made = new Map<string, { sheet: CSSStyleSheet | null }>();
+const made = new Map<string, { source: string; sheet: CSSStyleSheet | null }>();
 
 function scopedSheet(name: string, source: string): CSSStyleSheet | null {
   const css = /<style/i.test(source) ? componentCss(componentBody(source)) : '';
@@ -90,12 +90,18 @@ function scopedSheet(name: string, source: string): CSSStyleSheet | null {
   return sheet;
 }
 
-/** Kept by name and source, as many as the frame keeps components (parsed.ts). */
-const sheetOf = (name: string, source: string): CSSStyleSheet | null =>
-  recall(made, `${name}\n${source}`, () => ({ sheet: scopedSheet(name, source) })).sheet;
+/** At most one sheet for each component of this page. */
+function sheetOf(name: string, source: string) {
+  const known = made.get(name);
+  if (known?.source === source) return known.sheet;
+  const sheet = scopedSheet(name, source);
+  made.set(name, { source, sheet });
+  return sheet;
+}
 
 /** Attaches the styles of these components, after the design's shared styles, in name order. */
 export function adoptStyles(components: Record<string, string>) {
+  for (const name of made.keys()) if (!Object.hasOwn(components, name)) made.delete(name);
   const next = Object.keys(components)
     .sort()
     .flatMap((name) => sheetOf(name, components[name] ?? '') ?? []);

@@ -18,12 +18,11 @@ import { useCoverage } from './useCoverage.js';
 import { useKeptForDesign } from './useKeptForDesign.js';
 import { ChangedContext, ComponentChanges } from './changed/context.js';
 import { useChanged } from './changed/useChanged.js';
-import { Activity, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { useJustUpdated } from './useJustUpdated.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { designPath, showsVariants } from './view.js';
-import { workers } from './workers.js';
 import type { ReadyWorkspace, Workspace } from './workspace.js';
 import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
@@ -80,38 +79,13 @@ function useWorkspace(project: string) {
   return { workspace, design: shown.design, files: shown.files };
 }
 
-/** A brief visit to Review can return to the same painted Matrix. Disconnect all
-    effects while it is hidden and release it on expiry, a tab switch or a new version. */
+/** Keep only the scroll coordinates. Leaving the grid unmounts every preview
+    before Review or Checks starts drawing. */
 function Views({ workspace, view }: { workspace: ReadyWorkspace; view: View }) {
-  const matrix = view === 'matrix';
-  const version = workspace.design.versionId;
-  const [held, setHeld] = useState(() => (matrix && workers() > 1 ? version : undefined));
-  const keep = held === version;
-  useEffect(() => {
-    if (matrix) {
-      setHeld(workers() > 1 ? version : undefined);
-      return;
-    }
-    if (!keep) return;
-    const release = () => setHeld(undefined);
-    const timer = setTimeout(release, 2500);
-    document.addEventListener('visibilitychange', release);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', release);
-    };
-  }, [matrix, keep, version]);
-  return (
-    <>
-      {view === 'review' && <DesignReview workspace={workspace} />}
-      {view === 'checks' && <DesignChecksScreen workspace={workspace} />}
-      {(matrix || keep) && (
-        <Activity mode={matrix ? 'visible' : 'hidden'}>
-          <DesignMatrix workspace={workspace} active={matrix} />
-        </Activity>
-      )}
-    </>
-  );
+  const position = useRef({ version: '', top: 0, left: 0 });
+  if (view === 'matrix') return <DesignMatrix workspace={workspace} position={position} />;
+  if (view === 'review') return <DesignReview workspace={workspace} />;
+  return <DesignChecksScreen workspace={workspace} />;
 }
 
 function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {

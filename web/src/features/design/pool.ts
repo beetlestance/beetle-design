@@ -223,8 +223,11 @@ function attach(pool: Pool, grid: HTMLElement) {
     pool.sizing?.disconnect();
     Object.assign(pool, { grid: null, seeing: undefined, sizing: undefined });
     pool.near.clear();
-    // Suspended Matrix frames cannot receive replies until their listeners reconnect.
-    pool.slots = pool.slots.filter((slot) => slot.state === 'drawn' && slot.shown);
+    // Pending animation callbacks must not retain the old grid's payloads.
+    pool.slots = [];
+    pool.told = [];
+    for (const cell of pool.marked) cell.removeAttribute('data-drawn');
+    pool.marked.clear();
   };
 }
 

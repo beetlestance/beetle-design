@@ -377,15 +377,14 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   grid first with a bias toward the scroll direction while moving. New frames appear on their first reply. Reused frames changing pictures wait two
   animation frames before showing the replacement. A single jump draws at once. Repeated
   movements faster than 2,500 px/s pause new drawings until scrolling slows.
-  On larger machines, switching to Review or Checks suspends the Matrix for up to 2.5 seconds
-  so a quick return can reuse the same previews. Its effects disconnect while hidden. A tab
-  switch, project change or different design version ends that hold. Small machines and
-  touch-only devices release the Matrix on leaving it. A tab
-  hidden for 5 minutes lets go of every frame away from the screen (on return, if its timer did not
-  run). Another profile or version draws a cell again only when it
+  Switching to Review or Checks immediately unmounts the Matrix and releases its preview
+  pool. Returning to the same version restores its scroll coordinates and redraws visible
+  cells. A tab hidden for 5 minutes releases offscreen frames when its timer fires or
+  when the tab becomes visible again. Another profile or version draws a cell again only when it
   is near the screen. Markup is parsed, in the frame and in the app, into detached elements of one
-  inert document (`frame/parsed.ts`): a document for every parse is let go of only slowly. A frame that draws thumbnails keeps the parsed components and sheets of about
-  one screen (48, or as many as the screen uses). A profile the screen does not claim is "Not
+  inert document (`frame/parsed.ts`): a document for every parse is let go of only slowly.
+  A recycled thumbnail drops parsed templates and sheets the next screen no longer uses.
+  A profile the screen does not claim is "Not
   claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
   (search, all or problems only, review status, content, skins, viewports, screens). Fit, − and +, the surrounds and the counts are above the grid, and there
@@ -694,8 +693,10 @@ screenshot) is sent only what its screen can use
 (`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
 that can apply, as written (a rule is left out only when every selector of it names a class or id
 that markup does not have; nested rules and every other at-rule stay); and the schema's defaults for
-the keys bound there. It is made once for a version's screen and draws the same page, with the same
-errors. The runtime adds no class or id to a design; if it ever does, `fitted.ts` must know it.
+the keys bound there. Only the top-level fixture branches read by those keys travel with
+the thumbnail, preserving entire lists and nested objects. Active payloads can reuse the
+prepared inputs. Each version retains just the most recent screen for reuse between cells.
+The runtime adds no class or id to a design. Any such change must also update `fitted.ts`.
 Review, Compare, the checks and Break UI get the whole design. A load that draws nothing new is told
 by comparing its parts (`sameDrawing`), not by keeping it as text.
 

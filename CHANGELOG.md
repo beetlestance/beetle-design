@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Leaving Matrix immediately releases its previews. Returning to the same version restores
+  the scroll position. Scrolling drops component templates and styles that previews no longer use.
 - Comparing versions groups up to 16 states by viewport to spend less time resizing hidden frames.
 - Review, Checks and Break UI share up to two hidden pages. A new draft cancels obsolete
   drawings. Matrix gives visible cells in the scroll direction priority.
