@@ -10,6 +10,8 @@ import type { Anchor } from '../../../frame/protocol.js';
 import type { CheckProblem, Unloaded } from './checkProblems.js';
 import { stageOf } from './componentBoard.js';
 import type { ComponentProblem } from './componentProblems.js';
+import type { WrittenProblem } from './componentWritten.js';
+import type { Spot } from './componentFiles.js';
 import { resultOf, type Results } from './checkStore.js';
 import type { Finding } from './findings.js';
 import { LivePicture } from './LivePicture.js';
@@ -135,7 +137,7 @@ function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
 }
 
 /** The component alone, and the way to it in Review. */
-function showUnused({ workspace, params }: At, component: string): Shown {
+function showComponent({ workspace, params }: At, component: string, said: string): Shown {
   const { design, project } = workspace;
   const staged = stageOf(design, [{ name: component, uses: { total: 0, screens: [], kinds: [] } }], {});
   const profile = staged.screen.profiles[0] ?? design.file.profiles[0]?.id ?? '';
@@ -149,7 +151,7 @@ function showUnused({ workspace, params }: At, component: string): Shown {
   });
   const title = titleOf(component);
   return {
-    at: `${title} · on no screen`,
+    at: `${title} · ${said}`,
     picture: <LivePicture drawing={drawing} viewport={widest} anchor={undefined} title={`${title} component`} />,
     to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component }),
   };
@@ -176,8 +178,44 @@ function showCopy(at: At, { at: screen, anchor }: Extract<ComponentProblem, { so
   };
 }
 
+/** An element on its screen, in a state that shows it; a component's on the component alone. */
+function showSpot(at: At, spot: Spot): Shown {
+  const { design } = at.workspace;
+  if ('component' in spot.file) return showComponent(at, spot.file.component, spot.label);
+  const id = spot.file.screen;
+  const screen = design.screens.find((s) => s.id === id) as Design['screens'][number];
+  const shows = screen.states.find((s) => spot.states?.includes(s.id) ?? s === defaultState(screen));
+  const state = shows ?? defaultState(screen);
+  const profile = screen.profiles[0] ?? '';
+  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
+  const title = `${screen.title} · ${stateName(state.id)}`;
+  const anchor = { file: `screens/${id}.html`, id: spot.id };
+  return {
+    at: title,
+    picture: (
+      <LivePicture
+        key={spot.id}
+        drawing={drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+        viewport={widest}
+        anchor={anchor}
+        title={`${title}, with the part marked`}
+      />
+    ),
+    on: <Part design={design} anchor={anchor} profile={profile} screen={id} />,
+    to: reviewAt(at, id, { state: state.id, profile }),
+  };
+}
+
+/** A line that only counts what is not listed has no place. */
+function showWritten(at: At, problem: WrittenProblem, place: string): Shown {
+  const spot = problem.spots[Number(place)];
+  if (spot) return showSpot(at, spot);
+  return { at: 'Components', picture: <NoPicture>Fix some of those listed to see the next ones.</NoPicture> };
+}
+
 export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
-  if (problem.source === 'unused') return showUnused(at, problem.component);
+  if (problem.source === 'unused') return showComponent(at, problem.component, 'on no screen');
+  if (problem.source === 'written') return showWritten(at, problem, place);
   if (problem.source === 'copy') return showCopy(at, problem);
   if (problem.source === 'load') return showLoad(at, problem.load);
   if (problem.source === 'check') return showCheck(at, problem.finding, place);
