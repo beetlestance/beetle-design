@@ -1,0 +1,130 @@
+/* Which states of a later version may be states of the earlier one at another place: new where they
+   are, with a state gone from its own place that puts nearly all the same words on the page
+   (state-words.ts). These are only candidates; a browser draws both and says whether they are the
+   same. Pure. */
+import { partsOf, type Files } from './handoff-parts.js';
+import { readVersion, stateEntry, type Version } from './screen-differs.js';
+import { saidBy, type StateEntry } from './state-words.js';
+
+export interface Place {
+  screen: string;
+  state: string;
+}
+
+export interface Moved extends Place {
+  /** The states gone from their places that it could be. */
+  from: Place[];
+}
+
+/** The closest this many are drawn. */
+export const mostCandidates = 4;
+
+/** Of the shorter page's words, this share at least is on the longer one. The rest is room for what
+    a style hides, which the files do not tell: a closed dialog that came along to the new screen. */
+const enough = 0.8;
+
+interface Entry {
+  profiles: string[];
+  states: { id: string; start?: { open?: string } }[];
+}
+
+interface DesignJson {
+  rtl?: boolean;
+  skins: { id: string }[];
+  viewports: { id: string; width: number; height: number }[];
+}
+
+/** Content profiles, themes, sizes and direction: a state moved between screens with other ones is
+    not the same state. */
+function shapeOf(version: Version, profiles: readonly string[]): string {
+  const design = version.memo.json(version.files.get('design.json') ?? 'null').value as DesignJson | null;
+  const sizes = design?.viewports.map((v) => `${v.id}:${v.width}x${v.height}`).sort();
+  const skins = design?.skins.map((s) => s.id).sort();
+  return JSON.stringify([[...profiles].sort(), skins, sizes, design?.rtl === true]);
+}
+
+function screensOf({ files, memo }: Version): [string, Entry][] {
+  const json = memo.json(files.get('states.json') ?? 'null').value as { screens?: Record<string, Entry> } | null;
+  return Object.entries(json?.screens ?? {});
+}
+
+/** The states of a version that the other one does not have at their place. */
+function only(version: Version, other: Version): StateEntry[] {
+  return screensOf(version).flatMap(([screen, { profiles, states }]) => {
+    const there = stateEntry(other, screen) as Entry | undefined;
+    const has = new Set(there?.states.map((s) => s.id));
+    return states.flatMap(({ id, start }) => (has.has(id) ? [] : [{ screen, state: id, open: start?.open, profiles }]));
+  });
+}
+
+/** How often each word of each content profile is said. */
+function counted(words: string): Map<string, number> {
+  const count = new Map<string, number>();
+  for (const [profile, said] of JSON.parse(words) as [string, string[]][])
+    for (const word of said) count.set(`${profile} ${word}`, (count.get(`${profile} ${word}`) ?? 0) + 1);
+  return count;
+}
+
+/** The parts of a state's name, with its screen's: what a moved state is often renamed from. */
+const namesOf = ({ screen, state }: Place) => new Set([...screen.split('-'), ...state.split('-')]);
+
+/** Each state with what it puts on the page. */
+function described(version: Version, entries: readonly StateEntry[]) {
+  const sources = new Map<string, string[]>();
+  const sourcesOf = (screen: string) => {
+    let found = sources.get(screen);
+    if (!found) {
+      const { components } = partsOf(version.files, screen, version.memo.elements);
+      const paths = [`screens/${screen}.html`, ...[...components].sort()];
+      sources.set(screen, (found = paths.flatMap((path) => version.files.get(path) ?? [])));
+    }
+    return found;
+  };
+  return entries.map((entry) => {
+    const place: Place = { screen: entry.screen, state: entry.state };
+    const { words, opened } = saidBy(version, entry, sourcesOf(entry.screen));
+    const count = counted(words);
+    const total = [...count.values()].reduce((sum, n) => sum + n, 0);
+    return { place, shape: shapeOf(version, entry.profiles), count, total, opened };
+  });
+}
+
+type Described = ReturnType<typeof described>[number];
+
+/** How close a state gone is to a new one; undefined when it cannot be it. */
+function closeness(is: Described, was: Described): number[] | undefined {
+  if (was.shape !== is.shape) return undefined;
+  let both = 0;
+  for (const [word, n] of is.count) both += Math.min(n, was.count.get(word) ?? 0);
+  if (both < enough * Math.min(is.total, was.total)) return undefined;
+  const [names, old] = [namesOf({ screen: '', state: is.place.state }), namesOf(was.place)];
+  const shared = [...names].filter((name) => old.has(name)).length;
+  const alike = shared / (names.size + old.size - shared);
+  // What it opens says most, then the name, then how much of the page is the same.
+  return [was.opened === is.opened ? 1 : 0, alike, both / (is.total + was.total - both || 1)];
+}
+
+const closer = (a: number[], b: number[]) => a.reduce((found, n, i) => found || (b[i] ?? 0) - n, 0);
+
+function candidates(is: Described, gone: readonly Described[]): Place[] {
+  return gone
+    .flatMap((was) => {
+      const score = closeness(is, was);
+      return score ? [{ place: was.place, score }] : [];
+    })
+    .sort((a, b) => closer(a.score, b.score))
+    .slice(0, mostCandidates)
+    .map((found) => found.place);
+}
+
+export function movedStates(before: Files, after: Files): Moved[] {
+  const [then, now] = [readVersion(before), readVersion(after)];
+  const left = only(then, now);
+  const came = only(now, then);
+  if (left.length === 0 || came.length === 0) return [];
+  const gone = described(then, left);
+  return described(now, came).flatMap((is) => {
+    const from = candidates(is, gone);
+    return from.length > 0 ? [{ ...is.place, from }] : [];
+  });
+}

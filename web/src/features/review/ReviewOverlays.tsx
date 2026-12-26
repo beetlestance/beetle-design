@@ -94,6 +94,7 @@ function RightPanel(props: PanelProps) {
       onFindings={() => onPanel('findings')}
       onClose={onClose}
       onMove={work.move}
+      onReply={work.reply}
       onRewrite={work.rewrite}
       onRemove={work.remove}
       onShowShot={onShot}

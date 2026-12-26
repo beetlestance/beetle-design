@@ -62,7 +62,7 @@ export const commentExportResponseSchema = {
       "minimum": 0
     },
     "people": {
-      "description": "Each author of a listed comment, by actor, as a display name and kind; never an email.",
+      "description": "Each author of a listed comment or of a step of its history, by actor, as a display name and kind; never an email.",
       "type": "object",
       "maxProperties": 10000,
       "additionalProperties": {
@@ -222,6 +222,38 @@ export const commentExportResponseSchema = {
         "missingCapture": {
           "description": "The comment's shot is not in the revision it was made on: the link opens the case without it.",
           "type": "boolean"
+        },
+        "history": {
+          "description": "What was done with the comment since it was made, oldest first; left out when nothing was.",
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "fixed",
+                  "reopened",
+                  "replied",
+                  "resolved"
+                ]
+              },
+              "by": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          }
         },
         "plainText": {
           "description": "The text has a mention, link, issue number or image, which the report keeps as plain text.",

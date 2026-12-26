@@ -29,6 +29,9 @@ export interface Draft {
 }
 
 export interface Looked {
+  /** The component on the stage: the comments are its own, and `screen` and `state` say where its
+      drawing takes its content from. */
+  component?: { name: string; variant: string } | undefined;
   screen: ScreenDef;
   state: StateDef;
   run: boolean;
@@ -38,8 +41,9 @@ export interface Looked {
   look: { skin: { id: string }; viewport: { id: string }; profile: { id: string } };
 }
 
-/** The side panel, in the link: comments, checks and the comments on gone screens share its place. */
-export type Panel = 'comments' | 'checks' | 'gone' | 'none';
+/** The side panel, in the link: comments, checks, the comments on gone screens and, while comparing,
+    the changes share its place. */
+export type Panel = 'comments' | 'checks' | 'gone' | 'changes' | 'none';
 
 /** Where the comments are shown when it is not Review: which panel is open, and how to get to a
     comment of another screen. */
@@ -62,21 +66,39 @@ const standingAt = (review: DesignReviewResponse | undefined, screen: string, st
 const onState = ({ comment, spot }: Placed, screen: string, state: string) =>
   [comment, spot].some((at) => at.screen === screen && at.state === state);
 
-/** The comments by where they are in the version on screen: this screen's, numbered in the order
-    made; those of it whose element is gone; and those on screens that are gone. `said` are those
-    that count on the state on view. */
-function useComments(
-  workspace: ReadyWorkspace,
-  { screen, state }: { screen: string; state: string },
-  enabled: boolean,
-) {
+interface Shown {
+  screen: string;
+  state: string;
+  component: string | undefined;
+}
+
+/** The component's comments, or else those of screens; and of the components that are gone. */
+function commentsFor(all: Placed[], { screen, state, component }: Shown) {
+  if (component !== undefined) {
+    const own = all.filter((p) => p.comment.component === component);
+    return { own, here: own, said: [], all: [] };
+  }
+  const screens = all.filter((p) => p.comment.component === undefined);
+  return {
+    own: screens,
+    here: screens.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen),
+    said: screens.filter((p) => onState(p, screen, state)),
+    all,
+  };
+}
+
+/** The comments by where they are in the version on screen: this screen's or component's, numbered
+    in the order made; those of it whose element is gone; and those on screens that are gone. `said`
+    are those that count on the state on view. */
+function useComments(workspace: ReadyWorkspace, at: Shown, enabled: boolean) {
+  const { screen, state } = at;
   const review = useDesignReview(workspace.project, workspace.direction?.id, enabled);
-  const all = (review.data?.comments ?? []).map((c) => placedIn(workspace.design, c));
-  const here = all.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen);
+  const placed = (review.data?.comments ?? []).map((c) => placedIn(workspace.design, c));
+  const { here, said, all } = commentsFor(placed, at);
   return {
     people: review.data?.people,
     you: review.data?.you,
-    said: all.filter((p) => onState(p, screen, state)),
+    said,
     mine: here.filter((p) => !p.lacks),
     earlier: here.filter((p) => p.lacks === 'element'),
     gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
@@ -99,11 +121,14 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const select = ({ comment, spot, lacks }: Placed, panel: Panel = 'comments', also: Change = {}) => {
+    if (at.component) return change({ ...also, comment: comment.id, panel });
     const next: Change = {
       ...also,
       comment: comment.id,
       state: spot.state,
       panel: lacks === 'screen' ? 'gone' : panel,
+      // While comparing, a change in the files would keep its own state on view.
+      ...(search.has('against') && { sel: 'none' }),
     };
     if (lacks === 'screen' || spot.screen === at.screen.id) return change(lacks ? { ...next, state: undefined } : next);
     if (host) return host.goTo(spot.screen, next);
@@ -135,6 +160,7 @@ const marksOf = (
   boxes: [],
 });
 
+/** `screen` names what a draft belongs to: a screen's id, or a component's file. */
 function useDraft(screen: string, { run, inspect }: Pick<Looked, 'run' | 'inspect'>) {
   const [draft, setDraft] = useState<Draft>();
   // A draft belongs to the screen it was started on; Run and Inspect hide it, but for one that was
@@ -228,13 +254,41 @@ const seenAt = ({ look }: Looked) => ({
   browser: thisBrowser,
 });
 
+/** What a new comment says of the component it is on. */
+const onComponentSaid = ({ component }: Looked) =>
+  component && { component: component.name, ...(component.variant !== '' && { variant: component.variant }) };
+
+/** The new comment as it is sent: where it is pinned, what was on view and the move it is about. */
+function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?: Move | undefined }, text: string) {
+  return {
+    screen: at.screen.id,
+    state: at.state.id,
+    version,
+    ...onComponentSaid(at),
+    element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
+    look: seenAt(at),
+    text,
+    ...(move && { move }),
+  };
+}
+
 /** The panel and the finding chosen in it, both in the link. Asking for a panel's list ends
     Inspect, which has the panel while it is on. */
 function usePanel() {
   const [params, change] = useQueryChange();
   const asked = params.get('panel');
+  // Comparing with an earlier version opens on its changes.
+  const comparing = params.has('against');
   const panel: Panel =
-    asked === 'comments' || asked === 'checks' || asked === 'gone' || asked === 'none' ? asked : 'comments';
+    asked === 'comments' ||
+    asked === 'checks' ||
+    asked === 'gone' ||
+    asked === 'none' ||
+    (comparing && asked === 'changes')
+      ? asked
+      : comparing
+        ? 'changes'
+        : 'comments';
   return {
     panel,
     setPanel: (next: Panel) => change(next === 'none' ? { panel: next } : { panel: next, inspect: undefined }),
@@ -246,10 +300,11 @@ function usePanel() {
 export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host, enabled = true) {
   const { project, design } = workspace;
   const screen = at.screen.id;
-  const comments = useComments(workspace, { screen, state: at.state.id }, enabled);
+  const component = at.component?.name;
+  const comments = useComments(workspace, { screen, state: at.state.id, component }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
-  const writing = useDraft(screen, at);
+  const writing = useDraft(component === undefined ? screen : `components/${component}`, at);
   /** A comment being written on a paused move of Play: the page takes it as in Comment. */
   const composing = at.run && writing.draft !== undefined;
   // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.
@@ -287,15 +342,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     const { hit, move } = writing.draft ?? {};
     if (!hit) return;
     try {
-      const comment = await writes.add.mutateAsync({
-        screen,
-        state: at.state.id,
-        version: design.versionId,
-        element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
-        look: seenAt(at),
-        text,
-        ...(move && { move }),
-      });
+      const comment = await writes.add.mutateAsync(requestOf(design.versionId, at, { hit, move }, text));
       writing.close();
       // Sent from Play, the comment is read in Comment.
       select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments', at.run ? LEFT_PLAY : {});

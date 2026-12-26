@@ -23,7 +23,7 @@ function BugComment({
   comments: DesignComment[];
 }) {
   const [params] = useSearchParams();
-  const mine = comments.filter((c) => c.screen === entry.screen);
+  const mine = comments.filter((c) => c.screen === entry.screen && !c.component);
   const comment = mine.find((c) => c.id === entry.comment);
   if (!comment) return null;
   const to = carried(params, { panel: 'comments', comment: comment.id, state: comment.state });

@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import type { Files } from '../domain/handoff-parts.js';
+import { movedStates } from '../domain/moved-states.js';
+import { looksOf, readVersion } from '../domain/screen-differs.js';
 import { comparing } from '../domain/screen-pair.js';
 import type { Outcome } from '../domain/upload.js';
 import { boundedCache } from './bounded-cache.js';
@@ -36,7 +38,28 @@ async function compare(start: Files, latest: Files): Promise<Comparison> {
       });
   }
   out.listed.sort();
+  await setImmediate();
+  addMoved(out, start, latest);
   return out;
+}
+
+/** Says of each screen which of its states may have moved there, each with what it was made of. */
+function addMoved(out: Comparison, start: Files, latest: Files) {
+  const moved = movedStates(start, latest);
+  if (moved.length === 0) return;
+  const then = readVersion(start);
+  const hashes = new Map<string, string>();
+  const hashOf = (screen: string) => {
+    const found = hashes.get(screen) ?? hashOfLooks(looksOf(then, screen));
+    hashes.set(screen, found);
+    return found;
+  };
+  for (const entry of out.screens) {
+    const mine = moved
+      .filter((m) => m.screen === entry.screen)
+      .map(({ state, from }) => ({ state, from: from.map((was) => ({ ...was, before: hashOf(was.screen) })) }));
+    if (mine.length > 0) entry.moved = mine;
+  }
 }
 
 /** The comparison of one pair of versions, `key` naming both; `read` is asked for their files only

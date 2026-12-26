@@ -3,6 +3,37 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.53.0
+
+- A design's Review lists its components: **Components** is a section under **Screens** in the side
+  panel, one of the two open at a time. Its rows are marked as states are (open comment, fixed,
+  changed since the last named version) and say how many screens use it where there is nothing else
+  to say. Filter it, search it, or sort by name or use. A component picked stands alone on the page,
+  live, in each kind the screens use.
+- Comment on a component once, instead of on each screen that uses it. Such a comment has
+  `component` (and `variant`, the kind looked at), counts on no screen's status, takes no `move`, and agents see it in
+  the review, over MCP, in the CLI and in a handoff. No database migration. An earlier release
+  reads it as a comment on the screen its content came from.
+- Inspect names the component a part comes from, lists the screens that use it, and outlines its
+  other uses on the page.
+- Checks warns of a component that nothing uses, and of markup that copies a component by hand.
+- A comment keeps its history: fixed (by whom, with the note), reopened (with what is still wrong),
+  replies and resolved. With more than two steps the earlier ones fold. On designs and screenshots.
+- **Reply** on any unresolved comment; it never changes the status. While an agent's reply is last,
+  the comment says it asks and waits for your answer. **Reopen** asks "What is still wrong?".
+- API: `POST …/design/comments/{id}/reply`, and `reopen` takes `{ text }`. MCP: `reply_comment`, and
+  `reopen_comment` takes `text`. CLI: `design reply`, and `design reopen --text`. Comments, the
+  handoff and the comment export carry `history`; `review.json` takes appended replies.
+- No database migration. An earlier release cannot show a comment that has a history (its page
+  refuses the whole answer), so back up before upgrading and do not go back after commenting.
+- A state that moved to another screen or was renamed and is drawn the same is no longer listed as changed, and keeps its approval.
+- The comment box is narrower (300 px) with a smaller title, and says what is wrong under the title.
+- In Compare variants, a variant without the screen on view has **Open all screens**.
+- Pointing at "1 / 5" under the screens says whether it counts every state or only the filtered list.
+- Comparing a design with an earlier version, the changes are a third tab of the right panel,
+  **Changes**, beside Comments and Findings. The left panel stays the list of screens, and the state
+  on view can be approved there.
+
 ## 0.52.0
 
 - While Play is on, the bottom bar has Back, Restart, the design's flows and Full screen; after a

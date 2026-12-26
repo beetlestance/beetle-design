@@ -1,15 +1,17 @@
 /* Comments, decisions (D2 step 4) and sorted content breaks (D4) on a design: small operations per item. The installation
    stamps ids, times and authors, and checks each anchor against the version it names. */
-import type {
-  DesignComment,
-  DesignCommentRequest,
-  DesignReviewResponse,
-  DesignSorted,
-  DesignSortRequest,
+import {
+  historyLimit,
+  type DesignComment,
+  type DesignCommentRequest,
+  type DesignReviewResponse,
+  type DesignSorted,
+  type DesignSortRequest,
 } from '@beetle-design/contracts';
 import {
   anchorProblems,
   commentSteps,
+  componentFile,
   designReviewLimits,
   isUnfixed,
   mayRewrite,
@@ -33,7 +35,7 @@ import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import { boundedCache } from './bounded-cache.js';
-import { lapsedApprovals } from './carried-approvals.js';
+import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { stateDecisions } from './state-decisions.js';
 import {
   directionClosed,
@@ -98,7 +100,10 @@ function addressesIn(files: ReadonlyMap<string, string>) {
   };
 }
 
-type Standing = Pick<DesignReviewResponse, 'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates'>;
+type Standing = Pick<DesignReviewResponse, 'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates'> & {
+  /** The approvals that came along with states that moved. */
+  moved: Approvals['moved'];
+};
 
 /** What the head version says of the comments: where each screen stands, and those no screen shows. */
 async function atHead(
@@ -131,8 +136,9 @@ async function standing(
   const screens = screenStatesIn(read.ok ? read.value.files.find((f) => f.path === 'states.json')?.text : undefined);
   // A direction takes no decision.
   const decisions = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
-  const { lapsed } = await lapsedApprovals(deps, at.project, version, decisions);
-  const holding = decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
+  const approvals = await approvalsAt(deps, at.project, version, { decisions, comments: review.comments });
+  const { lapsed, moved } = approvals;
+  const holding = approvals.decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   const lapsedStates = Object.fromEntries(
     [...screens].flatMap(([screen, states]) => {
       const out = states.filter((state) => lapsed.has(stateKey(screen, state)));
@@ -143,7 +149,15 @@ async function standing(
     ...screenStandings(screens, review.comments, holding),
     lapsed: Object.keys(lapsedStates).sort(),
     lapsedStates,
+    moved,
   };
+}
+
+/** The component files a screen of the head version draws, also through other components. */
+async function componentsOn(deps: DesignReviewDeps, at: Place, screen: string): Promise<ReadonlySet<string>> {
+  const read = await readFiles(deps, at, 'head');
+  if (!read.ok) return new Set();
+  return partsOf(new Map(read.value.files.map((f) => [f.path, f.text])), screen).components;
 }
 
 /** The comments, decisions and sorted breaks of the design, or a direction's comments, optionally one
@@ -163,8 +177,15 @@ export async function readDesignReview(
   const stands = older?.ok ? await standing(deps, at, review, older.value.version) : head.value;
   const here = <T extends { screen: string }>(list: T[]) =>
     screen === undefined ? list : list.filter((x) => x.screen === screen);
-  const comments = screen === undefined ? review.comments : review.comments.filter((c) => onScreen(c, screen));
-  const decisions = here(review.decisions);
+  const drawn = screen === undefined ? undefined : await componentsOn(deps, at, screen);
+  // A screen's comments, with those on the components it draws.
+  const ofScreen = (c: DesignComment) =>
+    c.component === undefined ? onScreen(c, screen as string) : drawn?.has(componentFile(c.component)) === true;
+  const comments = screen === undefined ? review.comments : review.comments.filter(ofScreen);
+  // An approval that came along stands in for what the new place had.
+  const came = new Set(stands.moved.map((d) => stateKey(d.screen, d.state)));
+  const stored = review.decisions.filter((d) => d.state === undefined || !came.has(stateKey(d.screen, d.state)));
+  const decisions = here([...stored, ...stands.moved]);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));
   const actors = reviewActors(comments, decisions, sorted);
@@ -228,6 +249,8 @@ function stepRefusal(comment: DesignComment, kind: CommentStep['kind'] | 'delete
     return comment422(
       `comment ${comment.id} is ${comment.status}; only its author or an Admin, signed in, resolves it before it is fixed`,
     );
+  if (kind === 'reply' && comment.status !== 'resolved')
+    return comment422(`comment ${comment.id} has ${historyLimit} steps already; it takes no more replies`);
   return comment422(`comment ${comment.id} is ${comment.status}; it cannot be ${done}`);
 }
 
@@ -240,7 +263,7 @@ async function fixRefusal(deps: DesignReviewDeps, at: Place, step: CommentStep) 
   return problems.length ? refused('comment_refused', problems) : undefined;
 }
 
-/** Marks a comment fixed, resolved or reopened, or rewrites its words. */
+/** Marks a comment fixed, resolved or reopened, replies to it or rewrites its words. */
 export async function changeDesignComment(
   deps: DesignReviewDeps,
   at: Place,

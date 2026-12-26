@@ -34,6 +34,12 @@ Changing the state, skin, viewport or content checks again.
 No finding stops you from approving, and no findings does not mean the page is accessible: a
 program finds only some problems.
 
+## Components
+
+Checks also warns of a component that no screen uses, and of markup that copies a component by hand
+instead of using it. The second is said only when the elements, classes and order are exactly the
+component's.
+
 ## The whole design
 
 **Checks**, the tab beside Review and Matrix (`3`), is one list of what is wrong.

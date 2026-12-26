@@ -36,7 +36,7 @@ function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving
 
 export function DesignPanels(props: {
   workspace: ReadyWorkspace;
-  view: ReviewView;
+  view: Pick<ReviewView, 'look' | 'state' | 'change' | 'visit'>;
   screen: ScreenDef;
   checked: CheckedHere;
   breaks: BreakLook;
@@ -45,6 +45,8 @@ export function DesignPanels(props: {
   inspect: Inspecting;
   /** The head of the comments panel: Comments and Findings. */
   tabs: ReactNode;
+  /** The Changes tab, while comparing and it is the one on view. */
+  changes?: ReactNode;
 }) {
   const { workspace, view, screen, reviewing, checked, elements, inspect } = props;
   // Inspect has the panel while it is on.
@@ -64,6 +66,7 @@ export function DesignPanels(props: {
       )}
       {panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} tabs={props.tabs} />}
       {panel === 'checks' && <ChecksPanel {...props} />}
+      {props.changes}
       {checked.runner}
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
       {reviewing.confirm.open > 0 && (

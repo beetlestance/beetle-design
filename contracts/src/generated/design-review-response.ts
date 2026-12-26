@@ -29,6 +29,11 @@ export const designReviewResponseSchema = {
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "dependentRequired": {
+          "variant": [
+            "component"
+          ]
+        },
         "required": [
           "id",
           "screen",
@@ -53,6 +58,17 @@ export const designReviewResponseSchema = {
           "state": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "component": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "Set for a comment on a component: element.file is then components/<component>.html, and screen and state say only where the drawing it was made on took its content from. It counts on no screen and ends no approval."
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Which kind of the component was looked at: the properties that tell it apart, such as kind=quiet."
           },
           "version": {
             "type": "string",
@@ -171,6 +187,47 @@ export const designReviewResponseSchema = {
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "What was done with it since it was made, oldest first: fixed (its note and version), reopened (what is still wrong, when said), replied and resolved. The installation writes it; a comment from before histories has none.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "at",
+                "by"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "fixed",
+                    "reopened",
+                    "replied",
+                    "resolved"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "by": {
+                  "type": "string",
+                  "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                }
+              }
+            }
           },
           "status": {
             "enum": [

@@ -457,18 +457,29 @@
 }
 
 /* Compare. */
-.dz-stage.is-compare {
-  padding-left: 340px;
-}
 .dz-pair {
   display: flex;
   align-items: flex-start;
 }
-.dz-rail.dz-changes {
-  width: 308px;
-  overflow: auto;
+.dz-changes h3 {
+  margin: 0 0 var(--space-6) var(--space-2);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+  color: var(--body);
 }
-.dz-changes p {
+.dz-changes ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Its rows keep their height; the panel scrolls. */
+.dz-changes > section {
+  flex: none;
+}
+.dz-changes section p {
   margin: 0 var(--space-2) var(--space-8);
   color: var(--mute);
   font-size: var(--font-size-12);
@@ -529,6 +540,11 @@
 /* The surround the reader chose, shared with screenshot Review. The canvas behind takes it too, for
    what a zoomed board's clip leaves out: the root element, since `html` has a background of its own
    and `body` is no taller than nothing behind a fixed stage. */
+/* Messages on the stage are read in the surround's colours, as its captions are. */
+.dz-stage {
+  --cap: var(--cap-dark);
+  --cap-strong: var(--cap-dark-strong);
+}
 .dz-stage.surround-mid {
   background: var(--stage-mid);
   --cap-dark: var(--cap-mid);
@@ -561,9 +577,6 @@ html:has(.dz-stage.surround-light) {
 }
 .dz-stage.is-panned.is-norail {
   --clip-left: 0px;
-}
-.dz-stage.is-panned.is-compare:not(.is-norail) {
-  --clip-left: 332px;
 }
 @container screen (width >= 1240px) {
   .dz-stage.is-panned.is-talk {
@@ -801,4 +814,29 @@ html:has(.dz-stage.surround-light) {
   .dz-mx.is-fit .dz-mxcells {
     grid-template-columns: var(--vp);
   }
+}
+/* A component's page in the middle of the stage, wider or narrower than what shows of it. */
+.cp-page {
+  position: absolute;
+  top: 0;
+}
+/* What stands under each kind of a component on the stage (ComponentStage). */
+.cp-labels {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.cp-labels li {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 2px var(--space-8);
+  border-radius: var(--pill);
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring);
+  color: var(--ink);
+  font: var(--weight-strong) var(--font-size-12) / 16px var(--sans);
+  white-space: nowrap;
 }

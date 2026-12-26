@@ -8,7 +8,8 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore } from '../ports/design-store.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import { screenStandings, stateKey } from '../domain/design-review.js';
-import { lapsedApprovals, type CarryDeps } from './carried-approvals.js';
+import type { CarryDeps } from './carried-approvals.js';
+import { approvalsAt } from './moved-approvals.js';
 import { screenStatesOf, stateDecisions } from './state-decisions.js';
 import type { ProjectListing, ProjectSummary } from '../domain/project.js';
 import {
@@ -55,9 +56,9 @@ async function designProgressOf(deps: ListDeps, project: string) {
   const head = await deps.designs.version(project, 'head');
   const [screens, review] = await Promise.all([screenStatesOf(deps, head), deps.designReviews.read(project)]);
   const progress = { ...noProgress, screens: screens.size, comparing: 0 };
-  const decisions = await stateDecisions(deps, project, review.decisions);
-  const none = { lapsed: new Set<string>(), pending: new Set<string>() };
-  const { lapsed, pending } = head ? await lapsedApprovals(deps, project, head, decisions) : none;
+  const stored = { decisions: await stateDecisions(deps, project, review.decisions), comments: review.comments };
+  const none = { decisions: [], lapsed: new Set<string>(), pending: new Set<string>() };
+  const { decisions, lapsed, pending } = head ? await approvalsAt(deps, project, head, stored) : none;
   const holding = decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   for (const [screen, status] of Object.entries(screenStandings(screens, review.comments, holding).statuses))
     if (status !== 'undecided') progress[status]++;

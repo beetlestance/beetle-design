@@ -23,10 +23,14 @@ function List({ workspace, reviewing, list }: { workspace: ReadyWorkspace; revie
 
 export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspace; reviewing: Reviewing }) {
   const { gone, goneResolved, writes, selected } = reviewing;
+  const parts = gone.some((p) => p.comment.component !== undefined);
   return (
-    <section className="rv-comments dz-comments" aria-label="Comments on screens that are gone">
+    <section
+      className="rv-comments dz-comments"
+      aria-label={`Comments on ${parts ? 'screens or components' : 'screens'} that are gone`}
+    >
       <div className="thread-head">
-        <h2>Gone screens</h2>
+        <h2>{parts ? 'Gone' : 'Gone screens'}</h2>
         <button
           type="button"
           className="icon-btn panel-x"

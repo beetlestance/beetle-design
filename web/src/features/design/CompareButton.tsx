@@ -40,7 +40,7 @@ function useEarlierRow({ project, answer, version }: ReadyWorkspace, { screen, p
   return {
     ...row,
     status: [labelOfId(answer.versions, other), approved && 'approved'].filter(Boolean).join(' · '),
-    onPick: () => change({ against: other, sel: undefined }, false),
+    onPick: () => change({ against: other, sel: undefined, panel: undefined }, false),
   };
 }
 

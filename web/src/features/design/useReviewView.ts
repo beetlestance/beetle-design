@@ -16,7 +16,8 @@ function useSteps(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef)
   const places = workspace.design.screens.flatMap((s) => s.states.map((at) => ({ screen: s, state: at })));
   const index = places.findIndex((p) => p.screen.id === screen.id && p.state.id === state.id);
   const at = (by: number) => places[(index + by + places.length) % places.length] as (typeof places)[number];
-  const pick = (next: StateDef) => change({ state: next.id, break: undefined });
+  // A state picked takes the stage back from a component.
+  const pick = (next: StateDef) => change({ state: next.id, break: undefined, component: undefined });
   const step = (by: number) => {
     const to = at(by);
     if (to.screen.id === screen.id) return pick(to.state);
@@ -65,12 +66,13 @@ function useVisit(workspace: ReadyWorkspace, screen: ScreenDef) {
   };
 }
 
-export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
+/** `playable` is false under a component, which has no Play whatever the link says. */
+export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef, playable = true) {
   const [params, change] = useQueryChange();
   const theme = useTheme();
   const look = lookOf(workspace.design, params, theme);
   const state = screen.states.find((s) => s.id === params.get('state')) ?? defaultState(screen);
-  const run = params.get('run') === '1';
+  const run = playable && params.get('run') === '1';
   const inspect = !run && params.get('inspect') === '1';
   const steps = useSteps(workspace, screen, state);
   const { play, escape } = usePlayOf(workspace, screen, state, run);

@@ -181,8 +181,20 @@ export function Same({ onFirst, moved }: NonNullable<ColumnProps['same']>) {
   return <Note action={action}>{moved ? 'Not changed here' : 'Looks the same here'}</Note>;
 }
 
+/** Where a variant lacks the screen on view: it opens alone, with all the screens it has. */
+function Missing({ id, alone, onAlone }: ColumnProps) {
+  if (id === 'today') return <Note>Not in today’s design</Note>;
+  const open = !alone && (
+    <button type="button" className="btn ghost" onClick={onAlone}>
+      Open all screens
+    </button>
+  );
+  return <Note action={open}>Not in this variant</Note>;
+}
+
 /** Why there is no page, or who is at work on it. */
-function Notes({ variant, id, at, same }: ColumnProps) {
+function Notes(props: ColumnProps) {
+  const { variant, at, same } = props;
   const { workspace, failed, retry } = variant;
   const retrying = (
     <button type="button" className="btn ghost" onClick={retry}>
@@ -192,9 +204,7 @@ function Notes({ variant, id, at, same }: ColumnProps) {
   if (!workspace) return failed ? <Note action={retrying}>This could not be opened.</Note> : <Note>Opening…</Note>;
   return (
     <>
-      {!placeIn(workspace.design, at) && (
-        <Note>{id === 'today' ? 'Not in today’s design' : 'Not in this variant'}</Note>
-      )}
+      {!placeIn(workspace.design, at) && <Missing {...props} />}
       {same && <Same {...same} />}
     </>
   );

@@ -72,10 +72,11 @@ export function useReviewWrites(project: string, direction?: string) {
     onSettled,
   });
   const move = useMutation({
-    mutationFn: async ({ id, step }: { id: string; step: 'resolve' | 'reopen' }) =>
+    /** `text`: a reply's words, or what is still wrong on reopening. */
+    mutationFn: async ({ id, step, text }: { id: string; step: 'resolve' | 'reopen' | 'reply'; text?: string }) =>
       write(
         inDirection(`${comments}/${id}/${step}`, direction),
-        { method: 'POST', csrf: await csrfToken() },
+        text === undefined ? { method: 'POST', csrf: await csrfToken() } : await json('POST', { text }),
         checkDesignComment,
       ),
     onSettled,

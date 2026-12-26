@@ -10,6 +10,7 @@ import {
   moveComment,
   newCommentId,
   removeComment,
+  replyComment,
   rewriteComment,
   undoApproval,
 } from './reviewEdits.js';
@@ -22,19 +23,28 @@ interface Draft {
   pin: Pin | undefined;
 }
 
-/** What is done with a comment: resolve or reopen, edit, delete. The comment is of the case on
+/** What is done with a comment: resolve or reopen, reply, edit, delete. The comment is of the case on
     screen, or of `of`, a screen that is gone. */
 function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | undefined) {
-  const move = (comment: ReviewComment, to: 'resolved' | 'reopened', of = item?.id) => {
-    if (of && to === 'resolved') resolving(comment.id);
-    if (of)
-      void saver.save({
-        edit: moveComment(of, comment.id, to),
-        done: to === 'resolved' ? 'Comment resolved.' : 'Comment reopened.',
-        what: to === 'resolved' ? 'Resolve' : 'Reopen',
-        after: `The comment is still ${comment.status === 'fixed' ? 'marked fixed' : 'open'}.`,
-        retry: true,
-      });
+  const move = (comment: ReviewComment, to: 'resolved' | 'reopened', reason?: string, of = item?.id) => {
+    if (!of) return Promise.resolve(false);
+    if (to === 'resolved') resolving(comment.id);
+    return saver.save({
+      edit: moveComment(of, comment.id, to, reason),
+      done: to === 'resolved' ? 'Comment resolved.' : 'Comment reopened.',
+      what: to === 'resolved' ? 'Resolve' : 'Reopen',
+      after: `The comment is still ${comment.status === 'fixed' ? 'marked fixed' : 'open'}.`,
+      retry: true,
+    });
+  };
+  const reply = (comment: ReviewComment, text: string, of = item?.id) => {
+    if (!of) return Promise.resolve(false);
+    return saver.save({
+      edit: replyComment(of, comment.id, text),
+      done: 'Reply saved.',
+      what: 'The reply',
+      after: 'Your text is kept in the reply box.',
+    });
   };
   const rewrite = (comment: ReviewComment, text: string, of = item?.id) => {
     if (!of) return Promise.resolve(false);
@@ -66,7 +76,7 @@ function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | un
         retry: true,
       });
   };
-  return { move, rewrite, remove, undo };
+  return { move, reply, rewrite, remove, undo };
 }
 
 /** The comment being written. It belongs to the shot it was started on; moving away drops it. */
@@ -190,11 +200,15 @@ export function useCommenting(
   // An older version takes comments but no approval.
   const frozen = old !== undefined && { approve: () => say(old) };
   const none = () => Promise.resolve(false);
-  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'move' | 'rewrite' | 'remove' | 'undo'> = {
+  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'move' | 'reply' | 'rewrite' | 'remove' | 'undo'> = {
     compose: refuse,
     send: none,
     approve: refuse,
-    move: refuse,
+    move: () => {
+      refuse();
+      return none();
+    },
+    reply: none,
     rewrite: none,
     remove: none,
     undo: refuse,

@@ -123,6 +123,12 @@ element of a component, and of a list's rows, with up to five examples
 written, by one element's tag, classes, id and attributes. A bare tag (`button {}`), `body` and `*`
 are base styles and are not counted. The viewer does not show it.
 
+### Seen on their own
+
+Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
+[Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent
+may [comment on a component](#comments-on-a-component).
+
 ## Motions
 
 A motion is written once, as `@keyframes <name>` in `styles/motion.css`, and used by that name with
@@ -447,6 +453,31 @@ Admin's, in the browser.
 **Removing** a used or closed direction deletes its rows and comments and is recorded in the audit
 list (`direction_removed`); the [unused-files sweep](services.md) frees what only it held.
 
+### States that moved
+
+A version may regroup screens: a state goes to another screen, or is renamed, and is drawn as it
+was. A state that is new at its place and is drawn the same as a state gone from its own place is
+not a change, in Review's Changed list and in Compare variants, and takes that state's
+[approval](#approvals-that-carry) along. Nobody pairs them by hand.
+
+**Candidates** come from the files (`domain/moved-states.ts`, `state-words.ts`): each state gone and
+each state new is read as the words, values, names, pictures and controls it puts on the page, with
+its components, content and `data-when` applied; wrappers, classes and element ids are left out. A
+gone state can be a new one when content profiles, themes, sizes and direction match and at least 80%
+of the words of the shorter page are on the longer one (the rest is what a style hides, such as a
+closed dialog, which the files do not tell). The closest four are kept: the same thing opened first,
+then the names, then the words. The differs route answers them under `moved`. A state whose
+candidate is not among the four is new.
+
+**Drawn the same** is what [approvals](#approvals-that-carry) mean by it: every content profile,
+theme and size, compared in a browser, under the kept name of a comparison with the old state's id
+added (`…|viewport|was`). The page draws a new state against each of its candidates. It is the same
+when any one is, changed when every one differs, and "not compared" when that cannot be told. A state
+its screen no longer has is not a change of that screen while some new state may still be it, or one
+it could be is named after it (the same name, or the old screen's): it moved, and if it looks
+different it is listed where it is now. A state that is gone altogether lists its screen, as
+changed, with no state under it.
+
 ## Agents: MCP and the skill
 
 Code: `adapters/http/agents/`. Agents connect to `/mcp` ([api](api.md#mcp),
@@ -458,7 +489,7 @@ query parameters plus the request schema from `contracts/`.
 | --- | --- |
 | read | `list_projects`, `list_directions`, `read_direction`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
 | edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen`, `start_direction`, `close_direction` |
-| comment and decide | `add_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
+| comment and decide | `add_comment`, `reply_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
 
 - `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `edit_design`, the lock
   tools and the comment tools take an optional `direction`. There is no tool to use or remove one, and
@@ -535,7 +566,7 @@ file (decision 014). Code: `domain/design-review.ts`, `application/design-review
 fixed, a browser session is the reviewer.
 
 A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
-viewport, profile, browser? }, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy? }`;
+viewport, profile, browser? }, component?, variant?, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy?, history? }`;
 `resolution` is `{ note, version, place?, at, by }`; `version`
 is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
 the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, state?, decision, version, comment?, decidedAt, decidedBy }`; `decision` is
@@ -545,6 +576,19 @@ added since is not covered). Every decision stored before states were approved o
 whole screen's. In `design_decisions`, keyed by `(project_id, screen)`, a state's row is under
 `screen/state`.
 
+### Comments on a component
+
+A comment with `component` (a name) is said once, of the component, wherever it is used. Its
+`element.file` is `components/<component>.html`, and `variant`, only beside it, says which kind was
+looked at: the properties that tell it apart, such as `kind=quiet`. `screen` and `state` are still
+required, and say only where the drawing it was made on took its content from (for a component
+nothing uses, the entry screen). It takes no `move`, which is between screens: a request with both is
+refused. It counts on no screen or state, so it changes no status and ends
+no approval. `?screen=` gives it with each screen that draws the component. `gone` names it when the
+component's file no longer has the element (`missing: "element"`). A handoff lists it when an
+included screen places the component. Nothing is migrated: rows hold the comment as JSON. A release
+before this one reads such a comment as one on its `screen`, and holds it against that state.
+
 Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
@@ -553,12 +597,15 @@ Routes under `/api/v1/projects/{p}/design`:
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
-| `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`); `resolve` also takes the caller's own open comment |
+| `POST /comments/{id}/resolve`, `/reopen` `{ text? }` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`; `text` is what is still wrong); `resolve` also takes the caller's own open comment |
+| `POST /comments/{id}/reply` `{ text }` | Reviewer | A comment that is not resolved gets a reply; the status stays |
 | `PUT /decisions/{screen}` `{ decision: "approved", version, state? }` | Reviewer | The decision, replacing that state's; without `state`, every one the screen has |
 | `DELETE /decisions/{screen}?state=` | Reviewer | 204, also when there was none; without `state`, every one the screen has. Withdrawing one state of a whole screen's decision turns it into one for each other state it covered (409 `review_changed` if it changed meanwhile) |
 
 Rules:
 
+- Each comment keeps its [history](review.md#history); `handoff.json` and its README list it for the
+  comments not resolved, saying only whether a person or an agent did each step.
 - `statuses` is each screen's [status](review.md#status) at the head, or at `version`, and `stateStatuses` each
   state's by screen; `lapsedStates` the states by screen whose
   [approval does not carry](#approvals-that-carry) there, and `lapsed` the screens with one; `gone` lists the comments
@@ -612,12 +659,24 @@ approved version), or while every drawing of that state was compared in a browse
 every content profile, theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
 It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
-is gone, when one comparison said they differ, or while one is missing. Other states changing, being
+is gone (unless it [moved](#states-that-moved)), when one comparison said they differ, or while one
+is missing. Other states changing, being
 added or being removed does not end it. The installation decides
 (`application/carried-approvals.ts`), from kept comparisons only, which only a signed-in Reviewer
 and above write. The statuses, Home's counts and the handoff all ask it; where an approval
 does not hold, the state is as if it had none (`lapsedStates` in the review). An agent asking for a
 handoff before anybody opened the new version gets `changed` for the screens whose files changed.
+
+**A moved state** ([states that moved](#states-that-moved)) takes the approval of the state it was,
+by the same comparisons, decided in `application/moved-approvals.ts`. Of the states it could be, one
+approved must be drawn the same and each one not approved must be drawn differently; one not compared
+yet leaves it waiting, and while only a candidate other than the closest is approved and none is
+found the same, nothing is said. An old approval spoken against since (a comment on that state) is
+not one. Nothing is stored for the new place: the review answers list the approval there with the
+version it was made at, so it holds, waits and counts like any other. A place's own approval wins
+while it holds, or when it is the later. Withdrawing at the new place also removes the approvals at
+the places it was found drawn the same as, at the head or the last named version. Comments do not
+move: those of a screen that is gone are listed as such.
 
 On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
 A state whose approval did not carry is listed as "changed" where it differs from what was
@@ -630,7 +689,8 @@ Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a scre
 in those is not changed and its approval carries, unless a style selects on those attributes.
 
 `GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
-`against`, each with both hashes: what a browser has to compare. With `direction={d}`, `{v}` is that
+`against`, each with both hashes: what a browser has to compare; and under `moved` the states that may have
+[moved](#states-that-moved) there, each with what it was before. With `direction={d}`, `{v}` is that
 direction's checkpoint and `against` the design's version.
 
 ## Kept results

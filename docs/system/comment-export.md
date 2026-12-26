@@ -15,7 +15,8 @@ A session, or a token with **read**; a session's `POST` needs CSRF.
 - `POST` with `{ revision, comments: [id…] }` (1–1,000) → `{ markdown, comments, cases,
   warnings: [{ tone, text }] }`. A non-exportable id: 400 `comments_not_exportable`.
 
-Items carry case, shot, revision id and label, skin and viewport labels (from the comment's
+Items carry the comment's [history](review.md#history), listed in the report under its words (the
+step, who took it and its text), and case, shot, revision id and label, skin and viewport labels (from the comment's
 revision, else the one under review, else null), pin, status, text, `by`, and flags
 `removedRevision`, `missingCapture`, `plainText`. Order: cases in section order of the revision
 under review, then others by id. **Reference**: `BD-` plus the first 10 hex digits of the

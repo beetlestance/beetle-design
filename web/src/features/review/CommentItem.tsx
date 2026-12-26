@@ -9,6 +9,8 @@ import { when } from '../home/when.js';
 import { clearedOn, useRevisionName } from './revisions.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
+import { CommentAnswers, ReplyButton, useAnswering, type Answering } from '../../components/CommentAnswer.js';
+import { CommentHistory } from '../../components/CommentHistory.js';
 import { blobUrl, type ReviewModel, type Shot } from './model.js';
 import { isOwnOpen } from './reviewEdits.js';
 import { checkComment, checkFix, fixNote, isOpen, type CommentStatus, type ReviewComment } from './reviewState.js';
@@ -44,7 +46,9 @@ export interface Actions {
   readOnly: boolean;
   /** The actor reading, whose open comments it edits, deletes and resolves. */
   you?: string | undefined;
-  onMove: (comment: ReviewComment, to: 'resolved' | 'reopened') => void;
+  /** `reason`: what is still wrong, on reopening. */
+  onMove: (comment: ReviewComment, to: 'resolved' | 'reopened', reason?: string) => Promise<boolean>;
+  onReply: (comment: ReviewComment, text: string) => Promise<boolean>;
   onRewrite: (comment: ReviewComment, text: string) => Promise<boolean>;
   onRemove: (comment: ReviewComment) => Promise<boolean>;
   onShowShot: (shot: Shot) => void;
@@ -53,36 +57,10 @@ export interface Actions {
   links: Omit<CommentLinks, 'copy'> & { copy?: CommentLinks['copy'] | undefined };
 }
 
-/** The fix, by whom, and when the comment was resolved, as far as the review records them. */
-function Resolution({
-  comment: c,
-  label,
-  people,
-}: {
-  comment: ReviewComment;
-  label: string;
-  people?: People | undefined;
-}) {
-  const resolver = c.status === 'resolved' && c.resolvedBy && personOf(people, c.resolvedBy).name;
-  const resolved = resolver ? `Resolved by ${resolver}${c.resolvedAt ? `, ${at(c.resolvedAt)}` : ''}.` : '';
-  // Resolved while open: there is no fix to say.
-  if (!c.resolution) return resolved ? <p className="cm-res">{resolved}</p> : null;
-  const fixer = c.resolution.by && personOf(people, c.resolution.by).name;
-  return (
-    <p className="cm-res">
-      Fixed in {label}
-      {fixer ? (
-        <>
-          {' by '}
-          <b>{fixer}:</b>
-        </>
-      ) : (
-        ':'
-      )}{' '}
-      {c.resolution.note}
-      {resolved && ` ${resolved}`}
-    </p>
-  );
+/** A revision as a fix in the history names it. */
+function FixedIn({ model, id }: { model: ReviewModel; id: string }) {
+  const nameOf = useRevisionName(model.project.id);
+  return nameOf(id, useRevisionLabel(model, id));
 }
 
 /** The comment's number, status, the shot it was made on when another is shown, and Copy link. */
@@ -97,7 +75,7 @@ function CommentHead(props: {
   check: boolean;
   onShowShot: (shot: Shot) => void;
   onCopy: ((comment: ReviewComment) => void) | undefined;
-  /** The author's actions, when the reader is its author and it is open. */
+  /** The author's actions, when the reader is its author and it is open, and Reply. */
   own: ReactNode;
 }) {
   const { model, comment: c, n, current, from, check, onShowShot, onCopy, own } = props;
@@ -159,7 +137,7 @@ function Own(props: Actions & { comment: ReviewComment; onEdit: () => void }) {
       onEdit={onEdit}
       // A failure is said in the banner above the dock.
       onDelete={(done) => void onRemove(c).then(done)}
-      onResolve={() => onMove(c, 'resolved')}
+      onResolve={() => void onMove(c, 'resolved')}
       fallback=".rv-comments .pt-tab"
     />
   );
@@ -197,22 +175,18 @@ function Was({ model, comment, revision }: { model: ReviewModel; comment: Review
   return <img className="cm-shot" src={blobUrl(comment.sha256)} alt={`How it was in ${revision}`} loading="lazy" />;
 }
 
-/** Resolve or reopen a fixed comment. */
-function Verdict({ comment, saving, onMove }: Pick<Actions, 'saving' | 'onMove'> & { comment: ReviewComment }) {
+function Answers(props: Actions & { comment: ReviewComment; answering: Answering }) {
+  const { comment: c, answering, saving, readOnly, onMove, onReply } = props;
+  if (readOnly) return null;
   return (
-    <div className="cm-acts">
-      <button
-        type="button"
-        className="btn ghost cm-resolve"
-        disabled={saving}
-        onClick={() => onMove(comment, 'resolved')}
-      >
-        Resolve
-      </button>
-      <button type="button" className="btn ghost" disabled={saving} onClick={() => onMove(comment, 'reopened')}>
-        Reopen
-      </button>
-    </div>
+    <CommentAnswers
+      status={c.status}
+      answering={answering}
+      saving={saving}
+      onResolve={() => void onMove(c, 'resolved')}
+      onReopen={(text, done) => void onMove(c, 'reopened', text || undefined).then((saved) => saved && done())}
+      onReply={(text, done) => void onReply(c, text).then((saved) => saved && done())}
+    />
   );
 }
 
@@ -236,12 +210,13 @@ export function CommentItem(
     people?: People | undefined;
   } & Actions,
 ) {
-  const { model, comment: c, n, current, people, saving, readOnly, you, onMove, onShowShot, links } = props;
+  const { model, comment: c, n, current, people, readOnly, you, onShowShot, links } = props;
   const [editing, setEditing] = useState(false);
   const { from, fixName, line } = useVersionsOf(model, c);
   const linked = links.target === c.id;
   const ref = useLinkFocus(links.focusId === c.id, links.onFocused);
   const textId = useId();
+  const answering = useAnswering();
   return (
     <li
       ref={ref}
@@ -259,7 +234,12 @@ export function CommentItem(
         check={c.status === 'fixed' && line !== undefined}
         onShowShot={onShowShot}
         onCopy={links.copy}
-        own={<Own {...props} onEdit={() => setEditing(true)} />}
+        own={
+          <>
+            <Own {...props} onEdit={() => setEditing(true)} />
+            {!readOnly && c.status !== 'resolved' && <ReplyButton answering={answering} n={n} />}
+          </>
+        }
       />
       {line && <p className="cm-check">{line}</p>}
       <Words {...props} textId={textId} editing={editing && isOwnOpen(c, you)} onDone={() => setEditing(false)} />
@@ -268,8 +248,18 @@ export function CommentItem(
         <Who person={personOf(people, c.by)} />
         {` · ${at(c.at) ?? ''}`}
       </p>
-      <Resolution comment={c} label={fixName} people={people} />
-      {c.status === 'fixed' && !readOnly && <Verdict comment={c} saving={saving} onMove={onMove} />}
+      <CommentHistory
+        comment={c}
+        people={people}
+        versionOf={({ revision }) =>
+          revision === undefined || revision === c.resolution?.revision ? (
+            fixName
+          ) : (
+            <FixedIn model={model} id={revision} />
+          )
+        }
+      />
+      <Answers {...props} answering={answering} />
     </li>
   );
 }

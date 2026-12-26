@@ -1,0 +1,85 @@
+/* The Changes tab of the right panel while comparing with an earlier version: what differs in the
+   files, then what looks different on the state on view. */
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { tip } from '../../components/HoverLabel.js';
+import type { ChangeItem } from './changes.js';
+import { selOf, type Changes } from './useChanges.js';
+
+function Item({ item, current, onPick }: { item: ChangeItem; current: boolean; onPick: () => void }) {
+  const line = useRef<HTMLLIElement>(null);
+  // The keys may choose one that the rail has scrolled away.
+  useEffect(() => {
+    if (current) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
+  return (
+    <li ref={line}>
+      <button type="button" className="dz-ch" aria-current={current} onClick={onPick}>
+        {item.kind !== 'Looks' && <span className="dz-chkind">{item.kind}</span>}
+        <span className={item.kind === 'Looks' ? 'dz-chtitle is-looks' : 'dz-chtitle'}>{item.title}</span>
+        <span className="dz-chdetail">{item.detail}</span>
+        {item.file && <span className="dz-chfile">{item.file}</span>}
+      </button>
+    </li>
+  );
+}
+
+function saidOf({ items, failed }: Changes['looks']): string {
+  if (!items) return failed ? 'One of the pages cannot be drawn.' : 'Measuring both pages';
+  return items.length > 0 ? `${items.length} looking different` : 'Nothing looks different here.';
+}
+
+/** What the two pages on view show differently, whatever changed it. */
+function LooksList({ changes }: { changes: Changes }) {
+  const { looks, files, combo, index, select } = changes;
+  const from = files?.length ?? 0;
+  const { items = [] } = looks;
+  const said = saidOf(looks);
+  return (
+    <section aria-label="Looks different">
+      <h3>{looks.items ? `Looks different · ${items.length}` : 'Looks different'}</h3>
+      <p>{combo}</p>
+      <p role="status" className={items.length > 0 ? 'sr-only' : undefined}>
+        {said}
+      </p>
+      <ul>
+        {items.map((item, i) => (
+          <Item key={selOf(item, i)} item={item} current={from + i === index} onPick={() => select(from + i)} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
+  const { changes, tabs, onClose } = props;
+  const { files, before, index, failed, select } = changes;
+  return (
+    <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
+      <div className="thread-head">
+        {tabs}
+        <button
+          type="button"
+          className="icon-btn panel-x"
+          aria-label="Close the panel"
+          onClick={onClose}
+          {...tip('Close the panel')}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <section aria-label="Changed in the files">
+        <h3>{files ? `Changed in the files · ${files.length}` : 'Changed in the files'}</h3>
+        {!files && <p role="status">{failed ? 'The changes could not be read.' : 'Comparing'}</p>}
+        {files?.length === 0 && <p>Nothing differs.</p>}
+        <ul>
+          {files?.map((item, i) => (
+            <Item key={`${item.file} ${item.title}`} item={item} current={i === index} onPick={() => select(i)} />
+          ))}
+        </ul>
+      </section>
+      {before && <LooksList changes={changes} />}
+      <ApproveFoot />
+    </section>
+  );
+}

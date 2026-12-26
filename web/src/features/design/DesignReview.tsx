@@ -6,13 +6,14 @@ import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { VariantsScreen } from '../directions/VariantsScreen.js';
+import { ComponentReview } from './ComponentReview.js';
 import { DesignCompare } from './DesignCompare.js';
 import { DesignControls } from './DesignControls.js';
 import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
 import { DesignTalk } from './DesignTalk.js';
 import { ReviewStage } from './ReviewStage.js';
-import { useCheckHere, type CheckedHere } from './useChecks.js';
+import { useCheckHere, findingsCount, type CheckedHere } from './useChecks.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
@@ -114,12 +115,6 @@ function Stage(props: {
   );
 }
 
-/** The Findings tab's count: the checks', once they have answered, and Break UI's. */
-function findingsCount({ result, findings }: CheckedHere, broke: number) {
-  const checks = result?.reason === null ? findings.length : undefined;
-  return { broke, tab: broke > 0 ? (checks ?? 0) + broke : checks };
-}
-
 function useCommentKeys(reviewing: Reviewing) {
   // In full screen nothing of the panel is there to show what a key did.
   const keys = {
@@ -151,7 +146,8 @@ interface ScreenProps {
   screen: ScreenDef;
 }
 
-type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs'> & {
+type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs' | 'view'> & {
+  view: ReviewView;
   zoom: BoardZoom;
   percent: number;
   chrome: StageChrome;
@@ -264,6 +260,12 @@ function ToState({ workspace, place }: { workspace: ReadyWorkspace; place: strin
   return <Navigate replace to={screenPath(workspace.project, screen) + carried(params, { state })} />;
 }
 
+/** The component the link puts on the stage, and the screen that stays under it. */
+function componentOver({ design }: ReadyWorkspace, screen: ScreenDef | undefined, name: string | null) {
+  const under = screen ?? design.screens.find((s) => s.id === design.file.entry);
+  return name !== null && under && Object.hasOwn(design.components, name) ? { name, screen: under } : undefined;
+}
+
 /** The design's own: a case it does not have, or one version against another. */
 function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
   const [params] = useQueryChange();
@@ -275,6 +277,8 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
   if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
+  const over = componentOver(workspace, screen, params.get('component'));
+  if (over) return <ComponentReview workspace={workspace} {...over} />;
   if (screen) return <Screen workspace={workspace} screen={screen} />;
   return <NoScreen workspace={workspace} id={id} />;
 }

@@ -179,6 +179,22 @@ function statusOf(c: HandoffData['comments'][number]): string {
   return c.status === 'fixed' ? `marked fixed in ${c.fixedIn ?? draft}, not yet confirmed` : c.status;
 }
 
+type Listed = HandoffData['comments'][number];
+
+const STEP = { fixed: 'Marked fixed', reopened: 'Reopened', replied: 'Reply', resolved: 'Resolved' } as const;
+
+/** What was done with a comment since it was made, oldest first. */
+function historyPart({ history }: Listed): string {
+  return (history ?? [])
+    .map(({ kind, from, text, fixedIn }) => {
+      const by = from === undefined ? '' : ` by ${from === 'agent' ? 'an agent' : 'a person'}`;
+      const where = fixedIn === undefined ? '' : ` in ${fixedIn ?? draft}`;
+      const said = text === undefined ? '' : `\n\n${quoted(text)}`;
+      return `\n\n   ${STEP[kind]}${where}${by}${said}`;
+    })
+    .join('');
+}
+
 /** The move a comment made while playing is about. */
 function movedBy({ move }: HandoffData['comments'][number]): string {
   if (!move) return '';
@@ -193,7 +209,9 @@ function commentsPart({ comments, moreComments }: HandoffData): string {
     const { skin, viewport, browser } = c.look;
     const seen = [skin, viewport, browser].filter(Boolean).join(', ');
     const where = `${code(c.element.id)} in ${code(`design/${c.element.file}`)}`;
-    return `${c.n}. **${c.screen} · ${c.state}**, ${where} (${statusOf(c)}; made on ${c.madeOn ?? draft}, seen in ${seen}${movedBy(c)})\n\n${quoted(c.text)}`;
+    const variant = c.variant === undefined ? '' : ` (${c.variant})`;
+    const on = c.component === undefined ? `${c.screen} · ${c.state}` : `component ${c.component}${variant}`;
+    return `${c.n}. **${on}**, ${where} (${statusOf(c)}; made on ${c.madeOn ?? draft}, seen in ${seen}${movedBy(c)})\n\n${quoted(c.text)}${historyPart(c)}`;
   });
   const more = moreComments > 0 ? `\n${moreComments} more are in the viewer.\n` : '';
   return `## Comments not yet resolved\n\n${items.join('\n\n')}\n${more}`;

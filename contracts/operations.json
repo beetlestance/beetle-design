@@ -690,6 +690,16 @@
       "name": "reopenDesignComment",
       "method": "POST",
       "path": "/projects/{project}/design/comments/{id}/reopen",
+      "request": "design-reopen-request",
+      "response": "design-comment",
+      "status": 200,
+      "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"
+    },
+    {
+      "name": "replyDesignComment",
+      "method": "POST",
+      "path": "/projects/{project}/design/comments/{id}/reply",
+      "request": "design-reply-request",
       "response": "design-comment",
       "status": 200,
       "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"

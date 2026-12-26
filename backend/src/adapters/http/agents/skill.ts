@@ -249,7 +249,16 @@ screen, which a later version may hold. A person approves one state at a time; \
 it by a person since; \`changes\`, an open or reopened comment by a person; \`fixed\`, fixed ones waiting to be checked;
 \`undecided\`. A person is someone signed in to the browser: what a token writes, yours included, changes no status.
 There is no request for changes (\`changes\` is refused): add a comment that says what to change.
+A comment with \`component\` is on the component, not on a screen: it is about every use of it (\`variant\`, such as
+\`kind=quiet\`, is the kind that was looked at), so fix \`components/<component>.html\` or its styles. Its \`screen\` and
+\`state\` say only where the drawing took its content from, and it changes no screen's status.
 When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
+A comment's \`history\` is what was done with it, oldest first: \`fixed\` (its note), \`reopened\` (what is still wrong, when
+said), \`replied\` and \`resolved\`; read it before answering, the last reopening or reply may say more than the comment. To
+ask the person or to explain, \`reply_comment\`: it never changes the status, and while yours is the last step on an
+unresolved comment they see that you ask and wait. No reply, comment or reopening starts an agent. In screenshot projects
+append \`{ "kind": "replied", "text": "…" }\` to the comment's \`history\` in \`review.json\`; with a \`reopened\` status,
+\`{ "kind": "reopened", "text": "…" }\` says what is still wrong. Send the earlier steps back unchanged.
 \`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
 while it is open. In screenshot projects the same holds through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own
 open comment out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)

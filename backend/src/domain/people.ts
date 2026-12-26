@@ -95,6 +95,7 @@ export function actorsOf(file: ReviewFile): Set<string> {
       add(comment.resolution?.by);
       add(comment.reopenedBy);
       add(comment.resolvedBy);
+      for (const step of comment.history ?? []) add(step.by);
     }
   }
   return actors;
