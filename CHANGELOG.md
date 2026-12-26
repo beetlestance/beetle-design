@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The bar ends with **Comment**, **Inspect** and **Play**. Play is the former Run button. Inspect and
+  Play are for designs; screenshots show why they are off.
+- **Inspect** (`d`) shows a part's text, spacing, look, content limits, behaviour and tokens in the
+  right panel, with the distance between two parts on the page.
+- Comments, findings, problems in Checks and breaks name their part in words, such as "On the Mark
+  done button"; the id shows on hover and a press copies it.
+- New shortcuts `d` and `r`. If you gave another action one of these letters, your changed letters go
+  back to the defaults.
+
 ## 0.39.0
 
 - The **Directions** tab is gone. In a design's Review, **Compare** asks what with: an earlier

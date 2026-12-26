@@ -33,7 +33,7 @@ press on its page starts a comment. They work as comments on the design do, and 
 variant. **Findings** there lists what the checks found on it. Ask your agent to fix a comment as you
 would for the design.
 
-Press a name, or another one's page, to see it alone; **All variants** goes back. Alone, **Run** lets
+Press a name, or another one's page, to see it alone; **All variants** goes back. Alone, **Play** (`r`) lets
 you use its page.
 
 ## Choose

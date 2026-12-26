@@ -137,11 +137,19 @@ saved.
 
 In a design, **Review** draws one screen live. The left panel picks the theme, the
 [content](/guides/design-checks/#look-at-the-content) and the screen and state; the bar at the
-bottom picks the size. **Run** lets you press what opens a menu or dialog and move between states.
+bottom picks the size, and at its end says what a press on the page does: **Comment**, **Inspect** or
+**Play**.
 
 - **Comment:** press an element on the page, or press `c` and choose one from the list. The pin
   follows the element through themes and sizes. An agent marks it fixed with a note; you then
-  **Resolve** or **Reopen** it.
+  **Resolve** or **Reopen** it. A comment says what it is on in words, such as "On the Mark done
+  button"; hover over it for the element's id, and press it to copy the id.
+- **Inspect** (`d`): point at a part to see its name and size, and press it to see its text, spacing,
+  look, content limits and behaviour in the right panel, named by the design's tokens. A value no
+  token gives says so. Press a line to copy it. With one chosen, point at another to see the
+  distance between them. `Escape` clears, then goes back to Comment.
+- **Play** (`r`): press what opens a menu or dialog and move between states, as in the product.
+  Screenshots are pictures, so they can be neither inspected nor played.
 - **Approve** (`a`) applies to one screen, on a named version. A draft, an older version and a
   state that does not load cannot be approved. When a
   screen changed after you approved it, the panel names the files.

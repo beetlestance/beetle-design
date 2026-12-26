@@ -199,7 +199,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`. It rings the part it explains and dims nothing; the open panel stays, so the picture keeps its size.
 - **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `f`, `t`, `c`, `a`, `p`, `e`, `?`,
-  `h` (findings), Escape, `1`–`3` (Review, Matrix, Checks), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
+  `h` (findings), `d` (Inspect), `r` (Play), Escape, `1`–`3` (Review, Matrix, Checks), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
   `localStorage` `beetle-design.shortcuts`) turns each off or remaps it to a free letter; with
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
@@ -327,7 +327,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
-  (`p`), Compare and **Run**. Running, a
+  (`p`), Compare and the three [modes](#comment-inspect-and-play). In Play, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
@@ -339,10 +339,16 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   screen file and the browser it was seen in.
   A press on the live page pins the element under it (`c` offers the elements on
   screen as a list, the keyboard way; an empty list says both); pins follow the element through skins, viewports and content
-  and are hidden in Run. A pin sits on the top right corner of its element, half outside it and
+  and are hidden in Inspect and Play. A pin sits on the top right corner of its element, half outside it and
   kept on the picture; more pins there stand to its left. A list's row or a component placed twice pins to the nearest element whose
   id names it alone, such as the list. A fixed comment shows the agent's note and version, with
   Resolve and Reopen. The review is read again every 5 s while the tab is visible.
+- **Parts in words**: a comment, a finding, a problem in Checks and a break say which part they are
+  on, "On the Mark done button" (`features/design/partName.ts`, the one place a part is named): its
+  accessible name or own words, else what its content is called, then its kind. The id shows on
+  hover and a press copies it (`components/PartName.tsx`). Names are read from the version's markup
+  and fixtures and are not stored; a comment whose part is gone is named from the version it was made
+  on. A part with nothing to say keeps its id. Screenshots have no parts to name.
 - **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`), at the panel's foot, approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
   open; **Undo** beside who and when, or `a` again, removes it. No message pops up: the button says it,
   and a screen reader hears it. On a draft, an older version or a state that does not load it is
@@ -395,8 +401,24 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   the version's message is its hover label.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
-- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `f`, `g`, `p`, `?`, `1`–`5`
-  (views), Escape (Run, the comment box, Compare, Focus).
+- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `f`, `g`, `p`, `d`, `?`, `1`–`5`
+  (views), Escape (Inspect, Play, the comment box, Compare, Focus).
+
+### Comment, Inspect and Play
+
+The bar's last group says what a press on the page does (`components/Modes.tsx`), on a design's
+Review and on screenshots, where Inspect and Play are off and say why. Comparing versions, all three
+are off; a variant alone has no Inspect.
+
+- **Comment** (`c`, the default): a press pins a comment.
+- **Inspect** (`d`, `?inspect=1`): the frame tells the part under the pointer and the one pressed,
+  which the page outlines and names with its size; with one chosen, another under the pointer shows
+  the distance between them. The right panel shows its text, spacing, look, content, behaviour and,
+  for a component, where it is used; values are named by the tokens that give them in the skin, and
+  one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
+  The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
+  back to Comment. Nothing of it is stored.
+- **Play** (`r`, `?run=1`): the page works like the product.
 
 ### Zoom
 
@@ -434,7 +456,7 @@ they scroll above the right panel, two across, one where a page of two would be 
   other page, or on a name, shows that one alone, with **All variants** to go back.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.
-- Alone, a variant also has **Close** (Admins) and **Run**.
+- Alone, a variant also has **Close** (Admins) and Play (`r`).
 - **Make next version** confirms, sends the head the person was looking at and opens the design's
   new version. A refusal keeps the dialog open: files changed on both sides, with a sentence for an
   agent to copy; a result that would not be valid; or a head that moved.
@@ -482,7 +504,9 @@ longer as it was drawn (clicked, typed in, focused or scrolled) or anything on i
 
 The runtime writes token custom properties, expands `<bd-use>` (marking each element with its
 component file), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
-`opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), `wheel` and
+`opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), Inspect's `pointed`,
+`escaped`, `parts` and `detailed` (`parts-protocol.ts` and `inspect.ts`: a load with `inspect` makes a
+press do nothing but tell), `wheel` and
 `gesture` (a pinch, [above](#zoom)) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
