@@ -97,7 +97,8 @@ and `sample` is an ordinary project id. The project list includes `_sample` like
 - The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`, or of
   `BEETLE_DESIGN_MCP_ORIGIN` when [set](/guides/connect-agent/#when-the-proxy-cannot-let-agents-through).
   Any other host gets 403 `host_not_allowed`.
-- Every answer has `Cache-Control: no-store`.
+- Answers have `Cache-Control: no-store`. A design's review instead has an `ETag` and `private, no-cache`: send it
+  back as `If-None-Match` and the answer is 304, with no body, while nothing changed.
 - An error answers `{ error, message }`. `error` is a stable code; `message` is a sentence.
   The codes are listed in [Troubleshooting](/reference/troubleshooting/).
 

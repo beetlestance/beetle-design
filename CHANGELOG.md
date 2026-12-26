@@ -12,6 +12,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A state added after its screen was approved is no longer listed to be approved again. It is undecided, unless it is
   found drawn the same as an approved state that moved there.
 - **See the design**, where the implementation has no screenshot, is readable in the light theme; it was white on white.
+- The server no longer runs out of memory while a design is being saved and reviewed: what it keeps to answer
+  faster is bounded by size, and no longer holds versions it has read. Asking for a review again is much quicker.
+- An open Review no longer downloads the whole review every few seconds while nothing changes.
 
 ## 0.60.0
 

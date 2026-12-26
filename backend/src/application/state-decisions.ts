@@ -5,7 +5,7 @@ import type { DesignDecision } from '@beetle-design/contracts';
 import { decisionsByState, screenStatesIn, type ScreenStates, type StateDecision } from '../domain/design-review.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore } from '../ports/design-store.js';
-import { boundedCache } from './bounded-cache.js';
+import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 
 export interface StatesDeps {
   designs: Pick<DesignStore, 'version'>;
@@ -13,7 +13,9 @@ export interface StatesDeps {
 }
 
 /* A states.json never changes under its hash. */
-const known = boundedCache<string, ScreenStates>(10_000, (screens) => screens.size + 1);
+const known = boundedCache<string, ScreenStates>(megabytes(1), (screens, key) =>
+  [...screens.values()].reduce((sum, states) => sum + 200 + 60 * states.length, entryBytes(key)),
+);
 
 type Version = Awaited<ReturnType<DesignStore['version']>>;
 

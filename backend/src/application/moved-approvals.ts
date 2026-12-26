@@ -18,7 +18,7 @@ import {
   type CarryDeps,
   type Lapsed,
 } from './carried-approvals.js';
-import { sharedCache } from './bounded-cache.js';
+import { entryBytes, megabytes, sharedCache } from './bounded-cache.js';
 import { partChanges, type PartChange } from './part-approvals.js';
 import { comparisonOf } from './screen-comparison.js';
 import { screenStatesOf } from './state-decisions.js';
@@ -58,7 +58,10 @@ interface Move {
 }
 
 /* A version's files never change, so neither do the moves between two. */
-const kept = sharedCache<Move[]>(10_000, (moves) => moves.length * 4 + 1);
+const namesBytes = (names: string[] | undefined) => names?.reduce((sum, name) => sum + 30 + name.length, 0) ?? 0;
+const kept = sharedCache<Move[]>(megabytes(4), (moves, key) =>
+  moves.reduce((sum, m) => m.could.reduce((all, c) => all + 250 + namesBytes(c.names), sum + 150), entryBytes(key)),
+);
 
 async function movesBetween(deps: Deps, { project, from, shown }: Pair): Promise<Move[]> {
   const key = `${project}|${from}|${shown}`;

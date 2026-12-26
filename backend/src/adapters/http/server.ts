@@ -266,7 +266,7 @@ const handoffSettings = ({ session: { origin, mcpOrigin }, previewPage }: Server
 });
 
 /** The HTTP API under /api/v1, MCP at /mcp and its sign-in under /oauth and /.well-known. Every
-    response is `no-store`. */
+    response is `no-store`, but those that say otherwise (a picture by its hash, a design's review). */
 const clockOf = ({ runtime }: ServerOptions['uploads']) => ({
   now: () => runtime.now(),
   newId: () => runtime.newId(),

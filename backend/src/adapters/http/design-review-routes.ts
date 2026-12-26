@@ -21,6 +21,7 @@ import {
   unsortDesignBreak,
   type DesignReviewDeps,
 } from '../../application/design-review.js';
+import { reviewStamp } from '../../application/review-stamp.js';
 import { auditOf } from '../../application/access-deps.js';
 import { differingFrom } from '../../application/carried-approvals.js';
 import { clearDesignDecision, decideDesignScreen } from '../../application/design-decisions.js';
@@ -108,14 +109,29 @@ function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
   );
 }
 
-function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
+/** Whether `If-None-Match` names the tag; a proxy that compresses marks a tag `W/`. */
+const holds = (header: string | undefined, tag: string) =>
+  header?.split(',').some((one) => one.trim().replace(/^W\//, '') === tag) === true;
+
+/** The review, or 304 to one who holds it as it still is. Asked every few seconds by an open page,
+    so the browser keeps the answer and asks whether it still holds before every use of it. */
+function reviewRoute(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.get(`${design}/review`, async (request, reply) => {
     const { screen, version } = request.query as Record<string, string | undefined>;
     if (screen !== undefined && !screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
     const asked = { screen, version, you: actor(request).name };
-    return answer(reply, await readDesignReview(deps, placeOf(request), asked));
+    const stamp = await reviewStamp(deps, placeOf(request), asked);
+    if (!stamp.ok) return answer(reply, stamp);
+    const { tag, basis } = stamp.value;
+    const kept = () => reply.header('Cache-Control', 'private, no-cache').header('ETag', tag);
+    if (holds(request.headers['if-none-match'], tag)) return kept().code(304).send();
+    const read = await readDesignReview(deps, placeOf(request), asked, basis);
+    if (read.ok) kept();
+    return answer(reply, read);
   });
+}
 
+function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.post(`${design}/comments`, async (request, reply) => {
     const body = checkDesignCommentRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
@@ -212,6 +228,7 @@ export function designReviewRoutes(app: FastifyInstance, deps: DesignReviewDeps,
   const actor = actorOf(session);
   designScope(app, session, (scope) => {
     authorRoutes(scope, deps, session);
+    reviewRoute(scope, deps, actor);
     commentRoutes(scope, deps, actor);
     decisionRoutes(scope, deps, actor);
     approvalRoutes(scope, deps, actor);

@@ -22,7 +22,7 @@ import {
 import type { Files } from '../domain/handoff-parts.js';
 import { reviewStatus, type StatusComment } from '../domain/review-status.js';
 import { looksOf, placedBy, readVersion, stateEntry, type Version } from '../domain/screen-differs.js';
-import { boundedCache, sharedCache } from './bounded-cache.js';
+import { boundedCache, entryBytes, megabytes, sharedCache } from './bounded-cache.js';
 import { reader, versionOf, type CarryDeps } from './carried-approvals.js';
 import { hashOfLooks } from './screen-comparison.js';
 
@@ -30,12 +30,16 @@ type Read = ReturnType<typeof reader>;
 type Cover = Map<string, string>;
 type Covers = Map<string, { ref: PartRef; cover: Cover }>;
 
+const coverBytes = (covers: Covers, key: string) =>
+  [...covers.values()].reduce((sum, { cover }) => sum + 250 + 130 * cover.size, entryBytes(key));
+
 /* A version's files never change: what each part covers there, by hashes, what a screen's change
-   between two versions is due to (null: not to parts alone), and a version with parts put back. */
-const covers = sharedCache<Covers>(2_000, (c) => c.size * 20 + 1);
-const dueTo = sharedCache<PartRef[] | null>(100_000, (refs) => (refs?.length ?? 0) + 1);
-const putBack = boundedCache<string, Version>(16);
-const entries = boundedCache<string, boolean>(200_000);
+   between two versions is due to (null: not to parts alone), and whether a state's own entry is as
+   it was. Only what was concluded is kept, never a version that was read: that holds everything
+   parsed from the files. */
+const covers = sharedCache<Covers>(megabytes(8), coverBytes);
+const dueTo = sharedCache<PartRef[] | null>(megabytes(4), (refs, key) => entryBytes(key) + 60 * (refs?.length ?? 0));
+const entries = boundedCache<string, boolean>(megabytes(8), (_, key) => entryBytes(key));
 
 /** The version as a reader sees it, so that where presses lead ends no approval. */
 const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo).seen();
@@ -71,8 +75,11 @@ async function heldAt(read: Read, project: string, shown: string, approvals: rea
   const out = new Map<string, Held>();
   if (approvals.length === 0) return out;
   const now = await coversAt(read, project, shown);
+  // Many approvals are of one version: held here, so that none is read twice for one answer.
+  const versions = new Map<string, Covers>();
   for (const approval of approvals) {
-    const then = await coversAt(read, project, approval.version);
+    const then = versions.get(approval.version) ?? (await coversAt(read, project, approval.version));
+    versions.set(approval.version, then);
     const key = partKey(approval);
     out.set(key, { approval, changed: [...new Set(namesOf(differs(then, now, key)))] });
   }
@@ -155,22 +162,10 @@ function reachingOf(versions: Version[], screen: string, changed: PartRef[]): Pa
 }
 
 interface Judged {
-  /** Names the two versions, for what is kept of them. */
-  pair: string;
   screen: string;
   before: Version;
   after: Version;
   changed: PartRef[];
-}
-
-/** `after` with these parts as `before` has them; the screens of a design share it. */
-function revertedTo({ pair, before, after }: Judged, parts: PartRef[]): Version {
-  const key = `${pair}|${parts.map(partKey).join(',')}`;
-  const known = putBack.get(key);
-  if (known) return known;
-  const made = readVersion(withPartsOf(before.files, after.files, parts, after.memo), after.memo);
-  putBack.set(key, made);
-  return made;
 }
 
 /** No part put back changes these, so where one differs the screen did not change by parts alone. */
@@ -192,7 +187,7 @@ async function partsBehind(judged: Judged): Promise<PartRef[] | null> {
     let found = tried.get(key);
     if (found === undefined) {
       await setImmediate();
-      tried.set(key, (found = look(revertedTo(judged, parts).files) === target));
+      tried.set(key, (found = look(withPartsOf(before.files, after.files, parts, memo)) === target));
     }
     return found;
   };
@@ -225,7 +220,7 @@ async function behind(
     const [then, now] = [await coversAt(read, project, from), await coversAt(read, project, to)];
     const all = new Map([...then, ...now]);
     const changed = [...all].filter(([part]) => differs(then, now, part).length > 0).map(([, { ref }]) => ref);
-    return changed.length > 0 ? partsBehind({ pair, screen, before, after, changed }) : null;
+    return changed.length > 0 ? partsBehind({ screen, before, after, changed }) : null;
   });
 }
 
