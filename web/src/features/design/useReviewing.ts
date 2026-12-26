@@ -43,7 +43,7 @@ export interface Looked {
 
 /** The side panel, in the link: comments, checks, the comments on gone screens and, while comparing,
     the changes share its place. */
-export type Panel = 'comments' | 'checks' | 'gone' | 'changes' | 'none';
+export type Panel = 'uses' | 'comments' | 'checks' | 'gone' | 'changes' | 'none';
 
 /** Where the comments are shown when it is not Review: which panel is open, and how to get to a
     comment of another screen. */
@@ -272,23 +272,25 @@ function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?
   };
 }
 
+const ON_SCREEN: readonly Panel[] = ['comments', 'checks', 'gone', 'none'];
+const ON_COMPONENT: readonly Panel[] = ['uses', 'comments', 'gone', 'none'];
+
+/** The panel the link names. Else a screen's comments, its changes while it is compared with an
+    earlier version, and a component's uses unless the link names one of its comments. */
+function panelOf(params: URLSearchParams, component: boolean): Panel {
+  const comparing = params.has('against');
+  const listed: readonly Panel[] = component ? ON_COMPONENT : comparing ? [...ON_SCREEN, 'changes'] : ON_SCREEN;
+  const found = listed.find((p) => p === params.get('panel'));
+  if (found) return found;
+  if (component && !params.has('comment')) return 'uses';
+  return comparing ? 'changes' : 'comments';
+}
+
 /** The panel and the finding chosen in it, both in the link. Asking for a panel's list ends
     Inspect, which has the panel while it is on. */
-function usePanel() {
+function usePanel(component: boolean) {
   const [params, change] = useQueryChange();
-  const asked = params.get('panel');
-  // Comparing with an earlier version opens on its changes.
-  const comparing = params.has('against');
-  const panel: Panel =
-    asked === 'comments' ||
-    asked === 'checks' ||
-    asked === 'gone' ||
-    asked === 'none' ||
-    (comparing && asked === 'changes')
-      ? asked
-      : comparing
-        ? 'changes'
-        : 'comments';
+  const panel = panelOf(params, component);
   return {
     panel,
     setPanel: (next: Panel) => change(next === 'none' ? { panel: next } : { panel: next, inspect: undefined }),
@@ -311,7 +313,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const bare = (at.run && !composing) || at.inspect === true;
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
-  const own = usePanel();
+  const own = usePanel(at.component !== undefined);
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
 
   const close = () => {

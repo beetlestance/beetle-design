@@ -53,18 +53,6 @@ const Badge = ({ n }: { n: number }) => (
   </span>
 );
 
-/** The badge alone, on a folded heading. */
-export function WaitingBadge(props: LineProps) {
-  const waiting = waitingOf(props);
-  if (waiting === 0) return null;
-  return (
-    <>
-      <Badge n={waiting} />
-      <span className="sr-only">{waiting} with comments to look at</span>
-    </>
-  );
-}
-
 /** A list's name, and what it is filtered by. */
 export const SectionName = ({ name, choice }: Pick<LineProps, 'choice'> & { name: string }) => (
   <>

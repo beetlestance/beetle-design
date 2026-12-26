@@ -2,9 +2,10 @@
    and which component draws it. */
 import { BACK } from '@beetle-design/contracts/links';
 import { defaultState, placeOf } from './usePlay.js';
-import { chainOf, FILE } from '../../../frame/expand.js';
+import { chainOf, FILE, USE } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
+import { isPiece } from './componentUses.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
 import { stateName, type Design } from './model.js';
@@ -81,8 +82,26 @@ export function inspectRows(design: Design, detail: PartDetail, screen: string, 
   return [...named, ...limitRows(design, detail, screen)];
 }
 
-/** The component that draws a part; undefined for the screen's own. */
-export function componentOf(design: Design, anchor: Anchor): string | undefined {
-  const file = elementIn(design, anchor)?.getAttribute(FILE) ?? anchor.file;
-  return /^components\/(.+)\.html$/.exec(file)?.[1];
+const componentIn = (file: string): string | undefined => /^components\/(.+)\.html$/.exec(file)?.[1];
+
+/** The component that draws a part, and the address of its use; a piece is passed over for the
+    component around it. Undefined for the screen's own. */
+export function componentAt(design: Design, anchor: Anchor): { name: string; use: string | null } | undefined {
+  let el = elementIn(design, anchor);
+  let name = componentIn(el?.getAttribute(FILE) ?? anchor.file);
+  if (name !== undefined && isPiece(design, name)) {
+    el = around(design, el);
+    name = componentIn(el?.getAttribute(FILE) ?? '');
+  }
+  return name === undefined ? undefined : { name, use: el?.getAttribute(USE) ?? null };
+}
+
+/** The nearest element around one that a component, not a piece, draws. What lies between may be the
+    screen's own markup, filling a component's slot. */
+function around(design: Design, from: Element | null): Element | null {
+  for (let el = from?.parentElement ?? null; el; el = el.parentElement) {
+    const name = componentIn(el.getAttribute(FILE) ?? '');
+    if (name !== undefined && !isPiece(design, name)) return el;
+  }
+  return null;
 }

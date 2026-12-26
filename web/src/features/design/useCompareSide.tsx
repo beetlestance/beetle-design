@@ -15,7 +15,7 @@ import { unresolvedHere, useReviewing, type Panel } from './useReviewing.js';
 import { lookOf, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-const PANEL_OF = { comments: 'comments', findings: 'checks', changes: 'changes' } as const;
+const PANEL_OF = { uses: 'uses', comments: 'comments', findings: 'checks', changes: 'changes' } as const;
 
 const tabOf = (panel: Panel) => (panel === 'checks' ? 'findings' : panel === 'changes' ? 'changes' : 'comments');
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
 import { counted, type Problem } from '../checks/problems.js';
 import { copiesIn } from './componentCopies.js';
-import { useComponentIndex, type ComponentIndex } from './componentUses.js';
+import { isPiece, useComponentIndex, type ComponentIndex } from './componentUses.js';
 import { titleOf, type Design, type ScreenDef } from './model.js';
 import { onPart, partName } from './partName.js';
 
@@ -30,7 +30,9 @@ function unused(component: string): ComponentProblem {
 }
 
 function problemsOf(design: Design, index: ComponentIndex): ComponentProblem[] {
-  const idle = [...index].filter(([, uses]) => uses.screens.length === 0).map(([name]) => unused(name));
+  const idle = [...index]
+    .filter(([name, uses]) => uses.screens.length === 0 && !isPiece(design, name))
+    .map(([name]) => unused(name));
   const copies = copiesIn(design).flatMap(({ component, screen, id, count }): ComponentProblem[] => {
     const at = design.screens.find((s) => s.id === screen);
     if (!at) return [];

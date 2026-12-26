@@ -1,5 +1,5 @@
-/* The component on the stage: its kinds, live, each with its label and uses, and the pins of its
-   comments. Fit fits the drawings, not the page: the frame keeps the viewport's width, so the design
+/* The component on the stage: its kinds, live, each named where there is more than one, and the pins
+   of its comments. Fit fits the drawings, not the page: the frame keeps the viewport's width, so the design
    is the one of that size, and the stage shows the part of it that is drawn on. */
 import { useEffect, useMemo, useState } from 'react';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
@@ -36,6 +36,7 @@ export interface ComponentStageProps {
 function Labels({ staged, rects, scale }: { staged: Staged; rects: Record<string, Rect[]>; scale: number }) {
   // Below 1:1 the room under a kind is made larger, and the label stays near the drawing.
   const down = LABEL_ROOM / Math.min(1, scale) - 12;
+  if (!staged.several) return null;
   return (
     <ul className="cp-labels" aria-label="Kinds">
       {staged.kinds.map(({ variant }, k) => {
@@ -43,7 +44,7 @@ function Labels({ staged, rects, scale }: { staged: Staged; rects: Record<string
         if (!at) return null;
         return (
           <li key={variant} style={{ left: (at.x + at.w / 2) * scale, top: (at.y + at.h - down) * scale }}>
-            {labelOf(staged.kinds, k)}
+            {labelOf(staged, k)}
           </li>
         );
       })}

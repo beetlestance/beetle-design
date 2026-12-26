@@ -3,6 +3,21 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.53.1
+
+- `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it
+  works as before but is not listed or counted as one, and Inspect names the component around it.
+  `<template data-sheet="…">` is accepted for sheets of small components, not shown yet.
+- A component's right panel has a **Uses** tab beside **Comments**, open first: each kind with its
+  number of uses and the screens that use it, a press opening one in Inspect. The stage no longer
+  counts uses under the component, and names kinds only where there is more than one.
+- The headings of **Screens** and **Components** keep their filter and sort icons while folded, and
+  choosing there opens the section. A filter chosen for Screens while a component is on the page now
+  stays when the page goes to the first screen in the list.
+- Fixed: the side panel of a design's Review could be scrolled past its end, which moved previous and
+  next to the middle over an empty area.
+- A screen of a design may have up to 200 states; it was 100.
+
 ## 0.53.0
 
 - A design's Review lists its components: **Components** is a section under **Screens** in the side
