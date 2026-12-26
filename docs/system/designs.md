@@ -276,6 +276,11 @@ between versions.
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal
 names each file, and the line when one is to blame (up to 50):
 
+The check runs a step at a time (`application/check-design.ts`), so the server answers other
+requests while a save is checked. What a file's content alone breaks is kept by its hash (2 MB),
+so an unchanged file is not judged again. A save whose base stopped being the head meanwhile is
+refused as any stale save is.
+
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
 - Only the paths above; at most 600 files, 256 KiB each, 4 MiB together, UTF-8.

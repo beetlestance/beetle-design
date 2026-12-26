@@ -15,6 +15,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The server no longer runs out of memory while a design is being saved and reviewed: what it keeps to answer
   faster is bounded by size, and no longer holds versions it has read. Asking for a review again is much quicker.
 - An open Review no longer downloads the whole review every few seconds while nothing changes.
+- Saving a design no longer holds up every other request: the whole-design check is far quicker (about
+  0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
+- On PostgreSQL a save writes its files in two statements, not two for every file.
 
 ## 0.60.0
 
