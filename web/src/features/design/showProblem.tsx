@@ -137,7 +137,7 @@ function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
 }
 
 /** The component alone, and the way to it in Review. */
-function showComponent({ workspace, params }: At, component: string, said: string): Shown {
+function showUnused({ workspace, params }: At, component: string): Shown {
   const { design, project } = workspace;
   const staged = stageOf(design, [{ name: component, uses: { total: 0, screens: [], kinds: [] } }], {});
   const profile = staged.screen.profiles[0] ?? design.file.profiles[0]?.id ?? '';
@@ -151,7 +151,7 @@ function showComponent({ workspace, params }: At, component: string, said: strin
   });
   const title = titleOf(component);
   return {
-    at: `${title} · ${said}`,
+    at: `${title} · on no screen`,
     picture: <LivePicture drawing={drawing} viewport={widest} anchor={undefined} title={`${title} component`} />,
     to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component }),
   };
@@ -178,10 +178,39 @@ function showCopy(at: At, { at: screen, anchor }: Extract<ComponentProblem, { so
   };
 }
 
-/** An element on its screen, in a state that shows it; a component's on the component alone. */
+/** Names the page a part is drawn alone on, and its one use; no screen can have the name. */
+const PART_PAGE = 'bd part';
+const PART_USE = 'part';
+
+/** An element of a part or a component, on a page that holds nothing but that one. */
+function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown {
+  const { design, project } = workspace;
+  const profile = design.file.profiles[0]?.id ?? '';
+  const state = { id: spot.states?.[0] ?? 'default', open: null };
+  const screen = { id: PART_PAGE, title: titleOf(name), profiles: [profile], states: [state] };
+  const markup = `<bd-use data-id="${PART_USE}" name="${name}"></bd-use>`;
+  const alone = { ...design, html: { ...design.html, [PART_PAGE]: markup } };
+  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
+  const title = titleOf(name);
+  return {
+    at: `${title} · ${spot.label}`,
+    picture: (
+      <LivePicture
+        key={spot.id}
+        drawing={drawingOf(alone, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+        viewport={widest}
+        anchor={{ file: `screens/${PART_PAGE}.html`, id: `${PART_USE}/${spot.id}` }}
+        title={`${title} alone, with the part marked`}
+      />
+    ),
+    to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component: name }),
+  };
+}
+
+/** An element on its screen, in a state that shows it. */
 function showSpot(at: At, spot: Spot): Shown {
   const { design } = at.workspace;
-  if ('component' in spot.file) return showComponent(at, spot.file.component, spot.label);
+  if ('component' in spot.file) return showInPart(at, spot.file.component, spot);
   const id = spot.file.screen;
   const screen = design.screens.find((s) => s.id === id) as Design['screens'][number];
   const shows = screen.states.find((s) => spot.states?.includes(s.id) ?? s === defaultState(screen));
@@ -214,7 +243,7 @@ function showWritten(at: At, problem: WrittenProblem, place: string): Shown {
 }
 
 export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
-  if (problem.source === 'unused') return showComponent(at, problem.component, 'on no screen');
+  if (problem.source === 'unused') return showUnused(at, problem.component);
   if (problem.source === 'written') return showWritten(at, problem, place);
   if (problem.source === 'copy') return showCopy(at, problem);
   if (problem.source === 'load') return showLoad(at, problem.load);
