@@ -19,7 +19,7 @@ function Details({ finding: f }: { finding: Finding }) {
   return (
     <dl className="dz-where">
       <dt>Severity</dt>
-      <dd>{f.severity}</dd>
+      <dd>{f.severity.charAt(0).toUpperCase() + f.severity.slice(1)}</dd>
       <dt>Found</dt>
       <dd>{f.found}</dd>
       <dt>Rule</dt>

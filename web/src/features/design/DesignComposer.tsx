@@ -107,25 +107,21 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
         send();
       }}
     >
-      <div className="composer-head">
-        <label htmlFor="design-comment">New comment</label>
-        {hit && (
-          <>
-            <span className="quiet">
-              {percent(hit.fx)} %, {percent(hit.fy)} %
-            </span>
-          </>
-        )}
-      </div>
+      <h2>New comment</h2>
       {hit && <PartName said={onPart(partName(props.design, hit), hit.id)} id={hit.id} />}
+      {hit && (
+        <p className="composer-at">
+          {percent(hit.fx)} %, {percent(hit.fy)} %
+        </p>
+      )}
       <ElementPick design={props.design} reviewing={reviewing} elements={elements} />
+      <label htmlFor="design-comment">What should change here?</label>
       <textarea
         id="design-comment"
         ref={field}
         value={text}
         maxLength={4000}
         rows={4}
-        placeholder="What should change here?"
         onChange={(event) => setText(event.target.value)}
       />
       <Problems reviewing={reviewing} />
