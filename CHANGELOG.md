@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.50.0
 
 - In Compare variants, who is editing a variant stands at the end of its description, the dot beside the name.
 - The side panel's All, Needs you and Changed buttons are now one line: **Screens**, with a filter
@@ -12,7 +12,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Each state in the list says why it waits, and previous, next, `j` and `k` go through what the
   filter shows. A state is under every filter that holds of it: Changed keeps one that also has a
   comment or is already approved.
-- A search under it finds a screen or state by name within what the filter shows; Enter opens the
+- A search under that line finds a screen or state by name within what the filter shows; Enter opens the
   first, Escape clears it.
 - Pressing the open screen in the side panel folds its states away; pressing it again brings them back.
 - Every design in Compare variants has an **Open** button, and pressing its picture opens it. A press
