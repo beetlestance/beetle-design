@@ -137,8 +137,8 @@ export const designOutlineResponseSchema = {
                 },
                 "opens": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
+                  "maxLength": 300,
+                  "description": "What it opens: a data-id, or an address such as m1/mn."
                 },
                 "text": {
                   "type": "string",
@@ -225,8 +225,8 @@ export const designOutlineResponseSchema = {
                 },
                 "opens": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
+                  "maxLength": 300,
+                  "description": "What it opens: a data-id, or an address such as m1/mn."
                 },
                 "text": {
                   "type": "string",

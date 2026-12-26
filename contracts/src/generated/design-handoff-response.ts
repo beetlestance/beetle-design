@@ -204,7 +204,7 @@ export const designHandoffResponseSchema = {
           "changed": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 300,
+            "maxItems": 1200,
             "items": {
               "type": "string",
               "minLength": 1,
@@ -244,8 +244,8 @@ export const designHandoffResponseSchema = {
                 },
                 "opens": {
                   "type": "string",
-                  "maxLength": 16,
-                  "description": "The data-id of the element this state opens."
+                  "maxLength": 300,
+                  "description": "The data-id, or address such as m1/mn, of the element this state opens."
                 },
                 "doesNotLoad": {
                   "type": "string",
@@ -299,7 +299,7 @@ export const designHandoffResponseSchema = {
           "changed": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 300,
+            "maxItems": 1200,
             "items": {
               "type": "string",
               "minLength": 1,
@@ -313,7 +313,7 @@ export const designHandoffResponseSchema = {
     },
     "files": {
       "type": "array",
-      "maxItems": 310,
+      "maxItems": 610,
       "items": {
         "type": "string",
         "minLength": 1,

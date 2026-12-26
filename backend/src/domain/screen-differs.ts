@@ -2,6 +2,7 @@
    changed. It uses its own file, its states, the components it places, the style rules that can
    match them, the tokens those rules read and the content keys they bind. design.json is every
    screen's. A missed difference is worse than an extra one, so what cannot be judged counts. */
+import { statesNamed } from '@beetle-design/contracts/address';
 import { canMatch, rulesOf, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import { partsOf, type Files } from './handoff-parts.js';
@@ -31,7 +32,16 @@ function sourcesOf(files: Files, screen: string, components: Iterable<string>): 
 }
 
 /** What the runtime sets on a page that no file says (web/frame/render.ts). */
-const RUNTIME = ['data-skin', 'data-bd-file', 'data-bd-data', 'data-open', 'data-id', 'hidden'];
+const RUNTIME = [
+  'data-skin',
+  'data-bd-file',
+  'data-bd-data',
+  'data-bd-use',
+  'data-bd-root',
+  'data-open',
+  'data-id',
+  'hidden',
+];
 
 /** The attributes an element gives the page, and those the runtime makes of them. */
 function attributesOf(el: Element): string[] {
@@ -66,7 +76,7 @@ function keysOf(elements: readonly Element[]): Set<string> {
     for (const [name, value] of el.attrs) {
       if (name === 'data-k' || name === 'data-v' || name === 'data-each' || name.startsWith('data-bind-'))
         keys.add(value);
-      else if (name === 'data-when') keys.add(value.replace(/^empty:/, ''));
+      else if (name === 'data-when' && !statesNamed(value)) keys.add(value.replace(/^empty:/, ''));
     }
   return keys;
 }

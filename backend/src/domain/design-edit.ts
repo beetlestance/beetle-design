@@ -5,6 +5,7 @@
 import type { DesignOperationsRequest } from '@beetle-design/contracts';
 import { designPathPattern, type DesignProblem } from './design.js';
 import { elementsOf, ensureIds, insert, MarkupError, move, remove, setAttribute } from './design-html.js';
+import { partsOf, screensPlacing } from './handoff-parts.js';
 
 export type DesignOperation = DesignOperationsRequest['operations'][number];
 
@@ -119,6 +120,27 @@ function setJson(files: Map<string, string>, path: string, keys: string[], value
   files.set(path, jsonText(setIn(readJson(files, path), keys, value, path)));
 }
 
+/** An address (`m1/title`) names an element a component draws, which is written once for every use:
+    an edit there is aimed at the component, by name, and never guessed. */
+function refuseAddress(files: Map<string, string>, path: string, ids: readonly string[]): void {
+  const address = ids.find((id) => id.includes('/'));
+  if (address === undefined) return;
+  const screen = screenOf(path);
+  const found = screen === undefined ? undefined : partsOf(files, screen).addresses.get(address);
+  if (!found) {
+    const why = screen === undefined ? 'an address is only a screen’s: use the data-id here' : 'it is not drawn';
+    throw new Refusal(path, `has no element ${address} to edit; ${why}`);
+  }
+  const use = address.slice(0, address.lastIndexOf('/'));
+  const users = screensPlacing(files, found.file);
+  // A use inside a component is written there, not in the screen.
+  const own = use.includes('/') ? 'the use it is drawn by' : `the bd-use ${use}`;
+  throw new Refusal(
+    path,
+    `does not hold ${address}: it is element ${found.id} of ${found.file}, used on ${users} ${users === 1 ? 'screen' : 'screens'}. Edit it with file ${found.file} and id ${found.id}, which changes every use; to change only this one, edit ${own} or the content it reads`,
+  );
+}
+
 function markup(files: Map<string, string>, path: string, edit: (text: string) => string): void {
   if (!path.endsWith('.html')) throw new Refusal(path, 'is not markup');
   try {
@@ -148,18 +170,22 @@ const handlers: Handlers = {
     return 'tokens.json';
   },
   setAttribute: (files, { file, id, name, value }) => {
+    refuseAddress(files, file, [id]);
     markup(files, file, (t) => setAttribute(t, id, name, value));
     return file;
   },
   insert: (files, { file, target, at, html }) => {
+    refuseAddress(files, file, [target]);
     markup(files, file, (t) => insert(t, target, at, html));
     return file;
   },
   move: (files, { file, id, target, at }) => {
+    refuseAddress(files, file, [id, target]);
     markup(files, file, (t) => move(t, id, target, at));
     return file;
   },
   remove: (files, { file, id }) => {
+    refuseAddress(files, file, [id]);
     markup(files, file, (t) => remove(t, id));
     return file;
   },
