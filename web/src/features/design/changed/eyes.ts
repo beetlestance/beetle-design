@@ -21,7 +21,7 @@ export class Eyes {
   private waiting: ((message: FromFrame) => void) | undefined;
 
   constructor() {
-    this.box.className = 'dz-hidden';
+    this.box.className = 'dz-hidden dz-probe';
     this.box.setAttribute('aria-hidden', 'true');
     this.frame.className = 'dz-iframe is-inert';
     this.frame.setAttribute('sandbox', 'allow-scripts');

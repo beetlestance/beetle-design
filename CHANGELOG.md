@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.59.0
 
 - Matrix starts drawing visible cells as soon as the grid mounts. Quick returns from Review
   or Checks reuse the same previews for up to 2.5 seconds on larger machines.
@@ -24,6 +24,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   in batches and inactive designs are released sooner.
 - Screenshot previews and Review keep separate cache entries so a thumbnail read cannot replace a review.
 - The command line gains `beetle-design revision preview`: a revision's first screenshot, small, in light and dark.
+- Fixed: comparing versions for **Changed** is no longer slowed down by the browser. Its hidden page counted as out
+  of sight.
 - Fixed: **Changed** says how many states are still being compared under what it lists so far. It said so only
   while it listed nothing, so a list that was not finished looked complete.
 - Internal: a contract's schema can hold another by its file name, so the shapes of comments, approvals, directions and
