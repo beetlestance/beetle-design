@@ -8,7 +8,6 @@ import { plainTip, tip } from '../../components/HoverLabel.js';
 import { PartName } from '../../components/PartName.js';
 import { retry } from './checkStore.js';
 import { elementOf, type Finding } from './findings.js';
-import { onPart } from './partName.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import { Message } from '../../components/Message.js';
@@ -28,6 +27,14 @@ function Details({ finding: f }: { finding: Finding }) {
         <>
           <dt>File</dt>
           <dd>{f.anchor.file}</dd>
+        </>
+      )}
+      {f.anchor && f.anchors.length === 1 && (
+        <>
+          <dt>Element</dt>
+          <dd>
+            <PartName said={`el:${f.anchor.id}`} id={f.anchor.id} />
+          </dd>
         </>
       )}
       {f.anchors.length > 1 && (
@@ -69,7 +76,6 @@ function Item({ finding: f, reviewing }: { finding: Finding; reviewing: Reviewin
           {rowsOf(f)}
         </span>
       </button>
-      {selected && f.anchors[0] && <PartName said={onPart(f.part, f.anchors[0].id)} id={f.anchors[0].id} />}
       {selected && <Details finding={f} />}
     </li>
   );

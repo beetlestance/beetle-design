@@ -87,6 +87,10 @@
 .dz-find .dz-where {
   margin: 0 var(--space-12) var(--space-12) 30px;
 }
+/* A press copies the id: as tall as a target, in a row no taller than the others. */
+.dz-where .part-on {
+  margin-block: calc(-1 * var(--space-4));
+}
 .dz-checks .dz-clean {
   margin: var(--space-6) var(--space-4);
   color: var(--ink);

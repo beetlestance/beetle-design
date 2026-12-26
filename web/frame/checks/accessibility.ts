@@ -1,7 +1,9 @@
 /* axe-core over the rendered page: the WCAG 2.2 A and AA rules. */
 import axe from 'axe-core';
 import type { Severity } from '../protocol.js';
+import { rectOf, styleOf } from './measures.js';
 import type { Problem } from './problem.js';
+import { across, branch, commonOf, down, edgesOf, seen } from './visible.js';
 
 const SEVERITY: Record<string, Severity> = {
   critical: 'error',
@@ -37,10 +39,48 @@ function said(rule: axe.Result, node: axe.NodeResult): { message: string; found:
   return { message: `${rule.help}.`, found: checks[0] ?? node.html };
 }
 
-function elementOf(node: axe.NodeResult): Element {
-  const target = node.target[0];
-  return (typeof target === 'string' && document.querySelector(target)) || document.body;
+const at = (target: unknown) => (typeof target === 'string' && document.querySelector(target)) || document.body;
+const elementOf = (node: axe.NodeResult): Element => at(node.target[0]);
+
+/** The room WCAG 2.2 asks for around a target. */
+const ROOM = 24;
+
+/** What shows of an element beside another: cut by whatever hides or scrolls it and not the other. */
+function beside(el: Element, other: Element) {
+  const { left, top, right, bottom } = rectOf(el);
+  const edges = edgesOf(el).filter((edge) => !edge.element.contains(other));
+  return seen({ left, top, right, bottom }, edges);
 }
+
+const stays = (el: Element, top: Element) => branch(el, top).some((e) => /^(sticky|fixed)$/.test(styleOf(e).position));
+
+/** Whether something around it can be scrolled, the page included. */
+const scrolls = (el: Element) =>
+  [document.documentElement, ...edgesOf(el).flatMap((e) => (e.y === 'scrolled' ? [e.element] : []))].some(
+    (e) => e.scrollHeight > e.clientHeight,
+  );
+
+/** One moves under the other as its list scrolls: a row under the list's sticky foot. */
+function passes(a: Element, b: Element): boolean {
+  const common = commonOf(a, b);
+  const [one, two] = [stays(a, common), stays(b, common)];
+  return one !== two && scrolls(one ? b : a);
+}
+
+function meet(a: Element, b: Element): boolean {
+  if (passes(a, b)) return false;
+  const [one, two] = [beside(a, b), beside(b, a)];
+  return one !== undefined && two !== undefined && across(one, two) > -ROOM && down(one, two) > -ROOM;
+}
+
+/** axe measures a target against its neighbours without what a scrolling list hides: a button
+    scrolled away under the list's foot is not covered by the foot. One of the two measures (its
+    size, the space around it) is enough to pass. */
+const scrolledAway = (node: axe.NodeResult): boolean =>
+  node.any.some(({ relatedNodes = [] }) => {
+    const near = relatedNodes.map((n) => at(n.target[0]));
+    return near.length > 0 && !near.some((other) => meet(elementOf(node), other));
+  });
 
 export async function accessibility(colourOnly: boolean): Promise<Problem[]> {
   const result = await axe.run(document, {
@@ -49,12 +89,14 @@ export async function accessibility(colourOnly: boolean): Promise<Problem[]> {
     iframes: false,
   });
   return result.violations.flatMap((rule) =>
-    rule.nodes.map((node) => ({
-      check: 'Accessibility' as const,
-      rule: rule.id,
-      severity: SEVERITY[node.impact ?? rule.impact ?? ''] ?? 'warning',
-      element: elementOf(node),
-      ...said(rule, node),
-    })),
+    rule.nodes
+      .filter((node) => rule.id !== 'target-size' || !scrolledAway(node))
+      .map((node) => ({
+        check: 'Accessibility' as const,
+        rule: rule.id,
+        severity: SEVERITY[node.impact ?? rule.impact ?? ''] ?? 'warning',
+        element: elementOf(node),
+        ...said(rule, node),
+      })),
   );
 }

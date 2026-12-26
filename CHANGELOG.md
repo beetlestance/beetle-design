@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.46.0
+
+- In the left panel the highlight of the first and last row fills the space up to the panel's edge.
+- Theme and Content in the left panel open their menu as the mouse rests on them, with no press.
+- Inspect says how often a component is used, and where, last in its panel.
+- Checks no longer reports a button as too small because it is scrolled away under a list's foot.
+- An open finding says its element once; its details have the element's id to copy.
+
 ## 0.45.0
 
 - A component can differ per use in its attributes: `data-attr-<name>` fills `aria-*`, `role`,
