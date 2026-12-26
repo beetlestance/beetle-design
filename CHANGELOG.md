@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.58.0
 
 - Changed: under **Changed**, states that only components and Stylesheet pages changed are looked at on
   them, however many changed each, not listed under Screens. One link counts them all, each part says
