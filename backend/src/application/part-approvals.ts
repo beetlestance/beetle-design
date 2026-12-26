@@ -38,7 +38,7 @@ const putBack = boundedCache<string, Version>(16);
 const entries = boundedCache<string, boolean>(200_000);
 
 /** The version as a reader sees it, so that where presses lead ends no approval. */
-const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id)).seen();
+const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo).seen();
 
 async function coversAt(read: Read, project: string, id: string): Promise<Covers> {
   const key = `${project}|${id}`;

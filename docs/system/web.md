@@ -332,7 +332,8 @@ them, and let go five minutes after nothing does (`data.ts`).
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
   The pages are a fixed pool of frames (`pool.ts`, `FramePool.tsx`; an `<iframe>` costs far more to
-  make and let go of than to draw in): as many as the grid can show at once and one row more, grown
+  make and let go of than to draw in): as many as the grid can show at once, a row part way in
+  counted (each frame is a page in memory, so there are no spare ones), grown
   when the window or zoom needs more and cut when it needs far fewer. They stay in one layer inside
   the scrolling grid, moved by transforms and never to another parent, over their cells and under
   the links. A cell on screen or within 160 px above or below takes a frame: one still holding its
@@ -354,7 +355,8 @@ them, and let go five minutes after nothing does (`data.ts`).
   state, from [Checks](#checks) or remembered), where it
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
-- **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
+- **Review** (`/design/screens/{screen}?state=&run=1`): one frame draws every state and screen
+  stepped to, so a step is one drawing (`ReviewStage.tsx`). At the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), the
   [Screens line and its filter](#the-screens-line), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
@@ -432,8 +434,10 @@ them, and let go five minutes after nothing does (`data.ts`).
   is `comments`, `checks`, `changes` while comparing, or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
-  combination is loaded once per version, one after another in one hidden frame (a new one after a
-  failure), in this browser, then checked. The pass publishes its answers together, at most four
+  combination is loaded once per version, one after another, in this browser, then checked. Loading
+  needs no frame: the app puts the page together as the runtime would (`reasonOf`, `frame/render.ts`),
+  expanding and binding it once for a screen and profile, then looking for what each state opens.
+  The pass publishes its answers together, at most four
   times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
   combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
   warnings; a page that does not load is broken, with the reason; Break UI's **Broken** is broken,
@@ -634,7 +638,7 @@ answers `unshared` and is sent them again. The frame parses its styles again onl
 
 A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: Matrix cell,
 Home card, magnifier, an old version's small picture, the design beside a
-screenshot, the frame that finds states that do not load) is sent only what its screen can use
+screenshot) is sent only what its screen can use
 (`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
 that can apply, as written (a rule is left out only when every selector of it names a class or id
 that markup does not have; nested rules and every other at-rule stay); and the schema's defaults for
