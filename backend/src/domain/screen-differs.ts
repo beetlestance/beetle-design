@@ -3,6 +3,7 @@
    match them, the tokens those rules read and the content keys they bind. design.json is every
    screen's. A missed difference is worse than an extra one, so what cannot be judged counts. */
 import { statesNamed } from '@beetle-design/contracts/address';
+import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
 import { canMatch, rulesOf, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import { partsOf, type Files } from './handoff-parts.js';
@@ -47,11 +48,13 @@ const RUNTIME = [
 function attributesOf(el: Element): string[] {
   return [...el.attrs.keys()].flatMap((key) => {
     if (key.startsWith('data-bind-')) return [key, `data-${key.slice('data-bind-'.length)}`];
+    if (key.startsWith(MARK_PREFIX)) return [key, `data-${key.slice(MARK_PREFIX.length)}`];
+    if (key.startsWith(ATTR_PREFIX)) return [key, key.slice(ATTR_PREFIX.length)];
     return el.tag === 'bd-use' && key !== 'name' && key !== 'data' ? [key, `data-prop-${key}`] : [key];
   });
 }
 
-function vocabularyOf(elements: readonly Element[]): Vocabulary {
+export function vocabularyOf(elements: readonly Element[]): Vocabulary {
   const page: Vocabulary = {
     tags: new Set(['html', 'head', 'body']),
     classes: new Set(),
@@ -77,6 +80,10 @@ function keysOf(elements: readonly Element[]): Set<string> {
       if (name === 'data-k' || name === 'data-v' || name === 'data-each' || name.startsWith('data-bind-'))
         keys.add(value);
       else if (name === 'data-when' && !statesNamed(value)) keys.add(value.replace(/^empty:/, ''));
+      else {
+        const filled = fillKeyOf(name, value);
+        if (filled !== undefined) keys.add(filled);
+      }
     }
   return keys;
 }
