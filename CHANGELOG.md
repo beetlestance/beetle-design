@@ -14,6 +14,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
   than the rest of the app.
 - On PostgreSQL a save writes its files in two statements, not two for every file.
+- An open design shows a change as it is made: a comment, a decision, a new version or a variant, from the page, an
+  agent or the command, without waiting for the next check. The page no longer asks every few seconds while nothing
+  changes. Behind a proxy that holds long answers back, it goes on asking as before.
+- While one browser compares a new version, its other requests for the review come about every 15 seconds instead of
+  every 5.
 
 ## 0.61.0
 
