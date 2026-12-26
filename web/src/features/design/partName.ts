@@ -1,6 +1,7 @@
 /* A part of a design in words a person knows, "Mark done button" or "Notes card": its accessible
    name or its own words, else what its content is called, then its kind. Read from a version's
    markup and fixtures. The one place a part is named. */
+import { ATTR_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import { chainOf, FILE, ROOT } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
@@ -156,9 +157,15 @@ function labelledBy(source: Source, el: Element): string {
   return from ? words(source, from).join(' ') : '';
 }
 
+/** An attribute as the frame has it: filled from the content where `data-attr-*` says so. */
+function attributeText(source: Source, el: Element, name: string): string {
+  const key = textKeyOf(`${ATTR_PREFIX}${name}`, el.getAttribute(`${ATTR_PREFIX}${name}`) ?? '');
+  return tidy(key ? shownBy(source, el, key) : el.getAttribute(name));
+}
+
 /** The name given to assistive technology. */
 function labelled(source: Source, el: Element): string {
-  const direct = ['aria-label', 'alt', 'title', 'placeholder'].map((a) => tidy(el.getAttribute(a))).find(Boolean);
+  const direct = ['aria-label', 'alt', 'title', 'placeholder'].map((a) => attributeText(source, el, a)).find(Boolean);
   const said = direct ?? labelledBy(source, el);
   if (said) return said;
   const pressed = el.localName === 'input' && ['submit', 'button'].includes(el.getAttribute('type') ?? '');
@@ -207,7 +214,9 @@ type Named = Anchor & { copy?: number };
 function drawnOf(design: Design, anchor: Named, el: Element, screen: string | undefined): Element[] {
   if (!/^components\//.test(anchor.file)) return [el];
   const drawn = drawnAt(design, anchor, screen).map((d) => d.el);
-  const says = el.querySelector('bd-slot') !== null || drawn.some((d) => chainOf(d).length > 0);
+  // A slot, the content read, or an attribute the use fills.
+  const filled = [...el.attributes].some((a) => a.name.startsWith(ATTR_PREFIX));
+  const says = filled || el.querySelector('bd-slot') !== null || drawn.some((d) => chainOf(d).length > 0);
   if (!says || drawn.length === 0) return [el];
   // Outside lists the copies are these, in the page's order.
   const own = screen !== undefined && !drawn.some(listAround) ? drawn[anchor.copy ?? drawn.length] : undefined;
