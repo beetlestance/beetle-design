@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./address": "./src/address.ts",
+    "./attributes": "./src/attributes.ts",
     "./data-path": "./src/data-path.ts",
     "./preview": "./src/preview.ts",
     "./tokens-css": "./src/tokens-css.ts"
