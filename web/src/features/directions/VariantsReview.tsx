@@ -84,13 +84,20 @@ function marksOf({ marks, panel, finding }: Reviewing, { findings }: CheckedHere
   return { ...marks, found };
 }
 
-/** Comments, findings, approving, and what Escape leaves: Run, one alone, then Compare. */
-function useKeys(view: VariantsView, reviewing: Reviewing, approval: Reviewing) {
+/** `a` goes to the foot's Approve, which says why it is off here. */
+function pointAtApprove({ panel, setPanel }: Reviewing) {
+  if (panel !== 'comments' && panel !== 'checks') setPanel('comments');
+  // Once the panel is on the page.
+  setTimeout(() => document.querySelector<HTMLElement>('.ap-foot .is-approve')?.focus(), 50);
+}
+
+/** Comments, findings, and what Escape leaves: Run, one alone, then Compare. */
+function useKeys(view: VariantsView, reviewing: Reviewing) {
   useReviewKeys({
     t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
     h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
     c: reviewing.newComment,
-    a: approval.approve,
+    a: () => pointAtApprove(reviewing),
     Escape: () => {
       if (view.run) return view.change({ run: undefined });
       if (view.alone) return view.all();
@@ -99,7 +106,7 @@ function useKeys(view: VariantsView, reviewing: Reviewing, approval: Reviewing) 
   });
 }
 
-function Stage(props: Props & { focused: InFocus; approval: Reviewing; chrome: StageChrome }) {
+function Stage(props: Props & { focused: InFocus; chrome: StageChrome }) {
   const { workspace, view, directions, people, focused, chrome } = props;
   const { at, looked, reviewing, checked } = focused;
   const [elements, setElements] = useState<Anchor[]>([]);
@@ -142,8 +149,6 @@ function Stage(props: Props & { focused: InFocus; approval: Reviewing; chrome: S
         {...{ reviewing, checked, elements }}
         workspace={focused.reviewed}
         drawn={focused.drawn}
-        today={workspace}
-        approval={props.approval}
         name={view.direction?.name ?? 'Today’s design'}
         place={{ screen: title, state: at.state }}
       />
@@ -155,9 +160,8 @@ export function VariantsReview(props: Props) {
   const { workspace, view, directions } = props;
   const focused = useFocused(props);
   const { at, reviewing, checked, variant } = focused;
-  const approval = useReviewing(workspace, lookedAt(workspace.design, at, false));
   const chrome = useStageChrome();
-  useKeys(view, reviewing, approval);
+  useKeys(view, reviewing);
   const { direction } = view;
   return (
     <>
@@ -170,7 +174,7 @@ export function VariantsReview(props: Props) {
       >
         <DesignTalk {...{ reviewing, checked }} broke={0} />
       </DesignTop>
-      <Stage {...props} focused={focused} approval={approval} chrome={chrome} />
+      <Stage {...props} focused={focused} chrome={chrome} />
       {chrome.shown && (
         <VariantsRail
           {...{ workspace, view, directions, reviewing }}
