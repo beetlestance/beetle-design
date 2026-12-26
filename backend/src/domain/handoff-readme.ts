@@ -142,6 +142,18 @@ function notesPart({ notes = [] }: HandoffData): string {
   return `## Notes for the builder\n\nWhat your own code must handle for this content; the design's styles cannot.\n\n${lines.join('\n')}\n`;
 }
 
+function motionsPart({ motions = [] }: HandoffData): string {
+  if (motions.length === 0) return '';
+  const lines = motions.map(({ name, used }) => {
+    const where = used.map(({ file, line, selector, speeds }) => {
+      const at = speeds.length > 0 ? ` at ${codes(speeds)}` : '';
+      return `${code(selector)}${at} (${code(`design/${file}`)}:${line})`;
+    });
+    return `- ${code(name)}: ${where.length > 0 ? where.join('; ') : 'not used'}`;
+  });
+  return `## Motions\n\nEach is written in \`design/styles/motion.css\`; a speed or easing by name is a token. The pictures here show\nwhere a motion ends. With reduced motion, show the end at once.\n\n${lines.join('\n')}\n`;
+}
+
 const draft = 'a draft';
 
 function statusOf(c: HandoffData['comments'][number]): string {
@@ -206,6 +218,7 @@ export function readmeOf(data: HandoffData, name: string): string {
     seePart(data),
     filesPart(data),
     markup,
+    motionsPart(data),
     notesPart(data),
     limitsPart(data),
     commentsPart(data),
