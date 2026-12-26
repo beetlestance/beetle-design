@@ -5,26 +5,19 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { createPortal } from 'react-dom';
 import { FindingDetails } from './FindingDetails.js';
 import type { Finding, ReviewModel } from './model.js';
+import { bandOf, placeBeside, type Edges, type Size } from './place.js';
 
-/** The band the details may use: under the top bar's pills, above the dock, as the stage's padding. */
-const TOP = 76;
-const BOTTOM = 84;
-const SIDE = 16;
 const GAP = 10;
 
-/** Where the details go for a box at `r`, given their size and the window's. */
-export function placeDetails(
-  r: { left: number; top: number; bottom: number },
-  size: { width: number; height: number },
-  view: { width: number; height: number },
-): CSSProperties {
-  const bottom = view.height - BOTTOM;
-  const below = r.bottom + GAP;
-  const above = r.top - GAP - size.height;
-  const top =
-    below + size.height <= bottom ? below : above >= TOP ? above : Math.max(TOP, Math.min(below, bottom - size.height));
-  const left = Math.max(SIDE, Math.min(r.left, view.width - size.width - SIDE));
-  return { top, left, maxHeight: bottom - TOP };
+/** Where the details go for a box at `r`, given their size and the window's: below it, else above,
+    else as low as the band allows. */
+export function placeDetails(r: Edges, size: Size, view: Size): CSSProperties {
+  const band = bandOf(view);
+  const spot = placeBeside(r, size, band, { sides: ['below', 'above'], gap: GAP }) ?? {
+    top: Math.max(band.top, Math.min(r.bottom + GAP, band.bottom - size.height)),
+    left: Math.max(band.left, Math.min(r.left, band.right - size.width)),
+  };
+  return { ...spot, maxHeight: band.bottom - band.top };
 }
 
 export function BoxDetails(props: { model: ReviewModel; finding: Finding; box: HTMLElement; onClose: () => void }) {
@@ -34,8 +27,10 @@ export function BoxDetails(props: { model: ReviewModel; finding: Finding; box: H
   const place = useCallback(() => {
     const card = ref.current;
     if (!card) return;
-    const size = { width: card.offsetWidth, height: Math.min(card.scrollHeight, window.innerHeight - TOP - BOTTOM) };
-    setStyle(placeDetails(box.getBoundingClientRect(), size, { width: window.innerWidth, height: window.innerHeight }));
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const band = bandOf(view);
+    const size = { width: card.offsetWidth, height: Math.min(card.scrollHeight, band.bottom - band.top) };
+    setStyle(placeDetails(box.getBoundingClientRect(), size, view));
   }, [box]);
   useLayoutEffect(place, [place, finding]);
   // Keyboard users land in the details; Escape takes them back to the box.

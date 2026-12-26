@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.35.3
+
+Commenting no longer hides what you are commenting on.
+
+- The comment box opens beside the thing you chose instead of over it, and follows it as you scroll
+  or zoom. On a narrow window it is still a sheet at the bottom.
+- Comment pins sit on the corner of an element, or just above and to the right of the spot on a
+  screenshot, so the words under them stay readable.
+
 ## 0.35.2
 
 Resolved comments stay out of the way.
