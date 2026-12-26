@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.43.0
 
 - Named motions. Write `@keyframes` once in `styles/motion.css` and use them by name in `styles/` or a
   component's `<style>`, with tokens for speeds and easings. A name nothing defines is refused with
