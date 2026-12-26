@@ -673,7 +673,9 @@ the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments mad
 `approved`, and `changes` with its `comment` only in what was stored before 0.32.0. With `state` it is
 that state's; without, the whole screen's, which covers the states the screen had at `version` (a state
 added since is not covered). Every decision stored before states were approved one by one is such a
-whole screen's. In `design_decisions`, keyed by `(project_id, screen)`, a state's row is under
+whole screen's. A review answers one decision for each state instead, a whole screen's repeated with
+`state` for each state it covers, so that no reader has to know which states that version had. In
+`design_decisions`, keyed by `(project_id, screen)`, a state's row is under
 `screen/state`.
 
 ### Comments on a component
