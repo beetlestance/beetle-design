@@ -703,7 +703,7 @@ made of something else (`GET /design/versions/{version}/differs`). The browser t
 those screens as both versions have it, in every theme and size, in hidden live frames
 (`features/design/changed/`), and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
 the words where they stand, what is painted, pictures, what a control is called and the hover and
-focus rules. Markup that draws the same is the same. A new screen or state is changed without drawing;
+focus rules (a rule for the focus only on what can take it). Markup that draws the same is the same. A new screen or state is changed without drawing;
 so is every state where themes, sizes or direction changed. One difference settles a state.
 
 There is a frame for each side and size, and none is ever resized: a hidden frame learns of a resize
