@@ -159,7 +159,7 @@
 .dz-rail .st-row:focus-visible {
   outline-offset: -2px;
 }
-.dz-rail :is(.st-pick, .st-screen) {
+.dz-rail :is(.st-pick, .st-screen, .st-grouphead) {
   --row-start: var(--space-4);
 }
 .dz-rail .dz-gone.st-row {
@@ -237,6 +237,34 @@
 .st-screen:hover {
   background: var(--hover);
 }
+/* Named groups of screens: a rule between one and what stands beside it. */
+.st-group::before,
+.st-group + li:not(.st-group)::before {
+  display: block;
+  height: 1px;
+  margin-block: var(--space-4);
+  background: var(--ring);
+  content: '';
+}
+.st-group:first-child::before {
+  display: none;
+}
+.st-grouphead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  background: none;
+  color: var(--body);
+  font: var(--weight-strong) var(--font-size-12) var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.st-grouphead:hover {
+  background: var(--hover);
+}
 .st-chev {
   display: grid;
   flex: none;
@@ -249,6 +277,7 @@
   height: 14px;
 }
 .dz-gone[aria-expanded='true'] > .st-chev,
+.st-grouphead[aria-expanded='true'] .st-chev,
 .st-screen[aria-expanded='true'] .st-chev {
   transform: rotate(90deg);
 }

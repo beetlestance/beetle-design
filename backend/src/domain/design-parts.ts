@@ -64,11 +64,23 @@ function sheetProblems({ path, elements }: Source, say: Say) {
   }
 }
 
+/** A use draws the first element of the template: whatever else it held would be lost unsaid. */
+function rootProblem({ path, elements }: Source, say: Say) {
+  const template = elements.find((el) => !el.parent && el.tag === 'template');
+  if (template && (template.children.length > 1 || template.text))
+    say(
+      path,
+      template.line,
+      'has more than one element, or text of its own, directly in its <template>, and only the first element would be drawn; put them all inside one element',
+    );
+}
+
 /** The component's own style and the slots it offers, by name. */
 function componentProblems(source: Source, say: Say): Set<string> {
   const { path, elements } = source;
   for (const el of elements) if (!el.parent && el.tag === 'style') cssProblems(source, el, say);
   sheetProblems(source, say);
+  rootProblem(source, say);
   const slots = new Set<string>();
   for (const el of elements.filter((e) => isPlace(e) && inTemplate(e))) {
     const name = el.attrs.get('name') ?? '';

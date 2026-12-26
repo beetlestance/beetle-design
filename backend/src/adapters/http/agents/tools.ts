@@ -152,7 +152,7 @@ const reads: AgentTool[] = [
     name: 'read_review',
     operation: 'readDesignReview',
     description:
-      'A design’s comments, each with its history (fixes, reopenings, replies, resolved), and decisions; statuses, each screen’s (approved, changes, fixed or undecided), and stateStatuses, each state’s; gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it. move, on a comment made while playing, says it is about that move: from a screen and state, to another, by a motion of styles/motion.css. A comment with component is on that component (variant: which kind), not on a screen: fix it in components/<component>.html.',
+      'A design’s comments, each with its history (fixes, reopenings, replies, resolved), and decisions; statuses, each screen’s (approved, changes, fixed or undecided), and stateStatuses, each state’s; gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it. move, on a comment made while playing, says it is about that move: from a screen and state, to another, by a motion of styles/motion.css. A comment with component is on that component (variant: which kind), not on a screen: fix it in components/<component>.html. A comment with style is on the Stylesheet (its page and, when named, a token or motion): change that in tokens.json or styles/motion.css, not in a screen.',
     query: { screen: { schema: text('Only this screen’s.'), optional: true }, direction },
   },
   {
@@ -238,7 +238,7 @@ const judging: AgentTool[] = [
     name: 'add_comment',
     operation: 'addDesignComment',
     description:
-      'Comments on an element of a screen state. move, when the comment is about how one screen or state becomes another, names both ends and the motion. With component, comments on that component: element.file is components/<component>.html, screen and state name one that draws it, and it takes no move.',
+      'Comments on an element of a screen state. move, when the comment is about how one screen or state becomes another, names both ends and the motion. With component, comments on that component: element.file is components/<component>.html, screen and state name one that draws it, and it takes no move. With style ({page, name?}), comments on the Stylesheet page and, with name, on that token or motion: element is {file: tokens.json or styles/motion.css, id: style, fx: 0, fy: 0}, and it takes no component and no move.',
     body: designCommentRequestSchema,
     query: { direction },
   },

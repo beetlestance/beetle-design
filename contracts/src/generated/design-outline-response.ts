@@ -71,6 +71,10 @@ export const designOutlineResponseSchema = {
             "maxLength": 120,
             "description": "A workspace path, such as screens/inbox.html."
           },
+          "group": {
+            "type": "string",
+            "description": "The screen's group in states.json, where it has one."
+          },
           "profiles": {
             "type": "array",
             "items": {

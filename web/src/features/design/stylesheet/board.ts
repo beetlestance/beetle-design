@@ -1,0 +1,175 @@
+/* A Stylesheet page as markup for the live frame, so that it is drawn with the design's own tokens,
+   styles, components and motions, in the theme chosen. Token values reach the styles only as
+   `var()`; text is escaped. */
+import { variableOf, type Item, type Page } from './pages.js';
+
+/** The page's own name; no screen of a design can take it. */
+export const BOARD = 'bd style';
+export const BOARD_FILE = `screens/${BOARD}.html`;
+
+/** The `data-id`s by which a press and a pin find the page, an item and an item's drawing. */
+export const PAGE_ID = 'bdp';
+export const cellId = (k: number) => `bds${k}`;
+export const useId = (k: number) => `bda${k}`;
+/** A motion's Play, a press of which starts no comment. */
+export const PLAY_ID = /^bdy\d+$/;
+
+/** The room an artwork has in its cell, in the page's pixels. */
+export const ART = { width: 160, height: 112 };
+
+const escaped = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ACCENT = 'var(--color-accent,currentColor)';
+const LINE = 'color-mix(in srgb,currentColor 18%,transparent)';
+
+const CSS = `
+.bd-sm{position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:32px 40px;font-size:13px}
+.bd-sm *{box-sizing:border-box}
+.bd-sm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px}
+.bd-sm-grid.is-art{grid-template-columns:repeat(auto-fill,minmax(${ART.width}px,1fr))}
+.bd-sm-grid.is-icons{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.is-icons .bd-sm-name{font-size:12px;font-weight:400;overflow-wrap:anywhere}
+.bd-sm-cell{display:flex;flex-direction:column;gap:4px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 120px}
+.bd-sm-art{position:relative;display:flex;align-items:center;justify-content:center;width:${ART.width}px;height:${ART.height}px;overflow:hidden}
+.bd-sm-art>div{display:flex;flex:none;align-items:center;justify-content:center;width:${ART.width}px;contain:layout}
+.bd-sm-art>div>*{flex:none}
+.bd-sm-blank{position:absolute;font-size:12px}
+:where(.bd-sm-art svg[viewBox]:not([width])){width:${ART.width}px}
+.bd-sm-icon{display:flex;align-items:center;height:40px}
+.bd-sm-row{display:flex;align-items:center;gap:24px;min-height:80px;box-shadow:inset 0 -1px 0 ${LINE}}
+.bd-sm-stage{display:flex;flex:1;align-items:center;min-width:0;overflow:hidden;padding:12px}
+.bd-sm-facts{display:flex;flex-direction:column;gap:2px;width:200px;flex:none;overflow-wrap:anywhere}
+.bd-sm-name{font-weight:600;font-family:var(--font-family-code,ui-monospace,monospace)}
+.bd-sm-meta{font-size:12px}
+.bd-sm-changed{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--color-info,currentColor)}
+.bd-sm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bd-sm-swatch{height:56px;margin-bottom:4px;border-radius:8px;box-shadow:inset 0 0 0 1px ${LINE}}
+.bd-sm-track{position:relative;flex:1;height:24px;border-radius:12px;box-shadow:inset 0 0 0 1px ${LINE}}
+.bd-sm-dot{position:absolute;top:4px;left:calc(100% - 20px);width:16px;height:16px;border-radius:50%;background:${ACCENT}}
+.bd-sm-sample{width:48px;height:48px;border-radius:8px;background:${ACCENT}}
+.bd-sm-play{flex:none;min-height:32px;padding:0 16px;border:0;border-radius:16px;background:transparent;box-shadow:inset 0 0 0 1px currentColor;color:inherit;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.bd-sm-play:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@keyframes bd-sm-run{from{left:4px}}
+`;
+
+const times = (used: number) => (used === 0 ? 'unused' : used === 1 ? 'used once' : `used ${used} times`);
+
+function named({ name }: Item, changed: boolean): string {
+  const dot = changed
+    ? '<span class="bd-sm-changed" aria-hidden="true"></span><span class="bd-sm-sr">Changed: </span>'
+    : '';
+  return `<span class="bd-sm-name">${dot}${escaped(name.replaceAll('.', '-'))}</span>`;
+}
+
+const meta = (text: string) => `<span class="bd-sm-meta">${escaped(text)}</span>`;
+
+const facts = (item: Item, changed: boolean, said: string) =>
+  `<span class="bd-sm-facts">${named(item, changed)}${meta(said)}</span>`;
+
+const valued = ({ value = '', used = 0 }: Item) => `${value} · ${times(used)}`;
+
+const reading = (item: Item) => `var(${variableOf(item.name)})`;
+
+const LENGTH = /^(-?[\d.]+(px|r?em|pt|%|v[wh])|(calc|clamp|min|max)\(.*\))$/;
+
+/** Which property a type token is, by its value and name. */
+function typeStyle(item: Item): string {
+  const { name, value = '' } = item;
+  if (/spacing|tracking/.test(name)) return `letter-spacing:${reading(item)}`;
+  if (/leading|line/.test(name)) return `line-height:${reading(item)};white-space:normal;max-width:24ch`;
+  if (LENGTH.test(value)) return `font-size:${reading(item)}`;
+  if (/^\d+$/.test(value) || /weight/.test(name)) return `font-weight:${reading(item)}`;
+  return `font-family:${reading(item)}`;
+}
+
+const SHAPES: Partial<Record<Page['id'], (item: Item) => string>> = {
+  type: (item) => `<span style="white-space:nowrap;${typeStyle(item)}">Sphinx of black quartz, judge my vow</span>`,
+  spacing: (item) => `<span style="height:24px;width:${reading(item)};background:${ACCENT}"></span>`,
+  radius: (item) => `<span style="width:112px;height:56px;border-radius:${reading(item)};background:${ACCENT}"></span>`,
+  shadow: (item) =>
+    `<span style="width:160px;height:56px;border-radius:8px;background:var(--color-surface,transparent);box-shadow:${reading(item)}"></span>`,
+};
+
+/** A motion: the sample, what it is, and Play, which the rules below run it from. */
+function motionRow(item: Item, k: number, changed: boolean): { row: string; rule: string } {
+  const duration = /^[\d.]+m?s$/.test(item.value ?? '');
+  const stage = item.motion
+    ? `<span class="bd-sm-stage"><span class="bd-sm-sample bd-sm-m${k}"></span></span>`
+    : `<span class="bd-sm-track"><span class="bd-sm-dot bd-sm-m${k}"></span></span>`;
+  const run = item.motion
+    ? `animation:${item.motion.as ?? `${item.name} 600ms ease both`}`
+    : `animation:bd-sm-run ${duration ? `${reading(item)} ease` : `600ms ${reading(item)}`} both`;
+  const said = item.motion ? (item.motion.as ?? 'not used') : valued(item);
+  const play = `<button data-id="bdy${k}" class="bd-sm-play" type="button" tabindex="0" aria-label="Play ${escaped(item.name)}">Play</button>`;
+  return {
+    row: `<div data-id="${cellId(k)}" class="bd-sm-row">${stage}${facts(item, changed, said)}${play}</div>`,
+    // Not while pressed, so that pressing again plays it again.
+    rule: `.bd-sm-row:has(.bd-sm-play:focus:not(:active)) .bd-sm-m${k}{${run}}`,
+  };
+}
+
+function motions(page: Page, changed: ReadonlySet<string>): string {
+  const rows = page.items.map((item, k) => motionRow(item, k, changed.has(item.name)));
+  const rules = rows.map((r) => r.rule).join('');
+  return `<style>@media (prefers-reduced-motion:no-preference){${rules}}</style>${rows.map((r) => r.row).join('')}`;
+}
+
+const cell = (inside: string, k: number) => `<div data-id="${cellId(k)}" class="bd-sm-cell">${inside}</div>`;
+
+/** How the artworks are drawn: how much smaller each is, and the `data-id`s of those that draw
+    nothing. */
+export interface Art {
+  zooms: Record<string, number>;
+  blank: ReadonlySet<string>;
+}
+
+/** An artwork's cell, shown as a component sheet shows its own (`data-bd-cell`, frame/shown.ts):
+    what the design's styles hide outside its place is revealed. */
+function artCell(item: Item, k: number, { zooms, blank }: Art): string {
+  const said = blank.has(useId(k)) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
+  return (
+    `<div class="bd-sm-art"><div data-bd-cell style="zoom:${zooms[useId(k)] ?? 1}">` +
+    `<bd-use data-id="${useId(k)}" name="${escaped(item.name)}"></bd-use></div>${said}</div>`
+  );
+}
+
+function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] | undefined {
+  const name = (item: Item) => named(item, changed.has(item.name));
+  if (page.id === 'colours')
+    return page.items.map((item, k) =>
+      cell(
+        `<span class="bd-sm-swatch" style="background:${reading(item)}"></span>${name(item)}` +
+          `${meta(item.value ?? '')}${meta(times(item.used ?? 0))}`,
+        k,
+      ),
+    );
+  if (page.id === 'icons')
+    return page.items.map((item, k) =>
+      cell(
+        `<span class="bd-sm-icon"><bd-use data-id="${useId(k)}" name="icon" kind="${escaped(item.name)}"></bd-use></span>${name(item)}`,
+        k,
+      ),
+    );
+  if (page.id !== 'artwork') return undefined;
+  return page.items.map((item, k) => cell(`${artCell(item, k, art)}${name(item)}`, k));
+}
+
+/** The page's markup; `art` scales the artworks that are larger than their cells. */
+export function boardOf(page: Page, changed: ReadonlySet<string>, art: Art): string {
+  const cells = cellsOf(page, changed, art);
+  const look = { artwork: ' is-art', icons: ' is-icons' }[page.id as string] ?? '';
+  const grid = `bd-sm-grid${look}`;
+  const shape = SHAPES[page.id];
+  const body = cells
+    ? `<div class="${grid}">${cells.join('')}</div>`
+    : shape
+      ? page.items
+          .map(
+            (item, k) =>
+              `<div data-id="${cellId(k)}" class="bd-sm-row"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
+          )
+          .join('')
+      : motions(page, changed);
+  return `<div data-id="${PAGE_ID}" class="bd-sm"><style>${CSS}</style>${body}</div>`;
+}

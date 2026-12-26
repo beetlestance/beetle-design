@@ -2,6 +2,7 @@
    the state that shows it and the elements it is in: what a state opens is looked at with it open.
    Keys are read as the frame reads them: under the `data` of the uses around them, and what fills a
    slot where it is written (frame/render.ts). */
+import { otherKind } from '../componentUses.js';
 import { attributesOf } from '../../../../frame/attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { textKeyOf } from '@beetle-design/contracts/attributes';
@@ -38,6 +39,9 @@ interface Writing {
   row: { list: string; chain: string[] } | null;
   /** What the use of this component gives its slots. */
   given: Map<string, { slot: Element; from: Writing }>;
+  /** The `kind` of the use that placed the component written in, null when it gives none; undefined
+      in the screen itself. */
+  kind?: string | null | undefined;
 }
 
 interface Place extends Writing {
@@ -95,19 +99,21 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     // A state may open the use itself: everything its component draws.
     const state = screen.states.find((s) => address !== null && s.open === address) ?? at.state;
     const path = address === null ? null : `${address}/`;
-    const inside = { file: `components/${name}.html`, use: path, chain, state, depth: at.depth + 1 };
+    const kind = use.getAttribute('kind');
+    const inside = { file: `components/${name}.html`, use: path, chain, state, kind, depth: at.depth + 1 };
     walk(templateOf(parseComponent(html)), { ...at, ...inside, given: slotsOf(use, at) });
   };
   /** A slot's place in a component: what the use gives it, else its own content. */
   const slot = (el: Element, at: Place) => {
     const found = at.given.get(el.getAttribute('name') ?? '');
     if (!found) return walk(el, at);
-    const { file, use, chain, given } = found.from;
+    const { file, use, chain, given, kind } = found.from;
     // A list around the slot is around what fills it, unless that is written outside its `data`.
     const row = at.row && within(at.row.chain, chain) ? at.row : found.from.row;
-    return walk(found.slot, { ...at, file, use, chain, given, row });
+    return walk(found.slot, { ...at, file, use, chain, given, kind, row });
   };
   const enter = (el: Element, at: Place): void => {
+    if (otherKind(el, at)) return;
     if (el.localName === 'bd-use') return place(el, at);
     if (el.localName === 'bd-slot') return slot(el, at);
     const id = el.getAttribute('data-id');

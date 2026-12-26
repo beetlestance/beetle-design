@@ -1,13 +1,15 @@
-/* The right panel of a component: what uses it, and its comments, as tabs. */
+/* The right panel of a component or a sheet: what uses it, and its comments, as tabs. */
 import { useState } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
-import { variantSaid, type ComponentUses, type Kind } from './componentUses.js';
+import type { ComponentPage } from './componentSheets.js';
+import { variantSaid, type ComponentIndex, type ComponentUses, type Kind } from './componentUses.js';
 import { DesignComments } from './DesignComments.js';
 import { DesignComposer } from './DesignComposer.js';
 import { GoneComments } from './GoneComments.js';
+import { titleOf } from './model.js';
 import { PanelTabs } from './PanelTabs.js';
 import { ScreenLinks } from './UsedBy.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
@@ -48,14 +50,44 @@ function Uses({ uses }: { uses: ComponentUses }) {
   );
 }
 
+/** One component of a sheet, folding open to its kinds and screens. */
+function Member({ name, uses, open: named }: { name: string; uses: ComponentUses; open: boolean }) {
+  const [open, setOpen] = useState(named);
+  return (
+    <div className="ins-group ins-used cp-member">
+      <button type="button" className="ins-line" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="down" />
+        <span>{titleOf(name)}</span>
+        <span className="ins-raw">
+          {uses.total}
+          <span className="sr-only">{uses.total === 1 ? ' use' : ' uses'}</span>
+        </span>
+      </button>
+      {open && <Uses uses={uses} />}
+    </div>
+  );
+}
+
+/** A sheet lists each of its components, the one the link names open. */
+function PageUses({ page, name, index }: { page: ComponentPage; name: string; index: ComponentIndex }) {
+  const uses = index.get(name);
+  if (!page.sheet) return uses && <Uses key={name} uses={uses} />;
+  return page.names.map((member) => {
+    const found = index.get(member);
+    // Made anew when the link comes to name it, so that it opens.
+    return found && <Member key={`${member} ${member === name}`} name={member} uses={found} open={member === name} />;
+  });
+}
+
 export function ComponentPanel(props: {
   workspace: ReadyWorkspace;
+  page: ComponentPage;
   name: string;
-  uses: ComponentUses;
+  index: ComponentIndex;
   reviewing: Reviewing;
   elements: Anchor[];
 }) {
-  const { workspace, name, uses, reviewing, elements } = props;
+  const { workspace, page, name, index, reviewing, elements } = props;
   const { panel, setPanel, writing } = reviewing;
   const tabs = (
     <PanelTabs
@@ -69,7 +101,14 @@ export function ComponentPanel(props: {
   return (
     <>
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
-      {panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} tabs={tabs} component />}
+      {panel === 'comments' && (
+        <DesignComments
+          workspace={workspace}
+          reviewing={reviewing}
+          tabs={tabs}
+          component={page.sheet ? 'sheet' : true}
+        />
+      )}
       {panel === 'uses' && (
         <section className="rv-comments dz-comments" aria-label="Uses">
           <div className="thread-head">
@@ -84,7 +123,7 @@ export function ComponentPanel(props: {
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <Uses key={name} uses={uses} />
+          <PageUses page={page} name={name} index={index} />
         </section>
       )}
       {writing.draft && <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />}

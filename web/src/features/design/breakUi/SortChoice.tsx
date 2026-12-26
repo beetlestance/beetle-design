@@ -1,5 +1,6 @@
 /* What a finding is: a bug, expected, or something the product never sends. A bug is a comment
    pinned to what broke, read by people and agents like any other. */
+import { onAScreen } from '@beetle-design/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { fingerprint, type DesignSorted, type DesignSortRequest } from '@beetle-design/contracts';
 import { thisBrowser } from '../../../app/browser.js';
@@ -210,7 +211,7 @@ export function SortedAs(props: { project: string; entry: DesignSorted; readOnly
   const { project, entry, readOnly, onUndone } = props;
   const { people, comments = [] } = useDesignReview(project).data ?? {};
   // A bug's comment, by its number on the screen.
-  const mine = comments.filter((c) => c.screen === entry.screen && !c.component);
+  const mine = comments.filter((c) => c.screen === entry.screen && onAScreen(c));
   const comment = mine.find((c) => c.id === entry.comment);
   const { unsort, undo } = useReviewWrites(project);
   return (

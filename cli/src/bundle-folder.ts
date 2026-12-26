@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { open, readdir, readFile, stat } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { encodeBatch, inFlight, planSends, sendWidth, type BatchLimits } from '@beetle-design/contracts';
 import { Failure } from './failure.js';
 import { send, sendJson } from './http.js';
@@ -34,7 +34,7 @@ async function filesIn(folder: string): Promise<LocalFile[]> {
   const found: LocalFile[] = [];
   for (const entry of files) {
     const file = join(entry.parentPath, entry.name);
-    const path = file.slice(join(folder, sep).length).split(sep).join('/');
+    const path = relative(folder, file).split(sep).join('/');
     found.push({ path, size: (await stat(file)).size, sha256: await hashOf(file) });
   }
   return found;

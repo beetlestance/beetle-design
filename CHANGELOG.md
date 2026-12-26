@@ -3,6 +3,40 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.54.0
+
+- **Stylesheet**, a third section of a design's Review panel: pages for its colours, type, spacing,
+  radius, shadow and motion, drawn with the design's own values in the theme chosen, with what changed
+  since the last named version. **Play** runs each motion. Only pages with something in them are
+  listed.
+- **Icons** and **Artwork** pages in the Stylesheet: every kind of a component named `icon`, and every
+  component marked `data-piece="artwork"`. These are no longer listed under Components.
+- Comment on the Stylesheet: on a colour, type style, spacing, radius, shadow or motion, on a page,
+  or on one icon or artwork. Agents are told which token or drawing to change. Each page's row says
+  what waits on it, and the filter has **Open comments** and **Fixed, check it**.
+- In a component, an element with `data-kind="back"` is put on the page only for a use whose `kind`
+  is that: an icon component no longer puts every shape, hidden, into every use. Changing one icon
+  marks only the screens that draw it.
+- Stylesheet pages are laid out to the stage's width at 100 %, not as a shrunk screen. Artwork that
+  the design shows only in a certain place or theme is shown there too.
+- Screens can be put in named groups that fold in the side panel: add `group` to a screen in
+  `states.json`. Grouping changes nothing that is drawn, so no approval lapses.
+- Component sheets: components that name the same `<template data-sheet="…">` are one row in
+  Components and one page, each under its own heading with its kinds side by side. Comments stay on
+  their own component, and a link to one opens the sheet at it. A menu or a dialog that a state opens is shown on its sheet,
+  in its own place.
+- Fixed: on a component's page, the top bar's Review tab goes back to the screen under it.
+- Fixed: a zoomed design board no longer leaves the surround behind the panels unpainted.
+- The instructions agents follow begin with a way of working: tokens, then components that are reusable parts, then
+  screens; edit the design live; check what changed.
+- A component whose `<template>` holds more than one element is refused on save, instead of showing only the first.
+  Stored versions still open.
+- Fixed: the review and the handoff of a design with more than 100 states on one screen could not be read.
+- The refusal of too many states names the screen, the limit and the installation's version.
+- Comparing with an earlier version, the Changes tab lists what concerns the screen on view; a press shows the rest.
+- Compare variants with Play keeps the bottom bar in one row in narrower windows.
+- `beetle-design design create .` works, and files in hidden folders are left out.
+
 ## 0.53.1
 
 - `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it

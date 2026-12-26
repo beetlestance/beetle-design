@@ -1,5 +1,6 @@
 /* Hand off a named version (D6): which screens are approved there, what is still open, and the .zip or
    the words for an agent. Nothing is stored or sent; closing it leaves the review as it was. */
+import { onAScreen } from '@beetle-design/contracts';
 import { useId, useRef, useState } from 'react';
 import { DialogList } from '../../../components/DialogList.js';
 import { copyText } from '../../../app/files.js';
@@ -45,7 +46,7 @@ function Screen(props: { screen: HandoffScreen; version: string; out: boolean; o
 function Screens({ choice, version, onChange }: { choice: Choice; version: string; onChange: () => void }) {
   const { query, screens, chosen, rest, all, setIncluded } = choice;
   const unresolved = (query.data?.comments ?? []).filter((c) => c.status === 'open' || c.status === 'reopened');
-  const openOf = (screen: string) => unresolved.filter((c) => c.screen === screen && !c.component).length;
+  const openOf = (screen: string) => unresolved.filter((c) => c.screen === screen && onAScreen(c)).length;
   return (
     <section>
       <h3>

@@ -51,9 +51,33 @@ function LooksList({ changes }: { changes: Changes }) {
   );
 }
 
+/** The files' changes: the screen's own, and the rest one press away. */
+function FilesList({ changes }: { changes: Changes }) {
+  const { files, list, index, failed, select } = changes;
+  const { listed, elsewhere, all, toggle } = list;
+  return (
+    <section aria-label="Changed in the files">
+      <h3>{files ? `Changed in the files · ${listed.length}` : 'Changed in the files'}</h3>
+      {!files && <p role="status">{failed ? 'The changes could not be read.' : 'Comparing'}</p>}
+      {files && listed.length === 0 && <p>{elsewhere > 0 ? 'Nothing differs on this screen.' : 'Nothing differs.'}</p>}
+      <ul>
+        {listed.map((i) => {
+          const item = files?.[i] as ChangeItem;
+          return <Item key={`${item.file} ${item.title}`} item={item} current={i === index} onPick={() => select(i)} />;
+        })}
+      </ul>
+      {elsewhere > 0 && (
+        <button type="button" className="btn ghost" onClick={toggle}>
+          {all ? 'This screen only' : `Show ${elsewhere} on other screens`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
   const { changes, tabs, onClose } = props;
-  const { files, before, index, failed, select } = changes;
+  const { before } = changes;
   return (
     <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
       <div className="thread-head">
@@ -68,16 +92,7 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <section aria-label="Changed in the files">
-        <h3>{files ? `Changed in the files · ${files.length}` : 'Changed in the files'}</h3>
-        {!files && <p role="status">{failed ? 'The changes could not be read.' : 'Comparing'}</p>}
-        {files?.length === 0 && <p>Nothing differs.</p>}
-        <ul>
-          {files?.map((item, i) => (
-            <Item key={`${item.file} ${item.title}`} item={item} current={i === index} onPick={() => select(i)} />
-          ))}
-        </ul>
-      </section>
+      <FilesList changes={changes} />
       {before && <LooksList changes={changes} />}
       <ApproveFoot />
     </section>

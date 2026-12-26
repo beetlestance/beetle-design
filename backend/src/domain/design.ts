@@ -10,6 +10,7 @@ import {
   type DesignTokens,
   kindProblems,
 } from '@beetle-design/contracts';
+import pkg from '../../package.json' with { type: 'json' };
 import { styleLineRules } from './css-rules.js';
 import { markupProblems as parsedMarkupProblems } from './design-html.js';
 import { partProblems } from './design-parts.js';
@@ -54,6 +55,16 @@ function parseJson(file: DesignText, problems: DesignProblem[]): unknown {
   }
 }
 
+const tooManyStates = /^\/screens\/(\S+)\/states must NOT have more than (\d+) items$/;
+
+/** The schema's words for too many states say neither which screen nor which installation: an
+    older one takes fewer. */
+const inWords = (error: string) =>
+  error.replace(
+    tooManyStates,
+    `screen $1 has more than $2 states, the most this installation (Beetle Design ${pkg.version}) takes for one screen`,
+  );
+
 function checked<T>(
   file: DesignText | undefined,
   check: (v: unknown) => { ok: true; value: T } | { ok: false; errors: string[] },
@@ -64,7 +75,7 @@ function checked<T>(
   if (value === undefined) return undefined;
   const result = check(value);
   if (result.ok) return result.value;
-  for (const error of result.errors.slice(0, 5)) problems.push({ path: file.path, message: error });
+  for (const error of result.errors.slice(0, 5)) problems.push({ path: file.path, message: inWords(error) });
   return undefined;
 }
 
