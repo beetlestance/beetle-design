@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type RefObject } from 'react';
+import { useCallback } from 'react';
 import type { Problems, ReviewModel } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
@@ -29,41 +29,25 @@ export interface GridProps {
   loupe: { open: LoupeState | null; pointer: PointerAt | null };
   /** The grid's scroll box, for the magnifier's pointer tracking. */
   onGrid: (el: HTMLDivElement | null) => void;
-  /** Set to a function that jumps to a section's heading, while the grid is shown. */
-  jumpRef: RefObject<((section: string) => void) | null>;
   /** Changed since: the marks of what changed since Before. */
   changes?: ChangesView | undefined;
 }
 
 type Grid = ReturnType<typeof useGrid>;
 
-/** The bundle's cases with a row, not counting the rows of captures only an earlier revision has. */
-const casesShown = (model: ReviewModel, layout: MatrixLayout) =>
-  new Set(
-    layout.rows.flatMap((r) => (r.kind === 'case' && !r.removed && !model.absent?.has(r.item.id) ? [r.item.id] : [])),
-  ).size;
-
 /** A case's review status as short marks with their status tone. */
 export type Marks = (caseId: string) => [tone: string, text: string][];
 
-function Corner({ model, layout, metrics }: { model: ReviewModel; layout: MatrixLayout; metrics: Metrics }) {
-  const shown = casesShown(model, layout);
-  const total = model.cases.length;
-  const absent = model.absent?.size ?? 0;
-  const cases =
-    shown === total
-      ? `${total.toLocaleString()} cases`
-      : `${shown.toLocaleString()} of ${total.toLocaleString()} cases`;
+function Corner({ metrics }: { metrics: Metrics }) {
   return (
     <div role="columnheader" aria-colindex={1} className="mx-corner" style={{ width: metrics.headWidth || undefined }}>
-      {cases}
-      {absent > 0 && ` · ${absent.toLocaleString()} not implemented`}
+      Screen and state
     </div>
   );
 }
 
-function Head(props: { model: ReviewModel; layout: MatrixLayout; grid: Grid; metrics: Metrics }) {
-  const { model, layout, grid, metrics } = props;
+function Head(props: { layout: MatrixLayout; grid: Grid; metrics: Metrics }) {
+  const { layout, grid, metrics } = props;
   const { sizes } = grid;
   const place = (c: number) => ({
     left: metrics.headWidth + (sizes.lefts[c] ?? 0),
@@ -72,7 +56,7 @@ function Head(props: { model: ReviewModel; layout: MatrixLayout; grid: Grid; met
   });
   return (
     <div role="row" aria-rowindex={1} className="mx-head" style={{ height: sizes.head }}>
-      <Corner model={model} layout={layout} metrics={metrics} />
+      <Corner metrics={metrics} />
       {grid.cols.map((c) => {
         const col = layout.columns[c];
         if (!col) return null;
@@ -176,7 +160,8 @@ function GridRow(props: {
     return (
       <div role="row" aria-rowindex={index + 2} className="mx-section" style={{ top }}>
         <div role="rowheader" aria-colindex={1} aria-colspan={layout.columns.length + 1}>
-          {row.section} <span className="dim">{row.note ?? row.count}</span>
+          {row.section}{' '}
+          <span className="dim">{row.note ?? `${row.count} ${row.count === 1 ? 'state' : 'states'}`}</span>
         </div>
       </div>
     );
@@ -229,8 +214,7 @@ function GridRow(props: {
 /** The matrix as an ARIA grid. Only the rows and columns on screen are in the DOM, plus the
     focused cell; each row is one strip of touching tiles on the chosen surround. */
 export function MatrixGrid(props: GridProps) {
-  const { model, layout, tile, metrics, frame, surround, start, onOpen, marksOf, loupe, onGrid, jumpRef, changes } =
-    props;
+  const { model, layout, tile, metrics, frame, surround, start, onOpen, marksOf, loupe, onGrid, changes } = props;
   const stack = metrics.stack;
   const flagLines = (row: CaseRow) => (stack ? linesOf(rowMarks(model, row, marksOf, changes), stack.width) : 0);
   const grid = useGrid(layout, tile, start, metrics, flagLines);
@@ -243,18 +227,6 @@ export function MatrixGrid(props: GridProps) {
       onGrid(el);
     },
     [gridRef, onGrid],
-  );
-  useEffect(() => {
-    jumpRef.current = (section) => {
-      const index = layout.rows.findIndex((r) => r.kind === 'section' && r.section === section);
-      if (index >= 0) grid.jump(index);
-    };
-  });
-  useEffect(
-    () => () => {
-      jumpRef.current = null;
-    },
-    [jumpRef],
   );
   return (
     <>
@@ -269,7 +241,7 @@ export function MatrixGrid(props: GridProps) {
         onKeyDown={grid.onKeyDown}
       >
         <div className="mx-sizer" style={{ width, height }}>
-          <Head model={model} layout={layout} grid={grid} metrics={metrics} />
+          <Head layout={layout} grid={grid} metrics={metrics} />
           {grid.rows.map((index) => (
             <GridRow
               key={index}

@@ -10,7 +10,7 @@ import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from '../useViewPrefs.js';
-import { FilterPanel, type SectionCount } from './FilterPanel.js';
+import { FilterPanel } from './FilterPanel.js';
 import { activeCount, applyFilters, matchesSearch, NO_FILTERS, type MatrixFilters } from './filters.js';
 import { REMOVED_PARAM } from '../compare/link.js';
 import { removedSection } from './changes.js';
@@ -98,16 +98,11 @@ function useMatrixKeys(
 
 const screenClass = (changes: boolean) => `rv mx has-panel${changes ? ' has-changes' : ''}`;
 
-/** The sections shown, in order, with their cases. */
-const sectionsOf = (layout: MatrixLayout): SectionCount[] =>
-  layout.rows.flatMap((r) => (r.kind === 'section' ? [{ section: r.section, count: r.count }] : []));
-
-/** The grid's element, for the magnifier, and the section jump it provides. */
+/** The grid's element, for the magnifier. */
 function useGridLink() {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const jump = useRef<((section: string) => void) | null>(null);
   const onGrid = useCallback((el: HTMLDivElement | null) => setElement(el), []);
-  return { element, onGrid, jump };
+  return { element, onGrid };
 }
 
 /** The filters and fold from the link, the review file, the comparison, and the layout they give. */
@@ -234,9 +229,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           model={model}
           filters={filters}
           counts={result.counts}
-          sections={sectionsOf(layout)}
           onChange={setFilters}
-          onJump={(section) => link.jump.current?.(section)}
           searchRef={search}
           revisions={<ChangedSince cmp={cmp} />}
         />
@@ -265,7 +258,6 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
               marksOf={(id) => reviewMarks(caseReview(model, review, id))}
               loupe={loupe}
               onGrid={link.onGrid}
-              jumpRef={link.jump}
               changes={cmp.view}
             />
           ) : (

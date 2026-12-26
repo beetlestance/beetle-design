@@ -1,5 +1,5 @@
-/* The Matrix's side panel: search, which states, the review status, the content, then the skins,
-   viewports and screens shown. */
+/* The design's side of the Matrix's filter panel: as the implementation's, then the content. */
+import { ChipGroup, MatrixPanel, oneOf, type Chip } from '../sides/MatrixPanel.js';
 import type { Design } from './model.js';
 import { byWidth } from './matrixSize.js';
 import { chosen, wantedOf, type Filter } from './matrixFilter.js';
@@ -7,28 +7,6 @@ import { STANDING_WORDS, type Standing } from './standing.js';
 import type { Change } from './view.js';
 
 const REVIEW: Standing[] = ['undecided', 'approved', 'changes', 'fixed'];
-
-interface Chip {
-  key: string;
-  label: string;
-  pressed: boolean;
-  onPick: () => void;
-}
-
-function Group({ title, chips }: { title: string; chips: Chip[] }) {
-  return (
-    <div role="group" aria-label={title}>
-      <h2>{title}</h2>
-      <div className="dz-chips">
-        {chips.map((c) => (
-          <button key={c.key} type="button" className="dz-chip" aria-pressed={c.pressed} onClick={c.onPick}>
-            {c.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 interface Props {
   design: Design;
@@ -53,62 +31,35 @@ function several(props: Props, key: Filter, all: { id: string; label: string }[]
   }));
 }
 
-/** One of a few, each named. */
-const one = (choices: [key: string, label: string][], now: string, pick: (key: string) => void): Chip[] =>
-  choices.map(([key, label]) => ({ key, label, pressed: key === now, onPick: () => pick(key) }));
-
 export function MatrixFilters(props: Props) {
   const { design, params, profile, onChange } = props;
   const wanted = wantedOf(params);
   return (
-    <aside className="dz-rail dz-filters" aria-label="Matrix filters">
-      <label className="dz-search">
-        <span>Search</span>
-        <input
-          type="search"
-          className="vw-input"
-          placeholder="Screen or state"
-          value={wanted.search}
-          onChange={(event) => onChange({ find: event.target.value || undefined })}
-        />
-      </label>
-      <Group
-        title="Show"
-        chips={one(
-          [
-            ['all', 'All states'],
-            ['problems', 'Problems only'],
-          ],
-          wanted.problems ? 'problems' : 'all',
-          (key) => onChange({ only: key === 'all' ? undefined : key }),
-        )}
-      />
-      <Group
-        title="Review"
-        chips={one(
-          [['any', 'Any'], ...REVIEW.map((s): [string, string] => [s, STANDING_WORDS[s]])],
-          wanted.review ?? 'any',
-          (key) => onChange({ stands: key === 'any' ? undefined : key }),
-        )}
-      />
-      <Group
-        title="Content"
-        chips={one(
+    <MatrixPanel
+      search={{ value: wanted.search, onChange: (find) => onChange({ find: find || undefined }) }}
+      problems={wanted.problems}
+      onProblems={(problems) => onChange({ only: problems ? 'problems' : undefined })}
+      review={oneOf(
+        [['any', 'Any'], ...REVIEW.map((s): [string, string] => [s, STANDING_WORDS[s]])],
+        wanted.review ?? 'any',
+        (key) => onChange({ stands: key === 'any' ? undefined : key }),
+      )}
+      theme={several(props, 'skins', design.file.skins)}
+      size={several(props, 'vps', byWidth(design.file.viewports))}
+      screens={several(
+        props,
+        'screens',
+        design.screens.map((s) => ({ id: s.id, label: s.title })),
+      )}
+    >
+      <ChipGroup
+        legend="Content"
+        chips={oneOf(
           design.file.profiles.map((p): [string, string] => [p.id, p.label]),
           profile,
           (key) => onChange({ profile: key }),
         )}
       />
-      <Group title="Skins" chips={several(props, 'skins', design.file.skins)} />
-      <Group title="Viewports" chips={several(props, 'vps', byWidth(design.file.viewports))} />
-      <Group
-        title="Screens"
-        chips={several(
-          props,
-          'screens',
-          design.screens.map((s) => ({ id: s.id, label: s.title })),
-        )}
-      />
-    </aside>
+    </MatrixPanel>
   );
 }
