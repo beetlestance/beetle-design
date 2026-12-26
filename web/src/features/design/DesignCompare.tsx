@@ -1,5 +1,6 @@
 /* Compare: an earlier version and the one on screen, live side by side, with a rail of what
    changed. Choosing a change shows its screen and state and outlines the element in both. */
+import { PanelButton } from '../../components/DockParts.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -10,7 +11,7 @@ import { changeItems, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { CompareFigure } from './CompareFigure.js';
 import { useDesignFiles } from './data.js';
 import { DesignDock } from './DesignDock.js';
-import { CompareButton, PanelButton, SizeChoices } from './DesignControls.js';
+import { CompareButton, SizeChoices } from './DesignControls.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { DesignTop } from './DesignTop.js';
@@ -208,7 +209,7 @@ function CompareDock(props: {
         away={chrome.away}
         onWake={chrome.wake}
         groups={{
-          panel: <PanelButton chrome={chrome} />,
+          panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
           size: <SizeChoices workspace={workspace} current={viewport} />,
           zoom: <SizeGroup zoom={zoom} scale={scale} />,
           surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,

@@ -334,7 +334,7 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       scale={state.zoom.shown}
       onPanel={layers.toggleSide}
       panelShown={layers.side}
-      {...comparingOf(state, removed)}
+      {...comparingOf(state)}
     />
   );
 }

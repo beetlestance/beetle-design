@@ -12,9 +12,11 @@ export function Figure(props: {
   common?: { width: number; height: number } | undefined;
   caption?: ReactNode;
   aside?: string | undefined;
+  /** At the caption's right: what the comparison found. */
+  note?: ReactNode;
   children: ReactNode;
 }) {
-  const { box, common, caption, aside, children } = props;
+  const { box, common, caption, aside, note, children } = props;
   // The figure's width comes from the image's own size, so the caption is as wide as the image.
   const size = {
     '--w': box.width,
@@ -23,10 +25,11 @@ export function Figure(props: {
   } as CSSProperties;
   return (
     <figure className="rv-fig" style={size}>
-      {(caption || aside) && (
+      {(caption || aside || note) && (
         <figcaption>
           <span>{caption}</span>
           {aside && <span className="dim">{aside}</span>}
+          {note}
         </figcaption>
       )}
       {children}
