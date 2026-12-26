@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.53.1
 
 - `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it
   works as before but is not listed or counted as one, and Inspect names the component around it.
