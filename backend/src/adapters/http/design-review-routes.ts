@@ -98,16 +98,13 @@ const subjectOf = (comment: DesignComment): string => {
 
 /** The screens of a version that may look different from another, for the page to compare. */
 function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
-  scope.get<{ Params: { project: string; version: string }; Querystring: { against?: string; states?: string } }>(
+  scope.get<{ Params: { project: string; version: string }; Querystring: { against?: string } }>(
     `${design}/versions/:version/differs`,
     async (request, reply) => {
       const { version } = request.params;
       if (!versionPattern.test(version)) return bad(reply, 'Need a version id or head.');
       const against = request.query.against ?? '';
-      return answer(
-        reply,
-        await differingFrom(deps, placeOf(request), { version, against, states: request.query.states === '1' }),
-      );
+      return answer(reply, await differingFrom(deps, placeOf(request), { version, against }));
     },
   );
 }

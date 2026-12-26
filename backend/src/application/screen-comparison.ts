@@ -1,7 +1,7 @@
 /* What differs between two versions, computed once for a pair and kept: a version's files never
    change. Other requests are answered between one screen and the next, and two requests for the
    same pair share one computation. */
-import { hashOfLooks, stateHashes } from './state-fingerprints.js';
+import { createHash } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import type { Files } from '../domain/handoff-parts.js';
@@ -18,33 +18,11 @@ export interface Comparison {
   screens: DesignDiffersResponse['screens'];
 }
 
-export { hashOfLooks };
-
-function screenEntry(
-  screen: string,
-  looks: { before: string | null; after: string },
-  memo: Memo,
-): Comparison['screens'][number] {
-  const after = hashOfLooks(looks.after);
-  const prior = looks.before;
-  if (prior === null) return { screen, before: null, after };
-  const before = hashOfLooks(prior);
-  const earlier = stateHashes(before, () => prior, memo);
-  const later = stateHashes(after, () => looks.after, memo);
-  const fingerprints = [...later].flatMap(([state, now]) => {
-    const was = earlier.get(state);
-    return was ? [{ state, before: was, after: now }] : [];
-  });
-  return fingerprints.length ? { screen, before, after, fingerprints } : { screen, before, after };
-}
+export const hashOfLooks = (looks: string) => createHash('sha256').update(looks).digest('hex').slice(0, 32);
 
 const comparisonBytes = ({ listed, screens }: Comparison, key: string) =>
   screens.reduce(
-    (sum, s) =>
-      (s.moved ?? []).reduce(
-        (all, m) => all + 150 + 150 * m.from.length,
-        sum + 250 + 384 * (s.fingerprints?.length ?? 0),
-      ),
+    (sum, s) => (s.moved ?? []).reduce((all, m) => all + 150 + 150 * m.from.length, sum + 250),
     entryBytes(key) + 60 * listed.length,
   );
 const kept = boundedCache<string, Comparison>(megabytes(4), comparisonBytes);
@@ -57,7 +35,12 @@ async function compare(start: Files, latest: Files): Promise<Comparison> {
     await setImmediate();
     const { screen, listed, looks } = judge(name);
     if (listed) out.listed.push(screen);
-    if (looks) out.screens.push(screenEntry(screen, looks, memo));
+    if (looks)
+      out.screens.push({
+        screen,
+        before: looks.before === null ? null : hashOfLooks(looks.before),
+        after: hashOfLooks(looks.after),
+      });
   }
   out.listed.sort();
   await setImmediate();

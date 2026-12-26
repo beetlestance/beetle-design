@@ -963,8 +963,8 @@ supplies component changes.
 
 **Changed** lists what looks different from the newest named version before the one shown, which its
 hover label names; the filter has no such choice where there is none. The installation says which screens are
-made of something else (`GET /design/versions/{version}/differs` with `states=1`). Matching
-state inputs need no drawing. For the remaining states the browser draws missing sides
+made of something else (`GET /design/versions/{version}/differs`). For states on those
+screens the browser draws missing sides
 in each theme and size in hidden live frames
 (`features/design/changed/`), and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
 the words where they stand, what is painted, pictures, what a control is called and the hover and
@@ -976,7 +976,7 @@ so is every state where themes, sizes or direction changed. One difference settl
 
 Each successful drawing can be reused across checkpoints and page loads in the same browser.
 `beetle-design.drawings.1` holds only short keys and visual hashes, capped at 512 KiB of
-UTF-16 data. Keys include the project, state or screen inputs, drawing coordinates, renderer
+UTF-16 data. Keys include the project, screen hash, state, drawing coordinates, renderer
 build, comparison rule, browser, display settings, preferences and sampled font metrics.
 Storage failure falls back to memory. Missing or incompatible entries trigger drawing.
 The last version read is referenced weakly for file reuse. If only the parsed design

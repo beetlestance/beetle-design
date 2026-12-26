@@ -91,7 +91,7 @@ function usePlans(workspace: Workspace, pairs: Pair[]) {
       enabled: design?.versionId === version.id,
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         getJson(
-          `${pathOf(project)}/versions/${version.id}/differs?against=${against}&states=1`,
+          `${pathOf(project)}/versions/${version.id}/differs?against=${against}`,
           checkDesignDiffersResponse,
           signal,
         ),
