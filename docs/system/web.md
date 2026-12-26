@@ -159,6 +159,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
+  A pin stands up and right of its point, its lower left edge touching it, kept on the picture.
+- **Comment box**: at the bottom middle until something is chosen. Then it stands 8 px from it
+  (right, else left, above, below) between the top and bottom bars, clear of the side panels
+  where a side allows, else over one; with no side free, in the corner farthest from the pressed
+  point (`useBesideChosen.ts`, `place.ts`, shared with a finding's details). On a screenshot it
+  keeps 60 px around the point clear; on a design, the element's box.
 - **Accessibility**: opening another case is announced ("State 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`. It rings the part it explains and dims nothing; the open panel stays (on a phone
@@ -189,7 +195,7 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   at 390 px every group up to Run shows without scrolling.
 - **Screens sheet**: 62 % of the height, with its selects and Close in one row.
 - **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
-  over the review loop. A sheet covers the page or screenshot behind it, which keeps its size. At 560 px and under a first visit shows one image (Alone); a saved
+  over the review loop. The comment box does not move away from what is chosen here. A sheet covers the page or screenshot behind it, which keeps its size. At 560 px and under a first visit shows one image (Alone); a saved
   comparison choice wins. A single image stands at the top, under the bars.
 - **Matrix**: stacked (see below); the filter panel is the Filters button's overlay and the
   bundle counts are hidden.
@@ -302,7 +308,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   screen file and the browser it was seen in.
   A press on the live page pins the element under it (**New**, `c`, offers the elements on
   screen as a list, the keyboard way); pins follow the element through skins, viewports and content
-  and are hidden in Run. A list's row or a component placed twice pins to the nearest element whose
+  and are hidden in Run. A pin sits on the top right corner of its element, half outside it and
+  kept on the picture; more pins there stand to its left. A list's row or a component placed twice pins to the nearest element whose
   id names it alone, such as the list. A fixed comment shows the agent's note and version, with
   Resolve and Reopen. The review is read again every 5 s while the tab is visible.
 - **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`)
