@@ -4,7 +4,8 @@ The browser app, served by Nginx in the `web` image ([web](../docs/system/web.md
 React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No Node APIs.
 
 - Three pages (`vite.config.ts`): the app, and in `frame/` the design runtime in its sandbox
-  (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it, and `patch.ts`, which changes only the text where a
+  (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts` and `expand.ts`, which the app shares with it: components placed as
+  the app reads them too, `features/design/drawn.ts`; `scoped.ts`, a component's own style; and `patch.ts`, which changes only the text where a
   load allows it)
   and the same with the checks (`check.ts`, `checks/`, axe-core; `checks/look.ts` is Break UI's,
   `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare. The build inlines them into

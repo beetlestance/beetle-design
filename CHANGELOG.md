@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A `<bd-use>` may say where its component reads its content: `data="menus.screens"`. A component may
+  carry its own `<style>`, applied to it alone, and offer `<bd-slot name>` places for markup that
+  differs. Comments, Inspect, Break UI, handoff, outline and the version checks follow all three.
+  Designs that use none of them draw as before; `data` on `<bd-use>` is no longer passed on as
+  `data-prop-data`.
+- The sample design's menu is a component with its own style, and it and the navigation read their
+  words through `data`.
+
 ## 0.41.0
 
 - Empty, failed, loading and missing states in Review, Compare and a design's views are one centred
