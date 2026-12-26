@@ -67,6 +67,9 @@ export function planOf(design: Design, { combos, results }: Coverage): CheckJob[
 const VERSIONS_KEPT = 4;
 const none: Results = new Map();
 const store = new Map<string, Results>();
+export const completed = (design: Design, job: CheckJob) =>
+  resultOf(store.get(design.versionId) ?? none, job) !== undefined;
+
 const listeners = new Set<() => void>();
 
 const nameOf = (design: Design, { screen, state, profile, skin, viewport, colourOnly }: CheckJob) =>

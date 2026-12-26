@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Checks and Break UI group baseline measurements by viewport to reduce frame resizes.
+- Leaving Matrix immediately releases its previews. Returning to the same version restores
+  the scroll position. Scrolling drops component templates and styles that previews no longer use.
+- Comparing versions groups up to 16 states by viewport to spend less time resizing hidden frames.
+- Review, Checks and Break UI share up to two hidden pages. A new draft cancels obsolete
+  drawings. Matrix gives visible cells in the scroll direction priority.
+- Coverage reads components, lists and bound content in a background worker. Checks can
+  skip a clean text scan and share a page with Break UI for matching measurements.
+- Review can reuse previously rendered sides of a comparison across tabs in the same browser.
+- Opening another version can reuse unchanged files already available in the tab.
+
 ## 0.62.0
 
 - Saving a design no longer holds up every other request: the whole-design check is far quicker (about

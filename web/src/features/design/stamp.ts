@@ -6,16 +6,24 @@ import { readPath } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
 import { fieldsOf } from './fields.js';
 import { FRAMES, RUN } from './frames.js';
-import { parseMarkup } from './markup.js';
 import type { Design, ScreenDef } from './model.js';
-import { readPage, templateOf } from './page.js';
+import { readPage } from './page.js';
 import { stylesFor } from './styles.js';
 
 const NO_CONTENT = {};
 
-function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] {
+// Profile data varies but the screen dependency walk and CSS selection do not.
+const indexed = new WeakMap<Design, { screen: string; page: ReturnType<typeof indexScreen> }>();
+function indexScreen(design: Design, screen: ScreenDef) {
   const html = design.html[screen.id] ?? '';
-  const page = readPage(design.components, templateOf(parseMarkup(html)), html);
+  const page = readPage(design.components, html, true);
+  return { keys: page.keys, markup: page.markup, styles: stylesFor(design.css, page) };
+}
+function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] {
+  const previous = indexed.get(design);
+  const page = previous?.screen === screen.id ? previous.page : indexScreen(design, screen);
+  if (screen.profiles.length > 1 && page.styles.length < 256 * 1024) indexed.set(design, { screen: screen.id, page });
+  else indexed.delete(design);
   const fixture = design.fixtures[profile] ?? NO_CONTENT;
   const keys = [...page.keys].sort();
   const shown = fieldsOf(design.schema, fixture)
@@ -32,7 +40,7 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
     keys.map((key) => [key, readPath(fixture, key) ?? null]),
     shown,
     design.tokens,
-    stylesFor(design.css, page),
+    page.styles,
   ];
 }
 

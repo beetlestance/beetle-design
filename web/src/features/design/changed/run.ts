@@ -1,16 +1,14 @@
-/* Draws what is not known yet, one state at a time in idle moments while the tab is looked at and
+/* Draws what is not known yet, one pair at a time in idle moments while the tab is looked at and
    the reader is still (../quiet.ts): the earlier version in one hidden frame and the later in another. What is found is kept (../results.ts),
    so no version pair is drawn twice. */
 import { thisBrowser } from '../../../app/browser.js';
 import { drawingOf } from '../model.js';
 import { quiet } from '../quiet.js';
 import { isKnown, keep, keptUnder } from '../results.js';
-import { workers } from '../workers.js';
+import { background, count, yieldWork } from '../background.js';
+import { coordinated, drawingKey, recalled, remember } from './fingerprints.js';
 import { Eyes } from './eyes.js';
 import type { Drawing, Plan, Unit } from './plan.js';
-
-/** The frames are closed once there has been nothing to draw for this long. */
-const IDLE_MS = 10_000;
 
 /** After this many states in a row that could not be read, the rest are not tried. */
 const GIVE_UP = 3;
@@ -29,10 +27,19 @@ const open = (project: string, name: string) => answerOf(project, name) === unde
 /** What is known of a state: `false` once any drawing differs, `true` when every one is the same,
     `null` when it could not be read, undefined while it is being found out. */
 export function sameState(project: string, units: readonly Unit[]): boolean | null | undefined {
-  const names = units.flatMap((u) => u.drawings.map((d) => d.name));
-  if (names.some((name) => answerOf(project, name) === false)) return false;
-  if (names.some((name) => open(project, name))) return undefined;
-  return names.every((name) => answerOf(project, name) === true) ? true : null;
+  let pending = false;
+  let failed = false;
+  for (const unit of units) {
+    for (const { name } of unit.drawings) {
+      const answer = answerOf(project, name);
+      if (answer === false) return false;
+      if (answer === true) continue;
+      if (unread.has(name)) failed = true;
+      else pending = true;
+    }
+  }
+  if (pending) return undefined;
+  return failed ? null : true;
 }
 
 /** What is known of a state held against each it could have been: `true` once any is the same,
@@ -66,17 +73,47 @@ export function takenIn(project: string, plan: Plan): Set<string> {
 interface Job {
   project: string;
   unit: Unit;
+  priority: number;
   /** Every unit of the same state: one difference settles it. */
   state: readonly Unit[];
 }
 
-let queue: Job[] = [];
-/** Those before it in the queue have nothing left to draw. */
-let at = 0;
+interface Step {
+  job: Job;
+  drawing: Drawing;
+}
+
+// Resizing a sandbox waits for a browser layout. Keep the viewport steady
+// across nearby states, without delaying progress until the last screen.
+const BATCH_STATES = 16;
+function* steps(jobs: Job[]): Generator<Step> {
+  const states = new Set<Job['state']>();
+  const sizes = new Map<string, Step[]>();
+  let priority: number | undefined;
+  for (const job of jobs) {
+    if (job.priority !== priority || (states.size >= BATCH_STATES && !states.has(job.state))) {
+      for (const group of sizes.values()) yield* group;
+      sizes.clear();
+      states.clear();
+    }
+    priority = job.priority;
+    states.add(job.state);
+    for (const drawing of job.unit.drawings) {
+      const { width, height } = drawing.viewport;
+      const size = width + 'x' + height;
+      const group = sizes.get(size) ?? [];
+      group.push({ job, drawing });
+      sizes.set(size, group);
+    }
+  }
+  for (const group of sizes.values()) yield* group;
+}
+
+let pending = steps([]);
+let current: Step | undefined;
 let going = false;
-/** By side and size. A frame keeps one size: a hidden frame is slow to learn that it was resized. */
-const eyes = new Map<string, Eyes>();
-let closing: ReturnType<typeof setTimeout> | undefined;
+let active: { id: string; abort: AbortController } | undefined;
+const identity = ({ project, unit }: Job) => JSON.stringify([project, unit.drawings[0]?.name]);
 let changes = 0;
 const listeners = new Set<() => void>();
 
@@ -103,28 +140,8 @@ const tellSoon = () => {
   telling ??= setTimeout(tell, Math.max(0, told + TELL_MS - performance.now()));
 };
 
-const wanted = ({ project, unit, state }: Job) =>
-  sameState(project, state) === undefined &&
-  unit.drawings.some((d) => isKnown(project, d.name) && open(project, d.name));
-
-const idle = () =>
-  new Promise<void>((done) => {
-    if ('requestIdleCallback' in window) window.requestIdleCallback(() => done(), { timeout: 100 });
-    else setTimeout(done);
-  });
-
-function frameOf(side: 0 | 1, { viewport }: Drawing): Eyes {
-  // A small machine takes turns in one frame for each size.
-  const key = `${workers() > 1 ? side : 0}|${viewport.id}|${viewport.width}x${viewport.height}`;
-  const found = eyes.get(key) ?? new Eyes();
-  eyes.set(key, found);
-  return found;
-}
-
-function close() {
-  for (const one of eyes.values()) one.close();
-  eyes.clear();
-}
+const wanted = ({ job: { project, state }, drawing: { name } }: Step) =>
+  isKnown(project, name) && open(project, name) && sameState(project, state) === undefined;
 
 const say = (project: string, name: string, same: boolean) =>
   keep(project, name, { browser: thisBrowser, result: { same } });
@@ -135,46 +152,56 @@ type Page = ReturnType<typeof drawingOf>;
 async function lookAt(frame: Eyes, page: Page, { viewport }: Drawing) {
   const size = { width: viewport.width, height: viewport.height };
   // A tab in the background lays out late, and a drawing competes with the reader.
-  await quiet();
   const reason = page.ok ? await frame.load(page.payload, size) : page.reason;
   return reason === null ? { reason, hash: await frame.see(size) } : { reason, hash: '' };
 }
 
-type Seen = Awaited<ReturnType<typeof lookAt>>;
-
-/** Reuse both sides across approvals, moved states and variants. Only the verdict or hash survives. */
-const sides = new Map<string, Seen>();
-const MOST_SIDES = 5000;
-
-async function readSide(was: string, draw: () => Promise<Seen>): Promise<Seen> {
-  const known = sides.get(was);
-  if (known) return known;
-  const seen = await draw();
-  if (sides.size >= MOST_SIDES) sides.clear();
-  sides.set(was, seen);
+async function readSide(project: string, side: string, page: Page, drawing: Drawing, signal: AbortSignal) {
+  const key = drawingKey(project, side);
+  const hash = recalled(key);
+  if (hash) {
+    count('drawing hit');
+    return { reason: null, hash };
+  }
+  const valid = () => key === drawingKey(project, side);
+  const seen = await coordinated(key, signal, valid, () =>
+    background(
+      'compare',
+      Eyes,
+      async (frame) => {
+        const start = performance.now();
+        const answer = await lookAt(frame, page, drawing);
+        count('drawing read', performance.now() - start);
+        return answer;
+      },
+      signal,
+    ),
+  );
+  if (seen.reason === null && valid()) remember(key, seen.hash);
   return seen;
 }
 
-/** One drawing of both versions, kept when both were read. */
-async function compareAt(project: string, [before, after]: [Page, Page], drawing: Drawing) {
-  const [first, second] = [frameOf(0, drawing), frameOf(1, drawing)];
-  const was = () => readSide(drawing.was, () => lookAt(first, before, drawing));
-  const is = () => readSide(drawing.now, () => lookAt(second, after, drawing));
-  const [a, b] = first === second ? [await was(), await is()] : await Promise.all([was(), is()]);
-  // A state that does not load in either is the same nothing.
-  const loads = a.reason === null && b.reason === null;
-  say(project, drawing.name, loads ? a.hash === b.hash : a.reason === b.reason);
+// When the runtime omits state, only the opening target distinguishes two
+// states of this same screen. Keep the server verdict names state-specific.
+function sideOf(unit: Unit, drawing: Drawing, page: Page, side: 'before' | 'after') {
+  const original = side === 'before' ? drawing.was : drawing.now;
+  if (!page.ok || page.payload.state !== undefined) return original;
+  const { open, screenPath } = page.payload;
+  return JSON.stringify(['shared', unit.hashes[side], screenPath, open, unit.profile, unit.skin, drawing.viewport.id]);
 }
 
-/** Every size of a unit at once: they are drawn in frames of their own. */
-async function compare({ project, unit }: Job) {
-  const pages = [unit.from, unit.to].map(({ design, screen, state }) =>
+// Stop at the first difference. Never leave sibling draws running after a failed attempt.
+async function compare({ job: { project, unit }, drawing }: Step, signal: AbortSignal) {
+  const [before, after] = [unit.from, unit.to].map(({ design, screen, state }) =>
     drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }),
   ) as [Page, Page];
-  const left = unit.drawings.filter((d) => answerOf(project, d.name) === undefined);
-  const done = await Promise.allSettled(left.map((drawing) => compareAt(project, pages, drawing)));
-  const failed = done.find((d) => d.status === 'rejected');
-  if (failed) throw failed.reason;
+  const [a, b] = await Promise.all([
+    readSide(project, sideOf(unit, drawing, before, 'before'), before, drawing, signal),
+    readSide(project, sideOf(unit, drawing, after, 'after'), after, drawing, signal),
+  ]);
+  signal.throwIfAborted();
+  const same = a.reason === null && b.reason === null ? a.hash === b.hash : a.reason === b.reason;
+  say(project, drawing.name, same);
 }
 
 const giveUpOn = ({ unit }: Job) => {
@@ -184,46 +211,62 @@ const giveUpOn = ({ unit }: Job) => {
 let failures = 0;
 /** Counted up whenever the tab is hidden: a page drawn across that may answer late, and is asked again. */
 let hidden = 0;
-document.addEventListener('visibilitychange', () => (hidden += document.visibilityState === 'hidden' ? 1 : 0));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hidden++;
+    active?.abort.abort();
+  }
+});
 
-async function attempt(job: Job) {
+async function attempt(step: Step) {
+  const { job } = step;
   const before = hidden;
+  const abort = new AbortController();
+  active = { id: identity(job), abort };
   try {
-    await compare(job);
+    await compare(step, abort.signal);
     failures = 0;
   } catch {
-    close();
+    if (abort.signal.aborted) return;
+    abort.abort();
     if (hidden !== before) return;
     giveUpOn(job);
     failures += 1;
     if (failures < GIVE_UP) return;
-    queue.forEach(giveUpOn);
+    asked.variants.forEach(giveUpOn);
+    asked.design.forEach(giveUpOn);
     failures = 0;
+  } finally {
+    active = undefined;
   }
 }
 
 async function pump() {
   if (going) return;
   going = true;
-  clearTimeout(closing);
-  // Each draw already yields to the browser. Request idle time per burst instead of per skin.
+
+  // Yield even when a large run consists entirely of cache hits.
   let yieldAt = 0;
   for (;;) {
     if (performance.now() >= yieldAt) {
-      await idle();
-      yieldAt = performance.now() + 40;
+      await yieldWork();
+      yieldAt = performance.now() + 5;
     }
     await quiet();
-    while (at < queue.length && !wanted(queue[at] as Job)) at += 1;
-    const job = queue[at];
-    if (!job) break;
-    await attempt(job);
+    // Recheck each drawing after every await. A sibling may already
+    // have settled the state, or the selected draft may have changed.
+    current ??= pending.next().value;
+    if (!current) break;
+    if (!wanted(current)) {
+      current = undefined;
+      continue;
+    }
+    await attempt(current);
     tellSoon();
   }
   going = false;
   // The last is said at once.
   if (telling !== undefined) tell();
-  closing = setTimeout(close, IDLE_MS);
 }
 
 /** Who asks: the variants on view, or the design's Changed. Variants are on view, so go first. */
@@ -235,12 +278,21 @@ const asked: Record<Asker, Job[]> = { variants: [], design: [] };
 export function compareAll(jobs: Job[], asker: Asker) {
   asked[asker] = jobs;
   const seen = new Set<string>();
-  queue = [...asked.variants, ...asked.design].filter((job) => {
-    const name = job.unit.drawings[0]?.name ?? '';
+  function unique(job: Job) {
+    const name = identity(job);
     if (seen.has(name)) return false;
     seen.add(name);
     return true;
-  });
-  at = 0;
-  if (queue.some(wanted)) void pump();
+  }
+  const variants = asked.variants.filter(unique);
+  const design = asked.design.filter(unique);
+  if (active && !seen.has(active.id)) active.abort.abort();
+  current = undefined;
+  pending = ordered(variants, design);
+  if (seen.size) void pump();
+}
+
+function* ordered(variants: Job[], design: Job[]) {
+  yield* steps(variants);
+  yield* steps(design);
 }

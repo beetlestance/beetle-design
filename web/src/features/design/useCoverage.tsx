@@ -5,7 +5,10 @@
 import { rememberFailures } from './coverageSummary.js';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { unstamp } from '../../../frame/expand.js';
-import { reasonOf, unopened } from '../../../frame/render.js';
+import { analyse } from './structure.js';
+import { count, yieldWork } from './background.js';
+import { openTargets } from '../../../frame/address.js';
+import { reasonOf, NO_TARGET } from '../../../frame/render.js';
 import { thisBrowser } from '../../app/browser.js';
 import type { FrameResult } from './LiveFrame.js';
 import { parseComponent, parseMarkup } from './markup.js';
@@ -128,21 +131,47 @@ const toDraw = (design: Design, answers: Answers, combo: Combination) =>
 
 /** Answers why a combination does not load, or null. A screen is put together once for a profile:
     what a state adds is only the element it opens. Only one screen's pages are held. */
+// Kept locally for this exact parsed design only. Older saved Coverage
+// results and the DOM fallback still get a full Formatting scan.
+const clean = new WeakMap<Design, Set<string>>();
+export const cleanText = (design: Design, key: string) => clean.get(design)?.has(key) === true;
+interface PageIndex {
+  cleanText?: boolean;
+  targets: ReadonlySet<string>;
+  reason: string | null;
+}
+const loadFailure = (page: PageIndex, open: string | null) =>
+  page.reason ?? (open === null || page.targets.has(open) ? null : NO_TARGET(open));
 function loadReasons(design: Design) {
-  let held: { screen: string; pages: Map<string, { root: Element; reason: string | null }> } | undefined;
-  return ({ screen, state, profile }: Combination): string | null => {
+  let held: { screen: string; pages: Map<string, PageIndex> } | undefined;
+  return async ({ screen, state, profile, key }: Combination, signal: AbortSignal) => {
     const drawing = drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' });
     if (!drawing.ok) return drawing.reason;
     const { payload } = drawing;
     if (held?.screen !== screen.id) held = { screen: screen.id, pages: new Map() };
     let page = held.pages.get(profile);
     if (!page) {
-      const root = parseMarkup(payload.screen);
-      unstamp(root);
-      page = { root, reason: reasonOf({ ...payload, open: null, key: 0 }, root, parseComponent) };
+      const report = await analyse(payload, signal);
+      signal.throwIfAborted();
+      if (report) {
+        page = report;
+        count('coverage worker');
+      } else {
+        const start = performance.now();
+        const root = parseMarkup(payload.screen);
+        unstamp(root);
+        const reason = reasonOf({ ...payload, open: null, key: 0 }, root, parseComponent);
+        page = { targets: openTargets(root, payload.screenPath), reason };
+        count('coverage DOM', performance.now() - start);
+      }
       held.pages.set(profile, page);
     }
-    return page.reason ?? unopened(page.root, payload.screenPath, payload.open);
+    if (page.cleanText) {
+      const keys = clean.get(design) ?? new Set<string>();
+      keys.add(key);
+      clean.set(design, keys);
+    }
+    return loadFailure(page, payload.open);
   };
 }
 
@@ -154,33 +183,28 @@ function Pass({ design, combos }: { design: Design; combos: Combination[] }) {
   const loadReason = useMemo(() => loadReasons(design), [design]);
   useEffect(() => {
     takeUp(design, answers, combos);
-    const pending = combos.values();
-    let wanted = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    function schedule() {
-      void quiet().then(() => {
-        if (wanted) timer = setTimeout(next);
-      });
-    }
-    function next() {
-      const until = performance.now() + 5;
-      do {
-        const step = pending.next();
-        if (step.done) return;
-        const combo = step.value;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function pass() {
+      let until = 0;
+      for (const combo of combos) {
+        if (performance.now() >= until) {
+          await yieldWork();
+          await quiet(undefined, signal);
+          until = performance.now() + 5;
+        }
         if (!toDraw(design, answers, combo)) continue;
-        const reason = loadReason(combo);
+        const reason = await loadReason(combo, signal);
+        if (signal.aborted) return;
         const result = { ok: reason === null, reason, ms: 0 };
         keepLoad(design, combo, result);
         record(answers, combo.key, result, answers.all.size + 1 >= combos.length);
-      } while (performance.now() < until);
-      schedule();
+      }
     }
-    schedule();
-    return () => {
-      wanted = false;
-      clearTimeout(timer);
-    };
+    void pass().catch((error) => {
+      if (!signal.aborted) throw error;
+    });
+    return () => controller.abort();
   }, [design, answers, combos, kept, loadReason]);
   return null;
 }

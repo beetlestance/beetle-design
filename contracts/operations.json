@@ -328,7 +328,7 @@
       "path": "/projects/{project}/design/versions/{version}/files",
       "response": "design-files-response",
       "status": 200,
-      "auth": "session; version is a version id or head; ?direction=<id> for a direction; ?preview=first for the design card"
+      "auth": "session; version is a version id or head; ?direction=<id> for a direction; ?preview=first for the design card; ?since=<version id> for only missing blobs and reused references"
     },
     {
       "name": "readDesignOutline",

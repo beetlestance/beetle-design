@@ -3,7 +3,7 @@
 import { FINDINGS_MAX, lookKey, TEXT_MAX, type Level, type LookFinding, type Rule } from '../protocol.js';
 import { clipping } from './clipping.js';
 import { formatting } from './formatting.js';
-import { once } from './measures.js';
+import { kept, once } from './measures.js';
 import { overflow } from './overflow.js';
 import { overlap } from './overlap.js';
 import { anchorOf, type Problem } from './problem.js';
@@ -45,11 +45,22 @@ const named = (rule: Rule, found: Found[]): Raw[] => found.map((f) => ({ ...f, r
 const fromChecks = (problems: Problem[]): Raw[] =>
   problems.map(({ rule, element, other, message }) => ({ rule: rule as Rule, element, other, happens: message }));
 
+// Both reports read these rules in one stable measurement pass. The
+// overflow selectors and the order of each report remain different.
+export function commonProblems(cleanText = false) {
+  return kept('common problems', document.body, () => {
+    const clipped = clipping();
+    return {
+      text: cleanText ? [] : formatting(),
+      layout: [...clipped, ...lettersCut(clipped), ...spill(), ...overlap()],
+    };
+  });
+}
+
 function everything(): Raw[] {
-  const clipped = clipping();
-  const checks = [...overflow('innermost'), ...clipped, ...lettersCut(clipped), ...spill(), ...overlap()];
+  const { layout, text } = commonProblems();
   return [
-    ...fromChecks([...checks, ...formatting()]),
+    ...fromChecks([...overflow('innermost'), ...layout, ...text]),
     ...named('text-cut-off', hiddenLines()),
     ...named('out-of-reach', outOfReach()),
     ...named('squashed', squashed()),

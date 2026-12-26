@@ -1,14 +1,13 @@
 /* A thumbnail is sent only what its screen can use of the design: each frame keeps its own copy, and
    there are many. The page it draws is the one the whole design would draw, errors included: the
    components placed, the style rules that can apply and the schema's defaults for the keys bound.
-   Made once for a version's screen, so the frames of one screen are given the same objects. */
+   Only live payloads and the last screen keep the prepared inputs. */
 import type { LoadPayload } from '../../../frame/protocol.js';
-import { parseMarkup } from './markup.js';
 import { readPage } from './page.js';
 import { rulesFor } from './styles.js';
 
 type Drawn = Omit<LoadPayload, 'key'>;
-type Fit = Pick<Drawn, 'css' | 'components' | 'schema'>;
+type Fit = Pick<Drawn, 'css' | 'components' | 'schema' | 'fixture'>;
 
 const own = (at: unknown, key: string): unknown =>
   at && typeof at === 'object' && Object.hasOwn(at, key) ? Reflect.get(at, key) : undefined;
@@ -33,26 +32,44 @@ function defaultsFor(schema: Drawn['schema'], keys: ReadonlySet<string>): Drawn[
   return out;
 }
 
-function fit({ components, css, schema, screen }: Drawn): Fit {
+// Copy only top-level branches. Keep each list and component scope intact,
+// including fallbacks read inside rows and nested uses.
+function fixtureFor(fixture: Drawn['fixture'], keys: ReadonlySet<string>) {
+  const roots = new Set([...keys].map((key) => key.split('.', 1)[0] ?? ''));
+  const out: Drawn['fixture'] = {};
+  for (const name of roots) if (Object.hasOwn(fixture, name)) add(out, name, fixture[name]);
+  return out;
+}
+
+function fit({ components, css, schema, screen, fixture }: Drawn): Fit {
   // As the runtime parses it: a `<template>` of the screen's own is not drawn.
-  const page = readPage(components, parseMarkup(screen), screen);
+  const page = readPage(components, screen, false);
   return {
     css: rulesFor(css, page),
     components: Object.fromEntries(Object.entries(components).filter(([name]) => page.used.has(name))),
     schema: defaultsFor(schema, page.keys),
+    fixture: fixtureFor(fixture, page.keys),
   };
 }
 
-/** By a version's components, then by screen. */
-const made = new WeakMap<Drawn['components'], Map<string, { from: Drawn; fit: Fit }>>();
+// A version can outlive Matrix. Do not accumulate a filtered stylesheet
+// and the original payload for every screen ever scrolled past.
+const active = new WeakMap<Drawn, Drawn>();
+const last = new WeakMap<
+  Drawn['components'],
+  { screen: string; css: string; schema: Drawn['schema']; fixture: Drawn['fixture']; inputs: Fit }
+>();
 
 export function fitted(payload: Drawn): Drawn {
-  const screens = made.get(payload.components) ?? new Map<string, { from: Drawn; fit: Fit }>();
-  made.set(payload.components, screens);
-  let known = screens.get(payload.screen);
-  if (!known || known.from.css !== payload.css || known.from.schema !== payload.schema) {
-    known = { from: payload, fit: fit(payload) };
-    screens.set(payload.screen, known);
+  const found = active.get(payload);
+  if (found) return found;
+  const { components, screen, css, schema, fixture } = payload;
+  let known = last.get(components);
+  if (!known || known.screen !== screen || known.css !== css || known.schema !== schema || known.fixture !== fixture) {
+    known = { screen, css, schema, fixture, inputs: fit(payload) };
+    last.set(components, known);
   }
-  return { ...payload, ...known.fit };
+  const result = { ...payload, ...known.inputs };
+  active.set(payload, result);
+  return result;
 }

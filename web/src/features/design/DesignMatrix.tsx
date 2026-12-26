@@ -3,7 +3,7 @@
 import { WindowRows } from '../../components/WindowRows.js';
 import { useSides } from '../sides/context.js';
 import { linesOf, type Line } from './matrixLines.js';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState, useLayoutEffect, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { MatrixBar, plural, type Count, type Scale } from '../sides/MatrixBar.js';
 import { useTheme } from '../../components/Theme.js';
@@ -318,7 +318,11 @@ const scaleOf = (zoom: BoardZoom): Scale => ({
   onLarger: () => zoom.step(1),
 });
 
-export function DesignMatrix({ workspace, active }: { workspace: ReadyWorkspace; active: boolean }) {
+interface MatrixProps {
+  workspace: ReadyWorkspace;
+  position: RefObject<{ version: string; top: number; left: number }>;
+}
+export function DesignMatrix({ workspace, position }: MatrixProps) {
   const view = useMatrixView(workspace);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const chrome = useStageChrome();
@@ -335,6 +339,15 @@ export function DesignMatrix({ workspace, active }: { workspace: ReadyWorkspace;
   );
   const loupe = useLoupe(root);
   const frame = fitted ? chrome.prefs.frame : undefined;
+  const version = workspace.design.versionId;
+  useLayoutEffect(() => {
+    if (!root) return;
+    const last = position.current;
+    if (last.version === version) root.scrollTo(last.left, last.top);
+    return () => {
+      position.current = { version, top: root.scrollTop, left: root.scrollLeft };
+    };
+  }, [position, root, version]);
   const pool = useFramePool(root, frame);
   const grid = {
     '--vp': columnsAt(columns.viewports),
@@ -344,8 +357,8 @@ export function DesignMatrix({ workspace, active }: { workspace: ReadyWorkspace;
   return (
     // Takes no box of its own: it gives the Matrix's measures to the grid and the panel.
     <div className="mx mx-wrap">
-      {active && <DesignTop workspace={workspace} view="matrix" />}
-      <main id={active ? 'design-main' : undefined} className="rv-main mx-main">
+      <DesignTop workspace={workspace} view="matrix" />
+      <main id="design-main" className="rv-main mx-main">
         <h1 className="sr-only">{`${workspace.answer.project.name}: Matrix`}</h1>
         <MatrixBar
           scale={scaleOf(zoom)}

@@ -63,17 +63,15 @@ function meant({ element: a, box: one }: Thing, { element: b, box: two }: Thing)
 }
 
 /** Two that start within each other's height, found from the top down. */
-function touching(all: Thing[]): [Thing, Thing][] {
+function* touching(all: Thing[]): Generator<[Thing, Thing]> {
   const sorted = [...all].sort((a, b) => a.box.top - b.box.top);
-  const out: [Thing, Thing][] = [];
-  sorted.forEach((a, i) => {
+  for (const [i, a] of sorted.entries()) {
     for (let j = i + 1; j < sorted.length; j += 1) {
       const b = sorted[j] as Thing;
       if (b.box.top > a.box.bottom - SLACK) break;
-      if (down(a.box, b.box) > SLACK && across(a.box, b.box) > SLACK) out.push([a, b]);
+      if (down(a.box, b.box) > SLACK && across(a.box, b.box) > SLACK) yield [a, b];
     }
-  });
-  return out;
+  }
 }
 
 const nameOf = (el: Element) => {
@@ -84,20 +82,20 @@ const nameOf = (el: Element) => {
 
 export function overlap(): Problem[] {
   const said = new Set<Element>();
-  return touching(things()).flatMap(([a, b]): Problem[] => {
-    if (said.has(b.element) || meant(a, b)) return [];
+  const out: Problem[] = [];
+  for (const [a, b] of touching(things())) {
+    if (said.has(b.element) || meant(a, b)) continue;
     said.add(b.element);
     const [w, h] = [across(a.box, b.box), down(a.box, b.box)].map(Math.round);
-    return [
-      {
-        check: 'Overlap',
-        rule: 'lies-over-another',
-        severity: 'warning',
-        element: b.element,
-        other: a.element,
-        message: `Lies over ${nameOf(a.element)}, and neither is positioned to.`,
-        found: `${w} × ${h} px shared`,
-      },
-    ];
-  });
+    out.push({
+      check: 'Overlap',
+      rule: 'lies-over-another',
+      severity: 'warning',
+      element: b.element,
+      other: a.element,
+      message: `Lies over ${nameOf(a.element)}, and neither is positioned to.`,
+      found: `${w} × ${h} px shared`,
+    });
+  }
+  return out;
 }

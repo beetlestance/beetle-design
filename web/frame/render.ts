@@ -290,7 +290,7 @@ function replacePage(nodes: NodeListOf<ChildNode>, still: boolean) {
   for (let i = old.length - 1; i >= 0; i -= 1) old[i]?.replaceChildren();
 }
 
-const NO_TARGET = (id: string) => `states.json opens an element with data-id ${id}, and the screen has none.`;
+export const NO_TARGET = (id: string) => `states.json opens an element with data-id ${id}, and the screen has none.`;
 
 /** Why what a state opens cannot be opened on a page that reads otherwise; null when it can. */
 export const unopened = (root: Element, screenPath: string, open: string | null): string | null =>
