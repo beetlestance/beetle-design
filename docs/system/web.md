@@ -535,7 +535,10 @@ are held against the newest version.
   other page, or on a name, shows that one alone, with **All variants** to go back.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.
-- Alone, a variant also has **Close** (Admins) and Play (`r`).
+- Alone, a variant also has **Close** (Admins).
+- Play (`r`, or the bar's button, whose title names what it plays) plays the one in focus, today's
+  design included. From all of them it opens that one alone (`one=1&run=1&back=all`), and leaving
+  Play goes back to all. In Swipe and Difference it is off.
 - **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
   are kept in this browser per design until used or removed, and one whose variant is closed, or no
   longer changes the screen, is left out. A picked screen has a tick in the left panel, and the

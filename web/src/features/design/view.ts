@@ -46,6 +46,7 @@ export const NO_COMPARE: Change = {
   one: undefined,
   way: undefined,
   run: undefined,
+  back: undefined,
   inspect: undefined,
   comment: undefined,
   finding: undefined,

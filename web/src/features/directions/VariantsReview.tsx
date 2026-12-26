@@ -14,7 +14,7 @@ import { useCheckHere, type CheckedHere } from '../design/useChecks.js';
 import { useReviewing, type Looked, type Reviewing } from '../design/useReviewing.js';
 import { useBoardZoom } from '../design/useBoardZoom.js';
 import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
-import { carried, screenPath, toMode } from '../design/view.js';
+import { carried, screenPath } from '../design/view.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { designsOf, firstDiffering, looksOfVariant } from './compared.js';
@@ -105,10 +105,10 @@ function useKeys(view: VariantsView, reviewing: Reviewing) {
     t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
     h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
     c: view.overlay ? undefined : reviewing.newComment,
-    r: view.alone ? () => view.change(toMode(view.run ? 'comment' : 'play')) : undefined,
+    r: view.overlay ? undefined : view.run ? view.stopPlay : view.play,
     a: () => pointAtApprove(reviewing),
     Escape: () => {
-      if (view.run) return view.change({ run: undefined });
+      if (view.run) return view.stopPlay();
       if (view.alone || view.overlay) return view.all();
       view.stop();
     },

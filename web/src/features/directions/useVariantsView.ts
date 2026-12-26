@@ -83,11 +83,12 @@ interface Stand {
   screen: string;
   focus: string;
   closed: boolean;
+  alone: boolean;
   hold: (id: string) => void;
 }
 
 /** Where the reader can go from here. */
-function useWays({ today, screen, focus, closed, hold }: Stand) {
+function useWays({ today, screen, focus, closed, alone, hold }: Stand) {
   const [params, change] = useQueryChange();
   const navigate = useNavigate();
   const { project, design } = today;
@@ -110,22 +111,30 @@ function useWays({ today, screen, focus, closed, hold }: Stand) {
         one: next === 'alone' ? '1' : undefined,
         ...(next === 'alone' || leave ? { direction: leave ? undefined : focus } : {}),
         run: undefined,
+        back: undefined,
         ...another,
       });
     },
+    /** Plays the one in focus alone; `back=all` in the link says it was started from all of them. */
+    play: () =>
+      change({ direction: focus, one: '1', run: '1', way: undefined, back: alone ? undefined : 'all', ...another }),
+    /** Ends Play, back to all of them where it was started there. */
+    stopPlay: () =>
+      change({ run: undefined, back: undefined, ...(params.get('back') === 'all' ? { one: undefined } : {}) }),
     go,
     /** Puts one in focus, its comments open. */
     onFocus: (id: string) => {
       hold(id);
       change({ direction: id, panel: 'comments', ...another });
     },
-    show: (id: string) => change({ direction: id, one: '1', way: undefined, ...another }, false),
+    show: (id: string) => change({ direction: id, one: '1', way: undefined, back: undefined, ...another }, false),
     /** Back to all of them. */
     all: () =>
       change({
         one: undefined,
         way: undefined,
         run: undefined,
+        back: undefined,
         ...(closed ? { direction: undefined } : {}),
         ...another,
       }),
@@ -159,7 +168,7 @@ export function useVariantsView(
   const run = alone && params.get('run') === '1';
   // A closed one in view may have a screen of its own.
   const screens = screenList(design, closed && direction ? [...open, direction] : open);
-  const ways = useWays({ today, screen, focus, closed, hold });
+  const ways = useWays({ today, screen, focus, closed, alone, hold });
   return {
     ...ways,
     look: lookOf(design, params, useTheme()),

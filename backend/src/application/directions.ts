@@ -1,6 +1,6 @@
 /* Directions (D5): named alternatives to a design. Starting, reading and closing them, making one the
    design's next version by whole file, and removing one that is no longer open. */
-import { brokenByMerge, differingScreens, directionLimits, mergeConflicts, withChanges } from '../domain/direction.js';
+import { brokenByMerge, directionLimits, mergeConflicts, withChanges } from '../domain/direction.js';
 import { describeProblem, designProblems, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
 import type { AuditEvent } from '../domain/audit.js';
@@ -18,6 +18,7 @@ import {
   type VersionFiles,
   type WorkspaceDeps,
 } from './direction-files.js';
+import { comparisonOf } from './screen-comparison.js';
 import { lockKey, type DesignLocks, type Lock } from './design-locks.js';
 
 export interface DirectionDeps extends WorkspaceDeps {
@@ -28,24 +29,16 @@ export interface DirectionDeps extends WorkspaceDeps {
 
 export type DirectionView = Direction & { comments: CommentCounts; editing: Lock[] };
 
-/** The screens each direction changes, as this release judges it, by its head: a checkpoint never
-    changes. What was stored with a head may come from an earlier rule. */
-const judged = new Map<string, readonly string[]>();
-const keptJudged = 500;
-
+/** The screens a direction changes, as this release judges it, by its head: what was stored with a
+    head may come from an earlier rule. */
 export async function differsOf(deps: DirectionDeps, project: string, direction: Direction): Promise<string[]> {
-  const key = `${project}/${direction.head.id}`;
-  let found = judged.get(key);
-  if (!found) {
+  const found = await comparisonOf(`${project}|${direction.from.id}|${direction.head.id}`, async () => {
     const start = await readFiles(deps, { project }, direction.from.id);
+    if (!start.ok) return start;
     const now = await readFiles(deps, { project, direction: direction.id }, direction.head.id);
-    if (!start.ok || !now.ok) return direction.differs;
-    found = differingScreens(texts(start.value), texts(now.value));
-    judged.set(key, found);
-    const [oldest] = judged.keys();
-    if (judged.size > keptJudged && oldest !== undefined) judged.delete(oldest);
-  }
-  return [...found];
+    return now.ok ? { ok: true, value: [texts(start.value), texts(now.value)] as const } : now;
+  });
+  return found.ok ? [...found.value.listed] : direction.differs;
 }
 
 /** Each direction with its comment counts and who is editing it, and the people they name. */

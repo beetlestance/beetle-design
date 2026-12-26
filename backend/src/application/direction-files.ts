@@ -1,7 +1,8 @@
 /* One place to read and to store files: a design's versions, or one of its directions', whose
    checkpoints hold only what changed since the version it started from. */
-import { changedSince, differingScreens, withChanges } from '../domain/direction.js';
+import { changedSince, withChanges } from '../domain/direction.js';
 import type { DesignText } from '../domain/design.js';
+import { differingScreens } from '../domain/screen-pair.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignFileRef, DesignVersion } from '../ports/design-store.js';
 import type { Direction, DirectionRefusal, DirectionStore } from '../ports/direction-store.js';

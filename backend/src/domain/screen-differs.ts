@@ -4,7 +4,7 @@
    screen's. A missed difference is worse than an extra one, so what cannot be judged counts. */
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
-import { canMatch, rulesOf, type Rule, type Vocabulary } from './css-rules.js';
+import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import { partsOf, type Files } from './handoff-parts.js';
 
@@ -24,11 +24,6 @@ function parsed(text: string | undefined): unknown {
 
 const at = (value: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((o, k) => (isObject(o) && Object.hasOwn(o, k) ? o[k] : undefined), value);
-
-/** What the screen is made of in one version. */
-function sourcesOf(files: Files, screen: string, components: Iterable<string>): string[] {
-  return [`screens/${screen}.html`, ...components].flatMap((path) => files.get(path) ?? []);
-}
 
 /** What the runtime sets on a page that no file says (web/frame/render.ts). */
 const RUNTIME = [
@@ -86,28 +81,6 @@ function keysOf(elements: readonly Element[]): Set<string> {
   return keys;
 }
 
-/** What each content key the screen binds holds, in every fixture and in the schema. */
-function contentOf(files: Files, keys: readonly string[]): unknown[] {
-  const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).sort();
-  const read = [...fixtures, 'content.schema.json'].map((p) => [p, parsed(files.get(p))] as const);
-  return keys.map((key) => {
-    const path = key.split('.');
-    const inSchema = path.flatMap((part) => ['properties', part]);
-    return [
-      key,
-      read.map(([name, file]) => [name, at(file, name === 'content.schema.json' ? inSchema : path) ?? null]),
-    ];
-  });
-}
-
-/** The stylesheets in the order the frame joins them. */
-const cssOf = (files: Files) =>
-  [...files.keys()]
-    .filter((p) => p.startsWith('styles/'))
-    .sort()
-    .map((p) => files.get(p))
-    .join('\n');
-
 /** An at-rule that only takes part where another rule names what it defines. */
 const definition = /^@(?:-\w+-)?(keyframes|font-face|property)\b\s*(.*)$/i;
 
@@ -118,25 +91,69 @@ function definedName(rule: Rule): string | undefined {
   return /font-family\s*:\s*["']?([^;"']+)/i.exec(rule.body)?.[1]?.trim();
 }
 
-/** The rules that can reach the page, in order: those whose selector can match it, and the
-    definitions they or the page's own style attributes name. */
-function reaching(rules: readonly Rule[], page: Vocabulary, inline: string): Rule[] {
-  const matching = new Set(rules.filter((r) => !r.selector.startsWith('@') && canMatch(r.selector, page)));
-  const said = [...matching].map((r) => r.body).join(';') + inline;
-  return rules.filter((rule) => {
-    if (matching.has(rule)) return true;
-    if (!rule.selector.startsWith('@')) return false;
-    const name = definedName(rule);
-    // Any other at-rule is not judged.
-    return name ? said.includes(name) : true;
-  });
+/** A rule with what is asked of it for every screen, worked out once. */
+interface Judged {
+  rule: Rule;
+  /** A style rule's selector; an at-rule has none. */
+  matches?: Matcher;
+  defines?: string | undefined;
 }
 
-const variables = (text: string) => [...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1] as string);
+const sheetOf = (css: string): Judged[] =>
+  rulesOf(css).map((rule) =>
+    rule.selector.startsWith('@') ? { rule, defines: definedName(rule) } : { rule, matches: matcherOf(rule.selector) },
+  );
+
+/** The rules that can reach the page, in order: those whose selector can match it, and the
+    definitions they or the page's own style attributes name. */
+function reaching(sheet: readonly Judged[], page: Vocabulary, inline: string): Rule[] {
+  const matching = new Set(sheet.filter((j) => j.matches?.(page)).map((j) => j.rule));
+  const said = [...matching].map((r) => r.body).join(';') + inline;
+  return sheet
+    .filter(({ rule, matches, defines }) => {
+      if (matches) return matching.has(rule);
+      // Any other at-rule is not judged.
+      return defines ? said.includes(defines) : true;
+    })
+    .map((j) => j.rule);
+}
+
+/** What was made of a text, kept so that two versions that share it read it once. */
+function once<V>(make: (text: string) => V): (text: string) => V {
+  const made = new Map<string, V>();
+  return (text) => {
+    let found = made.get(text);
+    if (found === undefined) made.set(text, (found = make(text)));
+    return found;
+  };
+}
+
+export const newMemo = () => ({
+  elements: once(elementsOf),
+  /** Never changed by who reads it. */
+  json: once((text) => ({ value: parsed(text) })),
+  sheet: once(sheetOf),
+});
+
+export type Memo = ReturnType<typeof newMemo>;
+
+function lazy<V>(make: () => V): () => V {
+  let made: { value: V } | undefined;
+  return () => (made ??= { value: make() }).value;
+}
+
+const jsonOf = (memo: Memo, text: string | undefined) => (text === undefined ? undefined : memo.json(text).value);
+
+/** The stylesheets in the order the frame joins them. */
+const cssOf = (files: Files) =>
+  [...files.keys()]
+    .filter((p) => p.startsWith('styles/'))
+    .sort()
+    .map((p) => files.get(p))
+    .join('\n');
 
 /** Every value tokens.json gives each custom property, in every skin. */
-function tokensOf(files: Files): Map<string, string> {
-  const file = parsed(files.get('tokens.json'));
+function tokensOf(file: unknown): Map<string, string> {
   const sets: [string, unknown][] = [['all', at(file, ['all'])]];
   const skins = at(file, ['skins']);
   if (isObject(skins)) sets.push(...Object.entries(skins));
@@ -150,64 +167,110 @@ function tokensOf(files: Files): Map<string, string> {
   return out;
 }
 
+/** Where a press leads (`data-go`, `data-move`): nothing of it is drawn unless a style selects it. */
+const LEADS = /\s+data-(?:go|move)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?(?=[\s/>])/g;
+const STYLED = /\[\s*data-(?:go|move)/;
+
+const withoutLeads = (files: Files): Files =>
+  new Map(
+    [...files].map(([path, text]): [string, string] => [
+      path,
+      /^(screens|components)\//.test(path) ? text.replace(LEADS, '') : text,
+    ]),
+  );
+
+/** A version's files with what every screen of it is judged by, each made when first asked for. */
+export interface Version {
+  files: Files;
+  memo: Memo;
+  sheet: () => Judged[];
+  tokens: () => Map<string, string>;
+  /** Every fixture and the schema, parsed. */
+  content: () => (readonly [string, unknown])[];
+  /** A style selects where a press leads. */
+  styled: () => boolean;
+  /** The version as a reader sees it: without where presses lead, unless a style selects that. */
+  seen: () => Version;
+}
+
+export function readVersion(files: Files, memo: Memo = newMemo()): Version {
+  const styled = lazy(() => [...files.values()].some((text) => STYLED.test(text)));
+  const version: Version = {
+    files,
+    memo,
+    styled,
+    sheet: lazy(() => memo.sheet(cssOf(files))),
+    tokens: lazy(() => tokensOf(jsonOf(memo, files.get('tokens.json')))),
+    content: lazy(() => {
+      const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).sort();
+      return [...fixtures, 'content.schema.json'].map((p) => [p, jsonOf(memo, files.get(p))] as const);
+    }),
+    seen: lazy(() => (styled() ? version : readVersion(withoutLeads(files), memo))),
+  };
+  return version;
+}
+
+/** What each content key the screen binds holds, in every fixture and in the schema. */
+function contentOf(version: Version, keys: readonly string[]): unknown[] {
+  const read = version.content();
+  return keys.map((key) => {
+    const path = key.split('.');
+    const inSchema = path.flatMap((part) => ['properties', part]);
+    return [
+      key,
+      read.map(([name, file]) => [name, at(file, name === 'content.schema.json' ? inSchema : path) ?? null]),
+    ];
+  });
+}
+
+const variables = (text: string) => [...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1] as string);
+
 /** The tokens read from `text`, also through another token, with their values. */
-function tokensRead(files: Files, text: string): [string, string | null][] {
-  const values = tokensOf(files);
+function tokensRead(values: ReadonlyMap<string, string>, text: string): [string, string | null][] {
   const read = new Set(variables(text));
   for (const name of read) for (const next of variables(values.get(name) ?? '')) read.add(next);
   return [...read].sort().map((name) => [name, values.get(name) ?? null]);
 }
 
-const stateEntry = (files: Files, screen: string) => at(parsed(files.get('states.json')), ['screens', screen]);
+export const stateEntry = ({ files, memo }: Version, screen: string) =>
+  at(jsonOf(memo, files.get('states.json')), ['screens', screen]);
 
 /** What the screen and its components say in `<style>`, which may name a definition of styles/. */
-const ownStyles = (sources: readonly string[]) =>
+const ownStyles = ({ memo }: Version, sources: readonly string[]) =>
   sources.flatMap((text) =>
-    elementsOf(text)
+    memo
+      .elements(text)
       .filter((el) => el.tag === 'style')
       .map((el) => text.slice(el.openEnd, el.closeStart)),
   );
 
 /** The rules that reach the screen, and the tokens they and its markup read. */
-function stylesOf(files: Files, sources: string[], elements: Element[]): unknown[] {
+function stylesOf(version: Version, sources: string[], elements: Element[]): unknown[] {
   const page = vocabularyOf(elements);
-  const inline = [...elements.map((el) => el.attrs.get('style') ?? ''), ...ownStyles(sources)].join(';');
-  const rules = reaching(rulesOf(cssOf(files)), page, inline);
+  const inline = [...elements.map((el) => el.attrs.get('style') ?? ''), ...ownStyles(version, sources)].join(';');
+  const rules = reaching(version.sheet(), page, inline);
   // A skin added or dropped changes what design.json lists, so tokens are read by what reaches.
-  return [rules, tokensRead(files, rules.map((r) => r.body).join(';') + inline + sources.join(''))];
+  return [rules, tokensRead(version.tokens(), rules.map((r) => r.body).join(';') + inline + sources.join(''))];
 }
 
 /** Everything one screen is made of in a version, as one text: two versions with the same text draw
     it the same. design.json is every screen's. */
-export function madeOf(files: Files, screen: string): string {
-  const { components, data } = partsOf(files, screen);
+export function madeOf(version: Version, screen: string): string {
+  const { files, memo } = version;
+  const { components, data } = partsOf(files, screen, memo.elements);
   const own = [`screens/${screen}.html`, ...[...components].sort()];
-  const sources = sourcesOf(files, screen, [...components].sort());
-  const elements = sources.flatMap((text) => elementsOf(text));
+  const sources = own.flatMap((path) => files.get(path) ?? []);
+  const elements = sources.flatMap((text) => memo.elements(text));
   // A key read through `data` is inside the object it names, which is compared whole.
   const keys = [...new Set([...keysOf(elements), ...data.map((d) => d.path)])].sort();
   return JSON.stringify([
     files.get('design.json') ?? null,
-    stateEntry(files, screen) ?? null,
+    stateEntry(version, screen) ?? null,
     own.map((path) => [path, files.get(path) ?? null]),
-    contentOf(files, keys),
-    stylesOf(files, sources, elements),
+    contentOf(version, keys),
+    stylesOf(version, sources, elements),
   ]);
 }
-
-/** Where a press leads (`data-go`, `data-move`): nothing of it is drawn unless a style selects it. */
-const LEADS = /\s+data-(?:go|move)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?(?=[\s/>])/g;
-const STYLED = /\[\s*data-(?:go|move)/;
 
 /** What a reader sees of `madeOf`: where presses lead is left out, and flows.json is never in it. */
-export function looksOf(files: Files, screen: string): string {
-  if ([...files.values()].some((text) => STYLED.test(text))) return madeOf(files, screen);
-  const drawn = [...files].map(([path, text]): [string, string] => [
-    path,
-    /^(screens|components)\//.test(path) ? text.replace(LEADS, '') : text,
-  ]);
-  return madeOf(new Map(drawn), screen);
-}
-
-export const screenDiffers = (start: Files, now: Files, screen: string): boolean =>
-  madeOf(start, screen) !== madeOf(now, screen);
+export const looksOf = (version: Version, screen: string): string => madeOf(version.seen(), screen);

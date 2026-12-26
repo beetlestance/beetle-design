@@ -408,6 +408,13 @@ A selector it cannot judge counts as a match, because a missed difference is wor
 one. [Approvals that carry](#approvals-that-carry) use the same rule. The list is worked out when an open
 direction is read and kept in memory by its head, so directions stored by 0.30.0 are right too.
 
+A pair of versions is compared once (`application/screen-comparison.ts`), for the list and for the
+differs route alike, and kept by the two version ids. What the two share is read once
+(`domain/screen-pair.ts`): the style rules, each file's markup and JSON, the tokens. A screen none of
+whose files, nor anything every screen is drawn with, changed is the same without being judged.
+Other requests are answered between one screen and the next, and requests for the same pair wait for
+one computation.
+
 **Using** one merges by whole file against its start version: a file changed on one side is taken
 from that side; one changed on both is refused with 409 `merge_conflict` and listed in `problems`,
 unless both are byte-identical (or both deleted it). Nothing is merged inside a file. The result

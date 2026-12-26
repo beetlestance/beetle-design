@@ -64,7 +64,12 @@ export interface StageBarProps {
   zoom: { zoom: BoardZoom; scale: number | undefined };
   compare: ReactElement;
   /** What a press on the page does. */
-  play: { mode: Mode; onMode: (mode: Mode) => void; off?: Partial<Record<Mode, Off>> | undefined };
+  play: {
+    mode: Mode;
+    onMode: (mode: Mode) => void;
+    off?: Partial<Record<Mode, Off>> | undefined;
+    titles?: Partial<Record<Mode, string>> | undefined;
+  };
   /** Compare on variants: the screens picked. */
   picks?: ReactNode;
   /** Status, such as an agent editing. */

@@ -4,7 +4,6 @@
 import { elementsOf } from './design-html.js';
 import type { DesignProblem } from './design.js';
 import type { Files } from './handoff-parts.js';
-import { screenDiffers } from './screen-differs.js';
 
 export const directionLimits = { open: 4, listedClosed: 200 } as const;
 
@@ -33,18 +32,6 @@ export function withChanges<T>(
     if (sha256 === null) files.delete(path);
     else files.set(path, file(path, sha256));
   return new Map([...files].sort(([a], [b]) => (a < b ? -1 : 1)));
-}
-
-const screensIn = (files: Files) => [...files.keys()].flatMap((p) => /^screens\/(.+)\.html$/.exec(p)?.[1] ?? []);
-
-/** The screens that may look different in `now`: added, removed, or using something that changed
-    (screen-differs.ts). A handoff's rule is wider: there any shared file counts. */
-export function differingScreens(start: Files, now: Files): string[] {
-  const before = new Set(screensIn(start));
-  const after = new Set(screensIn(now));
-  return [...new Set([...before, ...after])]
-    .sort()
-    .filter((screen) => !before.has(screen) || !after.has(screen) || screenDiffers(start, now, screen));
 }
 
 /** The files both sides changed since the start, in different ways. */

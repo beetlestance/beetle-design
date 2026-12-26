@@ -35,11 +35,13 @@ function playOf(view: VariantsView): StageBarProps['play'] {
   const only = 'Swipe and Difference only compare';
   const modes: Partial<Record<Mode, Off>> = view.overlay
     ? { comment: off('Comment', only), inspect: off('Inspect', only), play: off('Play', only) }
-    : {
-        inspect: off('Inspect', 'Inspect works on today’s design'),
-        ...(view.alone ? {} : { play: off('Play', 'Show one variant alone to play it') }),
-      };
-  return { mode: view.run ? 'play' : 'comment', onMode: (mode) => view.change(toMode(mode)), off: modes };
+    : { inspect: off('Inspect', 'Inspect works on today’s design') };
+  const onMode = (mode: Mode) => {
+    if (mode !== 'play') return view.run ? view.stopPlay() : view.change(toMode(mode));
+    if (!view.run) view.play();
+  };
+  const titles = { play: `Play ${view.direction?.name ?? 'today’s design'} (r)` };
+  return { mode: view.run ? 'play' : 'comment', onMode, off: modes, titles };
 }
 
 export function VariantsBar(props: {
