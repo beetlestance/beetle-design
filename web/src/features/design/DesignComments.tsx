@@ -12,6 +12,7 @@ import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
+import { PRESS_TO_COMMENT } from '../../components/words.js';
 
 interface PanelProps {
   workspace: ReadyWorkspace;
@@ -118,11 +119,7 @@ function Nothing({ reviewing, all }: { reviewing: Reviewing; all: number }) {
     );
   return (
     <Message small>
-      <p>
-        {reviewing.readOnly
-          ? 'No comments on this screen.'
-          : 'No comments on this screen. Press an element to pin one.'}
-      </p>
+      <p>{reviewing.readOnly ? 'No comments on this screen.' : PRESS_TO_COMMENT}</p>
     </Message>
   );
 }
@@ -163,7 +160,8 @@ export function DesignComments(
     <section className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
-        {reviewing.pin && (
+        {/* A direction's column has no key for a new comment, so it keeps the button. */}
+        {on !== undefined && reviewing.pin && (
           <button
             type="button"
             className="btn ghost cm-new"
@@ -171,7 +169,7 @@ export function DesignComments(
             onClick={reviewing.newComment}
             {...tip('New comment (c)')}
           >
-            {on === undefined ? 'New' : 'New comment'}
+            New comment
           </button>
         )}
         <button

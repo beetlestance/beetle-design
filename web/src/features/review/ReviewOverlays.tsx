@@ -88,7 +88,6 @@ function RightPanel(props: PanelProps) {
       shot={shot}
       saving={work.saver.saving}
       readOnly={work.readOnly}
-      onNew={() => work.compose()}
       onFindings={() => onPanel('findings')}
       onClose={onClose}
       onMove={work.move}

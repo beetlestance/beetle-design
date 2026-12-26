@@ -17,6 +17,7 @@ import {
   type Status,
 } from './reviewState.js';
 import { Message } from '../../components/Message.js';
+import { PRESS_TO_COMMENT } from '../../components/words.js';
 
 const counted = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'comment' : 'comments'}`;
 
@@ -68,11 +69,7 @@ function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readO
   );
 }
 
-function empty(readOnly: boolean): string {
-  return readOnly
-    ? 'No comments yet.'
-    : 'No comments yet. Click a point on the screenshot to pin one, or write a general comment.';
-}
+const empty = (readOnly: boolean) => (readOnly ? 'No comments yet.' : PRESS_TO_COMMENT);
 
 type Numbered = { comment: ReviewComment; n: number };
 type Each = Omit<Parameters<typeof CommentItem>[0], 'comment' | 'n'>;
@@ -136,31 +133,11 @@ function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
   );
 }
 
-function PanelHead(props: {
-  item: Case;
-  comments: number;
-  findings: number;
-  onFindings: () => void;
-  onNew: (() => void) | undefined;
-  canNew: boolean;
-  onClose: () => void;
-}) {
-  const { comments, findings, onFindings, onNew, canNew, onClose } = props;
+function PanelHead(props: { comments: number; findings: number; onFindings: () => void; onClose: () => void }) {
+  const { comments, findings, onFindings, onClose } = props;
   return (
     <div className="thread-head">
       <PanelTabs tab="comments" comments={comments} findings={findings} onTab={onFindings} />
-      {onNew && (
-        <button
-          type="button"
-          className="btn ghost panel-new"
-          aria-label="New comment"
-          onClick={onNew}
-          {...tip('New comment (c)')}
-          disabled={!canNew}
-        >
-          New
-        </button>
-      )}
       <button
         type="button"
         className="icon-btn panel-x"
@@ -185,23 +162,19 @@ export function CommentsPanel(
     status: Status;
     people?: People | undefined;
     shot: Shot | undefined;
-    onNew: () => void;
     onFindings: () => void;
     onClose: () => void;
   } & Actions,
 ) {
-  const { model, item, entry, status, people, shot, onNew, onFindings, onClose, ...actions } = props;
+  const { model, item, entry, status, people, shot, onFindings, onClose, ...actions } = props;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
   const each = { model, current: shot, people, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
       <PanelHead
-        item={item}
         comments={entry.comments.filter((c) => c.status !== 'resolved').length}
         findings={model.problemsOf(item.id).findings.length}
         onFindings={onFindings}
-        onNew={actions.readOnly ? undefined : onNew}
-        canNew={shot !== undefined}
         onClose={onClose}
       />
       <StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />

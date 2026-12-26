@@ -402,10 +402,6 @@ body:has(> .banner) .rv-saved {
 .rv.is-focus .pin {
   display: none;
 }
-.btn.panel-new {
-  height: 32px;
-  padding: 0 var(--space-14);
-}
 /* The findings tab: the case on view and its facts. */
 .rv-comments .pn-case h2 {
   margin: 0;
