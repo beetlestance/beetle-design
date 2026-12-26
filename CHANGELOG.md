@@ -18,7 +18,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it
   works as before but is not listed or counted as one, and Inspect names the component around it.
-  `<template data-sheet="…">` is accepted for sheets of small components, not shown yet.
+- Component sheets: components that name the same `<template data-sheet="…">` are one row in
+  Components and one page, each under its own heading with its kinds side by side. Comments stay on
+  their own component, and a link to one opens the sheet at it.
 - A component's right panel has a **Uses** tab beside **Comments**, open first: each kind with its
   number of uses and the screens that use it, a press opening one in Inspect. The stage no longer
   counts uses under the component, and names kinds only where there is more than one.

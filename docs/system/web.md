@@ -960,6 +960,25 @@ A component marked [`data-piece`](designs.md#components) has no row, no place in
 and no Checks warning (`listedComponents`), and Inspect passes it over for the component around it.
 A link to a comment on one still puts it on the stage.
 
+#### Component sheets
+
+Components with the same [`data-sheet`](designs.md#components) label are one page
+(`componentSheets.ts`); one without it has its own, as above.
+
+- **List and menu**: one row and one entry, under the label. The row says how many components are on
+  it, its mark, filter and open count are theirs together, and **Most used** adds their uses. The
+  search also finds it by a component's name, and the row then goes to that component. Previous and
+  next step over a sheet as one.
+- **Stage**: each component under its heading, its kinds beside each other and wrapping
+  (`boardOf`), at most 12 kinds of each. Fit fits the width only, never above 1:1, and the stage
+  scrolls; `?component=<name>` brings that component's heading into view (`SheetHeads.tsx`). Nothing
+  a state opens is opened on a sheet. One frame draws the whole sheet, not only what is near the
+  view; to keep it light it is asked for at most about 1000 elements' places.
+- **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens.
+- **Comments** are those of every component on the sheet, pinned where each is drawn. Each stays on
+  its own component: choosing one, or following its link, goes to `?component=<its component>`.
+- A sheet takes no approval yet. `ComponentPage.names` is what one would cover.
+
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
 each kind the design's screens use, at most 12, and how many more; where there is more than one,

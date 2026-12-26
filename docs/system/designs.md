@@ -60,8 +60,10 @@ and in the viewer `web/src/features/design/drawn.ts`.
   a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
   not listed or counted as one, Checks say nothing of it, and Inspect names the nearest component
   around it that is not a piece. A comment on one still opens it.
-- **`<template data-sheet="Controls">`**: a label of 1 to 40 characters that small components share.
-  It is accepted and checked; nothing shows it yet.
+- **`<template data-sheet="Controls">`**: a label of 1 to 40 characters. Components with the same
+  one are shown together, as one [sheet](web.md#component-sheets), instead of each on its own page.
+  It changes nothing of how a component is used or drawn on a screen, and a comment stays on its own
+  component.
 
 Attributes of `<template>` itself never reach the page.
 
