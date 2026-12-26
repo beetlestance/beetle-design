@@ -3,8 +3,10 @@
    ends on any screenshot or surround. Gaps run only between rows. The filter panel is on the
    left; the tools run across the top of the grid (design reference). */
 .mx {
-  --mx-top: var(--row2);
   --mx-panel: 248px;
+}
+.mx > * {
+  --mx-top: var(--row2);
 }
 .mx-main {
   position: fixed;
@@ -344,11 +346,6 @@ a.mx-count:hover {
   color: var(--ink);
   text-decoration: underline;
 }
-/* The Filters button opens the panel's overlay; on a wide window the panel is always open. */
-.mx-panel-btn {
-  display: none;
-}
-
 /* Chips: the panel's choices and the more-viewports toggle; a chosen one is filled. */
 .mx .chips {
   display: flex;

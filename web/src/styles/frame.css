@@ -3,13 +3,23 @@
 
 /* Where a side panel starts and where a screen's content starts, under the top bar. Below 1240 px
    the second pill takes a row of its own. */
+/* The screen's own width chooses the arrangement (components/arrangement.ts). It fills the
+   window, and everything in it scrolls by itself. */
+.rv {
+  position: relative;
+  height: 100dvh;
+  container: screen / inline-size;
+}
+.screen {
+  container: screen / inline-size;
+}
 .rv {
   --row2: calc(var(--edge) + 60px);
   --stage-top: 80px;
   --panel-bottom: 84px;
 }
-@media (max-width: 1239px) {
-  .rv {
+@container screen (width < 1240px) {
+  .rv > * {
     --row2: calc(var(--edge) + 116px);
     --stage-top: 136px;
     /* Where the right panel starts under the picture: below a desktop-shaped page at the width
@@ -92,7 +102,7 @@
   margin: 0 var(--space-4);
   background: var(--ring-strong);
 }
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .rv-top {
     flex-direction: column;
     gap: var(--space-8);
@@ -122,6 +132,25 @@
 .rv-dock .dock-btn,
 .rv-dock .btn {
   flex: none;
+}
+
+/* Upright: the bottom bar takes a second line where its groups do not fit in one, and what stands
+   above it keeps clear of both. */
+@container screen (width < 1000px) {
+  .rv > * {
+    --panel-bottom: 128px;
+  }
+  .rv-dock {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    border-radius: var(--r-lg);
+    overflow: visible;
+  }
+  .rv-stage,
+  .rv.dz > .dz-stage {
+    padding-bottom: 132px;
+  }
 }
 
 /* Side panels: from under the top bar down to the bottom bar. */

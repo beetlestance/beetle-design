@@ -265,7 +265,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1000px) {
+@container screen (width < 1000px) {
   .dr-main {
     justify-content: flex-start;
   }
@@ -289,14 +289,14 @@
   gap: var(--space-8);
 }
 /* A direction's path keeps its name: the project's gives way where the two do not fit. */
-@media (max-width: 1000px) {
+@container screen (width < 1000px) {
   .is-direction .crumb-project,
   .is-direction .crumb-project + .crumb-sep {
     display: none;
   }
 }
 /* A tablet window: a column's comments and the closed list are a sheet at the bottom. */
-@media (max-width: 1000px) {
+@container screen (width < 1000px) {
   :root .rv.dz .dr-main.has-side {
     padding-right: var(--edge);
   }
@@ -334,7 +334,7 @@
 .rv .dr-switch button {
   height: 36px;
 }
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .dr-acts {
     flex-wrap: nowrap;
     gap: var(--space-4);

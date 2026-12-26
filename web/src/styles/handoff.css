@@ -179,17 +179,15 @@
 }
 
 /* The notes come in without the dialog growing: what follows the list sits beside its heading. */
-@media (min-width: 601px) {
-  .dialog.ho .ho-body > section:not(:first-child) {
-    display: grid;
-    grid-template-columns: 136px minmax(0, 1fr);
-    align-items: baseline;
-    gap: var(--space-4) var(--space-12);
-  }
-  .dialog.ho .ho-body > section:not(:first-child) > * {
-    margin: 0;
-  }
-  .dialog.ho .ho-body > section:not(:first-child) > :not(h3) {
-    grid-column: 2;
-  }
+.dialog.ho .ho-body > section:not(:first-child) {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+}
+.dialog.ho .ho-body > section:not(:first-child) > * {
+  margin: 0;
+}
+.dialog.ho .ho-body > section:not(:first-child) > :not(h3) {
+  grid-column: 2;
 }

@@ -209,6 +209,9 @@
   color: var(--body);
   font-size: var(--font-size-13);
 }
+.dialog.is-wide {
+  container: screen / inline-size;
+}
 .ways {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -299,7 +302,7 @@
   font-size: var(--font-size-12);
 }
 
-@media (hover: none), (max-width: 1100px) {
+@media (hover: none) {
   .home-morebtn {
     opacity: 1;
   }
@@ -316,7 +319,24 @@
     opacity: 1;
   }
 }
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
+  .home-morebtn {
+    opacity: 1;
+  }
+  .home-card.has-menu .home-meta {
+    display: none;
+  }
+  /* No menu to hold it: the line stands under the card's status. */
+  .home-card:not(.has-menu) .home-meta {
+    grid-area: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+@container screen (width < 1240px) {
   .home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -325,7 +345,7 @@
     order: 3;
   }
 }
-@media (max-width: 1100px) {
+@container screen (width < 1000px) {
   .ways {
     grid-template-columns: minmax(0, 1fr);
   }

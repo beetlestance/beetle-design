@@ -2,6 +2,7 @@
    state, skin, size, which designs are shown, and whose comments are open. */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { DesignResponse } from '@beetle-design/contracts';
+import { MEDIUM_FROM } from '../../components/arrangement.js';
 import { useTheme } from '../../components/Theme.js';
 import type { Design } from '../design/model.js';
 import { lookOf, useQueryChange, type Change } from '../design/view.js';
@@ -11,7 +12,7 @@ import { defaultStateOf, firstScreen, screenList } from './model.js';
 /** A desktop window shows every design, a tablet's two. */
 export type Window = 'tablet' | 'desktop';
 
-const TABLET = '(max-width: 1000px)';
+const TABLET = `(max-width: ${MEDIUM_FROM - 0.02}px)`;
 
 const windowNow = (): Window => (window.matchMedia(TABLET).matches ? 'tablet' : 'desktop');
 

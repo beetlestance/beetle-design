@@ -261,7 +261,7 @@
   pointer-events: none;
 }
 /* A tablet: a person keeps room for a whole address, and the audit's filters share a row. */
-@media (max-width: 1024px) {
+@container screen (width < 1240px) {
   .ac-org {
     grid-template-columns: minmax(200px, 2fr) 150px minmax(0, 1fr) 92px 84px;
   }

@@ -1,3 +1,4 @@
+import { WIDE_FROM } from '../../../components/arrangement.js';
 import type { ChangeEntry } from '../compare/matching.js';
 import type { Case, Labelled, Missing, ReviewModel, Shot, Viewport } from '../model.js';
 import { variantsOf } from '../selection.js';
@@ -12,7 +13,7 @@ export const SECTION_HEIGHT = 56;
 export const HEAD_HEIGHT = 52;
 export const ROW_HEAD_WIDTH = 272;
 /** At this width and under, the grid is stacked. */
-export const STACKED = 1239;
+export const STACKED = WIDE_FROM - 1;
 /** Stacked: the gap below a case, one line of its name block and that block's padding, and one
     line of the column names (the count of cases has a line above them). */
 const STACK_GAP = 12;

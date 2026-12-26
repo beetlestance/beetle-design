@@ -274,7 +274,7 @@
   white-space: nowrap;
 }
 /* Below a desktop they are left out; a free zoom still says its scale. */
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .rv-dock .dz-dim:not(.is-free) {
     display: none;
   }

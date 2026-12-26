@@ -113,7 +113,7 @@
 }
 /* A tablet: the dock wraps to two rows, centred, and the pills take two rows: the path across the
    top, then the screens and the review loop. */
-@media (max-width: 1100px) {
+@container screen (width < 1240px) {
   :root[data-labels='on'] .rv-dock {
     flex-wrap: wrap;
     justify-content: center;

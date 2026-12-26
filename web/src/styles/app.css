@@ -90,7 +90,7 @@ code {
 .page {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 108px var(--space-32) 96px;
+  padding: 108px clamp(var(--space-16), 4vw, var(--space-32)) 96px;
 }
 .page.narrow {
   max-width: 640px;
@@ -300,14 +300,8 @@ code {
 }
 /* The update notice stands over a failed load's own banner; on a phone at the top, clear of a sheet
    being typed in. */
-.upgrade-notice .banner {
+.banner.upgrade-notice {
   z-index: 21;
-}
-/* Sign-in and consent in a small window. */
-@media (max-width: 640px) {
-  .page {
-    padding: 88px var(--space-16) 96px;
-  }
 }
 .hp-nums {
   display: flex;
@@ -363,7 +357,7 @@ code {
   color: var(--ink);
 }
 /* Narrower windows: the status moves under the name, beside the thumbnails. */
-@media (max-width: 1080px) {
+@container screen (width < 1240px) {
   .hp-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: var(--space-12);

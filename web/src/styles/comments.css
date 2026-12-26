@@ -345,7 +345,7 @@ kbd {
   font-size: var(--font-size-13);
   pointer-events: none;
 }
-.banner + .rv-saved {
+body:has(> .banner) .rv-saved {
   bottom: 136px;
 }
 .saved-ok {
