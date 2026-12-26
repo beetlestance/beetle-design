@@ -1,7 +1,8 @@
-/* The side panel of a review screen: its selects, the chips All and Needs you, and every screen with
+/* The side panel of a review screen: its selects, the chips All, Changed and Needs you, and every screen with
    its states. The screen on view is open; each other opens in one click. Rows carry a status mark
    and the number of open comments. Styles: styles/tree.css. */
 import { useState, type ReactNode } from 'react';
+import { plainTip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import { StateSteps, type Steps } from './StateSteps.js';
@@ -26,6 +27,10 @@ export interface TreeState {
   count?: number | undefined;
   /** Said at the right: "fails", "changed", "not in the design". */
   note?: string | undefined;
+  /** Looks different than in the version before: shown under Changed. */
+  changed?: boolean | undefined;
+  /** Its approval did not carry to this version: shown under Needs you. */
+  again?: boolean | undefined;
   onPick: () => void;
 }
 
@@ -42,19 +47,47 @@ export interface TreeScreen {
   picked?: boolean | undefined;
   /** Waits for the reader: shown under Needs you. */
   needs?: boolean | undefined;
+  /** Looks different than in the version before: shown under Changed. */
+  changed?: boolean | undefined;
   onPick: () => void;
   states: TreeState[];
 }
 
-const waits = ({ mark }: TreeState) => mark === 'changes' || mark === 'fixed';
+/** What screens are held against for Changed; without it there is no such chip. */
+export interface Since {
+  /** "v10". */
+  label: string;
+  /** Some screen is still being compared, so the count is not settled. */
+  settling: boolean;
+}
 
-/** The screens that wait for the reader, each open and with only its waiting states. */
-const waitingOnly = (screens: TreeScreen[]): TreeScreen[] =>
-  screens.filter((s) => s.needs).map((s) => ({ ...s, open: true, states: s.states.filter(waits) }));
+const waits = ({ mark, again }: TreeState) => mark === 'changes' || mark === 'fixed' || again === true;
 
-/** How many rows wait: states, or the screen itself where none of its states does. */
-export const countWaiting = (screens: TreeScreen[]) =>
-  waitingOnly(screens).reduce((n, s) => n + Math.max(1, s.states.length), 0);
+/** Some screens, each with only the states that belong, open where it has any. */
+const only = (screens: TreeScreen[], belongs: (state: TreeState) => boolean | undefined): TreeScreen[] =>
+  screens.map((s) => {
+    const states = s.states.filter(belongs);
+    return { ...s, open: states.length > 0 || s.open, states };
+  });
+
+const waitingOnly = (screens: TreeScreen[]) =>
+  only(
+    screens.filter((s) => s.needs),
+    waits,
+  );
+
+const changedOnly = (screens: TreeScreen[]) =>
+  only(
+    screens.filter((s) => s.changed),
+    (state) => state.changed,
+  );
+
+/** How many rows there are: states, or the screen itself where none of its states is one. */
+const rowsIn = (screens: TreeScreen[]) => screens.reduce((n, s) => n + Math.max(1, s.states.length), 0);
+
+export const countWaiting = (screens: TreeScreen[]) => rowsIn(waitingOnly(screens));
+
+type Filter = 'all' | 'changed' | 'needs';
 
 function Mark({ mark }: { mark: TreeMark | undefined }) {
   if (!mark || mark === 'none') return null;
@@ -127,17 +160,67 @@ function Screen({ screen }: { screen: TreeScreen }) {
   );
 }
 
-function Chips(props: { needs: number; only: boolean; onOnly: (only: boolean) => void }) {
-  const { needs, only, onOnly } = props;
+interface ChipsProps {
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+  needs: number;
+  since: (Since & { count: number }) | undefined;
+}
+
+function Chips({ filter, onFilter, needs, since }: ChipsProps) {
+  const chip = (to: Filter) => ({
+    type: 'button' as const,
+    className: 'dz-chip',
+    'aria-pressed': filter === to,
+    onClick: () => onFilter(to),
+  });
   return (
     <div className="dz-chips" role="group" aria-label="Screens shown">
-      <button type="button" className="dz-chip" aria-pressed={!only} onClick={() => onOnly(false)}>
-        All
-      </button>
-      <button type="button" className="dz-chip" aria-pressed={only} onClick={() => onOnly(true)}>
-        {needs > 0 ? `Needs you ${needs}` : 'Needs you'}
-      </button>
+      <button {...chip('all')}>All</button>
+      {since && (
+        <button {...chip('changed')} {...plainTip(`Changed since ${since.label}`)} aria-busy={since.settling}>
+          {`Changed ${since.count}`}
+        </button>
+      )}
+      <button {...chip('needs')}>{needs > 0 ? `Needs you ${needs}` : 'Needs you'}</button>
     </div>
+  );
+}
+
+/** The chip picked. Needs you may be kept by the view, where a key changes it too. */
+function useFilter(props: { only?: boolean; onOnly?: (only: boolean) => void; since?: Since | undefined }) {
+  const [own, setOwn] = useState(false);
+  const [changed, setChanged] = useState(false);
+  const needs = props.only ?? own;
+  const setNeeds = props.onOnly ?? setOwn;
+  const filter: Filter = needs ? 'needs' : changed && props.since ? 'changed' : 'all';
+  const pick = (to: Filter) => {
+    setNeeds(to === 'needs');
+    setChanged(to === 'changed');
+  };
+  return [filter, pick] as const;
+}
+
+/** What is said where a filter leaves nothing; nothing while it may still find something. */
+function nothing(filter: Filter, since: Since | undefined) {
+  if (filter === 'needs') return 'Nothing needs you.';
+  return filter === 'changed' && !since?.settling ? 'Nothing changed.' : undefined;
+}
+
+function List({ screens, empty }: { screens: TreeScreen[]; empty: string | undefined }) {
+  return (
+    <>
+      <ul className="st-list">
+        {screens.map((s) => (
+          <Screen key={s.id} screen={s} />
+        ))}
+      </ul>
+      {screens.length === 0 && empty && (
+        <Message small>
+          <p>{empty}</p>
+        </Message>
+      )}
+    </>
   );
 }
 
@@ -147,6 +230,7 @@ export function ScreenTree(props: {
   selects: ReactNode;
   /** What waits for the reader; without it there are no chips. */
   needs?: number | undefined;
+  since?: Since | undefined;
   /** Needs you, kept by the view where a key changes it too. */
   only?: boolean;
   onOnly?: (only: boolean) => void;
@@ -157,30 +241,23 @@ export function ScreenTree(props: {
   /** At the very foot: previous and next. */
   steps?: Steps | undefined;
 }) {
-  const { screens, selects, needs, foot, steps } = props;
-  const [own, setOwn] = useState(false);
-  const only = props.only ?? own;
-  const setOnly = props.onOnly ?? setOwn;
-  const queue = only ? props.queue : undefined;
-  const shown = only ? waitingOnly(screens) : screens;
+  const { screens, selects, needs, since, foot, steps } = props;
+  const [filter, setFilter] = useFilter(props);
+  const changed = changedOnly(screens);
+  const shown = { all: screens, changed, needs: waitingOnly(screens) }[filter];
+  const queue = filter === 'needs' ? props.queue : undefined;
   return (
     <aside className="dz-rail st-tree" aria-label="Screens">
       <div className="st-selects">{selects}</div>
-      {needs !== undefined && <Chips needs={needs} only={only} onOnly={setOnly} />}
-      {queue ?? (
-        <>
-          <ul className="st-list">
-            {shown.map((s) => (
-              <Screen key={s.id} screen={s} />
-            ))}
-          </ul>
-          {only && shown.length === 0 && (
-            <Message small>
-              <p>Nothing needs you.</p>
-            </Message>
-          )}
-        </>
+      {needs !== undefined && (
+        <Chips
+          filter={filter}
+          onFilter={setFilter}
+          needs={needs}
+          since={since && { ...since, count: rowsIn(changed) }}
+        />
       )}
+      {queue ?? <List screens={shown} empty={nothing(filter, since)} />}
       {foot}
       {steps && <StateSteps {...steps} />}
     </aside>

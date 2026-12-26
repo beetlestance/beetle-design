@@ -405,7 +405,7 @@ a content key they bind (inside `data-each`, the list's key); a CSS rule added, 
 reordered whose selector can match the classes, ids, attributes and tags in that markup
 (`css-rules.ts`), with the tokens those rules read. A change to `design.json` lists every screen.
 A selector it cannot judge counts as a match, because a missed difference is worse than an extra
-one. The [handoff](#handoff) keeps its own, stricter rule. The list is worked out when an open
+one. [Approvals that carry](#approvals-that-carry) use the same rule. The list is worked out when an open
 direction is read and kept in memory by its head, so directions stored by 0.30.0 are right too.
 
 **Using** one merges by whole file against its start version: a file changed on one side is taken
@@ -479,7 +479,7 @@ needs, states that do not load), `handoff-readme.ts`, `handoff-preview.ts`; `app
 with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_named` for a checkpoint,
 `nothing_approved` for a file or the .zip with no approved screen (`handoff.json` still answers).
 
-- A screen's `status` at this version: `approved` (here, or earlier with nothing below changed since), `changed`
+- A screen's `status` at this version: `approved` (here, or earlier and [carried](#approvals-that-carry)), `changed`
   (approved earlier; `changed` names the files) or `later` (approved at a later version, which replaced any earlier
   approval), each only while the approval holds ([status](review.md#status)), with `at` the version approved; else
   `changes`, `fixed` or `undecided`. Only `approved` ones are included unless asked; the others are in `leftOut`.
@@ -533,7 +533,7 @@ Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /review?screen=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, gone, you }`, comments oldest first, optionally one screen's |
+| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, lapsed, gone, you }`, comments oldest first, optionally one screen's |
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
@@ -543,7 +543,8 @@ Routes under `/api/v1/projects/{p}/design`:
 
 Rules:
 
-- `statuses` is each screen's [status](review.md#status) at the head; `gone` lists the comments
+- `statuses` is each screen's [status](review.md#status) at the head, or at `version`; `lapsed` the screens whose
+  [approval does not carry](#approvals-that-carry) there; `gone` lists the comments
   whose screen or element the head lacks, as `{ comment, missing: "screen" | "element" }`. A
   fixed comment with a `place` is listed there, and counts and is filtered on both screens: the one it
   was made on and that one.
@@ -585,6 +586,47 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
   that version lacks, a comment that is missing or not the screen's; or more than 5,000 a design.
 - An entry is an answer from its time: it stays when a later version holds the value. `schema` is the viewer's fingerprint of the field's schema without its prose, stored as sent. The viewer
   decides what still holds ([web](web.md#sorting-what-breaks)).
+
+## Approvals that carry
+
+An approval is made at a named version. At a later version it holds while nothing the screen is made
+of changed ([which screens differ](#which-screens-differ), from the approved version), or while every
+drawing of the screen was compared in a browser and found the same: every state, content profile,
+theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
+(`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
+It does not hold when the screen's states, content profiles, themes, sizes or direction differ, when
+one comparison said they differ, or while one is missing. The installation decides
+(`application/carried-approvals.ts`), from kept comparisons only, which only a signed-in Reviewer
+and above write. The screen's status, Home's counts and the handoff all ask it; where an approval
+does not hold, the screen is as if it had none (`lapsed` in the review). An agent asking for a
+handoff before anybody opened the new version gets `changed` for the screens whose files changed.
+
+On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
+One that did not carry is listed under [Changed and Needs you](web.md#changed-since-the-version-before)
+and says what changed; neither is said while its screen is still being compared.
+
+Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a screen that differs only
+in those is not changed and its approval carries, unless a style selects on those attributes.
+
+`GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
+`against`, each with both hashes: what a browser has to compare.
+
+## Kept results
+
+What browsers found on a design is kept, so nobody who sees the project finds it again
+(`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
+combination (`c|`), a screen's Break UI run (`b|`) and, for the Changed list, a comparison of two
+drawings (`s|`). Each is a name that stands for everything it came from, the browser that found it
+and the result (`contracts/schemas/design-results.schema.json`); the same name is the same result in
+any version.
+
+- `POST /design/results/find` with `{ "names": [...] }` (at most 12,000) answers those kept: any
+  role, and a token with read. Reading counts as a use, noted at most once a day.
+- `POST /design/results` keeps a batch of at most 200, each at most 256 KiB as JSON: a signed-in
+  Reviewer and above; no token. A comparison once said to differ stays so.
+- A project keeps at most 30,000 results and 64 MiB, the least recently used dropped first, and
+  none unused for 180 days; dropping happens with a write. They go with the project.
+- MCP has no tool for them.
 
 ## Sample design
 

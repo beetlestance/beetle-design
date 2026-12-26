@@ -11,6 +11,7 @@ import {
   designLockRequestSchema,
   designNameRequestSchema,
   designOperationsRequestSchema,
+  designResultsFindRequestSchema,
   designSortRequestSchema,
   reviewFileSchema,
   uploadRequestSchema,
@@ -225,6 +226,20 @@ export const commands: readonly Command[] = [
   },
   { words: 'design unsort', operation: 'unsortDesignBreak', args: ['id'], about: 'Takes that back' },
 
+  {
+    words: 'design differs',
+    operation: 'getDesignDiffers',
+    args: ['version'],
+    query: ['against'],
+    about: 'Screens made of something else than in another version',
+  },
+  {
+    words: 'design results',
+    operation: 'findDesignResults',
+    body: designResultsFindRequestSchema,
+    about: 'What Checks and Break UI kept, by name',
+  },
+
   { words: 'directions', operation: 'listDirections', about: 'A design’s directions, open and closed' },
   { words: 'direction show', operation: 'readDirection', args: ['direction'], about: 'One direction' },
   {
@@ -345,6 +360,12 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
       'changeServiceAccount',
       'deleteServiceAccount',
     ],
+  },
+  {
+    words: 'results',
+    page: '/',
+    about: 'Keeping what a browser found',
+    operations: ['keepDesignResults'],
   },
   { words: 'audit', page: '/installation?tab=audit', about: 'The audit list', operations: ['readAudit'] },
   {

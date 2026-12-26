@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-review-response.schema.json",
   "title": "DesignReviewResponse",
-  "description": "A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.",
+  "description": "A design\u2019s comments (oldest first), decisions and sorted content breaks, the status of each screen, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["comments", "decisions", "sorted", "statuses", "gone", "you", "people"],
+  "required": ["comments", "decisions", "sorted", "statuses", "gone", "you", "people", "lapsed"],
   "properties": {
     "comments": {
       "type": "array",
@@ -359,6 +359,13 @@
           }
         }
       }
+    },
+    "lapsed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The screens approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry."
     }
   }
 }

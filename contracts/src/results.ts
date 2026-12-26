@@ -1,0 +1,22 @@
+/* The name a comparison of two drawings is kept under. The page compares and keeps; the
+   installation reads the same names to say whether an approval carries to a later version
+   (docs/system/designs.md#approvals-that-carry). */
+
+/** Raised by hand when what counts as drawn the same changes (web/frame/seen.ts): every kept
+    comparison is then made again. */
+export const COMPARE_RUN = 1;
+
+/** One drawing of a screen in two versions; `before` and `after` are the installation's hashes of
+    what the screen is made of in each. */
+export interface Compared {
+  before: string;
+  after: string;
+  screen: string;
+  state: string;
+  profile: string;
+  skin: string;
+  viewport: string;
+}
+
+export const comparisonName = ({ before, after, screen, state, profile, skin, viewport }: Compared): string =>
+  ['s', COMPARE_RUN, before, after, screen, state, profile, skin, viewport].join('|');

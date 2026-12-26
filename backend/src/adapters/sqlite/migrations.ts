@@ -1,5 +1,6 @@
 /* Numbered forward migrations. A released step is never edited; a new step is appended.
    `PRAGMA user_version` records the last step applied. */
+import { resultsStep } from './results-step.js';
 import { organisationsStep, type Step } from './organisations-step.js';
 
 export const migrations: readonly Step[] = [
@@ -382,6 +383,7 @@ export const migrations: readonly Step[] = [
      screenshots TEXT NOT NULL CHECK (screenshots IN ('newest', 'all'))
    ) STRICT;
    INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
+  resultsStep, // 23: what browsers found on a design.
 ];
 
 export const schemaVersion = migrations.length;

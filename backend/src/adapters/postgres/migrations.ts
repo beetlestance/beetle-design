@@ -1,9 +1,9 @@
-/* Numbered forward migrations for PostgreSQL. A released step is never edited; a new step is
-   appended. The table `beetle_design_migrations` in the installation's schema records each step
-   applied. Step 1 is SQLite's schema 10 (adapters/sqlite/migrations.ts) in one step; each later step
-   mirrors one of SQLite's, so the import (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes
-   as SQLite does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
+/* PostgreSQL's numbered forward migrations. A released step is never edited; a new step is appended, and recorded in
+   `beetle_design_migrations`. Step 1 is SQLite's schema 10 in one step; each later step mirrors one of SQLite's, so the
+   import (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes as SQLite
+   does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
 import { organisationsStep, type Step } from './organisations-step.js';
+import { resultsStep } from './results-step.js';
 
 const t = 'text COLLATE "C"';
 
@@ -360,6 +360,7 @@ export const migrations: readonly Step[] = [
      screenshots ${t} NOT NULL CHECK (screenshots IN ('newest', 'all'))
    );
    INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
+  resultsStep, // 14: what browsers found on a design.
 ];
 
 export const schemaVersion = migrations.length;
@@ -395,4 +396,5 @@ export const tables = [
   'oauth_authorizations',
   'design_sorted',
   'installation_settings',
+  'design_results',
 ] as const;

@@ -25,8 +25,6 @@ function parsed(text: string | undefined): unknown {
 const at = (value: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((o, k) => (isObject(o) && Object.hasOwn(o, k) ? o[k] : undefined), value);
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
 /** What the screen is made of in one version. */
 function sourcesOf(files: Files, screen: string, components: Iterable<string>): string[] {
   return [`screens/${screen}.html`, ...components].flatMap((path) => files.get(path) ?? []);
@@ -88,17 +86,17 @@ function keysOf(elements: readonly Element[]): Set<string> {
   return keys;
 }
 
-function contentDiffers(start: Files, now: Files, keys: ReadonlySet<string>): boolean {
-  const fixtures = [...new Set([...start.keys(), ...now.keys()])].filter((p) => p.startsWith('fixtures/'));
-  const read = (files: Files) => [...fixtures, 'content.schema.json'].map((p) => parsed(files.get(p)));
-  const [before, after] = [read(start), read(now)];
-  return [...keys].some((key) => {
+/** What each content key the screen binds holds, in every fixture and in the schema. */
+function contentOf(files: Files, keys: readonly string[]): unknown[] {
+  const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).sort();
+  const read = [...fixtures, 'content.schema.json'].map((p) => [p, parsed(files.get(p))] as const);
+  return keys.map((key) => {
     const path = key.split('.');
     const inSchema = path.flatMap((part) => ['properties', part]);
-    return before.some((file, i) => {
-      const where = i < fixtures.length ? path : inSchema;
-      return !same(at(file, where), at(after[i], where));
-    });
+    return [
+      key,
+      read.map(([name, file]) => [name, at(file, name === 'content.schema.json' ? inSchema : path) ?? null]),
+    ];
   });
 }
 
@@ -152,15 +150,12 @@ function tokensOf(files: Files): Map<string, string> {
   return out;
 }
 
-/** Whether a token read from `text`, also through another token, has another value. */
-function tokensDiffer(start: Files, now: Files, text: string): boolean {
-  const [before, after] = [tokensOf(start), tokensOf(now)];
+/** The tokens read from `text`, also through another token, with their values. */
+function tokensRead(files: Files, text: string): [string, string | null][] {
+  const values = tokensOf(files);
   const read = new Set(variables(text));
-  for (const name of read) {
-    if (before.get(name) !== after.get(name)) return true;
-    for (const next of variables(after.get(name) ?? '')) read.add(next);
-  }
-  return false;
+  for (const name of read) for (const next of variables(values.get(name) ?? '')) read.add(next);
+  return [...read].sort().map((name) => [name, values.get(name) ?? null]);
 }
 
 const stateEntry = (files: Files, screen: string) => at(parsed(files.get('states.json')), ['screens', screen]);
@@ -173,26 +168,46 @@ const ownStyles = (sources: readonly string[]) =>
       .map((el) => text.slice(el.openEnd, el.closeStart)),
   );
 
-function stylesDiffer(start: Files, now: Files, sources: string[], elements: Element[]): boolean {
+/** The rules that reach the screen, and the tokens they and its markup read. */
+function stylesOf(files: Files, sources: string[], elements: Element[]): unknown[] {
   const page = vocabularyOf(elements);
   const inline = [...elements.map((el) => el.attrs.get('style') ?? ''), ...ownStyles(sources)].join(';');
-  const before = reaching(rulesOf(cssOf(start)), page, inline);
-  const after = reaching(rulesOf(cssOf(now)), page, inline);
-  if (!same(before, after)) return true;
+  const rules = reaching(rulesOf(cssOf(files)), page, inline);
   // A skin added or dropped changes what design.json lists, so tokens are read by what reaches.
-  return tokensDiffer(start, now, after.map((r) => r.body).join(';') + inline + sources.join(''));
+  return [rules, tokensRead(files, rules.map((r) => r.body).join(';') + inline + sources.join(''))];
 }
 
-export function screenDiffers(start: Files, now: Files, screen: string): boolean {
-  if (start.get('design.json') !== now.get('design.json')) return true;
-  if (!same(stateEntry(start, screen), stateEntry(now, screen))) return true;
-  const [was, is] = [partsOf(start, screen), partsOf(now, screen)];
-  const components = new Set([...was.components, ...is.components]);
-  const own = [`screens/${screen}.html`, ...components];
-  if (own.some((path) => start.get(path) !== now.get(path))) return true;
-  const sources = sourcesOf(now, screen, components);
+/** Everything one screen is made of in a version, as one text: two versions with the same text draw
+    it the same. design.json is every screen's. */
+export function madeOf(files: Files, screen: string): string {
+  const { components, data } = partsOf(files, screen);
+  const own = [`screens/${screen}.html`, ...[...components].sort()];
+  const sources = sourcesOf(files, screen, [...components].sort());
   const elements = sources.flatMap((text) => elementsOf(text));
   // A key read through `data` is inside the object it names, which is compared whole.
-  const keys = new Set([...keysOf(elements), ...[...was.data, ...is.data].map((d) => d.path)]);
-  return contentDiffers(start, now, keys) || stylesDiffer(start, now, sources, elements);
+  const keys = [...new Set([...keysOf(elements), ...data.map((d) => d.path)])].sort();
+  return JSON.stringify([
+    files.get('design.json') ?? null,
+    stateEntry(files, screen) ?? null,
+    own.map((path) => [path, files.get(path) ?? null]),
+    contentOf(files, keys),
+    stylesOf(files, sources, elements),
+  ]);
 }
+
+/** Where a press leads (`data-go`, `data-move`): nothing of it is drawn unless a style selects it. */
+const LEADS = /\s+data-(?:go|move)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?(?=[\s/>])/g;
+const STYLED = /\[\s*data-(?:go|move)/;
+
+/** What a reader sees of `madeOf`: where presses lead is left out, and flows.json is never in it. */
+export function looksOf(files: Files, screen: string): string {
+  if ([...files.values()].some((text) => STYLED.test(text))) return madeOf(files, screen);
+  const drawn = [...files].map(([path, text]): [string, string] => [
+    path,
+    /^(screens|components)\//.test(path) ? text.replace(LEADS, '') : text,
+  ]);
+  return madeOf(new Map(drawn), screen);
+}
+
+export const screenDiffers = (start: Files, now: Files, screen: string): boolean =>
+  madeOf(start, screen) !== madeOf(now, screen);

@@ -1,11 +1,12 @@
 /* Break UI's run as the screens see it: start and stop it for one screen or all, and read each
    screen's result, which changes as it goes. A few screens are looked at at a time (`workers`); the
    others wait. A result is under the stamp of what it came from, so a later version whose screen is
-   the same has it too, and it is kept in this browser. */
+   the same has it too, and it is kept (../results.ts). */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Schema } from '@beetle-design/contracts';
 import type { Design, ScreenDef } from '../model.js';
-import { shelfOf } from '../remembered.js';
+import { thisBrowser } from '../../../app/browser.js';
+import { askFor, keep, keptUnder, useKeptChanges } from '../results.js';
 import { stampOf } from '../stamp.js';
 import { workers } from '../workers.js';
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
@@ -14,14 +15,6 @@ import type { Run } from './results.js';
 import { withUses } from './rounds.js';
 import { runScreen } from './run.js';
 import { profileOf, screenContent, type ScreenContent } from './screen.js';
-
-const isRun = (v: unknown): v is Run =>
-  typeof v === 'object' &&
-  v !== null &&
-  ['findings', 'held', 'unseen', 'unknown'].every((k) => Array.isArray(Reflect.get(v, k))) &&
-  typeof Reflect.get(v, 'worst') === 'object';
-
-const shelf = shelfOf<Run>('beetle-design.break.1', isRun);
 
 /** One press of Break it; its results count until it is stopped. */
 interface Job {
@@ -42,21 +35,39 @@ const listeners = new Set<() => void>();
 
 const stampFor = (design: Design, screen: ScreenDef) => stampOf(design, screen, profileOf(screen));
 
-const runFor = (stamp: string) => runs.get(stamp) ?? shelf.get(stamp);
+const nameOf = (stamp: string) => `b|${stamp}`;
+
+/** This page's run, else the one kept. */
+function runFor(design: Design, stamp: string): Run | undefined {
+  const run = runs.get(stamp);
+  if (run || design.project === undefined) return run;
+  const kept = keptUnder(design.project, nameOf(stamp));
+  return kept && { ...(kept.result as Run), browser: kept.browser };
+}
+
+/** Asks, in one request, for what was found before of every screen. */
+export function recallBreaks(design: Design) {
+  if (design.project !== undefined)
+    askFor(
+      design.project,
+      design.screens.map((screen) => nameOf(stampFor(design, screen))),
+    );
+}
 
 const tell = () => {
   changes += 1;
   for (const changed of listeners) changed();
 };
 
-function put({ stamp, stopped }: Job, change: Partial<Run>) {
+function put({ design, stamp, stopped }: Job, change: Partial<Run>) {
   const run = runs.get(stamp);
   if (!run || stopped) return;
   const next = { ...run, ...change };
   runs.set(stamp, next);
   // One stopped before it found or finished anything is not worth keeping.
-  if (next.state === 'done' || (next.state === 'stopped' && (next.done > 0 || next.findings.length > 0)))
-    shelf.put(stamp, next);
+  const ended = next.state === 'done' || (next.state === 'stopped' && (next.done > 0 || next.findings.length > 0));
+  if (ended && design.project !== undefined)
+    keep(design.project, nameOf(stamp), { browser: thisBrowser, result: next });
   tell();
 }
 
@@ -115,7 +126,7 @@ const NEW: Run = {
     screen is asked for, again. */
 export function startBreak(design: Design, ...screens: ScreenDef[]) {
   const asked = screens.map((screen) => ({ screen, stamp: stampFor(design, screen) }));
-  const stale = asked.filter((a) => runFor(a.stamp)?.state !== 'done');
+  const stale = asked.filter((a) => runFor(design, a.stamp)?.state !== 'done');
   const wanted = new Set(asked.map((a) => a.stamp));
   // Another version's runs of screens that have changed are no longer looked at.
   for (const job of [...jobs.values()])
@@ -169,7 +180,7 @@ function lookedAt(design: Design) {
 }
 
 function resultOf(design: Design, screen: ScreenDef): ScreenResult {
-  const run = runFor(stampFor(design, screen));
+  const run = runFor(design, stampFor(design, screen));
   const fields = contentOf(design, screen).fields.length;
   const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], worst: {}, reason: null };
   return { ...(run ?? { state: 'none' as const, ...none }), fields, ...lookedAt(design) };
@@ -198,7 +209,11 @@ const subscribe = (changed: () => void) => {
 /** Every screen's result, by screen id. */
 export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResult> {
   const changed = useSyncExternalStore(subscribe, () => changes);
-  return useMemo(() => new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const)), [design, changed]);
+  const kept = useKeptChanges();
+  return useMemo(() => {
+    recallBreaks(design);
+    return new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const));
+  }, [design, changed, kept]);
 }
 
 /** What the page of a finding shows at a place: the Demo content with the values that do it. */

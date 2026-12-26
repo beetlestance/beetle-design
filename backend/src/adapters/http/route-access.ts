@@ -127,12 +127,17 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`GET ${design}/elements`]: read,
   [`GET ${design}/search`]: read,
   [`GET ${design}/versions/:version/changes`]: read,
+  [`GET ${design}/versions/:version/differs`]: read,
   [`GET ${design}/versions/:version/handoff`]: read,
   [`GET ${design}/versions/:version/handoff/files`]: read,
   [`GET ${design}/versions/:version/handoff.zip`]: read,
   [`GET ${design}/review`]: read,
   [`GET ${design}/directions`]: read,
   [`GET ${design}/directions/:direction`]: read,
+  // What browsers found on the design; the POST only carries the names asked for.
+  [`POST ${design}/results/find`]: read,
+  // Kept by whoever may approve: a comparison among them carries an approval to a later version.
+  [`POST ${design}/results`]: declare('judge', 'project'),
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: read,
   [`POST ${project}/comment-export`]: read,

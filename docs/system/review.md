@@ -35,7 +35,7 @@ first that holds:
 
 | Status | When |
 | --- | --- |
-| `approved` | Approved, and no person has commented or reopened a comment since |
+| `approved` | Approved, and no person has commented or reopened a comment since; for a design's screen at a later version, only where the approval [carries](designs.md#approvals-that-carry) |
 | `changes` (Changes requested) | A person's comment is open or reopened |
 | `fixed` (check it) | A person's comment is fixed and waits for them |
 | `undecided` | Anything else |

@@ -31,7 +31,7 @@ is asynchronous and has one adapter for each.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 13 (= SQLite 22). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 14 (= SQLite 23). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer

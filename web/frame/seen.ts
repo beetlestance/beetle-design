@@ -1,0 +1,166 @@
+/* What a reader gets of the page, as one list, so that two versions of a screen can be held against
+   each other without pixels (a sandboxed frame has none to give): what paints and where, each word
+   and how it is set, pictures, controls with their values, and the roles and names a reader is told.
+   Markup that draws nothing (a wrapper, a class, an id) is not in it, so a screen rebuilt from
+   components that looks and reads the same is the same. What cannot be judged is put in, because a
+   missed difference is worse than an extra one. Raise COMPARE_RUN (contracts/src/results.ts) when
+   what is listed changes. */
+import { interactionStyles, type Interactions } from './seen-interactions.js';
+import { paintOf, pseudoOf, textStyle } from './seen-paint.js';
+import { semanticsOf, pictureOf } from './seen-content.js';
+
+interface Area {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** What an ancestor does to all that is inside it. */
+interface Around {
+  /** What it cuts to; undefined where nothing is cut. */
+  clip: Area | undefined;
+  /** Opacity, filters, transforms, blending and the lines drawn under text. */
+  effects: string;
+}
+
+interface Going {
+  out: string[];
+  interactions: Interactions;
+}
+
+const round = (v: number) => Math.round(v);
+
+const boxOf = (r: DOMRect) =>
+  `${round(r.left + window.scrollX)},${round(r.top + window.scrollY)},${round(r.width)},${round(r.height)}`;
+
+/** Whether nothing of a box is left inside what cuts it. */
+const cutAway = (r: DOMRect, clip: Area | undefined) =>
+  clip !== undefined &&
+  (Math.min(r.right, clip.right) <= Math.max(r.left, clip.left) || r.bottom <= clip.top || r.top >= clip.bottom);
+
+/** The part of a box inside what cuts it, as said when that is not all of it. */
+function cutTo(r: DOMRect, clip: Area | undefined): string {
+  if (!clip) return '';
+  const past = r.left < clip.left - 1 || r.right > clip.right + 1 || r.top < clip.top - 1 || r.bottom > clip.bottom + 1;
+  if (!past) return '';
+  const sides = [clip.left - r.left, clip.top - r.top, r.right - clip.right, r.bottom - clip.bottom];
+  return ` cut ${sides.map((v) => Math.max(0, round(v))).join(',')}`;
+}
+
+const EFFECTS = [
+  ['opacity', '1'],
+  ['filter', 'none'],
+  ['transform', 'none'],
+  ['mix-blend-mode', 'normal'],
+  ['clip-path', 'none'],
+  ['mask-image', 'none'],
+  ['text-decoration-line', 'none'],
+] as const;
+
+function effectsOf(style: CSSStyleDeclaration): string {
+  return EFFECTS.flatMap(([name, none]) => {
+    const value = style.getPropertyValue(name);
+    if (!value || value === none) return [];
+    const colour = name === 'text-decoration-line' ? ` ${style.textDecorationColor} ${style.textDecorationStyle}` : '';
+    return [`${name}:${value}${colour}`];
+  }).join(';');
+}
+
+const cuts = (overflow: string) => overflow === 'hidden' || overflow === 'clip';
+
+type Clip = Around['clip'];
+
+/** Where an element that cuts leaves its insides to be seen. */
+function clippedBy(el: Element, style: CSSStyleDeclaration, was: Clip): Clip {
+  const [x, y] = [cuts(style.overflowX), cuts(style.overflowY)];
+  if (!x && !y) return was;
+  const r = el.getBoundingClientRect();
+  const out = was ?? { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
+  return {
+    left: x ? Math.max(out.left, r.left) : out.left,
+    right: x ? Math.min(out.right, r.right) : out.right,
+    top: y ? Math.max(out.top, r.top) : out.top,
+    bottom: y ? Math.min(out.bottom, r.bottom) : out.bottom,
+  };
+}
+
+/** What is inside this element is drawn with. A box that scrolls cuts nothing: a reader gets to it. */
+function within(el: Element, style: CSSStyleDeclaration, around: Around): Around {
+  // What is placed out of the flow is not cut by the boxes of the flow it left.
+  const loose = style.position === 'absolute' || style.position === 'fixed';
+  const own = effectsOf(style);
+  return {
+    clip: clippedBy(el, style, loose ? undefined : around.clip),
+    effects: own ? `${around.effects}[${own}]` : around.effects,
+  };
+}
+
+/** A box a pixel or two high or wide that cuts all inside: text for a screen reader alone. */
+const spoken = (el: Element, style: CSSStyleDeclaration) =>
+  cuts(style.overflowX) &&
+  cuts(style.overflowY) &&
+  (el as HTMLElement).offsetWidth <= 2 &&
+  (el as HTMLElement).offsetHeight <= 2;
+
+const WORD = /\S+/g;
+
+/** Each word of a text node where it stands, so that how the text is split into nodes does not count. */
+function words(node: Text, set: string, around: Around, out: string[]) {
+  const range = document.createRange();
+  for (const match of node.data.matchAll(WORD)) {
+    range.setStart(node, match.index);
+    range.setEnd(node, match.index + match[0].length);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && !cutAway(r, around.clip));
+    if (rects.length === 0) continue;
+    const at = rects.map((r) => `${boxOf(r)}${cutTo(r, around.clip)}`).join(' ');
+    out.push(`t ${match[0]} ${at} ${set}${around.effects}`);
+  }
+}
+
+/** What the element itself draws or says. */
+function own(el: Element, style: CSSStyleDeclaration, around: Around, going: Going) {
+  const rect = el.getBoundingClientRect();
+  const at = `${boxOf(rect)}${cutTo(rect, around.clip)}${around.effects}`;
+  const said = semanticsOf(el);
+  if (said) going.out.push(`s ${said} ${boxOf(rect)}`);
+  if (style.visibility !== 'visible' || cutAway(rect, around.clip)) return;
+  const paint = paintOf(el, style);
+  if (paint && rect.width > 0 && rect.height > 0) going.out.push(`p ${at} ${paint}`);
+  const picture = pictureOf(el, style);
+  if (picture) going.out.push(`i ${at} ${picture}`);
+  for (const pseudo of pseudoOf(el)) going.out.push(`${pseudo} ${at}`);
+  for (const rule of going.interactions(el)) going.out.push(`h ${at} ${rule}`);
+}
+
+const SKIPPED = new Set(['head', 'script', 'style', 'template', 'noscript']);
+
+function walk(el: Element, around: Around, going: Going) {
+  if (SKIPPED.has(el.localName)) return;
+  const style = getComputedStyle(el);
+  if (style.display === 'none') return;
+  own(el, style, around, going);
+  // A drawing's insides are read with its picture.
+  if (el.localName === 'svg') return;
+  if (spoken(el, style)) return void going.out.push(`sr ${el.textContent.replace(/\s+/g, ' ').trim()}`);
+  inner(el, style, within(el, style, around), going);
+}
+
+/** The element's children and its text. */
+function inner(el: Element, style: CSSStyleDeclaration, inside: Around, going: Going) {
+  const set = style.visibility === 'visible' ? textStyle(style) : undefined;
+  for (const node of el.childNodes)
+    if (node instanceof Element) walk(node, inside, going);
+    else if (node instanceof Text && set !== undefined && node.data.trim()) words(node, set, inside, going.out);
+}
+
+/** A picture not read yet has no size. */
+export const picturesReady = (): Promise<unknown> =>
+  Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
+
+/** The page on screen, in the order it is drawn in. */
+export function seen(): string {
+  const going: Going = { out: [], interactions: interactionStyles() };
+  walk(document.documentElement, { clip: undefined, effects: '' }, going);
+  return going.out.join('\n');
+}

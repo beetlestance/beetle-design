@@ -3,6 +3,23 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The screens panel has **Changed** between All and Needs you: the screens and states that look
+  different from the named version before, found by drawing both and kept, so it is done once. On the
+  implementation side it lists the screenshots that differ from the revision before.
+- What Checks and Break UI find is kept by the installation and shared by everyone who sees the
+  project: a version checked once shows its findings at once, in any browser, until a release changes
+  the checks themselves.
+  Results say which browser found them. A Viewer's own stay in their browser. The database gains one
+  table (PostgreSQL schema 14, SQLite 23); results a browser kept before are found again once.
+- A screen's approval carries to a later version only while the screen looks the same there: nothing it
+  is made of changed, or every state, theme and size was compared and found drawn the same. Where it
+  does not, the screen is not approved there, in Review, on Home and in the handoff. Before, Review
+  and Home kept saying approved after a screen changed, and the handoff dropped it when only its
+  files changed.
+- "with nothing found so far" is said only while something is still being checked.
+
 ## 0.47.0
 
 - A design can be a prototype: `data-go="screen"`, `"screen.state"` or `"back"` on an element goes there

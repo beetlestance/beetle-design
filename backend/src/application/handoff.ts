@@ -14,6 +14,7 @@ import {
 import { previewOf } from '../domain/handoff-preview.js';
 import { readmeOf } from '../domain/handoff-readme.js';
 import { fail, type Outcome } from '../domain/upload.js';
+import { lapsedApprovals } from './carried-approvals.js';
 import type { DesignReviewDeps } from './design-review.js';
 import { readDesignFiles } from './design.js';
 
@@ -82,6 +83,7 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
   const approved = await approvedFiles(deps, project.id, review.decisions);
   if (!approved.ok) return approved;
   const { comments, decisions, sorted } = review;
+  const lapsed = await lapsedApprovals(deps, project.id, read.value.version, decisions);
   return {
     ok: true,
     value: {
@@ -89,7 +91,7 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
       version: version.value,
       files: filesOf(read.value.files),
       names: new Map(names.map((v) => [v.id, v])),
-      approved: approved.value,
+      ...{ approved: approved.value, lapsed },
       all: request.all,
       viewer: deps.viewer,
       programs: deps.programs,

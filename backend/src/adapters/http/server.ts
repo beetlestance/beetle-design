@@ -38,6 +38,8 @@ import { designRoutes } from './design-routes.js';
 import { designDirectionRoutes } from './design-direction-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
+import { designResultRoutes } from './design-result-routes.js';
+import type { ResultStore } from '../../ports/result-store.js';
 import { handoffRoutes } from './handoff-routes.js';
 import { sidesRoutes } from './sides-routes.js';
 import { designLocks } from '../../application/design-locks.js';
@@ -56,6 +58,7 @@ export interface ServerOptions {
   designs: DesignStore;
   directions: DirectionStore;
   designReviews: DesignReviewStore;
+  results: ResultStore;
   sides: SidesStore;
   version: string;
   oauth: OAuthStore;
@@ -215,6 +218,8 @@ function browserRoutes(
     blobs: options.uploads.blobs,
     designs: options.designs,
     designReviews: options.designReviews,
+    results: options.results,
+    runtime: clockOf(options.uploads),
   };
   const standingOf = (request: FastifyRequest) => session.callerOf(request).standing;
   projectRoutes(scope, {
@@ -233,13 +238,18 @@ function browserRoutes(
   accessRoutes(scope, options, session);
 }
 
+const reviewStores = ({ designReviews, results }: ServerOptions) => ({ designReviews, results });
+
 /** A design's comments and decisions, and its directions. */
 function judgingRoutes(
   app: FastifyInstance,
-  deps: Parameters<typeof designDirectionRoutes>[1] & Parameters<typeof designReviewRoutes>[1],
+  deps: Parameters<typeof designDirectionRoutes>[1] &
+    Parameters<typeof designReviewRoutes>[1] &
+    Parameters<typeof designResultRoutes>[1],
   session: Sessions,
 ) {
   designReviewRoutes(app, deps, session);
+  designResultRoutes(app, deps, session);
   designDirectionRoutes(app, deps, session);
 }
 
@@ -343,10 +353,10 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   importRoutes(app, imports, credentials);
   reviewRoutes(app, reviewDeps, session);
   designEditRoutes(app, designDeps, credentials);
-  const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
+  const designReviewDeps = { ...designDeps, ...reviewStores(options), directory: reviewDeps.directory };
   judgingRoutes(app, designReviewDeps, session);
-  sidesRoutes(app, { sides: options.sides }, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
+  sidesRoutes(app, { sides: options.sides }, session);
   handoffRoutes(app, { ...designReviewDeps, ...handoffSettings(options) }, session);
   oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });
   mcpRoutes(app, { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session });

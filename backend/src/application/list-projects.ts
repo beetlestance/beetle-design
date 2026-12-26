@@ -8,6 +8,7 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore } from '../ports/design-store.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import { screenStatuses } from '../domain/design-review.js';
+import { lapsedApprovals, type CarryDeps } from './carried-approvals.js';
 import type { ProjectListing, ProjectSummary } from '../domain/project.js';
 import {
   countComments,
@@ -19,10 +20,12 @@ import {
 
 export interface ListDeps {
   projects: Pick<ProjectStore, 'list' | 'revisionRefs'>;
-  designs: Pick<DesignStore, 'version'>;
+  designs: Pick<DesignStore, 'design' | 'version'>;
+  results: CarryDeps['results'];
+  runtime: CarryDeps['runtime'];
   designReviews: Pick<DesignReviewStore, 'read'>;
   reviews: Pick<ReviewStore, 'read'>;
-  blobs: Pick<BlobStore, 'read'>;
+  blobs: Pick<BlobStore, 'read' | 'put'>;
 }
 
 /* Manifests are content-addressed and never change, so the case ids of a few are kept by hash. */
@@ -48,8 +51,9 @@ async function progressOf(deps: ListDeps, project: string, manifestSha256: strin
 /* A states.json never changes under its hash. */
 const screenIds = new Map<string, readonly string[]>();
 
-async function screensOf(deps: ListDeps, project: string): Promise<readonly string[]> {
-  const head = await deps.designs.version(project, 'head');
+type Head = Awaited<ReturnType<DesignStore['version']>>;
+
+async function screensOf(deps: ListDeps, head: Head): Promise<readonly string[]> {
   const sha256 = head?.files.find((file) => file.path === 'states.json')?.sha256;
   if (!sha256) return [];
   const cached = screenIds.get(sha256);
@@ -64,9 +68,12 @@ async function screensOf(deps: ListDeps, project: string): Promise<readonly stri
 /** A screen's status at the head version, counted; comments on screens it no longer has still count
     as open or fixed, since they still wait. */
 async function designProgressOf(deps: ListDeps, project: string) {
-  const [screens, review] = await Promise.all([screensOf(deps, project), deps.designReviews.read(project)]);
+  const head = await deps.designs.version(project, 'head');
+  const [screens, review] = await Promise.all([screensOf(deps, head), deps.designReviews.read(project)]);
   const progress = { ...noProgress, screens: screens.length };
-  for (const status of Object.values(screenStatuses(screens, review.comments, review.decisions)))
+  const lapsed = head ? await lapsedApprovals(deps, project, head, review.decisions) : new Set<string>();
+  const holding = review.decisions.filter((d) => !lapsed.has(d.screen));
+  for (const status of Object.values(screenStatuses(screens, review.comments, holding)))
     if (status !== 'undecided') progress[status]++;
   countComments(progress, review.comments);
   return progress;

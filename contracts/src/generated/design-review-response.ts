@@ -17,7 +17,8 @@ export const designReviewResponseSchema = {
     "statuses",
     "gone",
     "you",
-    "people"
+    "people",
+    "lapsed"
   ],
   "properties": {
     "comments": {
@@ -460,6 +461,13 @@ export const designReviewResponseSchema = {
           }
         }
       }
+    },
+    "lapsed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The screens approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry."
     }
   }
 } as const;

@@ -1,6 +1,7 @@
 /* A design's comments and decisions: read again every 5 s while the tab is visible, so an agent's
    fix appears, and written one item at a time. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import {
   checkDesignChangesResponse,
   checkDesignComment,
@@ -20,9 +21,14 @@ const inDirection = (path: string, direction: string | undefined) =>
   direction === undefined ? path : `${path}?direction=${direction}`;
 
 export function useDesignReview(project: string, direction?: string, enabled = true) {
+  const [params] = useSearchParams();
+  // Approvals stand differently on an older version; a direction has none.
+  const named = params.get('version');
+  const version = direction === undefined && named !== null && /^[0-9a-f]{32}$/.test(named) ? named : undefined;
+  const path = inDirection(`${pathOf(project)}/review`, direction);
   return useQuery({
-    queryKey: ['design-review', project, direction ?? ''],
-    queryFn: () => getJson(inDirection(`${pathOf(project)}/review`, direction), checkDesignReviewResponse),
+    queryKey: ['design-review', project, direction ?? '', version ?? ''],
+    queryFn: () => getJson(version ? `${path}?version=${version}` : path, checkDesignReviewResponse),
     refetchInterval: 5000,
     enabled,
   });
@@ -92,8 +98,8 @@ export function useReviewWrites(project: string, direction?: string) {
   });
   // Shown at once, so what is left to sort is right before the review is read again.
   const change = (next: (sorted: DesignReviewResponse['sorted']) => DesignReviewResponse['sorted']) =>
-    client.setQueryData<DesignReviewResponse>(
-      ['design-review', project, ''],
+    client.setQueriesData<DesignReviewResponse>(
+      { queryKey: ['design-review', project, ''] },
       (was) => was && { ...was, sorted: next(was.sorted) },
     );
   const sort = useMutation({

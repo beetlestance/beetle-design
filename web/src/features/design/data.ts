@@ -18,19 +18,23 @@ export function useDesign(project: string, live: boolean | 'off' = true) {
   });
 }
 
+/** A version's files, parsed: they never change. */
+export const filesQuery = (project: string, version: string | undefined) => ({
+  queryKey: ['design-files', project, version],
+  queryFn: async () => {
+    const answer = await getJson(`${pathOf(project)}/versions/${version}/files`, checkDesignFilesResponse);
+    const parsed = parseDesign(answer);
+    if (parsed.ok) parsed.design.project = project;
+    return { version: answer.version, parsed };
+  },
+  enabled: version !== undefined,
+  staleTime: Infinity,
+  gcTime: Infinity,
+});
+
 export function useDesignFiles(project: string, version: string | undefined) {
-  return useQuery({
-    queryKey: ['design-files', project, version],
-    queryFn: async () => {
-      const answer = await getJson(`${pathOf(project)}/versions/${version}/files`, checkDesignFilesResponse);
-      return { version: answer.version, parsed: parseDesign(answer) };
-    },
-    enabled: version !== undefined,
-    staleTime: Infinity,
-    gcTime: Infinity,
-    // The version on screen stays until the next one has arrived.
-    placeholderData: keepPreviousData,
-  });
+  // The version on screen stays until the next one has arrived.
+  return useQuery({ ...filesQuery(project, version), placeholderData: keepPreviousData });
 }
 
 /** A version's design as it was read; `failed` when it could not be. */
