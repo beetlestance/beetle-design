@@ -4,6 +4,7 @@
 import { drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import { isProperty } from '../../../frame/expand.js';
 import { parseComponent, parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
@@ -87,9 +88,9 @@ type Selected = Map<string, { present: boolean; values: Set<string> }>;
 
 const SELECTOR = /\[\s*data-prop-([\w-]+)\s*(?:[~|^$*]?=\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?[^\]]*\]/g;
 
-function selectedIn(design: Design): Selected {
+function selectedIn(texts: string[]): Selected {
   const out: Selected = new Map();
-  for (const text of [design.css, ...Object.values(design.components)])
+  for (const text of texts)
     for (const [, name = '', double, single, bare] of text.matchAll(SELECTOR)) {
       const found = out.get(name) ?? { present: false, values: new Set<string>() };
       out.set(name, found);
@@ -102,13 +103,36 @@ function selectedIn(design: Design): Selected {
 
 /** The properties a component's template writes into attributes that change how it looks. */
 const SHOWN = /data-attr-(?:disabled|checked|selected|open|type|aria-[\w-]+)\s*=\s*["']prop:([\w-]+)["']/g;
-const LABELS = /data-attr-aria-(?:label|description|roledescription|valuetext)\s*=/;
+/** Words and references to other elements: a different one looks the same. */
+const LABELS = /data-attr-aria-(?:label|description|roledescription|valuetext|labelledby|describedby)\s*=/;
 
 const shownBy = (source: string) =>
   new Set([...source.matchAll(SHOWN)].flatMap(([whole, name]) => (name && !LABELS.test(whole) ? [name] : [])));
 
+/** The states a template writes from a `data-` property. A design names those as it likes and
+    mostly to say where a use is placed, so no other presence of one makes a kind of its own. */
+const STATES =
+  /data-attr-(?:disabled|checked|selected|open|aria-(?:pressed|checked|selected|expanded|current|disabled))\s*=\s*["']prop:(data-[\w-]+)["']/g;
+
+const statesBy = (source: string): Map<string, string> =>
+  new Map(
+    [...source.matchAll(STATES)].map(([whole, prop = '']) => [
+      prop,
+      /^data-attr-(?:aria-)?([a-z]+)/.exec(whole)?.[1] ?? '',
+    ]),
+  );
+
+/** "pressed" for `aria-pressed="true"`, nothing for "false", which looks as without it. */
+function saidOfState(state: string, value: string): string | undefined {
+  if (value === 'false') return undefined;
+  return value === 'true' || value === '' ? state : `${state}=${value}`;
+}
+
 interface Rules {
   selected: Selected;
+  /** By component, what its own styles select. */
+  own: Map<string, Selected>;
+  states: Map<string, Map<string, string>>;
   shown: Map<string, Set<string>>;
   /** By component, the kinds its template names in `data-kind`. */
   kinds: Map<string, Set<string>>;
@@ -130,16 +154,32 @@ const HIDES: ReadonlySet<string> = new Set(['hidden']);
 export const otherKind = (el: Element, { kind }: { kind?: string | null | undefined }): boolean =>
   kind !== undefined && !!el.parentElement && !drawnForKind(el.getAttribute(KIND_ATTR), kind);
 
+/** A `data-` property tells a look apart as a state its component's template writes, or as a value
+    its component's own styles select. */
+function saidOfData(
+  [prop, value]: [string, string],
+  { own, states }: Pick<Rules, 'own' | 'states'>,
+  name: string,
+): string | undefined {
+  const state = states.get(name)?.get(prop);
+  if (state) return saidOfState(state, value);
+  return own.get(name)?.get(prop)?.values.has(value) ? `${prop}=${value}` : undefined;
+}
+
+const namesKind = ([prop, value]: [string, string], kinds: ReadonlySet<string> | undefined) =>
+  prop === 'kind' && kinds?.has(value) === true;
+
 /** How one property is said, of what a component's styles select, its template shows and its
     `data-kind`s name; nothing where it changes nothing. */
 function saidOfProp(
   [prop, value]: [string, string],
-  { selected, shown, kinds }: Rules,
+  { selected, own, states, shown, kinds }: Rules,
   name: string,
 ): string | undefined {
+  if (prop.startsWith('data-')) return saidOfData([prop, value], { own, states }, name);
   const rule = selected.get(prop);
   const full = `${prop}=${value}`;
-  if (rule?.values.has(value) || (prop === 'kind' && kinds.get(name)?.has(value))) return full;
+  if (rule?.values.has(value) || namesKind([prop, value], kinds.get(name))) return full;
   if (rule?.present) return prop;
   if (!shown.get(name)?.has(prop)) return undefined;
   return [prop, full][Number(value !== '')];
@@ -159,7 +199,7 @@ function propsOf(use: Element, around: ReadonlyMap<string, string>): Map<string,
     if (name.startsWith(ATTR_PREFIX)) {
       const from = value.startsWith(PROP_PREFIX) ? around.get(value.slice(PROP_PREFIX.length)) : undefined;
       if (from !== undefined) props.set(name.slice(ATTR_PREFIX.length), from);
-    } else if (name !== 'name' && name !== 'data' && !name.startsWith('data-')) props.set(name, value);
+    } else if (name !== 'data-id' && isProperty(name)) props.set(name, value);
   }
   return props;
 }
@@ -199,10 +239,18 @@ function record(b: Building, name: string, { use, at, props, chain, address }: R
   kind.uses += at.times;
   kind.on.set(at.screen, (kind.on.get(at.screen) ?? 0) + at.times);
   const said = [...props].filter(([prop]) => !HIDES.has(prop));
-  const sample = { screen: at.screen, address, use, at, props: said, chain };
-  const last = kind.samples.at(-1);
-  if (!empty(sample) && last && empty(last)) kind.samples.unshift(sample);
-  else if (kind.samples.length < MOST_SAMPLES) kind.samples.push(sample);
+  keep(kind.samples, { screen: at.screen, address, use, at, props: said, chain });
+}
+
+/** A list without rows has nothing to draw from, and a `data-` property may place or dress its use:
+    the samples with neither come first, otherwise as they are read. */
+const worse = (sample: Sample) =>
+  (empty(sample) ? 1000 : 0) + sample.props.filter(([prop]) => prop.startsWith('data-')).length;
+
+function keep(samples: Sample[], sample: Sample) {
+  const before = samples.findIndex((other) => worse(other) > worse(sample));
+  samples.splice(before === -1 ? samples.length : before, 0, sample);
+  if (samples.length > MOST_SAMPLES) samples.pop();
 }
 
 /** The template's element of a component. */
@@ -276,7 +324,9 @@ function visit(b: Building, el: Element, at: Context): void {
 function build(design: Design, profile: string): ComponentIndex {
   const names = Object.keys(design.components);
   const rules = {
-    selected: selectedIn(design),
+    selected: selectedIn([design.css, ...Object.values(design.components)]),
+    own: new Map(names.map((name) => [name, selectedIn([design.components[name] ?? ''])])),
+    states: new Map(names.map((name) => [name, statesBy(design.components[name] ?? '')])),
     shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '')])),
     kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };

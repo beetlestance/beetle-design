@@ -8,5 +8,3 @@ Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behav
 - Contracts generator: no references between schemas, so the review answer keeps its own copy of a comment and each new
   field must be added to both.
 - Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
-- A handoff's tokens in other formats, such as the Design Tokens Community Group's, once someone needs one: tokens here
-  have no types, so each value's would have to be guessed.

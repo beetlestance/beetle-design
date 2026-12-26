@@ -726,7 +726,7 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 | Route under `/api/v1/projects/{p}/design` | Who | Answer |
 | --- | --- | --- |
-| `PUT /approvals` `{ version, components?, pages? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
+| `PUT /approvals` `{ version, components?, pages?, alone? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
 | `DELETE /approvals?components=a,b&pages=c` | Reviewer | 204, also where there was none |
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
@@ -748,14 +748,16 @@ state must be made of the same text as then. Put back are a component's own file
 artwork files, or a page's tokens; never a piece. Only the state's own entry in `states.json` is
 compared, so a state added beside it does not count. Those that make the difference are its `by`.
 Once each of them is approved as the version has it (`needs` is empty), the state's approval holds
-there: it counts as approved on Home and in the handoff, and stays listed as Changed, "changed by
-Button". A state changed any other way too needs its own approval, also where that other change
+there. An approval made with `alone` (the viewer's **Only Button**) settles no state: the part stays
+in `needs` of every state it changed, and each needs its own approval. Where a state's approval holds,
+it counts as approved on Home and in the handoff. A state changed any other way too needs its own approval, also where that other change
 would by itself have been found the same by comparison. A state never approved stays so. Nothing is
 stored for the states: withdrawing a part's approval, or changing the part again, asks for them
 again. `review` answers these in `partChanges`.
 
 Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>` (SQLite's step 24,
-PostgreSQL's 15). Decisions on states are unchanged and need no conversion. A release without this
+PostgreSQL's 15). `alone` is in the row's JSON, so it needs no step; a row without it settles as
+before, and a release before `alone` reads such a row as one that settles. Decisions on states are unchanged and need no conversion. A release without this
 table refuses the database (`schema_newer`).
 
 ## Sorted breaks

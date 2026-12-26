@@ -64,12 +64,18 @@ export interface ApproveParts {
   pages: string[];
   /** Null removes their approvals. */
   version: string | null;
+  /** Approve them by themselves, settling no state. */
+  alone?: boolean;
 }
 
-async function writeParts(project: string, { components, pages, version }: ApproveParts) {
+async function writeParts(project: string, { components, pages, version, alone }: ApproveParts) {
   const path = `${pathOf(project)}/approvals`;
   if (version !== null)
-    return void (await write(path, await json('PUT', { version, components, pages }), checkDesignApprovalsResponse));
+    return void (await write(
+      path,
+      await json('PUT', { version, components, pages, ...(alone && { alone }) }),
+      checkDesignApprovalsResponse,
+    ));
   const query = new URLSearchParams({ components: components.join(','), pages: pages.join(',') });
   await deletePath(`${path}?${query}`);
 }

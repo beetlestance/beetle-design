@@ -9920,7 +9920,7 @@ return errors === 0;
 validate37.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const designApprovalsRequest = validate38;
-const schema89 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-request.schema.json","title":"DesignApprovalsRequest","description":"Components and Stylesheet pages approved at a named version, all of them or none. At least one is named.","type":"object","additionalProperties":false,"required":["version"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"components":{"type":"array","maxItems":500,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Components by name, such as button. A sheet's are sent together."},"pages":{"type":"array","maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."}}};
+const schema89 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-request.schema.json","title":"DesignApprovalsRequest","description":"Components and Stylesheet pages approved at a named version, all of them or none. At least one is named.","type":"object","additionalProperties":false,"required":["version"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"alone":{"type":"boolean","description":"Approve the parts by themselves: no state that changed only by them keeps its approval through this. Without it, or false, such states do."},"components":{"type":"array","maxItems":500,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Components by name, such as button. A sheet's are sent together."},"pages":{"type":"array","maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."}}};
 const pattern41 = new RegExp("^[a-z0-9][a-z0-9-]{0,39}$", "u");
 
 function validate38(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -9946,7 +9946,7 @@ vErrors.push(err0);
 errors++;
 }
 for(const key0 in data){
-if(!(((key0 === "version") || (key0 === "components")) || (key0 === "pages"))){
+if(!((((key0 === "version") || (key0 === "alone")) || (key0 === "components")) || (key0 === "pages"))){
 const err1 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err1];
@@ -9982,11 +9982,9 @@ vErrors.push(err3);
 errors++;
 }
 }
-if(data.components !== undefined){
-let data1 = data.components;
-if(Array.isArray(data1)){
-if(data1.length > 500){
-const err4 = {instancePath:instancePath+"/components",schemaPath:"#/properties/components/maxItems",keyword:"maxItems",params:{limit: 500},message:"must NOT have more than 500 items"};
+if(data.alone !== undefined){
+if(typeof data.alone !== "boolean"){
+const err4 = {instancePath:instancePath+"/alone",schemaPath:"#/properties/alone/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err4];
 }
@@ -9995,12 +9993,12 @@ vErrors.push(err4);
 }
 errors++;
 }
-const len0 = data1.length;
-for(let i0=0; i0<len0; i0++){
-let data2 = data1[i0];
-if(typeof data2 === "string"){
-if(!pattern41.test(data2)){
-const err5 = {instancePath:instancePath+"/components/" + i0,schemaPath:"#/properties/components/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+}
+if(data.components !== undefined){
+let data2 = data.components;
+if(Array.isArray(data2)){
+if(data2.length > 500){
+const err5 = {instancePath:instancePath+"/components",schemaPath:"#/properties/components/maxItems",keyword:"maxItems",params:{limit: 500},message:"must NOT have more than 500 items"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -10009,9 +10007,12 @@ vErrors.push(err5);
 }
 errors++;
 }
-}
-else {
-const err6 = {instancePath:instancePath+"/components/" + i0,schemaPath:"#/properties/components/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const len0 = data2.length;
+for(let i0=0; i0<len0; i0++){
+let data3 = data2[i0];
+if(typeof data3 === "string"){
+if(!pattern41.test(data3)){
+const err6 = {instancePath:instancePath+"/components/" + i0,schemaPath:"#/properties/components/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -10021,9 +10022,8 @@ vErrors.push(err6);
 errors++;
 }
 }
-}
 else {
-const err7 = {instancePath:instancePath+"/components",schemaPath:"#/properties/components/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err7 = {instancePath:instancePath+"/components/" + i0,schemaPath:"#/properties/components/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -10033,11 +10033,9 @@ vErrors.push(err7);
 errors++;
 }
 }
-if(data.pages !== undefined){
-let data3 = data.pages;
-if(Array.isArray(data3)){
-if(data3.length > 8){
-const err8 = {instancePath:instancePath+"/pages",schemaPath:"#/properties/pages/maxItems",keyword:"maxItems",params:{limit: 8},message:"must NOT have more than 8 items"};
+}
+else {
+const err8 = {instancePath:instancePath+"/components",schemaPath:"#/properties/components/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -10046,12 +10044,12 @@ vErrors.push(err8);
 }
 errors++;
 }
-const len1 = data3.length;
-for(let i1=0; i1<len1; i1++){
-let data4 = data3[i1];
-if(typeof data4 === "string"){
-if(!pattern41.test(data4)){
-const err9 = {instancePath:instancePath+"/pages/" + i1,schemaPath:"#/properties/pages/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+}
+if(data.pages !== undefined){
+let data4 = data.pages;
+if(Array.isArray(data4)){
+if(data4.length > 8){
+const err9 = {instancePath:instancePath+"/pages",schemaPath:"#/properties/pages/maxItems",keyword:"maxItems",params:{limit: 8},message:"must NOT have more than 8 items"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -10060,9 +10058,12 @@ vErrors.push(err9);
 }
 errors++;
 }
-}
-else {
-const err10 = {instancePath:instancePath+"/pages/" + i1,schemaPath:"#/properties/pages/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const len1 = data4.length;
+for(let i1=0; i1<len1; i1++){
+let data5 = data4[i1];
+if(typeof data5 === "string"){
+if(!pattern41.test(data5)){
+const err10 = {instancePath:instancePath+"/pages/" + i1,schemaPath:"#/properties/pages/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -10072,9 +10073,8 @@ vErrors.push(err10);
 errors++;
 }
 }
-}
 else {
-const err11 = {instancePath:instancePath+"/pages",schemaPath:"#/properties/pages/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err11 = {instancePath:instancePath+"/pages/" + i1,schemaPath:"#/properties/pages/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -10086,12 +10086,24 @@ errors++;
 }
 }
 else {
-const err12 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err12 = {instancePath:instancePath+"/pages",schemaPath:"#/properties/pages/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err12];
 }
 else {
 vErrors.push(err12);
+}
+errors++;
+}
+}
+}
+else {
+const err13 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err13];
+}
+else {
+vErrors.push(err13);
 }
 errors++;
 }
@@ -10101,7 +10113,7 @@ return errors === 0;
 validate38.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const designApprovalsResponse = validate39;
-const schema90 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-response.schema.json","title":"DesignApprovalsResponse","description":"The approvals made.","type":"object","additionalProperties":false,"required":["approvals"],"properties":{"approvals":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name","version","decidedAt","decidedBy"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}}}};
+const schema90 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-response.schema.json","title":"DesignApprovalsResponse","description":"The approvals made.","type":"object","additionalProperties":false,"required":["approvals"],"properties":{"approvals":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name","version","decidedAt","decidedBy"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"alone":{"type":"boolean","description":"Approved by itself: it settles no state."}}}}}};
 const pattern45 = new RegExp("^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$", "u");
 
 function validate39(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -10206,7 +10218,7 @@ vErrors.push(err7);
 errors++;
 }
 for(const key1 in data1){
-if(!(((((key1 === "kind") || (key1 === "name")) || (key1 === "version")) || (key1 === "decidedAt")) || (key1 === "decidedBy"))){
+if(!((((((key1 === "kind") || (key1 === "name")) || (key1 === "version")) || (key1 === "decidedAt")) || (key1 === "decidedBy")) || (key1 === "alone"))){
 const err8 = {instancePath:instancePath+"/approvals/" + i0,schemaPath:"#/properties/approvals/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err8];
@@ -10330,9 +10342,9 @@ vErrors.push(err17);
 errors++;
 }
 }
-}
-else {
-const err18 = {instancePath:instancePath+"/approvals/" + i0,schemaPath:"#/properties/approvals/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data1.alone !== undefined){
+if(typeof data1.alone !== "boolean"){
+const err18 = {instancePath:instancePath+"/approvals/" + i0+"/alone",schemaPath:"#/properties/approvals/items/properties/alone/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -10344,7 +10356,7 @@ errors++;
 }
 }
 else {
-const err19 = {instancePath:instancePath+"/approvals",schemaPath:"#/properties/approvals/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err19 = {instancePath:instancePath+"/approvals/" + i0,schemaPath:"#/properties/approvals/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -10356,12 +10368,24 @@ errors++;
 }
 }
 else {
-const err20 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err20 = {instancePath:instancePath+"/approvals",schemaPath:"#/properties/approvals/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err20];
 }
 else {
 vErrors.push(err20);
+}
+errors++;
+}
+}
+}
+else {
+const err21 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
 }
 errors++;
 }
@@ -41152,7 +41176,7 @@ return errors === 0;
 validate79.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const designReviewResponse = validate80;
-const schema142 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-review-response.schema.json","title":"DesignReviewResponse","description":"A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen and state, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.","type":"object","additionalProperties":false,"required":["comments","decisions","sorted","statuses","stateStatuses","gone","you","people","lapsed","lapsedStates","parts","partChanges"],"properties":{"comments":{"type":"array","maxItems":50000,"items":{"type":"object","additionalProperties":false,"dependentRequired":{"variant":["component"]},"required":["id","screen","state","version","element","look","text","status","at","by"],"properties":{"id":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"style":{"type":"object","additionalProperties":false,"required":["page"],"description":"For a comment on the Stylesheet: its page and, when an item was pressed, that token or motion by name. element.file is then tokens.json or styles/motion.css and element.id is style; screen and state say only where it was made from. It counts on no screen and ends no approval.","properties":{"page":{"enum":["colours","type","spacing","radius","shadow","motion"]},"name":{"type":"string","pattern":"^-?[A-Za-z_][A-Za-z0-9_.-]{0,162}$"}}},"component":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$","description":"Set for a comment on a component: element.file is then components/<component>.html, and screen and state say only where the drawing it was made on took its content from. It counts on no screen and ends no approval."},"variant":{"type":"string","minLength":1,"maxLength":200,"description":"Which kind of the component was looked at: the properties that tell it apart, such as kind=quiet."},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"element":{"type":"object","additionalProperties":false,"required":["file","id","fx","fy"],"properties":{"file":{"type":"string","pattern":"^((screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html|tokens\\.json|styles/motion\\.css)$"},"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"},"fx":{"type":"number","minimum":0,"maximum":1},"fy":{"type":"number","minimum":0,"maximum":1},"row":{"type":"object","additionalProperties":false,"required":["number"],"description":"Which row of a list the element is on, since a list's rows share one address: its number from 1 and the start of its own text.","properties":{"number":{"type":"integer","minimum":1,"maximum":1000},"text":{"type":"string","minLength":1,"maxLength":80}}}}},"look":{"type":"object","additionalProperties":false,"required":["skin","viewport","profile"],"properties":{"skin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"viewport":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"profile":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$","description":"The browser and system it was seen in, such as Chrome 142 on macOS: another may lay the page out differently."}}},"move":{"type":"object","additionalProperties":false,"required":["from","to"],"description":"Made while playing, right after a press moved the page: where it came from, where it went and the motion of styles/motion.css it moved by, none when it has none.","properties":{"from":{"type":"object","additionalProperties":false,"required":["screen","state"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"to":{"type":"object","additionalProperties":false,"required":["screen","state"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"motion":{"type":"string","pattern":"^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$"}}},"text":{"type":"string","minLength":1,"maxLength":4000},"history":{"type":"array","maxItems":200,"description":"What was done with it since it was made, oldest first: fixed (its note and version), reopened (what is still wrong, when said), replied and resolved. The installation writes it; a comment from before histories has none.","items":{"type":"object","additionalProperties":false,"required":["kind","at","by"],"properties":{"kind":{"enum":["fixed","reopened","replied","resolved"]},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"text":{"type":"string","minLength":1,"maxLength":4000},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"}}}},"status":{"enum":["open","fixed","resolved","reopened"]},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"resolution":{"type":"object","additionalProperties":false,"required":["note","version","at","by"],"properties":{"note":{"type":"string","minLength":1,"maxLength":4000},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"place":{"type":"object","additionalProperties":false,"required":["screen","state","element"],"description":"Where the answer is now, in the version named: a screen, one of its states and an element of it or of a component.","properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"element":{"type":"object","additionalProperties":false,"required":["file","id"],"properties":{"file":{"type":"string","pattern":"^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"},"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"}}}}}}},"resolvedAt":{"type":"string","format":"date-time"},"resolvedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"reopenedAt":{"type":"string","format":"date-time"},"reopenedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}},"decisions":{"type":"array","maxItems":200000,"items":{"type":"object","additionalProperties":false,"required":["screen","decision","version","decidedAt","decidedBy"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$","description":"The one state decided; without it, the whole screen: the states it had at the version."},"decision":{"enum":["approved","changes"]},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}},"sorted":{"type":"array","maxItems":5000,"description":"Content values that break a screen, each sorted into bug, expected or never.","items":{"type":"object","additionalProperties":false,"required":["id","screen","field","problem","value","choice","schema","says","version","at","by"],"properties":{"id":{"type":"string","pattern":"^s[0-9a-f]{12}$"},"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"field":{"type":"string","minLength":1,"maxLength":200,"description":"The content field: a key, or list.key for a field of a list's rows."},"problem":{"type":"string","pattern":"^[a-z][a-z-]{0,59}(:[A-Za-z0-9.+-]{1,40})?$","description":"The check's rule that the value breaks, with the kind of value after a colon when it has no size: text-spills-out, or text-spills-out:emoji."},"value":{"type":"string","minLength":1,"maxLength":60,"description":"The kind of value tried, such as words, word, rows or empty."},"size":{"type":"integer","minimum":0,"maximum":100000,"description":"The smallest size that broke, in characters or rows."},"choice":{"enum":["bug","expected","never"],"description":"bug: the design should hold it (a comment says so). expected: it may look like this. never: the product cannot send it."},"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$","description":"The comment of a bug, on the same screen."},"limit":{"type":"object","additionalProperties":false,"required":["name","value"],"description":"The schema limit that would rule the value out; the schema is not changed.","properties":{"name":{"enum":["maxLength","maxItems"]},"value":{"type":"integer","minimum":0,"maximum":100000}}},"also":{"type":"array","maxItems":200,"description":"The other fields a finding of several stands for, each with its own fingerprint: the answer holds for each while its schema is the same. Left out by an answer from before, which holds for `field` alone.","items":{"type":"object","additionalProperties":false,"required":["field","schema"],"properties":{"field":{"type":"string","minLength":1,"maxLength":200},"schema":{"type":"string","pattern":"^[0-9a-f]{8,32}$"}}}},"schema":{"type":"string","pattern":"^[0-9a-f]{8,32}$","description":"A fingerprint of the field's schema: the answer holds while it is the same."},"says":{"type":"string","minLength":1,"maxLength":400,"description":"The problem in words."},"version":{"type":"string","pattern":"^[0-9a-f]{32}$","description":"The design's version it was seen in."},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$","description":"The browser and system it was seen in, such as Chrome 142 on macOS: another may lay the page out differently."},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}},"statuses":{"type":"object","maxProperties":1000,"description":"By screen id, for the screens of the head version: approved (every state is), changes (requested), fixed (check it) or undecided.","propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"enum":["approved","changes","fixed","undecided"]}},"stateStatuses":{"type":"object","maxProperties":1000,"description":"By screen id and then state id: each state's status, from its own decision and comments.","propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"type":"object","maxProperties":200,"propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"enum":["approved","changes","fixed","undecided"]}}},"gone":{"type":"array","maxItems":50000,"description":"Comments whose screen or element is not in the head version, so no screen there shows them.","items":{"type":"object","additionalProperties":false,"required":["comment","missing"],"properties":{"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"missing":{"enum":["screen","element"]}}}},"you":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$","description":"The actor reading: only its own open comments may be edited or deleted."},"people":{"type":"object","maxProperties":10000,"propertyNames":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"additionalProperties":{"type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","member","local","agent","former"]}}}},"lapsed":{"type":"array","items":{"type":"string"},"description":"The screens with a state in lapsedStates."},"lapsedStates":{"type":"object","maxProperties":1000,"description":"By screen id, the states approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry.","additionalProperties":{"type":"array","maxItems":200,"items":{"type":"string"}}},"parts":{"type":"array","maxItems":2000,"description":"Every component and Stylesheet page of the version on view, with where it stands. A direction has none.","items":{"type":"object","additionalProperties":false,"required":["kind","name","status"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"status":{"enum":["approved","changes","fixed","undecided"]},"approval":{"description":"Its approval, also one that no longer holds.","type":"object","additionalProperties":false,"required":["version","decidedAt","decidedBy"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}},"changed":{"type":"array","maxItems":2000,"items":{"type":"string"},"description":"The files or tokens that differ from what was approved: the approval then does not hold."}}}},"partChanges":{"type":"array","maxItems":200000,"description":"States approved at an earlier version that look different only because of components or pages. With nothing in needs the approval holds; they are still changed.","items":{"type":"object","additionalProperties":false,"required":["screen","state","by","needs"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"by":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"description":"What changed them."},"needs":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"description":"Those of them not approved as they are: approving them all makes the state's approval hold."}}}}}};
+const schema142 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-review-response.schema.json","title":"DesignReviewResponse","description":"A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen and state, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.","type":"object","additionalProperties":false,"required":["comments","decisions","sorted","statuses","stateStatuses","gone","you","people","lapsed","lapsedStates","parts","partChanges"],"properties":{"comments":{"type":"array","maxItems":50000,"items":{"type":"object","additionalProperties":false,"dependentRequired":{"variant":["component"]},"required":["id","screen","state","version","element","look","text","status","at","by"],"properties":{"id":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"style":{"type":"object","additionalProperties":false,"required":["page"],"description":"For a comment on the Stylesheet: its page and, when an item was pressed, that token or motion by name. element.file is then tokens.json or styles/motion.css and element.id is style; screen and state say only where it was made from. It counts on no screen and ends no approval.","properties":{"page":{"enum":["colours","type","spacing","radius","shadow","motion"]},"name":{"type":"string","pattern":"^-?[A-Za-z_][A-Za-z0-9_.-]{0,162}$"}}},"component":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$","description":"Set for a comment on a component: element.file is then components/<component>.html, and screen and state say only where the drawing it was made on took its content from. It counts on no screen and ends no approval."},"variant":{"type":"string","minLength":1,"maxLength":200,"description":"Which kind of the component was looked at: the properties that tell it apart, such as kind=quiet."},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"element":{"type":"object","additionalProperties":false,"required":["file","id","fx","fy"],"properties":{"file":{"type":"string","pattern":"^((screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html|tokens\\.json|styles/motion\\.css)$"},"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"},"fx":{"type":"number","minimum":0,"maximum":1},"fy":{"type":"number","minimum":0,"maximum":1},"row":{"type":"object","additionalProperties":false,"required":["number"],"description":"Which row of a list the element is on, since a list's rows share one address: its number from 1 and the start of its own text.","properties":{"number":{"type":"integer","minimum":1,"maximum":1000},"text":{"type":"string","minLength":1,"maxLength":80}}}}},"look":{"type":"object","additionalProperties":false,"required":["skin","viewport","profile"],"properties":{"skin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"viewport":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"profile":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$","description":"The browser and system it was seen in, such as Chrome 142 on macOS: another may lay the page out differently."}}},"move":{"type":"object","additionalProperties":false,"required":["from","to"],"description":"Made while playing, right after a press moved the page: where it came from, where it went and the motion of styles/motion.css it moved by, none when it has none.","properties":{"from":{"type":"object","additionalProperties":false,"required":["screen","state"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"to":{"type":"object","additionalProperties":false,"required":["screen","state"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"motion":{"type":"string","pattern":"^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$"}}},"text":{"type":"string","minLength":1,"maxLength":4000},"history":{"type":"array","maxItems":200,"description":"What was done with it since it was made, oldest first: fixed (its note and version), reopened (what is still wrong, when said), replied and resolved. The installation writes it; a comment from before histories has none.","items":{"type":"object","additionalProperties":false,"required":["kind","at","by"],"properties":{"kind":{"enum":["fixed","reopened","replied","resolved"]},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"text":{"type":"string","minLength":1,"maxLength":4000},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"}}}},"status":{"enum":["open","fixed","resolved","reopened"]},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"resolution":{"type":"object","additionalProperties":false,"required":["note","version","at","by"],"properties":{"note":{"type":"string","minLength":1,"maxLength":4000},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"place":{"type":"object","additionalProperties":false,"required":["screen","state","element"],"description":"Where the answer is now, in the version named: a screen, one of its states and an element of it or of a component.","properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"element":{"type":"object","additionalProperties":false,"required":["file","id"],"properties":{"file":{"type":"string","pattern":"^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"},"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"}}}}}}},"resolvedAt":{"type":"string","format":"date-time"},"resolvedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"reopenedAt":{"type":"string","format":"date-time"},"reopenedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}},"decisions":{"type":"array","maxItems":200000,"items":{"type":"object","additionalProperties":false,"required":["screen","decision","version","decidedAt","decidedBy"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$","description":"The one state decided; without it, the whole screen: the states it had at the version."},"decision":{"enum":["approved","changes"]},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}},"sorted":{"type":"array","maxItems":5000,"description":"Content values that break a screen, each sorted into bug, expected or never.","items":{"type":"object","additionalProperties":false,"required":["id","screen","field","problem","value","choice","schema","says","version","at","by"],"properties":{"id":{"type":"string","pattern":"^s[0-9a-f]{12}$"},"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"field":{"type":"string","minLength":1,"maxLength":200,"description":"The content field: a key, or list.key for a field of a list's rows."},"problem":{"type":"string","pattern":"^[a-z][a-z-]{0,59}(:[A-Za-z0-9.+-]{1,40})?$","description":"The check's rule that the value breaks, with the kind of value after a colon when it has no size: text-spills-out, or text-spills-out:emoji."},"value":{"type":"string","minLength":1,"maxLength":60,"description":"The kind of value tried, such as words, word, rows or empty."},"size":{"type":"integer","minimum":0,"maximum":100000,"description":"The smallest size that broke, in characters or rows."},"choice":{"enum":["bug","expected","never"],"description":"bug: the design should hold it (a comment says so). expected: it may look like this. never: the product cannot send it."},"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$","description":"The comment of a bug, on the same screen."},"limit":{"type":"object","additionalProperties":false,"required":["name","value"],"description":"The schema limit that would rule the value out; the schema is not changed.","properties":{"name":{"enum":["maxLength","maxItems"]},"value":{"type":"integer","minimum":0,"maximum":100000}}},"also":{"type":"array","maxItems":200,"description":"The other fields a finding of several stands for, each with its own fingerprint: the answer holds for each while its schema is the same. Left out by an answer from before, which holds for `field` alone.","items":{"type":"object","additionalProperties":false,"required":["field","schema"],"properties":{"field":{"type":"string","minLength":1,"maxLength":200},"schema":{"type":"string","pattern":"^[0-9a-f]{8,32}$"}}}},"schema":{"type":"string","pattern":"^[0-9a-f]{8,32}$","description":"A fingerprint of the field's schema: the answer holds while it is the same."},"says":{"type":"string","minLength":1,"maxLength":400,"description":"The problem in words."},"version":{"type":"string","pattern":"^[0-9a-f]{32}$","description":"The design's version it was seen in."},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$","description":"The browser and system it was seen in, such as Chrome 142 on macOS: another may lay the page out differently."},"at":{"type":"string","format":"date-time"},"by":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"}}}},"statuses":{"type":"object","maxProperties":1000,"description":"By screen id, for the screens of the head version: approved (every state is), changes (requested), fixed (check it) or undecided.","propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"enum":["approved","changes","fixed","undecided"]}},"stateStatuses":{"type":"object","maxProperties":1000,"description":"By screen id and then state id: each state's status, from its own decision and comments.","propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"type":"object","maxProperties":200,"propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"enum":["approved","changes","fixed","undecided"]}}},"gone":{"type":"array","maxItems":50000,"description":"Comments whose screen or element is not in the head version, so no screen there shows them.","items":{"type":"object","additionalProperties":false,"required":["comment","missing"],"properties":{"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"missing":{"enum":["screen","element"]}}}},"you":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$","description":"The actor reading: only its own open comments may be edited or deleted."},"people":{"type":"object","maxProperties":10000,"propertyNames":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"additionalProperties":{"type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","member","local","agent","former"]}}}},"lapsed":{"type":"array","items":{"type":"string"},"description":"The screens with a state in lapsedStates."},"lapsedStates":{"type":"object","maxProperties":1000,"description":"By screen id, the states approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry.","additionalProperties":{"type":"array","maxItems":200,"items":{"type":"string"}}},"parts":{"type":"array","maxItems":2000,"description":"Every component and Stylesheet page of the version on view, with where it stands. A direction has none.","items":{"type":"object","additionalProperties":false,"required":["kind","name","status"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"status":{"enum":["approved","changes","fixed","undecided"]},"approval":{"description":"Its approval, also one that no longer holds.","type":"object","additionalProperties":false,"required":["version","decidedAt","decidedBy"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"alone":{"type":"boolean","description":"Approved by itself: it settles no state."}}},"changed":{"type":"array","maxItems":2000,"items":{"type":"string"},"description":"The files or tokens that differ from what was approved: the approval then does not hold."}}}},"partChanges":{"type":"array","maxItems":200000,"description":"States approved at an earlier version that look different only because of components or pages. With nothing in needs the approval holds; they are still changed.","items":{"type":"object","additionalProperties":false,"required":["screen","state","by","needs"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"by":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"description":"What changed them."},"needs":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}},"description":"Those of them not approved as they are: approving them all makes the state's approval hold."}}}}}};
 const pattern278 = new RegExp("^s[0-9a-f]{12}$", "u");
 const pattern280 = new RegExp("^[a-z][a-z-]{0,59}(:[A-Za-z0-9.+-]{1,40})?$", "u");
 const pattern282 = new RegExp("^[0-9a-f]{8,32}$", "u");
@@ -44977,7 +45001,7 @@ vErrors.push(err318);
 errors++;
 }
 for(const key29 in data114){
-if(!(((key29 === "version") || (key29 === "decidedAt")) || (key29 === "decidedBy"))){
+if(!((((key29 === "version") || (key29 === "decidedAt")) || (key29 === "decidedBy")) || (key29 === "alone"))){
 const err319 = {instancePath:instancePath+"/parts/" + i8+"/approval",schemaPath:"#/properties/parts/items/properties/approval/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key29},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err319];
@@ -45063,9 +45087,9 @@ vErrors.push(err325);
 errors++;
 }
 }
-}
-else {
-const err326 = {instancePath:instancePath+"/parts/" + i8+"/approval",schemaPath:"#/properties/parts/items/properties/approval/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data114.alone !== undefined){
+if(typeof data114.alone !== "boolean"){
+const err326 = {instancePath:instancePath+"/parts/" + i8+"/approval/alone",schemaPath:"#/properties/parts/items/properties/approval/properties/alone/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err326];
 }
@@ -45075,11 +45099,9 @@ vErrors.push(err326);
 errors++;
 }
 }
-if(data110.changed !== undefined){
-let data118 = data110.changed;
-if(Array.isArray(data118)){
-if(data118.length > 2000){
-const err327 = {instancePath:instancePath+"/parts/" + i8+"/changed",schemaPath:"#/properties/parts/items/properties/changed/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
+}
+else {
+const err327 = {instancePath:instancePath+"/parts/" + i8+"/approval",schemaPath:"#/properties/parts/items/properties/approval/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err327];
 }
@@ -45088,10 +45110,12 @@ vErrors.push(err327);
 }
 errors++;
 }
-const len9 = data118.length;
-for(let i9=0; i9<len9; i9++){
-if(typeof data118[i9] !== "string"){
-const err328 = {instancePath:instancePath+"/parts/" + i8+"/changed/" + i9,schemaPath:"#/properties/parts/items/properties/changed/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+}
+if(data110.changed !== undefined){
+let data119 = data110.changed;
+if(Array.isArray(data119)){
+if(data119.length > 2000){
+const err328 = {instancePath:instancePath+"/parts/" + i8+"/changed",schemaPath:"#/properties/parts/items/properties/changed/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
 if(vErrors === null){
 vErrors = [err328];
 }
@@ -45100,10 +45124,10 @@ vErrors.push(err328);
 }
 errors++;
 }
-}
-}
-else {
-const err329 = {instancePath:instancePath+"/parts/" + i8+"/changed",schemaPath:"#/properties/parts/items/properties/changed/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const len9 = data119.length;
+for(let i9=0; i9<len9; i9++){
+if(typeof data119[i9] !== "string"){
+const err329 = {instancePath:instancePath+"/parts/" + i8+"/changed/" + i9,schemaPath:"#/properties/parts/items/properties/changed/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err329];
 }
@@ -45115,7 +45139,7 @@ errors++;
 }
 }
 else {
-const err330 = {instancePath:instancePath+"/parts/" + i8,schemaPath:"#/properties/parts/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err330 = {instancePath:instancePath+"/parts/" + i8+"/changed",schemaPath:"#/properties/parts/items/properties/changed/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err330];
 }
@@ -45127,7 +45151,7 @@ errors++;
 }
 }
 else {
-const err331 = {instancePath:instancePath+"/parts",schemaPath:"#/properties/parts/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err331 = {instancePath:instancePath+"/parts/" + i8,schemaPath:"#/properties/parts/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err331];
 }
@@ -45137,11 +45161,9 @@ vErrors.push(err331);
 errors++;
 }
 }
-if(data.partChanges !== undefined){
-let data120 = data.partChanges;
-if(Array.isArray(data120)){
-if(data120.length > 200000){
-const err332 = {instancePath:instancePath+"/partChanges",schemaPath:"#/properties/partChanges/maxItems",keyword:"maxItems",params:{limit: 200000},message:"must NOT have more than 200000 items"};
+}
+else {
+const err332 = {instancePath:instancePath+"/parts",schemaPath:"#/properties/parts/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err332];
 }
@@ -45150,12 +45172,12 @@ vErrors.push(err332);
 }
 errors++;
 }
-const len10 = data120.length;
-for(let i10=0; i10<len10; i10++){
-let data121 = data120[i10];
-if(data121 && typeof data121 == "object" && !Array.isArray(data121)){
-if(data121.screen === undefined){
-const err333 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "screen"},message:"must have required property '"+"screen"+"'"};
+}
+if(data.partChanges !== undefined){
+let data121 = data.partChanges;
+if(Array.isArray(data121)){
+if(data121.length > 200000){
+const err333 = {instancePath:instancePath+"/partChanges",schemaPath:"#/properties/partChanges/maxItems",keyword:"maxItems",params:{limit: 200000},message:"must NOT have more than 200000 items"};
 if(vErrors === null){
 vErrors = [err333];
 }
@@ -45164,8 +45186,12 @@ vErrors.push(err333);
 }
 errors++;
 }
-if(data121.state === undefined){
-const err334 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "state"},message:"must have required property '"+"state"+"'"};
+const len10 = data121.length;
+for(let i10=0; i10<len10; i10++){
+let data122 = data121[i10];
+if(data122 && typeof data122 == "object" && !Array.isArray(data122)){
+if(data122.screen === undefined){
+const err334 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "screen"},message:"must have required property '"+"screen"+"'"};
 if(vErrors === null){
 vErrors = [err334];
 }
@@ -45174,8 +45200,8 @@ vErrors.push(err334);
 }
 errors++;
 }
-if(data121.by === undefined){
-const err335 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "by"},message:"must have required property '"+"by"+"'"};
+if(data122.state === undefined){
+const err335 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "state"},message:"must have required property '"+"state"+"'"};
 if(vErrors === null){
 vErrors = [err335];
 }
@@ -45184,8 +45210,8 @@ vErrors.push(err335);
 }
 errors++;
 }
-if(data121.needs === undefined){
-const err336 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "needs"},message:"must have required property '"+"needs"+"'"};
+if(data122.by === undefined){
+const err336 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "by"},message:"must have required property '"+"by"+"'"};
 if(vErrors === null){
 vErrors = [err336];
 }
@@ -45194,9 +45220,8 @@ vErrors.push(err336);
 }
 errors++;
 }
-for(const key30 in data121){
-if(!((((key30 === "screen") || (key30 === "state")) || (key30 === "by")) || (key30 === "needs"))){
-const err337 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key30},message:"must NOT have additional properties"};
+if(data122.needs === undefined){
+const err337 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/required",keyword:"required",params:{missingProperty: "needs"},message:"must have required property '"+"needs"+"'"};
 if(vErrors === null){
 vErrors = [err337];
 }
@@ -45205,12 +45230,9 @@ vErrors.push(err337);
 }
 errors++;
 }
-}
-if(data121.screen !== undefined){
-let data122 = data121.screen;
-if(typeof data122 === "string"){
-if(!pattern41.test(data122)){
-const err338 = {instancePath:instancePath+"/partChanges/" + i10+"/screen",schemaPath:"#/properties/partChanges/items/properties/screen/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+for(const key30 in data122){
+if(!((((key30 === "screen") || (key30 === "state")) || (key30 === "by")) || (key30 === "needs"))){
+const err338 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key30},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err338];
 }
@@ -45220,8 +45242,11 @@ vErrors.push(err338);
 errors++;
 }
 }
-else {
-const err339 = {instancePath:instancePath+"/partChanges/" + i10+"/screen",schemaPath:"#/properties/partChanges/items/properties/screen/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data122.screen !== undefined){
+let data123 = data122.screen;
+if(typeof data123 === "string"){
+if(!pattern41.test(data123)){
+const err339 = {instancePath:instancePath+"/partChanges/" + i10+"/screen",schemaPath:"#/properties/partChanges/items/properties/screen/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
 if(vErrors === null){
 vErrors = [err339];
 }
@@ -45231,11 +45256,8 @@ vErrors.push(err339);
 errors++;
 }
 }
-if(data121.state !== undefined){
-let data123 = data121.state;
-if(typeof data123 === "string"){
-if(!pattern41.test(data123)){
-const err340 = {instancePath:instancePath+"/partChanges/" + i10+"/state",schemaPath:"#/properties/partChanges/items/properties/state/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+else {
+const err340 = {instancePath:instancePath+"/partChanges/" + i10+"/screen",schemaPath:"#/properties/partChanges/items/properties/screen/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err340];
 }
@@ -45245,8 +45267,11 @@ vErrors.push(err340);
 errors++;
 }
 }
-else {
-const err341 = {instancePath:instancePath+"/partChanges/" + i10+"/state",schemaPath:"#/properties/partChanges/items/properties/state/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data122.state !== undefined){
+let data124 = data122.state;
+if(typeof data124 === "string"){
+if(!pattern41.test(data124)){
+const err341 = {instancePath:instancePath+"/partChanges/" + i10+"/state",schemaPath:"#/properties/partChanges/items/properties/state/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
 if(vErrors === null){
 vErrors = [err341];
 }
@@ -45256,11 +45281,8 @@ vErrors.push(err341);
 errors++;
 }
 }
-if(data121.by !== undefined){
-let data124 = data121.by;
-if(Array.isArray(data124)){
-if(data124.length > 600){
-const err342 = {instancePath:instancePath+"/partChanges/" + i10+"/by",schemaPath:"#/properties/partChanges/items/properties/by/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
+else {
+const err342 = {instancePath:instancePath+"/partChanges/" + i10+"/state",schemaPath:"#/properties/partChanges/items/properties/state/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err342];
 }
@@ -45269,12 +45291,12 @@ vErrors.push(err342);
 }
 errors++;
 }
-const len11 = data124.length;
-for(let i11=0; i11<len11; i11++){
-let data125 = data124[i11];
-if(data125 && typeof data125 == "object" && !Array.isArray(data125)){
-if(data125.kind === undefined){
-const err343 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+}
+if(data122.by !== undefined){
+let data125 = data122.by;
+if(Array.isArray(data125)){
+if(data125.length > 600){
+const err343 = {instancePath:instancePath+"/partChanges/" + i10+"/by",schemaPath:"#/properties/partChanges/items/properties/by/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
 if(vErrors === null){
 vErrors = [err343];
 }
@@ -45283,8 +45305,12 @@ vErrors.push(err343);
 }
 errors++;
 }
-if(data125.name === undefined){
-const err344 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+const len11 = data125.length;
+for(let i11=0; i11<len11; i11++){
+let data126 = data125[i11];
+if(data126 && typeof data126 == "object" && !Array.isArray(data126)){
+if(data126.kind === undefined){
+const err344 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
 if(vErrors === null){
 vErrors = [err344];
 }
@@ -45293,9 +45319,8 @@ vErrors.push(err344);
 }
 errors++;
 }
-for(const key31 in data125){
-if(!((key31 === "kind") || (key31 === "name"))){
-const err345 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key31},message:"must NOT have additional properties"};
+if(data126.name === undefined){
+const err345 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
 if(vErrors === null){
 vErrors = [err345];
 }
@@ -45304,11 +45329,9 @@ vErrors.push(err345);
 }
 errors++;
 }
-}
-if(data125.kind !== undefined){
-let data126 = data125.kind;
-if(!((data126 === "component") || (data126 === "page"))){
-const err346 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11+"/kind",schemaPath:"#/properties/partChanges/items/properties/by/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema142.properties.partChanges.items.properties.by.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+for(const key31 in data126){
+if(!((key31 === "kind") || (key31 === "name"))){
+const err346 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key31},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err346];
 }
@@ -45318,11 +45341,10 @@ vErrors.push(err346);
 errors++;
 }
 }
-if(data125.name !== undefined){
-let data127 = data125.name;
-if(typeof data127 === "string"){
-if(!pattern41.test(data127)){
-const err347 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11+"/name",schemaPath:"#/properties/partChanges/items/properties/by/items/properties/name/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+if(data126.kind !== undefined){
+let data127 = data126.kind;
+if(!((data127 === "component") || (data127 === "page"))){
+const err347 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11+"/kind",schemaPath:"#/properties/partChanges/items/properties/by/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema142.properties.partChanges.items.properties.by.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err347];
 }
@@ -45332,8 +45354,11 @@ vErrors.push(err347);
 errors++;
 }
 }
-else {
-const err348 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11+"/name",schemaPath:"#/properties/partChanges/items/properties/by/items/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data126.name !== undefined){
+let data128 = data126.name;
+if(typeof data128 === "string"){
+if(!pattern41.test(data128)){
+const err348 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11+"/name",schemaPath:"#/properties/partChanges/items/properties/by/items/properties/name/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
 if(vErrors === null){
 vErrors = [err348];
 }
@@ -45343,9 +45368,8 @@ vErrors.push(err348);
 errors++;
 }
 }
-}
 else {
-const err349 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err349 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11+"/name",schemaPath:"#/properties/partChanges/items/properties/by/items/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err349];
 }
@@ -45357,7 +45381,7 @@ errors++;
 }
 }
 else {
-const err350 = {instancePath:instancePath+"/partChanges/" + i10+"/by",schemaPath:"#/properties/partChanges/items/properties/by/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err350 = {instancePath:instancePath+"/partChanges/" + i10+"/by/" + i11,schemaPath:"#/properties/partChanges/items/properties/by/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err350];
 }
@@ -45367,11 +45391,9 @@ vErrors.push(err350);
 errors++;
 }
 }
-if(data121.needs !== undefined){
-let data128 = data121.needs;
-if(Array.isArray(data128)){
-if(data128.length > 600){
-const err351 = {instancePath:instancePath+"/partChanges/" + i10+"/needs",schemaPath:"#/properties/partChanges/items/properties/needs/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
+}
+else {
+const err351 = {instancePath:instancePath+"/partChanges/" + i10+"/by",schemaPath:"#/properties/partChanges/items/properties/by/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err351];
 }
@@ -45380,12 +45402,12 @@ vErrors.push(err351);
 }
 errors++;
 }
-const len12 = data128.length;
-for(let i12=0; i12<len12; i12++){
-let data129 = data128[i12];
-if(data129 && typeof data129 == "object" && !Array.isArray(data129)){
-if(data129.kind === undefined){
-const err352 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+}
+if(data122.needs !== undefined){
+let data129 = data122.needs;
+if(Array.isArray(data129)){
+if(data129.length > 600){
+const err352 = {instancePath:instancePath+"/partChanges/" + i10+"/needs",schemaPath:"#/properties/partChanges/items/properties/needs/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
 if(vErrors === null){
 vErrors = [err352];
 }
@@ -45394,8 +45416,12 @@ vErrors.push(err352);
 }
 errors++;
 }
-if(data129.name === undefined){
-const err353 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+const len12 = data129.length;
+for(let i12=0; i12<len12; i12++){
+let data130 = data129[i12];
+if(data130 && typeof data130 == "object" && !Array.isArray(data130)){
+if(data130.kind === undefined){
+const err353 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
 if(vErrors === null){
 vErrors = [err353];
 }
@@ -45404,9 +45430,8 @@ vErrors.push(err353);
 }
 errors++;
 }
-for(const key32 in data129){
-if(!((key32 === "kind") || (key32 === "name"))){
-const err354 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key32},message:"must NOT have additional properties"};
+if(data130.name === undefined){
+const err354 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
 if(vErrors === null){
 vErrors = [err354];
 }
@@ -45415,11 +45440,9 @@ vErrors.push(err354);
 }
 errors++;
 }
-}
-if(data129.kind !== undefined){
-let data130 = data129.kind;
-if(!((data130 === "component") || (data130 === "page"))){
-const err355 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12+"/kind",schemaPath:"#/properties/partChanges/items/properties/needs/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema142.properties.partChanges.items.properties.needs.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+for(const key32 in data130){
+if(!((key32 === "kind") || (key32 === "name"))){
+const err355 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key32},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err355];
 }
@@ -45429,11 +45452,10 @@ vErrors.push(err355);
 errors++;
 }
 }
-if(data129.name !== undefined){
-let data131 = data129.name;
-if(typeof data131 === "string"){
-if(!pattern41.test(data131)){
-const err356 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12+"/name",schemaPath:"#/properties/partChanges/items/properties/needs/items/properties/name/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+if(data130.kind !== undefined){
+let data131 = data130.kind;
+if(!((data131 === "component") || (data131 === "page"))){
+const err356 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12+"/kind",schemaPath:"#/properties/partChanges/items/properties/needs/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema142.properties.partChanges.items.properties.needs.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err356];
 }
@@ -45443,8 +45465,11 @@ vErrors.push(err356);
 errors++;
 }
 }
-else {
-const err357 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12+"/name",schemaPath:"#/properties/partChanges/items/properties/needs/items/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data130.name !== undefined){
+let data132 = data130.name;
+if(typeof data132 === "string"){
+if(!pattern41.test(data132)){
+const err357 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12+"/name",schemaPath:"#/properties/partChanges/items/properties/needs/items/properties/name/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
 if(vErrors === null){
 vErrors = [err357];
 }
@@ -45454,9 +45479,8 @@ vErrors.push(err357);
 errors++;
 }
 }
-}
 else {
-const err358 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err358 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12+"/name",schemaPath:"#/properties/partChanges/items/properties/needs/items/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err358];
 }
@@ -45468,7 +45492,7 @@ errors++;
 }
 }
 else {
-const err359 = {instancePath:instancePath+"/partChanges/" + i10+"/needs",schemaPath:"#/properties/partChanges/items/properties/needs/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err359 = {instancePath:instancePath+"/partChanges/" + i10+"/needs/" + i12,schemaPath:"#/properties/partChanges/items/properties/needs/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err359];
 }
@@ -45480,7 +45504,7 @@ errors++;
 }
 }
 else {
-const err360 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err360 = {instancePath:instancePath+"/partChanges/" + i10+"/needs",schemaPath:"#/properties/partChanges/items/properties/needs/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err360];
 }
@@ -45492,7 +45516,7 @@ errors++;
 }
 }
 else {
-const err361 = {instancePath:instancePath+"/partChanges",schemaPath:"#/properties/partChanges/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err361 = {instancePath:instancePath+"/partChanges/" + i10,schemaPath:"#/properties/partChanges/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err361];
 }
@@ -45504,12 +45528,24 @@ errors++;
 }
 }
 else {
-const err362 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err362 = {instancePath:instancePath+"/partChanges",schemaPath:"#/properties/partChanges/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err362];
 }
 else {
 vErrors.push(err362);
+}
+errors++;
+}
+}
+}
+else {
+const err363 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err363];
+}
+else {
+vErrors.push(err363);
 }
 errors++;
 }

@@ -834,3 +834,26 @@ html:has(.dz-stage.surround-light),
   /* Scrolled to, it stands clear of the top bar. */
   scroll-margin-top: var(--stage-top);
 }
+/* A component or page compared: each side has half the stage, and fits itself to it. */
+.dz-sides {
+  display: flex;
+  flex: 1;
+  gap: var(--space-16);
+  min-width: 0;
+  min-height: 0;
+}
+.dz-side {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+.dz-side > .dz-absent {
+  flex: 1;
+  min-width: 0;
+}
+/* Out of sight it keeps a size to be drawn in. */
+.dz-side.dz-unseen {
+  width: 600px;
+  height: 600px;
+}

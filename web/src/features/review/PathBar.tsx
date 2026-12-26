@@ -14,8 +14,10 @@ export function PathBar(props: {
   model?: ReviewModel | undefined;
   /** The screen picker. */
   screens?: ReactNode;
+  /** While comparing with the design: its version. */
+  beside?: ReactNode;
 }) {
-  const { project, model, screens } = props;
+  const { project, model, screens, beside } = props;
   const comparing = useCompareLink().before !== undefined;
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
@@ -34,6 +36,7 @@ export function PathBar(props: {
           </span>
           <VersionPicker model={model} project={project} />
           {comparing && <ComparePicker model={model} project={project} />}
+          {beside}
         </>
       ) : (
         <span className="crumb-project">{project}</span>

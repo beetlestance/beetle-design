@@ -4,6 +4,7 @@ import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { CompareFigure } from './CompareFigure.js';
 import { CompareButton } from './CompareButton.js';
+import { stopComparing } from './AgainstPick.js';
 import { liveModes, nextMode, shownMode, type LiveWay } from '../review/compare/modes.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { DesignTop } from './DesignTop.js';
@@ -22,7 +23,7 @@ import type { ReadyWorkspace } from './workspace.js';
 const GAP = 16;
 
 /** Two versions side by side are only looked at. */
-const COMPARING = {
+export const COMPARING = {
   comment: { name: 'Comment: not in Compare', why: 'Stop comparing to comment' },
   inspect: { name: 'Inspect: not in Compare', why: 'Stop comparing to inspect' },
   play: { name: 'Play: not in Compare', why: 'Stop comparing to play' },
@@ -160,11 +161,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   // Side by side, two pages share the width.
   const across = way === 'beside' ? 2 : 1;
   const fit = useFit(viewport.width * across + (across > 1 ? GAP * 2 : 0), viewport.height);
-  const stop = () => {
-    // The Changes tab goes with the comparison; another tab stays.
-    const panel = params.get('panel') === 'changes' ? { panel: undefined } : {};
-    change({ against: undefined, sel: undefined, way: undefined, ...panel });
-  };
+  const stop = () => change(stopComparing(params));
   const side = useCompareSide(workspace, screen, changes);
   const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);
   const chrome = useStageChrome();
@@ -174,7 +171,6 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
     k: () => changes.step(-1),
     Escape: stop,
   });
-  const { versions } = workspace.answer;
   return (
     <>
       <DesignTop
@@ -182,7 +178,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         view="review"
         screen={screen.id}
         at={{ key: `${screen.id}/${changes.state.id}` }}
-        versionText={`${labelOfId(versions, against)} → ${labelOfId(versions, workspace.design.versionId)}`}
+        against={against}
       >
         {side.talk}
       </DesignTop>
