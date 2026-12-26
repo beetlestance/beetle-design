@@ -1034,19 +1034,23 @@ The third section of a design's Review panel (`features/design/stylesheet/`), wi
 hold something, in this order: **Colours**, **Type**, **Spacing**, **Radius**, **Shadow** (the tokens
 of `tokens.json` whose names start `color.`, `font.`/`text.`/`type.`, `space.`/`spacing.`, `radius.`
 and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles/motion.css`),
-**Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts what the
-listed pages hold. A row is as a component's: its mark and word for the open comments and fixes of
+**Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts the pages
+listed. A row is as a component's: its mark and word for the open comments and fixes of
 the page, else "changed" where it differs from the last named version's, else hollow with the number
 it holds. The heading's filter has **All**, **Open comments**, **Fixed, check it** and **Changed**. Previous, next, `j` and `k` go through the pages listed. The page is in the link
 (`?style=colours`).
 
-A page is drawn live on the stage by the frame, in the theme and size chosen, so its values, styles,
+A page is drawn live on the stage by the frame, in the theme chosen and laid out as wide as the
+stage (or the size chosen where that is narrower) at 100 %, so its values, styles,
 icons and motions are the design's own; a long page scrolls inside. Each token says its value in that
 theme and how often the design reads it with `var()`; a dot marks what changed. Spacing and Radius
 run from small to large, the rest as the file has them. **Play** runs a motion on a sample: keyframes
 with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
 on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
-of every drawing, one larger than its cell scaled down, each laid out and painted only when near the
+of every drawing, one larger than its cell scaled down, what the design's styles hide outside its
+place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a drawing
+with a `viewBox` and no width taken from that, and one that still takes no room said to draw nothing;
+each is laid out and painted only when near the
 view (`content-visibility`). There is nothing to edit, inspect or approve on these pages. A link to
 an icon's or an artwork's component, or to a comment on one, opens its page.
 

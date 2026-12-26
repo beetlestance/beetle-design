@@ -17,6 +17,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - In a component, an element with `data-kind="back"` is put on the page only for a use whose `kind`
   is that: an icon component no longer puts every shape, hidden, into every use. Changing one icon
   marks only the screens that draw it.
+- Stylesheet pages are laid out to the stage's width at 100 %, not as a shrunk screen. Artwork that
+  the design shows only in a certain place or theme is shown there too.
 - Screens can be put in named groups that fold in the side panel: add `group` to a screen in
   `states.json`. Grouping changes nothing that is drawn, so no approval lapses.
 - Component sheets: components that name the same `<template data-sheet="…">` are one row in
