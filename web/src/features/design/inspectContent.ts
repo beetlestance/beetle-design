@@ -1,0 +1,86 @@
+/* What Inspect says of a part from the design's files: the limits its content has, what it opens,
+   and, for a component, where else it is used. */
+import type { Anchor } from '../../../frame/protocol.js';
+import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
+import { elementIn } from './elements.js';
+import { parseMarkup } from './markup.js';
+import { titleOf, type Design } from './model.js';
+import { partName } from './partName.js';
+
+const member = (from: unknown, name: string): unknown =>
+  from && typeof from === 'object' && Object.hasOwn(from, name) ? Reflect.get(from, name) : undefined;
+
+/** The schema of a content key; inside a list, of its rows. */
+function schemaOf(design: Design, key: string, list: string | null | undefined): unknown {
+  const walk = (from: unknown, path: string) =>
+    path.split('.').reduce((at, name) => member(member(at, 'properties'), name), from);
+  const row = list ? walk(design.schema, list) : undefined;
+  return walk(member(row, 'items'), key) ?? walk(design.schema, key);
+}
+
+const content = (label: string, value: string): PartRow => ({
+  group: 'Content',
+  label,
+  value,
+  token: null,
+  swatch: null,
+  loose: false,
+});
+
+const limit = (label: string, most: unknown, unit: string) =>
+  content(label, typeof most === 'number' ? `${most}${unit}` : 'no limit');
+
+/** What the schema allows the text or field. */
+function textRows(design: Design, el: Element): PartRow[] {
+  const key = el.getAttribute('data-k') ?? el.getAttribute('data-v');
+  if (!key) return [];
+  const schema = schemaOf(design, key, el.closest('[data-each]')?.getAttribute('data-each'));
+  const allowed = member(schema, 'enum');
+  if (Array.isArray(allowed)) return [content('Allowed', allowed.join(', ').slice(0, 200))];
+  return [limit('Longest', member(schema, 'maxLength'), ' characters')];
+}
+
+function limitRows(design: Design, anchor: Anchor): PartRow[] {
+  const el = elementIn(design, anchor);
+  if (!el) return [];
+  const list = el.getAttribute('data-each');
+  if (!list) return textRows(design, el);
+  return [limit('Most rows', member(schemaOf(design, list, undefined), 'maxItems'), '')];
+}
+
+/** The frame's rows with the content's limits added, and what a press opens named. */
+export function inspectRows(design: Design, detail: PartDetail, screen: string, profile: string): PartRow[] {
+  const { rows: drawn } = detail;
+  const named = drawn.map((row) => {
+    if (row.label !== 'Opens') return row;
+    const name = partName(design, { file: `screens/${screen}.html`, id: row.value }, profile);
+    return { ...row, value: name ?? `el:${row.value}` };
+  });
+  return [...named, ...limitRows(design, detail)];
+}
+
+export interface Uses {
+  component: string;
+  total: number;
+  screens: { title: string; places: number }[];
+}
+
+/** How many of one screen's uses there are, a list's use once for each row of the fixture. */
+function usesIn(design: Design, html: string, component: string, profile: string): number {
+  const uses = [...parseMarkup(html).querySelectorAll(`bd-use[name="${CSS.escape(component)}"]`)];
+  return uses.reduce((sum, use) => {
+    const list = use.closest('[data-each]')?.getAttribute('data-each');
+    if (!list) return sum + 1;
+    const items = list.split('.').reduce(member, design.fixtures[profile] as unknown);
+    return sum + (Array.isArray(items) ? items.length : 1);
+  }, 0);
+}
+
+export function usesOf(design: Design, anchor: Anchor, profile: string): Uses | undefined {
+  const component = /^components\/(.+)\.html$/.exec(anchor.file)?.[1];
+  if (!component) return undefined;
+  const screens = Object.entries(design.html)
+    .map(([id, html]) => ({ title: titleOf(id), places: usesIn(design, html, component, profile) }))
+    .filter((s) => s.places > 0);
+  return { component, total: screens.reduce((sum, s) => sum + s.places, 0), screens };
+}

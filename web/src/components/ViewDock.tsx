@@ -15,7 +15,7 @@ const ORDER = [
   /** Focus and pin. */
   'view',
   'compare',
-  /** Runs the prototype. */
+  /** What a press on the page does: comment, inspect or play. */
   'play',
   /** Status, such as an agent editing. */
   'note',

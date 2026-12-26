@@ -5,6 +5,7 @@ import { CheckRunner } from './CheckRunner.js';
 import { jobOf, planOf, recall, resultOf, useResults, type CheckJob, type Viewport } from './checkStore.js';
 import { findingsOf } from './findings.js';
 import type { Look } from './model.js';
+import { partName } from './partName.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** The findings of the one combination on view; put `runner` on the page. */
@@ -19,7 +20,14 @@ export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: V
   const results = useResults(design.versionId);
   return {
     result: resultOf(results, job),
-    findings: useMemo(() => findingsOf(jobs, results), [jobs, results]),
+    findings: useMemo(
+      () =>
+        findingsOf(jobs, results).map((f) => ({
+          ...f,
+          part: f.anchors[0] && partName(design, f.anchors[0], profile),
+        })),
+      [design, profile, jobs, results],
+    ),
     runner: <CheckRunner design={design} jobs={jobs} />,
   };
 }

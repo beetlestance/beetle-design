@@ -2,11 +2,19 @@
    from the list. */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
+import { PartName } from '../../components/PartName.js';
 import { useFocusWhileOpen } from '../review/Composer.js';
 import { useBesideChosen } from '../review/useBesideChosen.js';
-import { elementLabel, percent } from './elements.js';
+import { percent, tagOf } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
 import type { Design } from './model.js';
+import { onPart, partName } from './partName.js';
+
+/** The element's name in a list: "Notes card (el:d5)", else its id and tag. */
+function labelOf(design: Design, anchor: Anchor): string {
+  const name = partName(design, anchor);
+  return name ? `${name} (el:${anchor.id})` : `el:${anchor.id} ${tagOf(design, anchor) ?? ''}`.trim();
+}
 
 function ElementPick({ design, reviewing, elements }: { design: Design; reviewing: Reviewing; elements: Anchor[] }) {
   const { draft, choose } = reviewing.writing;
@@ -28,11 +36,11 @@ function ElementPick({ design, reviewing, elements }: { design: Design; reviewin
         }}
       >
         {hit && !elements.some((a) => anchorKey(a) === current) && (
-          <option value={current}>{elementLabel(design, hit)}</option>
+          <option value={current}>{labelOf(design, hit)}</option>
         )}
         {elements.map((a) => (
           <option key={anchorKey(a)} value={anchorKey(a)}>
-            {elementLabel(design, a)}
+            {labelOf(design, a)}
           </option>
         ))}
       </select>
@@ -103,13 +111,13 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
         <label htmlFor="design-comment">New comment</label>
         {hit && (
           <>
-            <span className="dz-elid">el:{hit.id}</span>
             <span className="quiet">
               {percent(hit.fx)} %, {percent(hit.fy)} %
             </span>
           </>
         )}
       </div>
+      {hit && <PartName said={onPart(partName(props.design, hit), hit.id)} id={hit.id} />}
       <ElementPick design={props.design} reviewing={reviewing} elements={elements} />
       <textarea
         id="design-comment"

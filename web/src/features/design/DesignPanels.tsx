@@ -11,6 +11,8 @@ import { DesignComposer } from './DesignComposer.js';
 import type { ReviewView } from './DesignReview.js';
 import type { BreakLook } from './breakUi/useBreakLook.js';
 import { GoneComments } from './GoneComments.js';
+import { InspectPanel } from './InspectPanel.js';
+import type { Inspecting } from './useInspect.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
@@ -40,18 +42,29 @@ export function DesignPanels(props: {
   breaks: BreakLook;
   reviewing: Reviewing;
   elements: Anchor[];
+  inspect: Inspecting;
   /** The head of the comments panel: Comments and Findings. */
   tabs: ReactNode;
 }) {
-  const { workspace, reviewing, checked, elements } = props;
+  const { workspace, view, screen, reviewing, checked, elements, inspect } = props;
+  // Inspect has the panel while it is on.
+  const panel = inspect.on && reviewing.panel !== 'none' ? 'inspect' : reviewing.panel;
   return (
     <ApprovingContext.Provider value={approvingOf(workspace, reviewing)}>
-      {reviewing.panel === 'comments' && (
-        <DesignComments workspace={workspace} reviewing={reviewing} tabs={props.tabs} />
+      {panel === 'inspect' && (
+        <InspectPanel
+          design={workspace.design}
+          screen={screen}
+          profile={view.look.profile.id}
+          inspect={inspect}
+          onHide={() => reviewing.setPanel('none')}
+          onComment={reviewing.readOnly ? undefined : reviewing.commentOn}
+        />
       )}
-      {reviewing.panel === 'checks' && <ChecksPanel {...props} />}
+      {panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} tabs={props.tabs} />}
+      {panel === 'checks' && <ChecksPanel {...props} />}
       {checked.runner}
-      {reviewing.panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
+      {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
       {reviewing.confirm.open > 0 && (
         <ApproveDialog
           open={reviewing.confirm.open}

@@ -5,12 +5,14 @@ import { profileOf } from './breaking/screen.js';
 import { ALL_SIZES, type BreakProblem } from './breakUi/breakProblems.js';
 import { drawnAt, findingLink } from './breakUi/link.js';
 import { NoPicture, type Shown } from '../checks/Detail.js';
-import { CopySelector } from '../review/FindingDetails.js';
+import { PartName } from '../../components/PartName.js';
+import type { Anchor } from '../../../frame/protocol.js';
 import type { CheckProblem, Unloaded } from './checkProblems.js';
 import { resultOf, type Results } from './checkStore.js';
-import { elementOf, type Finding } from './findings.js';
+import type { Finding } from './findings.js';
 import { LivePicture } from './LivePicture.js';
 import { drawingOf, stateName, type Design } from './model.js';
+import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -33,14 +35,9 @@ function showLoad(at: At, { screen, state, profile, reason }: Unloaded): Shown {
   };
 }
 
-function Part({ finding: f }: { finding: Finding }) {
-  const [first] = f.anchors;
-  return (
-    <p className="ck-on">
-      On <code>{elementOf(f)}</code>
-      {first && <CopySelector selector={`[data-id="${first.id}"]`} />}
-    </p>
-  );
+function Part({ design, anchor, profile }: { design: Design; anchor: Anchor | undefined; profile: string }) {
+  if (!anchor) return <p className="ck-on">On the page</p>;
+  return <PartName said={onPart(partName(design, anchor, profile), anchor.id)} id={anchor.id} />;
 }
 
 function showCheck(at: At, finding: Finding, place: string): Shown {
@@ -63,7 +60,7 @@ function showCheck(at: At, finding: Finding, place: string): Shown {
         title={`${title}, with the part marked`}
       />
     ),
-    on: <Part finding={finding} />,
+    on: <Part design={design} anchor={found?.anchor ?? finding.anchors[0]} profile={profile} />,
     to: reviewAt(at, screen.id, {
       state: state.id,
       profile,
@@ -112,6 +109,7 @@ function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
         title={`${screen.title} with the content that breaks it`}
       />
     ),
+    on: finding.anchors[0] && <Part design={design} anchor={finding.anchors[0]} profile={profileOf(screen)} />,
     more: <p className="ck-more">{finding.happens}</p>,
     to: reviewAt(at, screen.id, {
       ...change,

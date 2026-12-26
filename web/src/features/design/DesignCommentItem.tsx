@@ -9,10 +9,13 @@ import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
+import { PartName } from '../../components/PartName.js';
 import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
 import { percent, tagOf } from './elements.js';
+import { useDesignFiles } from './data.js';
 import { titleOf } from './model.js';
+import { onPart, partName } from './partName.js';
 import { isUnfixed, type Placed } from './places.js';
 import { ThenPicture } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
@@ -197,6 +200,16 @@ function Own(props: ItemProps & { onEdit: () => void }) {
   );
 }
 
+/** The part it is on; for one that is gone, in the words of the version the comment was made on. */
+function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
+  const gone = lacks !== undefined && !workspace.direction;
+  const files = useDesignFiles(workspace.project, gone ? c.version : undefined);
+  const then = files.data?.version.id === c.version && files.data.parsed.ok ? files.data.parsed.design : undefined;
+  const now = partName(workspace.design, spot.element, c.look.profile);
+  const name = gone ? then && partName(then, c.element, c.look.profile) : now;
+  return <PartName said={onPart(name, spot.element.id)} id={spot.element.id} />;
+}
+
 export function DesignCommentItem(props: ItemProps) {
   const { workspace, placed, reviewing, n } = props;
   const c = placed.comment;
@@ -231,6 +244,7 @@ export function DesignCommentItem(props: ItemProps) {
           <CopyLink {...props} />
         </span>
       </div>
+      <OnPart {...props} />
       {placed.lacks && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
       {editing && isUnfixed(c) ? (
         <CommentEdit
@@ -247,7 +261,6 @@ export function DesignCommentItem(props: ItemProps) {
       <p className="cm-where">
         <Who person={personOf(reviewing.people, c.by)} />
         {` · ${when.format(new Date(c.at))}`}
-        {!workspace.direction && ` · el:${placed.spot.element.id}`}
       </p>
       <Resolution {...props} />
       {selected && <Where {...props} />}

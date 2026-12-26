@@ -4,9 +4,11 @@ import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
 import { thisBrowser } from '../../app/browser.js';
-import { tip } from '../../components/HoverLabel.js';
+import { plainTip, tip } from '../../components/HoverLabel.js';
+import { PartName } from '../../components/PartName.js';
 import { retry } from './checkStore.js';
 import { elementOf, type Finding } from './findings.js';
+import { onPart } from './partName.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import { Message } from '../../components/Message.js';
@@ -62,11 +64,12 @@ function Item({ finding: f, reviewing }: { finding: Finding; reviewing: Reviewin
           <span className="sr-only">{f.severity}: </span>
           {f.message}
         </span>
-        <span className="dz-findat">
+        <span className="dz-findat" {...(f.anchor && plainTip(`el:${f.anchor.id}`))}>
           {elementOf(f)}
           {rowsOf(f)}
         </span>
       </button>
+      {selected && f.anchors[0] && <PartName said={onPart(f.part, f.anchors[0].id)} id={f.anchors[0].id} />}
       {selected && <Details finding={f} />}
     </li>
   );

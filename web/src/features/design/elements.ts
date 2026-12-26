@@ -36,10 +36,4 @@ export function tagOf(design: Design, anchor: Anchor): string | undefined {
   return el.classList.length === 0 && parent?.classList.length ? `${selector(parent)} > ${el.localName}` : selector(el);
 }
 
-/** The element's name in a list: "el:nb button.btn.primary", a component's also naming it. */
-export function elementLabel(design: Design, anchor: Anchor): string {
-  const component = /^components\/(.+)\.html$/.exec(anchor.file)?.[1];
-  return [`el:${anchor.id}`, tagOf(design, anchor), component && `in ${component}`].filter(Boolean).join(' ');
-}
-
 export const percent = (n: number) => Math.round(n * 100);

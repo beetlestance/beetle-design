@@ -1,12 +1,13 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
-   Compare, Run, and an agent editing now. */
+   Compare, what a press on the page does, and an agent
+   editing now. */
 import { useSizes } from '../sides/sizes.js';
 import { PanelButton } from '../../components/DockParts.js';
-import { tip } from '../../components/HoverLabel.js';
-import { Icon, viewportIcon } from '../../components/Icon.js';
+import { viewportIcon } from '../../components/Icon.js';
+import { Modes, type Mode } from '../../components/Modes.js';
 import { Segment } from '../../components/Segment.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
+import { useReviewKeys } from '../review/useReviewKeys.js';
 import { conditionsIn } from './breakUi/link.js';
 import { CompareButton } from './CompareButton.js';
 import type { ConditionId } from './breaking/findings.js';
@@ -15,7 +16,7 @@ import { SizeGroup } from './SizeGroup.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import type { ReviewView } from './useReviewView.js';
 import type { StageChrome } from './useStageChrome.js';
-import { useQueryChange } from './view.js';
+import { toMode, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** Agents editing now (decision 006), read only: on this screen, or on another named. */
@@ -65,19 +66,18 @@ export function SizeChoices(props: {
   );
 }
 
+const modeOf = ({ run, inspect }: Pick<ReviewView, 'run' | 'inspect'>): Mode =>
+  run ? 'play' : inspect ? 'inspect' : 'comment';
+
+/** The modes where one variant stands alone, which has no Inspect. */
 export function Run({ view }: { view: Pick<ReviewView, 'run' | 'change'> }) {
+  useReviewKeys({ r: () => view.change(toMode(view.run ? 'comment' : 'play')) });
   return (
-    <button
-      type="button"
-      className="icon-btn dz-run"
-      aria-label="Run the prototype"
-      aria-pressed={view.run}
-      {...tip(view.run ? 'Stop running: Escape goes back to the default state' : 'Run the prototype')}
-      onClick={() => view.change({ run: view.run ? undefined : '1' })}
-    >
-      <Icon name="play" />
-      <ShortLabel text="Run" />
-    </button>
+    <Modes
+      mode={view.run ? 'play' : 'comment'}
+      onMode={(mode) => view.change(toMode(mode))}
+      off={{ inspect: { name: 'Inspect: not on a variant', why: 'Inspect works on today’s design' } }}
+    />
   );
 }
 
@@ -116,7 +116,7 @@ export function DesignControls(props: {
               place={{ key: `${screen}/${state}`, skin: skin.id, viewport: viewport.id }}
             />
           ),
-          play: <Run view={view} />,
+          play: <Modes mode={modeOf(view)} onMode={(mode) => view.change(toMode(mode))} />,
           note: workspace.answer.editing.length > 0 && <AgentActivity workspace={workspace} screen={screen} />,
         }}
       />

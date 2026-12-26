@@ -1,4 +1,4 @@
-/* What the link says about the view: version, profile, skin, viewport, state, Run and the Matrix
+/* What the link says about the view: version, profile, skin, viewport, state, the mode and the Matrix
    filters. Every view is a stable link; an unknown value falls back to the design's first. */
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -45,9 +45,17 @@ export const NO_COMPARE: Change = {
   direction: undefined,
   one: undefined,
   run: undefined,
+  inspect: undefined,
   comment: undefined,
   finding: undefined,
 };
+
+/** What a change of mode takes into the link; the panel opens on what the mode shows. */
+export const toMode = (mode: 'comment' | 'inspect' | 'play') => ({
+  run: mode === 'play' ? '1' : undefined,
+  inspect: mode === 'inspect' ? '1' : undefined,
+  ...(mode === 'inspect' ? { panel: undefined, finding: undefined, break: undefined } : {}),
+});
 
 /** The design's skin, viewport and profile as the link chooses them. */
 export function lookOf(design: Design, params: URLSearchParams, theme: string) {

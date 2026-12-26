@@ -22,6 +22,7 @@ import './styles/directions.css';
 import './styles/design-checks.css';
 import './styles/design-content.css';
 import './styles/break.css';
+import './styles/inspect.css';
 import './styles/handoff.css';
 import './styles/sides.css';
 import './styles/consent.css';

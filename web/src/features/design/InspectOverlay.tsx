@@ -1,0 +1,84 @@
+/* Inspect over the live page: the chosen part outlined and named, the one under the pointer
+   dashed, and the distance between the two. */
+import { anchorKey, type Rect } from '../../../frame/protocol.js';
+import type { PartRef } from '../../../frame/parts-protocol.js';
+import { onPart, partName } from './partName.js';
+import type { Design } from './model.js';
+import { samePart, type Inspecting } from './useInspect.js';
+
+interface Gap {
+  box: Rect;
+  px: number;
+}
+
+/** The clear space between two boxes, across and down; none where they overlap that way. */
+function gaps(a: Rect, b: Rect): Gap[] {
+  const [left, right] = a.x <= b.x ? [a, b] : [b, a];
+  const [top, under] = a.y <= b.y ? [a, b] : [b, a];
+  const across = right.x - (left.x + left.w);
+  const down = under.y - (top.y + top.h);
+  const middleY = a.y + a.h / 2;
+  const middleX = a.x + a.w / 2;
+  return [
+    ...(across > 0.5 ? [{ box: { x: left.x + left.w, y: middleY, w: across, h: 0 }, px: across }] : []),
+    ...(down > 0.5 ? [{ box: { x: middleX, y: top.y + top.h, w: 0, h: down }, px: down }] : []),
+  ];
+}
+
+const styleOf = (r: Rect, scale: number) => ({
+  left: r.x * scale,
+  top: r.y * scale,
+  width: r.w * scale,
+  height: r.h * scale,
+});
+
+function tagOf(design: Design, part: PartRef, rect: Rect, profile: string) {
+  const name = partName(design, part, profile) ?? onPart(undefined, part.id).slice(3);
+  return `${name} · ${Math.round(rect.w)} × ${Math.round(rect.h)}`;
+}
+
+function Gaps({ from, to, scale }: { from: Rect; to: Rect; scale: number }) {
+  return gaps(from, to).map(({ box, px }) => (
+    <span key={`${box.w > 0}`} className={box.w > 0 ? 'ins-gap' : 'ins-gap is-down'} style={styleOf(box, scale)}>
+      <b>{Math.round(px)}</b>
+    </span>
+  ));
+}
+
+interface Props {
+  design: Design;
+  profile: string;
+  inspect: Inspecting;
+  rects: Record<string, Rect[]>;
+  scale: number;
+}
+
+/** The name and size, on the chosen part, else on the one under the pointer. */
+function Tag({ design, profile, part, rect, scale }: Omit<Props, 'inspect' | 'rects'> & { part: PartRef; rect: Rect }) {
+  return (
+    <span className="ins-hl is-tag" style={styleOf(rect, scale)}>
+      <span className={rect.y * scale < 24 ? 'ins-tag is-below' : 'ins-tag'}>{tagOf(design, part, rect, profile)}</span>
+    </span>
+  );
+}
+
+/** The chosen part where the frame says it is now, and another one under the pointer. */
+function placesOf({ chosen, hover }: Inspecting, rects: Props['rects']) {
+  const at = chosen && rects[anchorKey(chosen)]?.[chosen.copy];
+  const other = hover && !samePart(chosen, hover) ? hover : undefined;
+  const tagged = chosen && at ? { part: chosen, rect: at } : other && { part: other, rect: other.rect };
+  return { at, other, tagged };
+}
+
+export function InspectOverlay(props: Props) {
+  const { inspect, rects, scale } = props;
+  const { at, other, tagged } = placesOf(inspect, rects);
+  return (
+    <div className="dz-overlay" aria-hidden="true">
+      {at && <span className="ins-hl" style={styleOf(at, scale)} />}
+      {other && <span className="ins-hl is-hover" style={styleOf(other.rect, scale)} />}
+      {at && other && <Gaps from={at} to={other.rect} scale={scale} />}
+      {tagged && <Tag {...props} {...tagged} />}
+    </div>
+  );
+}
