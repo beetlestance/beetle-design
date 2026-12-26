@@ -23,15 +23,20 @@ const matches = (el: Element, selector: string) => {
   }
 };
 
-/** The design's own rules, without the runtime's and the frame's. */
+/** The design's own rules, without the runtime's and the frame's: the shared styles, then the
+    components' own (../scoped.ts). */
 export function designRules(): CSSStyleRule[] {
   const sheet = (document.getElementById('bd-css') as HTMLStyleElement | null)?.sheet;
-  return sheet ? styleRules(sheet.cssRules) : [];
+  const sheets = [...(sheet ? [sheet] : []), ...document.adoptedStyleSheets];
+  return sheets.flatMap((s) => styleRules(s.cssRules));
 }
+
+/** A selector as the design wrote it, without what kept it to its component. */
+const written = (selector: string) => selector.replaceAll(/:where\(\[data-bd-file="[^"]*"\]\)/g, '');
 
 export function declared(rules: CSSStyleRule[], el: Element, property: string): Declared | undefined {
   const inline = (el as HTMLElement).style?.getPropertyValue(property);
   if (inline) return { value: inline, selector: null };
   const found = rules.filter((r) => r.style.getPropertyValue(property) && matches(el, r.selectorText)).at(-1);
-  return found && { value: found.style.getPropertyValue(property), selector: found.selectorText };
+  return found && { value: found.style.getPropertyValue(property), selector: written(found.selectorText) };
 }

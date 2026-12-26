@@ -34,6 +34,7 @@ note names its fields. `handoff.json` has the same under `notes`.
 | `tokens.css` | Colours, spacing and type as custom properties, one block for each skin |
 | `design/content.schema.json` | Every text and list, with its type and longest length: a start for your API |
 | `design/fixtures/` | Content to build and test with |
+| `design/components/` | Each shared part: its markup and, when it has one, its own style |
 | `handoff.json` | The screens, states, ids and notes as data |
 
 ## Compare what you built

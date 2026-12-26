@@ -54,7 +54,7 @@ function row(tool: AgentTool): string {
   return `| \`${tool.name}\` | ${calls} | ${takes.filter(Boolean).join('; ')} | ${needs} | ${tool.description} |`;
 }
 
-const creating = `## Creating a design
+const creatingGuide = `## Creating a design
 
 \`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1. The smallest set:
 
@@ -63,6 +63,7 @@ const creating = `## Creating a design
 - \`states.json\`: for each screen, the profiles it claims and its states.
 - \`content.schema.json\` and \`fixtures/<profile>.json\` for each profile: the text, bound with \`data-k\`.
 - \`styles/<name>.css\`, using tokens only, and \`screens/<id>.html\`, without scripts, forms or links.
+- \`components/<name>.html\` for the parts screens share ([Components](#components)).
 
 Read the installation's sample, project \`_design\`, for a complete example when it is there
 (\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
@@ -77,6 +78,40 @@ viewport \`phone\` in \`manifest.json\`. A case named otherwise shows as not in 
 again. Upload them with \`beetle-design push FOLDER_OR_ZIP --project PROJECT --design v3\`, where v3 is the named version
 they were built from. Comments and decisions stay with their side.
 `;
+
+const componentsGuide = `## Components
+
+A part used in more than one place, or with its own content, is a component: screens say where it goes and what it reads.
+A screen is then a few lines, and a change to the part is one file.
+
+\`\`\`html
+<bd-use name="menu" data="menus.screens" side="right"></bd-use>
+\`\`\`
+
+\`\`\`html
+<template>
+  <div class="menu"><h2 data-k="title"></h2><ul data-each="items"><li data-k="label"></li></ul><bd-slot name="foot"></bd-slot></div>
+</template>
+<style>
+  .menu { padding: var(--space-2); background: var(--color-surface); }
+</style>
+\`\`\`
+
+- \`data="a.b"\` on \`bd-use\`: inside the component \`data-k\`, \`data-v\`, \`data-each\`, \`data-when\` and \`data-bind-*\` read from
+  that object of the content, never from outside it, and so do the components it places (their \`data\` is a path inside
+  it). Without \`data\` they read the content's own keys. Declare the object in \`content.schema.json\`.
+- \`<style>\` beside the template styles that component's elements only, not those of components it places or of slot
+  content. Tokens only, as in \`styles/\`; \`@media\`, \`@supports\` and \`@container\` work, other at-rules go in \`styles/\`.
+  It comes after \`styles/\`, so at equal weight it wins.
+- \`<bd-slot name="body">\` in a component is a place for markup that differs in kind, such as a dialog's body. Fill it
+  inside the use: \`<bd-use name="dialog"><bd-slot name="body">…</bd-slot></bd-use>\`. What fills it reads and is styled
+  as where it is written. Unfilled, the slot shows its own content.
+- Other attributes of \`bd-use\` arrive on the component's element as \`data-prop-…\`, for variants.
+- Ids, comments and edits name an element by its file: \`components/menu.html\`.
+`;
+
+const creating = `${creatingGuide}
+${componentsGuide}`;
 
 const kinds = contentKinds.filter((kind) => kind !== 'list').map((kind) => `\`${kind}\``);
 

@@ -35,9 +35,16 @@ function showLoad(at: At, { screen, state, profile, reason }: Unloaded): Shown {
   };
 }
 
-function Part({ design, anchor, profile }: { design: Design; anchor: Anchor | undefined; profile: string }) {
+interface PartProps {
+  design: Design;
+  anchor: Anchor | undefined;
+  profile: string;
+  screen: string;
+}
+
+function Part({ design, anchor, profile, screen }: PartProps) {
   if (!anchor) return <p className="ck-on">On the page</p>;
-  return <PartName said={onPart(partName(design, anchor, profile), anchor.id)} id={anchor.id} />;
+  return <PartName said={onPart(partName(design, anchor, profile, screen), anchor.id)} id={anchor.id} />;
 }
 
 function showCheck(at: At, finding: Finding, place: string): Shown {
@@ -60,7 +67,7 @@ function showCheck(at: At, finding: Finding, place: string): Shown {
         title={`${title}, with the part marked`}
       />
     ),
-    on: <Part design={design} anchor={found?.anchor ?? finding.anchors[0]} profile={profile} />,
+    on: <Part design={design} anchor={found?.anchor ?? finding.anchors[0]} profile={profile} screen={screen.id} />,
     to: reviewAt(at, screen.id, {
       state: state.id,
       profile,
@@ -109,7 +116,9 @@ function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
         title={`${screen.title} with the content that breaks it`}
       />
     ),
-    on: finding.anchors[0] && <Part design={design} anchor={finding.anchors[0]} profile={profileOf(screen)} />,
+    on: finding.anchors[0] && (
+      <Part design={design} anchor={finding.anchors[0]} profile={profileOf(screen)} screen={screen.id} />
+    ),
     more: <p className="ck-more">{finding.happens}</p>,
     to: reviewAt(at, screen.id, {
       ...change,

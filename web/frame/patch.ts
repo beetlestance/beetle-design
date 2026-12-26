@@ -46,7 +46,7 @@ function writing({ el, how }: Read, text: string): Change | null {
 
 /** The change one read asks for: none, a change in place, or null when only a new drawing will do. */
 function changeFor(next: LoadPayload, read: Read): Change | 'same' | null {
-  const now = contentOf(next, read.key, read.scope);
+  const now = contentOf(next, read.key, read.at);
   if (read.how === 'shape') return JSON.stringify(now) === JSON.stringify(read.value) ? 'same' : null;
   // A key that is gone is an error the drawing says.
   if (read.how === 'text' && now === undefined) return null;
@@ -68,7 +68,7 @@ export function patch(last: LoadPayload, next: LoadPayload, reads: Read[]): bool
   // A style that animates on what the text now is: a new drawing starts it as it should.
   if (moves()) return false;
   // Later changes are told from what was read last.
-  for (const read of reads) read.value = contentOf(next, read.key, read.scope);
+  for (const read of reads) read.value = contentOf(next, read.key, read.at);
   return true;
 }
 

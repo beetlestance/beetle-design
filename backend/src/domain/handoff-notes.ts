@@ -18,7 +18,9 @@ function fieldsOn(files: Files, schema: unknown, { screen, parts }: Shown) {
   const all = contentFields(schema, json(files, `fixtures/${profile}.json`) ?? {});
   const names = new Set(all.map((f) => f.name));
   const shown = new Set(
-    parts.bound.map(({ list, key }) => (list !== null && names.has(`${list}.${key}`) ? `${list}.${key}` : key)),
+    parts.bound.map(({ list, key, full }) =>
+      list !== null && names.has(`${list}.${key}`) ? `${list}.${key}` : (full ?? key),
+    ),
   );
   return all.filter((f) => shown.has(f.name) && f.name.length <= 200);
 }

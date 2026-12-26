@@ -102,6 +102,9 @@ const markup = `## Read the markup
 | Written | Means |
 | --- | --- |
 | \`<bd-use name="nav" active="inbox">\` | Place \`components/nav.html\` here; its other attributes arrive as \`data-prop-…\`, which the styles select on |
+| \`<bd-use name="menu" data="menus.screens">\` | The keys inside that component, and inside those it places, are read from the object \`menus.screens\` |
+| \`<bd-slot name="body">\` | In a component, a place for markup; directly inside a \`bd-use\`, what goes there. Unfilled, it shows its own content |
+| \`<style>\` in a component | Styles that component's elements only, not the components it places or what fills its slots |
 | \`data-k="inbox.title"\` | Show this field of the content; without a value, its \`default\` in the schema |
 | \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field |
 | \`data-when="empty:tasks"\` | Show only while that list is empty |

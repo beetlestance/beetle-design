@@ -12,6 +12,7 @@ export * from './content-guess.js';
 export * from './content-kinds.js';
 export * from './content-notes.js';
 export * from './content-schema.js';
+export * from './data-path.js';
 export * from './expected.js';
 export * from './fingerprint.js';
 export * from './preview.js';

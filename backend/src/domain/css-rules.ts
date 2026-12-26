@@ -3,6 +3,13 @@
    say which screens a change to the styles may reach: what cannot be read or judged counts as
    reaching every one. Pure. */
 
+/** What no line of a design's styles may do, in `styles/` or in a component's `<style>`: colours are
+    tokens, and custom properties live in tokens.json. */
+export const styleLineRules: readonly (readonly [RegExp, string])[] = [
+  [/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/, 'names a raw colour; use a token'],
+  [/^\s*--[\w-]+\s*:/, 'defines a custom property; tokens live in tokens.json'],
+];
+
 export interface Rule {
   /** The at-rules around it, such as `@media (max-width: 1px)`. */
   context: string;

@@ -187,6 +187,7 @@ export function ReviewStage(props: {
               {...{ inspect, rects, scale }}
               design={workspace.design}
               profile={look.profile}
+              screen={look.screen.id}
               width={viewport.width}
             />
           )}

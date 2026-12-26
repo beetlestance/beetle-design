@@ -517,8 +517,9 @@ else differs: the screen, state, skin or version, a list or its rows, `data-when
 inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
 
-The runtime writes token custom properties, expands `<bd-use>` (marking each element with its
-component file), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
+The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
+marking each element with its component file and the `data` it reads under), attaches each
+component's own style scoped to it (`scoped.ts`, [components](designs.md#components)), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), Inspect's `pointed`,
 `escaped`, `parts` and `detailed` (`parts-protocol.ts` and `inspect.ts`: a load with `inspect` makes a
 press do nothing but tell), `wheel` and

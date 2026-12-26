@@ -125,6 +125,16 @@ export const designOutlineResponseSchema = {
                   "maxLength": 40,
                   "description": "The component a bd-use places."
                 },
+                "data": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The content object a bd-use reads from."
+                },
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The slot a bd-slot names."
+                },
                 "opens": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,32}$",
@@ -203,6 +213,16 @@ export const designOutlineResponseSchema = {
                   "maxLength": 40,
                   "description": "The component a bd-use places."
                 },
+                "data": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The content object a bd-use reads from."
+                },
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The slot a bd-slot names."
+                },
                 "opens": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,32}$",
@@ -215,6 +235,13 @@ export const designOutlineResponseSchema = {
                 }
               }
             }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The classes its own <style> names."
           }
         }
       }

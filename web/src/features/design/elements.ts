@@ -17,14 +17,17 @@ function rootOf(design: Design, file: string): ParentNode | undefined {
   parsed.set(design, cache);
   if (!cache.has(file)) {
     const source = sourceOf(design, file);
-    const body = source === undefined ? undefined : parseMarkup(source);
-    cache.set(file, body?.querySelector('template')?.content ?? body ?? undefined);
+    cache.set(file, source === undefined ? undefined : parseMarkup(source));
   }
   return cache.get(file);
 }
 
-export const elementIn = (design: Design, { file, id }: Anchor): Element | null =>
-  rootOf(design, file)?.querySelector(`[data-id="${CSS.escape(id)}"]`) ?? null;
+/** An element of a component's template, or one beside it, such as its `<style>`. */
+export function elementIn(design: Design, { file, id }: Anchor): Element | null {
+  const page = rootOf(design, file) as Document | undefined;
+  const selector = `[data-id="${CSS.escape(id)}"]`;
+  return page?.querySelector('template')?.content.querySelector(selector) ?? page?.querySelector(selector) ?? null;
+}
 
 const selector = (el: Element) => [el.localName, ...el.classList].slice(0, 4).join('.');
 
