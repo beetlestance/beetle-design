@@ -1,7 +1,7 @@
 /* Review of one screen: its states at the left, the live page with its comment pins and findings, comments and
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -26,6 +26,8 @@ import type { Finding } from './breaking/findings.js';
 import { carried, screenPath, showsVariants, useQueryChange } from './view.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
+import { useFrameKey } from './useFrameKey.js';
+import { FullPill } from './PlayControls.js';
 import { PanelTabs } from './PanelTabs.js';
 
 export type { ReviewView };
@@ -54,14 +56,6 @@ function marksFor(reviewing: Reviewing, checked: CheckedHere, breaks: BreakLook,
   return { ...marks, pins: [], found: outlined.filter((f) => f.selected), numbered: breaks.marks, onNumber };
 }
 
-/** A new screen starts a new frame, without the last one's result. Play keeps its frame, so that one
-    screen can move into the next, and starting or ending Play keeps it too. */
-function useFrameKey(screen: string, run: boolean): number {
-  const at = useRef({ screen, key: 0 });
-  if (at.current.screen !== screen) at.current = { screen, key: at.current.key + (run ? 0 : 1) };
-  return at.current.key;
-}
-
 function Stage(props: {
   workspace: ReadyWorkspace;
   view: ReviewView;
@@ -77,6 +71,7 @@ function Stage(props: {
 }) {
   const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements, inspect } = props;
   const { run } = view;
+  const { full } = view.play;
   const frame = useFrameKey(drawn.screen.id, run);
   const { design } = workspace;
   const open = (finding: Finding) => view.change(findingLink(design, finding, pageOf(design, drawn.screen, finding)));
@@ -90,8 +85,10 @@ function Stage(props: {
     <main
       id="design-main"
       ref={zoom.rootRef}
-      className={`rv-main dz-stage ${chrome.classOf(reviewing.panel !== 'none', zoom.panned)}`}
-      onClick={(event) => run && !(event.target as Element).closest('.dz-fig') && view.reset()}
+      className={`rv-main dz-stage ${
+        full ? `surround-${chrome.prefs.surround} is-full` : chrome.classOf(reviewing.panel !== 'none', zoom.panned)
+      }`}
+      onClick={(event) => drawn.run && !(event.target as Element).closest('.dz-fig') && view.reset()}
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
       <ReviewStage
@@ -105,6 +102,8 @@ function Stage(props: {
         onScale={onScale}
         onOpened={view.opened}
         play={view.play}
+        onEscape={drawn.run ? view.escape : undefined}
+        full={full}
         marks={marks}
         onPick={reviewing.writing.pick}
         onSelect={select}
@@ -122,12 +121,14 @@ function findingsCount({ result, findings }: CheckedHere, broke: number) {
 }
 
 function useCommentKeys(reviewing: Reviewing) {
-  useReviewKeys({
+  // In full screen nothing of the panel is there to show what a key did.
+  const keys = {
     t: () => reviewing.toggle('comments'),
     h: () => reviewing.toggle('checks'),
     c: reviewing.newComment,
     a: reviewing.approve,
-  });
+  };
+  useReviewKeys(reviewing.play?.full ? {} : keys);
 }
 
 /** The keys of Inspect and Play, and what Inspect holds. */
@@ -150,12 +151,55 @@ interface ScreenProps {
   screen: ScreenDef;
 }
 
+type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs'> & {
+  zoom: BoardZoom;
+  percent: number;
+  chrome: StageChrome;
+  list: ReturnType<typeof useList>;
+  /** The Findings tab's count. */
+  counted: number | undefined;
+};
+
+/** Around the stage: the list at the left, the panels at the right and the bar. */
+function Around(props: AroundProps) {
+  const { workspace, view, screen, reviewing, chrome, list, zoom, percent } = props;
+  return (
+    <>
+      {chrome.shown && (
+        <DesignRailOf
+          workspace={workspace}
+          list={list}
+          goneOpen={reviewing.panel === 'gone'}
+          onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
+        />
+      )}
+      <DesignPanels
+        {...props}
+        tabs={
+          <PanelTabs
+            tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
+            comments={unresolvedHere(reviewing)}
+            findings={props.counted}
+            onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
+          />
+        }
+      />
+      <DesignControls
+        {...{ workspace, view, zoom, percent, chrome, reviewing }}
+        screen={screen.id}
+        state={view.state.id}
+      />
+    </>
+  );
+}
+
 function Screen({ workspace, screen }: ScreenProps) {
   const view = useReviewView(workspace, screen);
   const [percent, setPercent] = useState(100);
   const [elements, setElements] = useState<Anchor[]>([]);
   const { look, state, run, inspect: inspecting } = view;
-  const reviewing = useReviewing(workspace, { screen, state, run, inspect: inspecting, look });
+  const at = { screen, state, run, inspect: inspecting, look, play: view.play };
+  const reviewing = useReviewing(workspace, at);
   useCommentKeys(reviewing);
   const inspect = useModes(view, `${screen.id}/${state.id}`);
   const marked = (reviewing.panel === 'checks' || reviewing.panel === 'none') && !run && !inspecting;
@@ -173,7 +217,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     state,
     profile: look.profile.id,
     skin: look.skin.id,
-    run,
+    run: run && !reviewing.composing,
     inspect: inspecting,
     pin: reviewing.pin,
     fixture: breaks.fixture,
@@ -181,42 +225,34 @@ function Screen({ workspace, screen }: ScreenProps) {
   };
   const counted = findingsCount(checked, breaks.left.length);
   const list = useList(workspace, screen, view);
+  // In full screen only the page and the pill are there.
+  const { full } = view.play;
   return (
     <>
-      <DesignTop
-        workspace={workspace}
-        view="review"
-        screen={screen.id}
-        at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
-      >
-        <DesignTalk {...{ reviewing, checked }} broke={counted.broke} />
-      </DesignTop>
+      {!full && (
+        <DesignTop
+          workspace={workspace}
+          view="review"
+          screen={screen.id}
+          at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
+        >
+          <DesignTalk {...{ reviewing, checked }} broke={counted.broke} />
+        </DesignTop>
+      )}
       <Stage
         {...{ workspace, view, drawn, reviewing, checked, breaks, zoom, chrome }}
         onScale={setPercent}
         onElements={setElements}
         inspect={inspect}
       />
-      {chrome.shown && (
-        <DesignRailOf
-          workspace={workspace}
-          list={list}
-          goneOpen={reviewing.panel === 'gone'}
-          onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
+      {full ? (
+        <FullPill play={view.play} />
+      ) : (
+        <Around
+          {...{ workspace, view, screen, checked, breaks, reviewing, elements, inspect, zoom, percent, chrome, list }}
+          counted={counted.tab}
         />
       )}
-      <DesignPanels
-        {...{ workspace, view, screen, checked, breaks, reviewing, elements, inspect }}
-        tabs={
-          <PanelTabs
-            tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
-            comments={unresolvedHere(reviewing)}
-            findings={counted.tab}
-            onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
-          />
-        }
-      />
-      <DesignControls {...{ workspace, view, zoom, percent, chrome }} screen={screen.id} state={state.id} />
     </>
   );
 }

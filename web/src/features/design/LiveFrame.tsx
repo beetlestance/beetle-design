@@ -18,6 +18,7 @@ import {
 import type { PartDetail, PartRef, PartsFromFrame, Pointed } from '../../../frame/parts-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
+import type { Replay } from './moves.js';
 import { acted } from './quiet.js';
 import { sameDrawing, sharing } from './sharing.js';
 import { relayPinch } from '../review/usePinch.js';
@@ -47,7 +48,10 @@ export interface LiveFrameProps {
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
   /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
-  play?: { go: (to: string, move: string | null) => void; takeMove: () => string | undefined } | undefined;
+  play?:
+    { go: (to: string, move: string | null) => void; takeMove: () => string | undefined; pace: number } | undefined;
+  /** A move to show again: the page it came from, then this one with its motion. */
+  replay?: Replay | undefined;
   /** Elements to report the places of, again after each draw, scroll and resize. */
   anchors?: Anchor[] | undefined;
   /** Scrolled to once drawn, and when it changes. */
@@ -167,6 +171,30 @@ function useSender(frame: RefObject<HTMLIFrameElement | null>) {
   return { post, loads };
 }
 
+/** What one drawing sends: the page, arriving by the move pressed; for a replay, the page the move
+    came from first. */
+function postPage(payload: LiveFrameProps['payload'], sent: Sent) {
+  const { state, props, loads, still } = sent;
+  const load = (page: LiveFrameProps['payload'], move?: string) => {
+    state.key += 1;
+    const moved = move === undefined ? {} : { move, pace: props.play?.pace ?? 1 };
+    loads.load({ ...page, still, key: state.key, ...moved });
+  };
+  const move = props.play?.takeMove();
+  const again = props.replay;
+  if (!again) return load(payload, move);
+  load(props.inert ? fitted(again.before) : again.before);
+  load(payload, again.motion);
+  again.done();
+}
+
+interface Sent {
+  state: LinkState;
+  props: LiveFrameProps;
+  loads: ReturnType<typeof sharing>;
+  still: boolean;
+}
+
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
@@ -211,10 +239,9 @@ function useFrameLink(props: LiveFrameProps) {
     const before = state.turn === turn && payload.open === state.open ? state.drawn : undefined;
     const same = before && sameDrawing(before, payload);
     Object.assign(state, { drawn: payload, turn });
-    if (same) return;
-    Object.assign(state, { open: payload.open, key: state.key + 1 });
-    const move = latest.current.play?.takeMove();
-    loads.load({ ...payload, still, key: state.key, ...(move !== undefined && { move }) });
+    if (same && !latest.current.replay) return;
+    state.open = payload.open;
+    postPage(payload, { state, props: latest.current, loads, still });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });
@@ -237,7 +264,8 @@ function useFrameLink(props: LiveFrameProps) {
     };
   }, [loads]);
 
-  useEffect(() => send.current(), [props.payload, props.turn]);
+  const replaying = props.replay !== undefined;
+  useEffect(() => send.current(), [props.payload, props.turn, replaying]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed]);
   useEffect(() => ask.current(), [asked]);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;

@@ -6,6 +6,7 @@ import { StageBar } from './StageBar.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import type { ReviewView } from './useReviewView.js';
 import type { StageChrome } from './useStageChrome.js';
+import type { Reviewing } from './useReviewing.js';
 import { toMode, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -36,8 +37,9 @@ export function DesignControls(props: {
   zoom: BoardZoom;
   percent: number;
   chrome: StageChrome;
+  reviewing: Reviewing;
 }) {
-  const { workspace, view, screen, state, zoom, percent, chrome } = props;
+  const { workspace, view, screen, state, zoom, percent, chrome, reviewing } = props;
   const { skin, viewport } = view.look;
   const [params] = useQueryChange();
   return (
@@ -53,7 +55,12 @@ export function DesignControls(props: {
           place={{ key: `${screen}/${state}`, skin: skin.id, viewport: viewport.id }}
         />
       }
-      play={{ mode: modeOf(view), onMode: (mode) => view.change(toMode(mode)) }}
+      play={{
+        mode: modeOf(view),
+        // Right after a move, a comment starts where Play is, and keeps the move.
+        onMode: (mode) => (mode === 'comment' && view.play.last ? reviewing.newComment() : view.change(toMode(mode))),
+      }}
+      playing={view.run ? view.play : undefined}
       note={workspace.answer.editing.length > 0 && <AgentActivity workspace={workspace} screen={screen} />}
     />
   );

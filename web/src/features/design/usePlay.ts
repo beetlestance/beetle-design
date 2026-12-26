@@ -1,46 +1,146 @@
-/* Play's links: a press in the frame names a place, and the address follows it, so the browser's own
-   Back works too. "back" goes to the last place of this play, which the entry's own state counts. */
-import { useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { BACK, targetOf } from '@beetle-design/contracts/links';
-import type { Design, ScreenDef, StateDef } from './model.js';
+/* Play: a press in the frame names a place, and the address follows it, so the browser's own Back
+   works too; the entry's own state counts how far this play has come and where it started. On that
+   stand the bar's Back, Restart and flows, the last move and its replay, and full screen. */
+import { useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { BACK, isMotionName } from '@beetle-design/contracts/links';
+import { sameSpot, type Move, type Spot } from './moves.js';
+import { placeOf, type Place } from './places-named.js';
+import type { Design } from './model.js';
 
-export const defaultState = (screen: ScreenDef) =>
-  screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
+export { defaultState, placeOf, type Place } from './places-named.js';
 
-/** A screen and state of the design that a link names; undefined when the version lacks it. */
-export function placeOf(design: Design, written: string) {
-  const target = targetOf(written);
-  const screen = design.screens.find((s) => s.id === target?.screen);
-  if (!screen) return undefined;
-  const state = target?.state === undefined ? defaultState(screen) : screen.states.find((s) => s.id === target.state);
-  return state && { screen, state };
+interface Came {
+  /** How many places this play has behind the one shown. */
+  played?: number;
+  from?: Spot;
+  start?: Spot;
 }
 
-export type Place = NonNullable<ReturnType<typeof placeOf>>;
+export interface Playing {
+  design: Design;
+  /** The screen and state on view. */
+  here: Spot;
+  run: boolean;
+  /** The address of a place, in the flow named or the link's. */
+  path: (place: Place, flow?: string) => string;
+  /** Shows another state of the screen on view, with everything else as it is. */
+  onState?: ((state: string) => void) | undefined;
+}
 
-/** How many places this play has behind the one shown. */
-const playedIn = (state: unknown) => (state as { played?: number } | null)?.played ?? 0;
+const spotOf = ({ screen, state }: Place): Spot => ({ screen: screen.id, state: state.id });
 
-/** `path` is the address of a place. What it answers goes to the frame: `go` when a link is pressed,
-    `takeMove` when the next page is sent, once. */
-export function usePlay(design: Design, path: (place: Place) => string) {
+interface Held {
+  move: Move;
+  arrived: boolean;
+}
+
+/** What is held of a move once this is on view: nothing when Play has ended or its screen is left. */
+function heldAt(held: Held | undefined, { here, run }: Playing): Held | undefined {
+  if (!held || !run) return undefined;
+  if (held.arrived) return here.screen === held.move.to.screen ? held : undefined;
+  return sameSpot(here, held.move.to) ? { ...held, arrived: true } : held;
+}
+
+/** The move to here, while the screen it went to is on view. */
+function useHeld(playing: Playing) {
+  const [held, setHeld] = useState<Held>();
+  const now = heldAt(held, playing);
+  if (now !== held) setHeld(now);
+  const hold = (move: Move | undefined) => setHeld(move && { move, arrived: false });
+  return { last: now?.arrived ? now.move : undefined, hold };
+}
+
+const moveOf = (from: Spot, to: Spot | undefined, motion: string | undefined): Move | undefined => {
+  if (!to || sameSpot(from, to)) return undefined;
+  return { from, to, ...(motion !== undefined && isMotionName(motion) && { motion }) };
+};
+
+/** Where play goes: by a link, back, to its start and into a flow. */
+function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
+  const { design, here, path } = playing;
   const navigate = useNavigate();
-  const played = playedIn(useLocation().state);
-  const move = useRef<string>(undefined);
-  const go = (to: string, named: string | null) => {
-    const place = to === BACK ? undefined : placeOf(design, to);
-    if (place === undefined && (to !== BACK || played === 0)) return;
-    move.current = named ?? design.file.move;
-    if (place) void navigate(path(place), { state: { played: played + 1 } });
-    else void navigate(-1);
+  const [params] = useSearchParams();
+  const came = (useLocation().state ?? {}) as Came;
+  const played = came.played ?? 0;
+  const next = useRef<string>(undefined);
+  const flows = design.flows.filter((f) => placeOf(design, f.start));
+  const flow = flows.find((f) => f.id === params.get('flow'));
+  const push = (place: Place, start: Spot, id?: string) =>
+    void navigate(path(place, id), { state: { played: played + 1, from: here, start } });
+  const startAt = flow
+    ? placeOf(design, flow.start)
+    : came.start && placeOf(design, `${came.start.screen}.${came.start.state}`);
+  const atStart = !startAt || sameSpot(spotOf(startAt), here);
+  return {
+    flows,
+    flow,
+    canBack: played > 0,
+    canRestart: !atStart,
+    /** A link was pressed. */
+    go: (to: string, named: string | null) => {
+      const place = to === BACK ? undefined : placeOf(design, to);
+      if (place === undefined && (to !== BACK || played === 0)) return;
+      const motion = named ?? design.file.move;
+      next.current = motion;
+      hold(moveOf(here, place ? spotOf(place) : came.from, motion));
+      if (place) push(place, came.start ?? here);
+      else void navigate(-1);
+    },
+    /** What the next page arrives with, once. */
+    takeMove: () => {
+      const move = next.current;
+      next.current = undefined;
+      return move;
+    },
+    back: () => {
+      if (played === 0) return;
+      hold(undefined);
+      void navigate(-1);
+    },
+    restart: () => {
+      if (atStart) return;
+      hold(undefined);
+      push(startAt, spotOf(startAt));
+    },
+    pick: (id: string) => {
+      const found = flows.find((f) => f.id === id);
+      const place = found && placeOf(design, found.start);
+      if (!place) return;
+      hold(undefined);
+      push(place, spotOf(place), id);
+    },
   };
-  const takeMove = () => {
-    const next = move.current;
-    move.current = undefined;
-    return next;
+}
+
+/** A move shown again: asked for here, then drawn by the frame that has the page it went to. */
+function useReplay({ design, here, path, onState }: Playing) {
+  const navigate = useNavigate();
+  const state = useLocation().state as unknown;
+  const [asked, setAsked] = useState<Move>();
+  return {
+    asked,
+    replayed: () => setAsked(undefined),
+    show: (move: Move) => {
+      const place = placeOf(design, `${move.to.screen}.${move.to.state}`);
+      if (!place) return;
+      setAsked(move);
+      if (sameSpot(here, move.to)) return;
+      if (here.screen === move.to.screen && onState) onState(move.to.state);
+      else void navigate(path(place), { replace: true, state });
+    },
   };
-  return { go, takeMove };
+}
+
+export function usePlay(playing: Playing) {
+  const { last, hold } = useHeld(playing);
+  const travel = useTravel(playing, hold);
+  const replay = useReplay(playing);
+  /** How many times as long a move takes. */
+  const [pace, setPace] = useState(1);
+  const [full, setFull] = useState(false);
+  if (full && !playing.run) setFull(false);
+  return { ...travel, ...replay, design: playing.design, last, pace, setPace, full: full && playing.run, setFull };
 }
 
 export type Play = ReturnType<typeof usePlay>;

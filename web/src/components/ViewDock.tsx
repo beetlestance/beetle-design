@@ -19,6 +19,10 @@ const ORDER = [
   'compare',
   /** What a press on the page does: comment, inspect or play. */
   'play',
+  /** While playing: Back, Restart, the flows and Full screen. */
+  'playing',
+  /** After a move of Play: Replay and its speed. */
+  'moved',
   /** Status, such as an agent editing. */
   'note',
 ] as const;

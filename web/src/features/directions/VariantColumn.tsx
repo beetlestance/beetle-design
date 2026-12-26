@@ -8,6 +8,9 @@ import { Icon } from '../../components/Icon.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from '../design/FrameMarks.js';
 import type { Kept } from '../design/kept.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
+import { replayOf } from '../design/moves.js';
+import { useFrameKey } from '../design/useFrameKey.js';
+import type { Play } from '../design/usePlay.js';
 import { drawingOf, stateName, type Design, type ScreenDef, type StateDef } from '../design/model.js';
 import { useLive, useOnScreen } from '../design/onScreen.js';
 import type { Reviewing } from '../design/useReviewing.js';
@@ -33,6 +36,10 @@ export interface Focused {
   onElements: (anchors: Anchor[]) => void;
   /** Run opened this data-id, or closed everything. */
   onOpened: (id: string | null) => void;
+  /** Its links and moves. */
+  play: Play;
+  /** Escape pressed in the page while it runs, with nothing open in it. */
+  onEscape: (() => void) | undefined;
 }
 
 export interface ColumnProps {
@@ -56,6 +63,8 @@ export interface ColumnProps {
   /** The only one on view. */
   alone: boolean;
   run: boolean;
+  /** Play is on for it, also while a comment pauses the page. */
+  playing: boolean;
   onFocus: () => void;
   onAlone: () => void;
   kept: Kept;
@@ -90,6 +99,8 @@ const heardBy = (focus: Focused | undefined) =>
     onOpened: focus.onOpened,
     onPick: focus.reviewing.writing.pick,
     onElements: focus.reviewing.writing.draft ? focus.onElements : undefined,
+    play: focus.play,
+    onEscape: focus.onEscape,
   };
 
 /** A press on the page opens it alone, unless it runs or a comment is being placed on it. */
@@ -127,6 +138,14 @@ function Page(props: PageProps) {
           title={`${name}: ${screen.title}, ${stateName(state.id)}, live design`}
           inert={isInert(props)}
           onResult={setResult}
+          replay={replayOf(workspace.design, focus?.play, {
+            screen,
+            state,
+            profile: at.profile,
+            skin: at.skin,
+            run,
+            pin,
+          })}
           anchors={anchorsOf(marks)}
           reveal={revealOf(marks)}
           onRects={setRects}
@@ -195,6 +214,9 @@ function Box(props: ColumnProps) {
   );
   const { workspace } = variant;
   const place = placeIn(workspace?.design, at);
+  // As in Review: a new screen starts a new frame, without the last one's result or pins, but for
+  // Play, which moves from one into the next.
+  const frame = useFrameKey(at.screen, props.playing);
   return (
     <div
       ref={box}
@@ -202,10 +224,7 @@ function Box(props: ColumnProps) {
       data-w={at.viewport.width}
       style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}
     >
-      {/* As in Review, a new screen starts a new frame, without the last one's result or pins. */}
-      {workspace && place && near && (
-        <Page key={place.screen.id} {...props} workspace={workspace} {...place} width={width} />
-      )}
+      {workspace && place && near && <Page key={frame} {...props} workspace={workspace} {...place} width={width} />}
       {opensAlone(props) && (
         <button
           type="button"

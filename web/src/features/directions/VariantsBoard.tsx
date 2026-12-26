@@ -50,7 +50,8 @@ const columnOf = ({ view, at, focus, kept, root }: Common, id: string) => ({
   root,
   focus: view.focus === id ? focus : undefined,
   alone: view.alone,
-  run: view.focus === id && view.run,
+  run: view.focus === id && view.run && !focus.reviewing.composing,
+  playing: view.focus === id && view.run,
   onFocus: () => view.onFocus(id),
   onAlone: () => view.show(id),
 });

@@ -1,7 +1,7 @@
 /* The app's one menu: a button and its card (MenuCard), placed by menuPlace and styled by
    styles/menu.css. Every menu is this part; a screen says only what its rows are.
    Enter, Space or ↓ open it on the chosen or first row, ↑ on the last; a press elsewhere closes.
-   One beside the panel opens as the mouse rests on its row (hoverOpen). */
+   One beside the panel, or one that says so, opens as the mouse rests on it (hoverOpen). */
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { tip } from './HoverLabel.js';
 import { useHoverOpen } from './hoverOpen.js';
@@ -24,6 +24,8 @@ export interface MenuSpec {
   top?: ReactNode;
   /** Below its button (the top bar, a caption), above it (the bottom bar) or beside the panel. */
   place?: Place | undefined;
+  /** Opens as the mouse rests on its button, as those beside the panel do. */
+  rests?: boolean | undefined;
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -37,7 +39,13 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const id = useId();
-  const hovered = useHoverOpen({ on: menu.place === 'side' && !rest.disabled, open, setOpen, button, card });
+  const hovered = useHoverOpen({
+    on: (menu.place === 'side' || menu.rests === true) && !rest.disabled,
+    open,
+    setOpen,
+    button,
+    card,
+  });
   const close = (refocus: boolean) => {
     if (refocus) button.current?.focus();
     setOpen(undefined);

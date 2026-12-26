@@ -322,6 +322,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         chrome={chrome}
         size={{ current: viewport.id }}
         zoom={{ zoom, scale: zoom.shown }}
+        playing={undefined}
         compare={
           <CompareButton
             workspace={workspace}
