@@ -1,8 +1,13 @@
-/* A design's directions (D5): list, read, start, close, use and remove. Using and removing one are the
-   project Admin's, in a browser session (route-access.ts); the rest also take a token. */
+/* A design's directions (D5): list, read, start, close, use (whole, or by picks) and remove. Using and removing
+   are the project Admin's, in a browser session (route-access.ts); the rest also take a token. */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { checkDesignDirectionRequest, checkDesignDirectionUseRequest } from '@beetle-design/contracts';
+import {
+  checkDesignDirectionRequest,
+  checkDesignDirectionUseRequest,
+  checkDesignPicksRequest,
+} from '@beetle-design/contracts';
 import { auditOf } from '../../application/access-deps.js';
+import { useDirectionPicks } from '../../application/direction-picks.js';
 import {
   closeDirection,
   listDirections,
@@ -69,6 +74,14 @@ function adminRoutes(scope: FastifyInstance, deps: DirectionDeps, session: Desig
     const { head } = body.value;
     if (!versionPattern.test(head)) return bad(reply, 'Need the direction’s head.');
     return answer(reply, await useDirection(deps, { project: projectOf(request), id, head, by }), 201);
+  });
+
+  scope.post(`${directions}/picks`, async (request, reply) => {
+    const body = checkDesignPicksRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    const { actor: by } = session.callerOf(request);
+    const made = await useDirectionPicks(deps, projectOf(request), { request: body.value, by });
+    return answer(reply, made, body.value.dryRun ? 200 : 201);
   });
 
   scope.delete<One>(`${directions}/:direction`, async (request, reply) => {

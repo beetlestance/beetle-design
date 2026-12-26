@@ -46,7 +46,7 @@ function statements(db: DatabaseSync) {
     ),
     others: db.prepare(
       `UPDATE directions SET state = 'closed', closed_at = ?, closed_by = ?, closed_for = ?
-       WHERE project_id = ? AND state = 'open' AND id <> ?`,
+       WHERE project_id = ? AND state = 'open'`,
     ),
     drop: [
       'DELETE FROM direction_files WHERE version_id IN (SELECT id FROM direction_versions WHERE direction_id = ?1)',
@@ -133,15 +133,20 @@ export function sqliteDirectionStore(db: DatabaseSync): DirectionStore {
         q.shutOne.run(at, by, null, id);
         return 'closed_now';
       }),
-    use: async (projectId, id, { head, designHead: merged, version }) =>
+    use: async (projectId, used, { designHead: merged, version }) =>
       transaction(db, () => {
-        const mine = after(q, projectId, id, head);
-        if (typeof mine === 'string') return mine;
+        const names: string[] = [];
+        for (const { id, head } of used) {
+          const mine = after(q, projectId, id, head);
+          if (typeof mine === 'string') return mine;
+          names.push(mine.name);
+        }
         const current = designHead(projectId);
         if (!current || current.id !== merged) return 'moved';
         design(projectId, Number(current.seq) + 1, version);
-        q.used.run(version.at, version.by, version.id, id);
-        q.others.run(version.at, version.by, mine.name, projectId, id);
+        for (const { id } of used) q.used.run(version.at, version.by, version.id, id);
+        // The others say which was used instead, where it was only one.
+        q.others.run(version.at, version.by, names.length === 1 ? (names[0] ?? null) : null, projectId);
         return 'used';
       }),
     remove: async (projectId, id, record) =>

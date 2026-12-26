@@ -162,6 +162,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`POST ${design}/directions`]: edit,
   [`POST ${design}/directions/:direction/close`]: edit,
   [`POST ${design}/directions/:direction/use`]: manage,
+  [`POST ${design}/directions/picks`]: manage,
   [`DELETE ${design}/directions/:direction`]: manage,
   // Uploads and imports into a project; a new project needs the Owner or an Admin.
   'POST /api/v1/uploads': upload,

@@ -637,6 +637,15 @@
       "auth": "session (the project's Admin) + csrf, no token; 409 direction_closed, head_moved or merge_conflict, 422 design_invalid"
     },
     {
+      "name": "useDirectionPicks",
+      "method": "POST",
+      "path": "/projects/{project}/design/directions/picks",
+      "request": "design-picks-request",
+      "response": "design-picks-response",
+      "status": 201,
+      "auth": "session (the project's Admin) + csrf, no token; 200 for a dry run; 409 direction_closed, head_moved, picks_conflict or merge_conflict, 422 design_invalid"
+    },
+    {
       "name": "removeDirection",
       "method": "DELETE",
       "path": "/projects/{project}/design/directions/{direction}",
