@@ -8,7 +8,7 @@ export function settle() {
   for (const animation of document.getAnimations()) if (!endless(animation)) animation.finish();
 }
 
-function hold() {
+export function hold() {
   settle();
   for (const animation of document.getAnimations()) {
     if (!endless(animation)) continue;
@@ -32,12 +32,33 @@ function started() {
 
 const RULE = '*, *::before, *::after { transition: none !important }';
 
-/** Stops transitions before the page is drawn; `held`, called once it is, stops its animations,
-    and those that start later. */
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const NO_MOTION = `*, *::before, *::after, *::backdrop {
+  transition: none !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  scroll-behavior: auto !important;
+}`;
+
+/** A reader who asks for reduced motion sees none, whatever the design says: `!important` in a layer
+    that comes first outranks the design's own. What no sheet outranks (a `style` attribute) is held
+    as it starts. */
+export function calm() {
+  const style = document.createElement('style');
+  style.textContent = `@layer bd-calm { @media (prefers-reduced-motion: reduce) { ${NO_MOTION} } }`;
+  document.head.prepend(style);
+  const moved = () => reduced() && started();
+  for (const type of ['animationstart', 'transitionrun']) document.addEventListener(type, moved, true);
+}
+
+/** Stops transitions before a still page is drawn; `held`, called once it is, stops its animations,
+    and those that start later. With reduced motion every page is held. */
 export function still(on: boolean): { held: () => void } {
   document.getElementById('bd-still')?.remove();
   document.removeEventListener('animationstart', started, true);
-  if (!on) return { held: () => undefined };
+  const none = () => undefined;
+  if (!on) return { held: reduced() ? hold : none };
   const style = document.createElement('style');
   style.id = 'bd-still';
   style.textContent = RULE;

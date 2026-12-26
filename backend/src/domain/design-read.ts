@@ -2,6 +2,7 @@
    what one version changed against another by element. Pure: files in, answers out. */
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
+import { motionsOf } from './motions.js';
 
 type Summary = DesignOutlineResponse['screens'][number]['elements'][number];
 
@@ -111,6 +112,7 @@ export function outline(
       skins: Object.fromEntries(Object.entries(rec(tokens.skins)).map(([k, v]) => [k, strings(v)])),
     },
     keys: keysOf(parse(files.get('content.schema.json'))),
+    motions: motionsOf(files),
     editing,
   };
 }

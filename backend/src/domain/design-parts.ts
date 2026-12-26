@@ -1,11 +1,12 @@
 /* What a version's files must hold for components: a component's own `<style>`, its slots and what
-   fills them, and `data` on a `<bd-use>`. Only markup that uses these is judged, so a design without
+   fills them, `data` on a `<bd-use>` and the motions used by name (motions.ts). Only markup that uses these is judged, so a design without
    them is as it was. The files have passed the other checks. Pure. */
 import { isDataPath } from '@beetle-design/contracts';
 import { rulesOf, styleLineRules } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import type { DesignProblem, DesignText } from './design.js';
 import { partsOf, type Files, type Parts } from './handoff-parts.js';
+import { motionProblems, MOTIONS_FILE } from './motions.js';
 
 interface Source {
   path: string;
@@ -26,6 +27,9 @@ const isPlace = (el: Element) => el.tag === 'bd-slot' && el.parent?.tag !== 'bd-
 /** Rules that only say when their rules apply. */
 const otherGroup = /@(layer|scope|document)\b/i;
 
+const keyframes = /^@(-\w+-)?keyframes\b/i;
+const keyframesText = /@(-\w+-)?keyframes\b/i;
+
 function cssProblems({ path, text }: Source, style: Element, say: Say) {
   if ([...style.attrs.keys()].some((name) => name !== 'data-id'))
     say(path, style.line, 'has attributes on <style>; write @media inside it');
@@ -33,11 +37,19 @@ function cssProblems({ path, text }: Source, style: Element, say: Say) {
   css.split('\n').forEach((line, i) => {
     for (const [rule, message] of styleLineRules) if (rule.test(line)) say(path, style.line + i, message);
   });
-  if (rulesOf(css).some((rule) => rule.selector.startsWith('@') || otherGroup.test(rule.context)))
+  const rules = rulesOf(css);
+  const motions = rules.filter((rule) => keyframes.test(rule.selector));
+  if (motions.length > 0)
+    say(
+      path,
+      style.line + css.slice(0, css.search(keyframesText)).split('\n').length - 1,
+      `has @keyframes in <style>; put them in ${MOTIONS_FILE} and use them here by name`,
+    );
+  if (rules.some((r) => !motions.includes(r) && (r.selector.startsWith('@') || otherGroup.test(r.context))))
     say(
       path,
       style.line,
-      'has a rule in <style> that would reach the whole page (@keyframes, @font-face, @import, @layer and the like); put it in styles/',
+      'has a rule in <style> that would reach the whole page (@font-face, @import, @layer and the like); put it in styles/',
     );
 }
 
@@ -138,5 +150,7 @@ export function partProblems(texts: readonly DesignText[], problems: DesignProbl
         say(source.path, el.line, 'has <bd-slot> outside a <bd-use>; a screen has no slot to offer');
     }
   }
-  dataProblems(new Map(texts.map((f) => [f.path, f.text])), say);
+  const files = new Map(texts.map((f) => [f.path, f.text]));
+  dataProblems(files, say);
+  motionProblems(files, say);
 }

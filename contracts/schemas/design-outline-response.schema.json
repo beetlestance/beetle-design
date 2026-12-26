@@ -269,6 +269,38 @@
         }
       }
     },
+    "motions": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "used"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 200 },
+          "used": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "line", "selector", "speeds"],
+              "properties": {
+                "file": { "type": "string", "maxLength": 120 },
+                "line": { "type": "integer", "minimum": 1 },
+                "selector": { "type": "string", "maxLength": 200 },
+                "speeds": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "The times and easings the rule gives it: a token's name, else what is written."
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "The motions styles/motion.css names, and the rules that use each."
+    },
     "keys": {
       "type": "array",
       "items": {
