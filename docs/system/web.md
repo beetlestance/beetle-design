@@ -338,8 +338,9 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), chips **All**, **Changed**
-  ([below](#changed-since-the-version-before)) and **Needs you** (only the states with changes requested, a fix to
-  check or an approval that did not carry, under each such screen), and
+  ([below](#changed-since-the-version-before)) and **Needs you** (only the states with changes requested or a fix to
+  check, under each such screen; a screen whose approval did not carry and has no such state is one
+  row, which says "changed since approved"), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
@@ -733,7 +734,7 @@ browser; a later visit, or another reader, draws nothing. It runs in idle time, 
 states have loaded. Neither it nor the pass that loads every state starts a drawing within 400 ms of
 a press, wheel, scroll or key in the app or in a live page (which says so with `acted`), or while
 the tab is hidden (`features/design/quiet.ts`). Until it is done the chip reads "…" in place of a
-number; **Needs you** does too while an approval is still being compared. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
+number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
 100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
 were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
 has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the runtime would
