@@ -802,3 +802,23 @@ html:has(.dz-stage.surround-light) {
     grid-template-columns: var(--vp);
   }
 }
+/* What stands under each kind of a component on the stage (ComponentStage). */
+.cp-labels {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.cp-labels li {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 2px var(--space-8);
+  border-radius: var(--pill);
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring);
+  color: var(--ink);
+  font: var(--weight-strong) var(--font-size-12) / 16px var(--sans);
+  white-space: nowrap;
+}

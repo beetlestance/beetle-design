@@ -41,7 +41,8 @@ function useCountHere(common: Common, design: ReadyWorkspace['design'] | undefin
   if (!design) return 0;
   return (review?.comments ?? [])
     .map((c) => placedIn(design, c))
-    .filter((p) => p.lacks !== 'screen' && p.spot.screen === common.at.screen && !isResolved(p)).length;
+    .filter((p) => p.lacks !== 'screen' && !p.comment.component && p.spot.screen === common.at.screen && !isResolved(p))
+    .length;
 }
 
 const columnOf = ({ view, at, focus, kept, root }: Common, id: string) => ({

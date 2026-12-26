@@ -42,31 +42,61 @@ function rowOf(props: LineProps, id: Choice): MenuEntry[] {
   return [{ id, name: CHOICE_NAMES[id], ...said, checked: id === choice, onPick: () => onChoice(id) }];
 }
 
-export function ScreensLine(props: LineProps) {
-  const { screens, choice, choices } = props;
+/** How many wait for the reader, which is said only of the unfiltered list. */
+const waitingOf = ({ screens, choice, badge }: LineProps) => (badge && choice === 'all' ? waitingIn(screens) : 0);
+
+const Badge = ({ n }: { n: number }) => (
+  <span className="st-badge" aria-hidden="true">
+    {n}
+  </span>
+);
+
+/** The badge alone, on a folded heading. */
+export function WaitingBadge(props: LineProps) {
+  const waiting = waitingOf(props);
+  if (waiting === 0) return null;
+  return (
+    <>
+      <Badge n={waiting} />
+      <span className="sr-only">{waiting} with comments to look at</span>
+    </>
+  );
+}
+
+/** "Screens", and what it is filtered by. */
+export const ScreensName = ({ choice }: Pick<LineProps, 'choice'>) => (
+  <>
+    Screens
+    {choice !== 'all' && <span> · {CHOICE_NAMES[choice]}</span>}
+  </>
+);
+
+export function FilterButton(props: LineProps) {
+  const { choice, choices } = props;
   const filtered = choice !== 'all';
-  const waiting = props.badge && !filtered ? waitingIn(screens) : 0;
+  const waiting = waitingOf(props);
   const more = choices.flatMap((id) => rowOf(props, id));
   const entries: MenuEntry[] = [...rowOf(props, 'all'), ...(more.length > 0 ? ['line' as const, ...more] : [])];
   const said = waiting > 0 ? `, ${waiting} with comments to look at` : '';
   return (
+    <MenuButton
+      className={filtered ? 'st-filter is-on' : 'st-filter'}
+      aria-label={`Filter screens: ${CHOICE_NAMES[choice]}${said}`}
+      menu={{ heading: 'Show', entries, place: 'side' }}
+    >
+      <Icon name="filter" />
+      {waiting > 0 && <Badge n={waiting} />}
+    </MenuButton>
+  );
+}
+
+export function ScreensLine(props: LineProps) {
+  return (
     <div className="st-line">
       <h2>
-        Screens
-        {filtered && <span> · {CHOICE_NAMES[choice]}</span>}
+        <ScreensName choice={props.choice} />
       </h2>
-      <MenuButton
-        className={filtered ? 'st-filter is-on' : 'st-filter'}
-        aria-label={`Filter screens: ${CHOICE_NAMES[choice]}${said}`}
-        menu={{ heading: 'Show', entries, place: 'side' }}
-      >
-        <Icon name="filter" />
-        {waiting > 0 && (
-          <span className="st-badge" aria-hidden="true">
-            {waiting}
-          </span>
-        )}
-      </MenuButton>
+      <FilterButton {...props} />
     </div>
   );
 }

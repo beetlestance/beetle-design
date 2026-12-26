@@ -2,6 +2,7 @@
    author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened. */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import type { DesignComment } from '@beetle-design/contracts';
 import { useProjectRole } from '../../app/account.js';
 import { copyText } from '../../app/files.js';
 import { personOf } from '../../app/people.js';
@@ -12,6 +13,8 @@ import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { PartName } from '../../components/PartName.js';
 import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
+import { commentRoute } from './commentRoute.js';
+import { templateRoot, variantSaid } from './componentUses.js';
 import { percent, tagOf } from './elements.js';
 import { MoveLine } from './MoveLine.js';
 import { useDesignFiles } from './data.js';
@@ -21,7 +24,6 @@ import { isUnfixed, type Placed } from './places.js';
 import { ThenPicture } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
 import { labelOfId } from './versions.js';
-import { carried, screenPath } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
@@ -45,7 +47,7 @@ function SeeFix({ workspace, placed: { comment: c } }: ItemProps) {
   return (
     <>
       {' '}
-      <Link className="cm-was" to={screenPath(workspace.project, c.screen) + carried(search, now)}>
+      <Link className="cm-was" to={commentRoute(workspace, search, { comment: c, screen: c.screen }, now)}>
         See the fix
       </Link>
     </>
@@ -83,9 +85,9 @@ function Where({ workspace, placed: { spot, comment } }: ItemProps) {
       <dd>
         {percent(fx)} % across, {percent(fy)} % down the element
       </dd>
-      <dt>Screen</dt>
+      <dt>{comment.component ? 'Component' : 'Screen'}</dt>
       <dd>
-        {titleOf(spot.screen)} · {file}
+        {titleOf(comment.component ?? spot.screen)} · {file}
       </dd>
       {comment.look.browser && (
         <>
@@ -102,7 +104,7 @@ function Where({ workspace, placed: { spot, comment } }: ItemProps) {
 function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
   const [search] = useSearchParams();
   if (workspace.direction || (c.version === workspace.design.versionId && !moved)) return null;
-  const elsewhere = moved || lacks ? `${titleOf(c.screen)}, ` : '';
+  const elsewhere = (moved || lacks) && c.component === undefined ? `${titleOf(c.screen)}, ` : '';
   const then = { version: c.version, state: c.state, comment: c.id, panel: 'comments' };
   return (
     <>
@@ -111,7 +113,7 @@ function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
         {labelOfId(workspace.answer.versions, c.version)}
       </span>
       {moved && (
-        <Link className="cm-was" to={screenPath(workspace.project, c.screen) + carried(search, then)}>
+        <Link className="cm-was" to={commentRoute(workspace, search, { comment: c, screen: c.screen }, then)}>
           See it as it was
         </Link>
       )}
@@ -129,8 +131,8 @@ function CopyLink({ workspace, placed: { comment: c, spot, lacks }, n }: ItemPro
       state: lacks ? undefined : spot.state,
       panel: lacks === 'screen' ? 'gone' : 'comments',
     };
-    const path = screenPath(workspace.project, lacks === 'screen' ? workspace.design.file.entry : spot.screen);
-    const link = `${window.location.origin}${path}${carried(search, at)}`;
+    const screen = lacks === 'screen' ? workspace.design.file.entry : spot.screen;
+    const link = window.location.origin + commentRoute(workspace, search, { comment: c, screen }, at);
     void copyText(link).then((ok) => setSaid(ok ? 'Link copied.' : `Copy this link: ${link}`));
   };
   return (
@@ -205,6 +207,20 @@ function Own(props: ItemProps & { onEdit: () => void }) {
   );
 }
 
+/** "On the Button component, Quiet", or the part of it that is meant. */
+function onComponentSaid(
+  { design }: ReadyWorkspace,
+  { component = '', variant = '' }: DesignComment,
+  element: { file: string; id: string },
+  name: string | undefined,
+): string {
+  const root = templateRoot(design, component)?.getAttribute('data-id');
+  const kind = variant && `, ${variantSaid(variant)}`;
+  const whole = `the ${titleOf(component)} component${kind}`;
+  if (element.id === root) return `On ${whole}`;
+  return `${onPart(name, element.id)} in ${whole}`;
+}
+
 /** The part it is on; for one that is gone, in the words of the version the comment was made on. */
 function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
   const gone = lacks !== undefined && !workspace.direction;
@@ -212,7 +228,8 @@ function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
   const then = files.data?.version.id === c.version && files.data.parsed.ok ? files.data.parsed.design : undefined;
   const now = partName(workspace.design, spot.element, c.look.profile, spot.screen);
   const name = gone ? then && partName(then, c.element, c.look.profile, c.screen) : now;
-  return <PartName said={onPart(name, spot.element.id)} id={spot.element.id} />;
+  const said = c.component ? onComponentSaid(workspace, c, spot.element, name) : onPart(name, spot.element.id);
+  return <PartName said={said} id={spot.element.id} />;
 }
 
 export function DesignCommentItem(props: ItemProps) {

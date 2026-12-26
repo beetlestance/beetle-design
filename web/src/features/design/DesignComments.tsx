@@ -99,6 +99,16 @@ function StateStatus(props: PanelProps) {
 /** A draft or an older version, said over the comments as well as at the Approve it turns off. */
 const ClosedLine = ({ why }: { why: string }) => <StandingLine status="undecided">{why}</StandingLine>;
 
+/** Where the state stands, and why it takes no decision. A variant takes none. */
+function Decided({ workspace, reviewing }: PanelProps) {
+  return (
+    <>
+      {!workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
+      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
+    </>
+  );
+}
+
 /** This screen's comments in three parts, numbered as their pins are: those to deal with, those of
     them on parts that are gone, and the resolved ones. */
 function parted({ mine, earlier }: Reviewing) {
@@ -145,7 +155,8 @@ function Earlier(props: PanelProps & { list: Part }) {
   );
 }
 
-function Nothing({ reviewing, all, said }: { reviewing: Reviewing; all: number; said: boolean }) {
+function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: string }) {
+  const { reviewing, all, said, on } = props;
   if (all > 0)
     return (
       <Message small>
@@ -156,13 +167,13 @@ function Nothing({ reviewing, all, said }: { reviewing: Reviewing; all: number; 
   if (said && !reviewing.readOnly) return null;
   return (
     <Message small>
-      <p>{reviewing.readOnly ? 'No comments on this screen.' : PRESS_TO_COMMENT}</p>
+      <p>{reviewing.readOnly ? `No comments on this ${on}.` : PRESS_TO_COMMENT}</p>
     </Message>
   );
 }
 
-function List(props: PanelProps & { said: boolean }) {
-  const { reviewing, said } = props;
+function List(props: PanelProps & { said: boolean; component: boolean }) {
+  const { reviewing, said, component } = props;
   if (reviewing.failed)
     return (
       <Message
@@ -181,7 +192,9 @@ function List(props: PanelProps & { said: boolean }) {
   return (
     <>
       {open.length > 0 && <Items {...props} list={open} />}
-      {open.length + earlier.length === 0 && <Nothing reviewing={reviewing} all={resolved.length} said={said} />}
+      {open.length + earlier.length === 0 && (
+        <Nothing reviewing={reviewing} all={resolved.length} said={said} on={component ? 'component' : 'screen'} />
+      )}
       <Earlier {...props} list={earlier} />
       <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
         <Items {...props} list={resolved} />
@@ -201,9 +214,11 @@ export function DesignComments(
     tabs?: ReactNode;
     /** Comparing variants: whose comments these are, and of which screen. */
     variant?: { name: string; screen: string; alone: boolean } | undefined;
+    /** A component is on the stage: it has no status and takes no approval. */
+    component?: boolean;
   },
 ) {
-  const { workspace, reviewing, tabs, variant } = props;
+  const { workspace, reviewing, tabs, variant, component = false } = props;
   const { writes, writing } = reviewing;
   const n = unresolvedHere(reviewing);
   return (
@@ -227,15 +242,13 @@ export function DesignComments(
           </b>
         </p>
       )}
-      {/* A variant takes no decision. */}
-      {!workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
-      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
+      {!component && <Decided {...{ workspace, reviewing }} />}
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">
           {writes.error.message}
         </p>
       )}
-      <List {...{ workspace, reviewing }} said={variant !== undefined} />
+      <List {...{ workspace, reviewing }} said={variant !== undefined} component={component} />
       {variant && reviewing.pin && <HowTo {...variant} />}
       <ApproveFoot />
     </section>

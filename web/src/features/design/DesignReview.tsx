@@ -6,6 +6,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { VariantsScreen } from '../directions/VariantsScreen.js';
+import { ComponentReview } from './ComponentReview.js';
 import { DesignCompare } from './DesignCompare.js';
 import { DesignControls } from './DesignControls.js';
 import { DesignPanels } from './DesignPanels.js';
@@ -264,6 +265,12 @@ function ToState({ workspace, place }: { workspace: ReadyWorkspace; place: strin
   return <Navigate replace to={screenPath(workspace.project, screen) + carried(params, { state })} />;
 }
 
+/** The component the link puts on the stage, and the screen that stays under it. */
+function componentOver({ design }: ReadyWorkspace, screen: ScreenDef | undefined, name: string | null) {
+  const under = screen ?? design.screens.find((s) => s.id === design.file.entry);
+  return name !== null && under && Object.hasOwn(design.components, name) ? { name, screen: under } : undefined;
+}
+
 /** The design's own: a case it does not have, or one version against another. */
 function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
   const [params] = useQueryChange();
@@ -275,6 +282,8 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
   if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
+  const over = componentOver(workspace, screen, params.get('component'));
+  if (over) return <ComponentReview workspace={workspace} {...over} />;
   if (screen) return <Screen workspace={workspace} screen={screen} />;
   return <NoScreen workspace={workspace} id={id} />;
 }

@@ -12,18 +12,21 @@ export interface Steps {
   previous?: string | undefined;
   next?: string | undefined;
   onStep: (by: 1 | -1) => void;
+  /** What is walked through; states, unless said. */
+  noun?: 'state' | 'component' | undefined;
 }
 
-function Step({ way, to, onStep }: { way: 'Previous' | 'Next'; to: string | undefined; onStep: Steps['onStep'] }) {
+function Step(props: { way: 'Previous' | 'Next'; to: string | undefined; onStep: Steps['onStep']; noun: string }) {
+  const { way, to, onStep, noun } = props;
   const next = way === 'Next';
   const key = next ? 'j or →' : 'k or ←';
   return (
     <button
       type="button"
       className="icon-btn"
-      aria-label={`${way} state`}
+      aria-label={`${way} ${noun}`}
       // The hover label's hint cannot hold brackets, so they are dropped from the name.
-      {...tip(to ? `${way}: ${to.replace(/[()]/g, '')} (${key})` : `${way} state (${key})`)}
+      {...tip(to ? `${way}: ${to.replace(/[()]/g, '')} (${key})` : `${way} ${noun} (${key})`)}
       disabled={to === undefined}
       onClick={() => onStep(next ? 1 : -1)}
     >
@@ -32,21 +35,21 @@ function Step({ way, to, onStep }: { way: 'Previous' | 'Next'; to: string | unde
   );
 }
 
-export function StateSteps({ at, total, previous, next, onStep }: Steps) {
+export function StateSteps({ at, total, previous, next, onStep, noun = 'state' }: Steps) {
   return (
     <div className="st-steps">
-      <Step way="Previous" to={previous} onStep={onStep} />
+      <Step way="Previous" to={previous} onStep={onStep} noun={noun} />
       <span className="pos">
         {at < 0 ? (
-          `${total} ${total === 1 ? 'state' : 'states'}`
+          `${total} ${total === 1 ? noun : `${noun}s`}`
         ) : (
           <>
-            <span className="sr-only">State </span>
+            <span className="sr-only">{noun === 'state' ? 'State ' : 'Component '}</span>
             {at + 1} / {total}
           </>
         )}
       </span>
-      <Step way="Next" to={next} onStep={onStep} />
+      <Step way="Next" to={next} onStep={onStep} noun={noun} />
     </div>
   );
 }

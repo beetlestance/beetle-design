@@ -164,3 +164,46 @@ button.ins-row:hover {
   text-align: left;
   cursor: copy;
 }
+/* The component a part is drawn by, and the screens that use it (UsedBy). */
+.ins-used ul {
+  margin: 0;
+  padding: 0 0 0 var(--space-14);
+  list-style: none;
+}
+.ins-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--space-32);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ins-line:hover {
+  background: var(--hover);
+}
+.ins-line > span:not(.ins-raw):not(.sr-only) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ins-line .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--body);
+}
+.ins-line[aria-expanded='false'] .ico:last-child {
+  transform: rotate(-90deg);
+}
+/* The same component's other uses on the page. */
+.ins-hl.is-other {
+  border-style: dashed;
+}

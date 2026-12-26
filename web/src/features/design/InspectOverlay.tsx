@@ -4,6 +4,7 @@ import { anchorKey, type Rect } from '../../../frame/protocol.js';
 import type { PartRef } from '../../../frame/parts-protocol.js';
 import { onPart, partName } from './partName.js';
 import type { Design } from './model.js';
+import { otherRects, type OtherUses } from './otherUses.js';
 import { samePart, type Inspecting } from './useInspect.js';
 
 interface Gap {
@@ -54,6 +55,8 @@ interface Props {
   scale: number;
   /** The page's own width, to keep the name inside it. */
   width: number;
+  /** For a component's part, the component's uses on the page. */
+  others?: OtherUses | undefined;
 }
 
 /** The name and size, on the chosen part, else on the one under the pointer. */
@@ -65,12 +68,13 @@ function Tag({
   rect,
   scale,
   width,
-}: Omit<Props, 'inspect' | 'rects'> & { part: PartRef; rect: Rect }) {
+  said,
+}: Omit<Props, 'inspect' | 'rects' | 'others'> & { part: PartRef; rect: Rect; said?: string | undefined }) {
   const below = rect.y * scale < 24 ? ' is-below' : '';
   const end = rect.x + rect.w / 2 > width / 2 ? ' is-end' : '';
   return (
     <span className="ins-hl is-tag" style={styleOf(rect, scale)}>
-      <span className={`ins-tag${below}${end}`}>{tagOf({ design, profile, screen }, part, rect)}</span>
+      <span className={`ins-tag${below}${end}`}>{said ?? tagOf({ design, profile, screen }, part, rect)}</span>
     </span>
   );
 }
@@ -83,15 +87,24 @@ function placesOf({ chosen, hover }: Inspecting, rects: Props['rects']) {
   return { at, other, tagged };
 }
 
+/** The component's other uses. */
+function Others({ others, rects, scale, inspect }: Props) {
+  if (!others || !inspect.chosen) return null;
+  return otherRects(others, rects, inspect.chosen.copy).map((r, i) => (
+    <span key={i} className="ins-hl is-other" style={styleOf(r, scale)} />
+  ));
+}
+
 export function InspectOverlay(props: Props) {
-  const { inspect, rects, scale } = props;
+  const { inspect, rects, scale, others } = props;
   const { at, other, tagged } = placesOf(inspect, rects);
   return (
     <div className="dz-overlay" aria-hidden="true">
+      {at && <Others {...props} />}
       {at && <span className="ins-hl" style={styleOf(at, scale)} />}
       {other && <span className="ins-hl is-hover" style={styleOf(other.rect, scale)} />}
       {at && other && <Gaps from={at} to={other.rect} scale={scale} />}
-      {tagged && <Tag {...props} {...tagged} />}
+      {tagged && <Tag {...props} {...tagged} said={at && others?.said} />}
     </div>
   );
 }

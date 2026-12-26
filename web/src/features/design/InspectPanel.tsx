@@ -8,9 +8,10 @@ import { copyText } from '../../app/files.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { inspectRows, usesOf, type Uses } from './inspectContent.js';
+import { componentOf, inspectRows } from './inspectContent.js';
 import type { Design, ScreenDef } from './model.js';
 import { partName } from './partName.js';
+import { UsedBy } from './UsedBy.js';
 import { placeOf, type Place } from './usePlay.js';
 import type { Inspecting } from './useInspect.js';
 
@@ -114,28 +115,6 @@ function Rows({ rows, goes }: { rows: PartRow[]; goes: Goes | undefined }) {
   );
 }
 
-function Used({ uses }: { uses: Uses }) {
-  return (
-    <>
-      <p className="quiet">
-        {`Part of the ${uses.component.replaceAll('-', ' ')} component. A change to it changes `}
-        {uses.total > 1 ? `all ${uses.total}.` : 'every use of it.'}
-      </p>
-      {uses.total > 1 && (
-        <div className="ins-group">
-          <h3>Used {uses.total} times</h3>
-          {uses.screens.map((s) => (
-            <p key={s.title} className="ins-row">
-              <span className="ins-label">{s.title}</span>
-              <span className="ins-val">{s.places === 1 ? '1 place' : `${s.places} places`}</span>
-            </p>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 /** The place the part's link names; "back" names none. */
 function goesOf(design: Design, detail: PartDetail, onGo: (place: Place) => void): Goes | undefined {
   const written = detail.rows.find((r) => r.label === 'Goes to')?.value;
@@ -153,7 +132,7 @@ function Chosen(props: ChosenProps) {
   const { design, screen, profile, inspect, detail, onComment, onGo } = props;
   const rows = inspectRows(design, detail, screen.id, profile);
   const loose = rows.filter((r) => r.loose).length;
-  const uses = usesOf(design, detail, profile);
+  const component = componentOf(design, detail);
   // Only the parts that have a name are worth going to.
   const around = detail.path.filter((part) => partName(design, part, profile, screen.id)).slice(-3);
   return (
@@ -179,9 +158,9 @@ function Chosen(props: ChosenProps) {
           </button>
         </div>
       )}
+      {component && <UsedBy {...{ design, component, profile }} screen={screen.id} />}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
       <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(design, detail, onGo)} />
-      {uses && <Used uses={uses} />}
     </>
   );
 }

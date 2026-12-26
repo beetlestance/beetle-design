@@ -17,8 +17,11 @@ export function ScreenMenu(props: {
   label: string;
   onPick: (id: string) => void;
   onAll?: (() => void) | undefined;
+  /** What is listed, when it is not screens. */
+  heading?: string | undefined;
 }) {
-  const { screens, current, onPick, onAll } = props;
+  const { screens, current, onPick, onAll, heading } = props;
+  const one = heading === undefined ? 'Screen' : heading.replace(/s$/, '');
   const title = screens.find((s) => s.id === current)?.title ?? props.label;
   const entries: MenuEntry[] = screens.map((s) => ({
     id: s.id,
@@ -36,7 +39,11 @@ export function ScreenMenu(props: {
         /
       </span>
       <span className="dz-pickwrap">
-        <MenuButton className="dz-pick is-screen" aria-label={`Screen ${title}`} menu={{ heading: 'Screens', entries }}>
+        <MenuButton
+          className="dz-pick is-screen"
+          aria-label={`${one} ${title}`}
+          menu={{ heading: heading ?? 'Screens', entries }}
+        >
           <span>{title}</span>
           <Icon name="down" />
         </MenuButton>

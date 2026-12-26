@@ -18,7 +18,8 @@ import {
   type TreeScreen,
   type TreeState,
 } from './screenRows.js';
-import { ScreensLine, type LineProps } from './ScreensLine.js';
+import { RailSections, type RailSection } from './RailSections.js';
+import { FilterButton, ScreensLine, ScreensName, WaitingBadge, type LineProps } from './ScreensLine.js';
 import { StateSteps, type Steps } from './StateSteps.js';
 
 /** `said` when the row's own words already say it. */
@@ -40,7 +41,7 @@ const Count = ({ n }: { n: number | undefined }) =>
     </span>
   ) : null;
 
-function State({ state }: { state: TreeState }) {
+export function StateRow({ state }: { state: TreeState }) {
   return (
     <li>
       <button type="button" className="dz-st st-row" aria-current={state.current} onClick={state.onPick}>
@@ -98,7 +99,7 @@ function Screen({ screen, onPress }: { screen: Row; onPress: () => void }) {
       {screen.open && screen.states.length > 0 && (
         <ul>
           {screen.states.map((s) => (
-            <State key={s.key} state={s} />
+            <StateRow key={s.key} state={s} />
           ))}
         </ul>
       )}
@@ -143,12 +144,17 @@ function List(props: { screens: TreeScreen[]; folds: Folds; empty: string | unde
   );
 }
 
-/** Finds a screen or state by name in what the filter lists: Enter goes to the first, Escape
-    clears. */
-function Search(props: { query: string; onQuery: (query: string) => void; found: TreeScreen[] }) {
-  const { query, onQuery, found } = props;
+/** Finds a row by name in what is listed: Enter goes to the first, Escape clears. */
+export function Search(props: {
+  query: string;
+  onQuery: (query: string) => void;
+  first: (() => void) | undefined;
+  label: string;
+  placeholder: string;
+}) {
+  const { query, onQuery, first, label, placeholder } = props;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && query.trim()) (found[0]?.states[0] ?? found[0])?.onPick();
+    if (event.key === 'Enter' && query.trim()) first?.();
     if (event.key !== 'Escape' || !query) return;
     event.preventDefault();
     event.stopPropagation();
@@ -158,8 +164,8 @@ function Search(props: { query: string; onQuery: (query: string) => void; found:
     <input
       type="search"
       className="mx-search st-search"
-      aria-label="Search screens and states"
-      placeholder="Screen or state"
+      aria-label={label}
+      placeholder={placeholder}
       maxLength={200}
       value={query}
       onChange={(event) => onQuery(event.target.value)}
@@ -175,8 +181,17 @@ function emptySaid(query: string, choice: Choice, since: Since | undefined) {
   return choice === 'changed' && since?.settling ? 'Still comparing…' : NOTHING_SAID[choice];
 }
 
+/** Sections that fold the screens' list, where there is more than it to list. */
+export interface Folding {
+  open: string;
+  onOpen: (id: string) => void;
+  /** Those after Screens. */
+  others: RailSection[];
+}
+
 export function ScreenTree(
   props: LineProps & {
+    sections?: Folding | undefined;
     /** Above the Screens line. */
     selects: ReactNode;
     /** Under the list. */
@@ -185,17 +200,44 @@ export function ScreenTree(
     steps?: Steps | undefined;
   },
 ) {
-  const { screens, choice, since, selects, foot, steps, onChoice } = props;
+  const { screens, choice, since, selects, foot, steps, onChoice, sections } = props;
   const [query, setQuery] = useState('');
   const folds = useFolds(screens, choice, query);
-  const found = searched(filtered(screens, choice), query);
+  const listed = filtered(screens, choice);
+  const found = searched(listed, query);
+  const line = { ...props, onChoice: (to: Choice) => pickChoice(screens, to, onChoice) };
+  const list = (
+    <>
+      <Search
+        query={query}
+        onQuery={setQuery}
+        first={(found[0]?.states[0] ?? found[0])?.onPick}
+        label="Search screens and states"
+        placeholder="Screen or state"
+      />
+      <List screens={found} folds={folds} empty={emptySaid(query, choice, since)} />
+      {foot}
+    </>
+  );
+  const own: RailSection = {
+    id: 'screens',
+    name: <ScreensName choice={choice} />,
+    count: listed.length,
+    action: <FilterButton {...line} />,
+    folded: <WaitingBadge {...line} />,
+    children: list,
+  };
   return (
     <aside className="dz-rail st-tree" aria-label="Screens">
       <div className="st-selects">{selects}</div>
-      <ScreensLine {...props} onChoice={(to) => pickChoice(screens, to, onChoice)} />
-      <Search query={query} onQuery={setQuery} found={found} />
-      <List screens={found} folds={folds} empty={emptySaid(query, choice, since)} />
-      {foot}
+      {sections ? (
+        <RailSections sections={[own, ...sections.others]} open={sections.open} onOpen={sections.onOpen} />
+      ) : (
+        <>
+          <ScreensLine {...line} />
+          {list}
+        </>
+      )}
       {steps && <StateSteps {...steps} />}
     </aside>
   );

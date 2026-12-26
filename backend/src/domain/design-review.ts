@@ -131,6 +131,13 @@ export function stepComment(
   return { ...comment, status: 'fixed', resolution: { note, version, at, by, ...(place && { place }) } };
 }
 
+/** A comment on a component needs only the component: a fix may name another element of its file. */
+function componentMissing(elements: (name: string) => { has: (id: string) => boolean }, comment: DesignComment) {
+  const fixed = comment.resolution?.place?.element;
+  const at = fixed?.file === comment.element.file ? fixed : comment.element;
+  return elements(at.file).has(at.id) ? undefined : ('element' as const);
+}
+
 /** What a comment's place lacks in these files: its whole screen, or only the element. `elements`
     are a file's ids, `drawn` the addresses a screen draws. */
 export function missingIn(
@@ -138,12 +145,7 @@ export function missingIn(
   { elements, drawn }: Record<'elements' | 'drawn', (name: string) => { has: (id: string) => boolean }>,
   comment: DesignComment,
 ): 'screen' | 'element' | undefined {
-  // A comment on a component needs only the component: a fix may name another element of its file.
-  if (comment.component !== undefined) {
-    const fixed = comment.resolution?.place?.element;
-    const at = fixed?.file === comment.element.file ? fixed : comment.element;
-    return elements(at.file).has(at.id) ? undefined : 'element';
-  }
+  if (comment.component !== undefined) return componentMissing(elements, comment);
   const { screen, element } = spotOf(comment);
   if (!screens.has(screen)) return 'screen';
   if (elements(element.file).has(element.id)) return undefined;

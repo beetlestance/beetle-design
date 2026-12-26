@@ -1,5 +1,5 @@
 /* What Inspect says of a part from the design's files: the limits its content has, what it opens,
-   and, for a component, where else it is used. */
+   and which component draws it. */
 import { BACK } from '@beetle-design/contracts/links';
 import { defaultState, placeOf } from './usePlay.js';
 import { chainOf, FILE } from '../../../frame/expand.js';
@@ -7,8 +7,7 @@ import type { Anchor } from '../../../frame/protocol.js';
 import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
-import { parseMarkup } from './markup.js';
-import { stateName, titleOf, type Design } from './model.js';
+import { stateName, type Design } from './model.js';
 import { partName } from './partName.js';
 
 const member = (from: unknown, name: string): unknown =>
@@ -82,29 +81,8 @@ export function inspectRows(design: Design, detail: PartDetail, screen: string, 
   return [...named, ...limitRows(design, detail, screen)];
 }
 
-export interface Uses {
-  component: string;
-  total: number;
-  screens: { title: string; places: number }[];
-}
-
-/** How many of one screen's uses there are, a list's use once for each row of the fixture. */
-function usesIn(design: Design, html: string, component: string, profile: string): number {
-  const uses = [...parseMarkup(html).querySelectorAll(`bd-use[name="${CSS.escape(component)}"]`)];
-  return uses.reduce((sum, use) => {
-    const list = use.closest('[data-each]')?.getAttribute('data-each');
-    if (!list) return sum + 1;
-    const items = list.split('.').reduce(member, design.fixtures[profile] as unknown);
-    return sum + (Array.isArray(items) ? items.length : 1);
-  }, 0);
-}
-
-export function usesOf(design: Design, anchor: Anchor, profile: string): Uses | undefined {
+/** The component that draws a part; undefined for the screen's own. */
+export function componentOf(design: Design, anchor: Anchor): string | undefined {
   const file = elementIn(design, anchor)?.getAttribute(FILE) ?? anchor.file;
-  const component = /^components\/(.+)\.html$/.exec(file)?.[1];
-  if (!component) return undefined;
-  const screens = Object.entries(design.html)
-    .map(([id, html]) => ({ title: titleOf(id), places: usesIn(design, html, component, profile) }))
-    .filter((s) => s.places > 0);
-  return { component, total: screens.reduce((sum, s) => sum + s.places, 0), screens };
+  return /^components\/(.+)\.html$/.exec(file)?.[1];
 }
