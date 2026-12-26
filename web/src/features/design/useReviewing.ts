@@ -5,7 +5,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { useReadOnly } from '../../app/account.js';
 import { thisBrowser } from '../../app/browser.js';
-import { useResolvedOpen } from '../../components/resolved.js';
+import { useResolvedPin } from '../../components/resolved.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
 import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
@@ -78,8 +78,13 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
 }
 
 /** A pin for each of this screen's comments, numbered in the order made. A resolved one keeps its
-    number and has its pin only while the resolved fold is open. */
-const marksOf = (mine: Placed[], resolved: boolean, selected: string | undefined, draft: Draft | undefined): Marks => ({
+    number and has its pin only while `pinned` says so. */
+const marksOf = (
+  mine: Placed[],
+  pinned: (id: string) => boolean,
+  selected: string | undefined,
+  draft: Draft | undefined,
+): Marks => ({
   pins: mine
     .map(({ comment, spot }, i) => ({
       ...spot.element,
@@ -88,7 +93,7 @@ const marksOf = (mine: Placed[], resolved: boolean, selected: string | undefined
       status: comment.status,
       selected: comment.id === selected,
     }))
-    .filter((pin) => resolved || pin.status !== 'resolved'),
+    .filter((pin) => pin.status !== 'resolved' || pinned(pin.comment)),
   draft: draft?.hit,
   boxes: [],
 });
@@ -177,7 +182,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const { project, design } = workspace;
   const screen = at.screen.id;
   const comments = useComments(workspace, screen, enabled);
-  const resolvedOpen = useResolvedOpen();
+  const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(screen, at.run);
   const approval = useApproval(workspace, screen, comments);
@@ -225,7 +230,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     newComment,
     send,
     pin: !readOnly && !at.run,
-    marks: at.run ? undefined : marksOf(comments.mine, resolvedOpen, selected, writing.draft),
+    marks: at.run ? undefined : marksOf(comments.mine, pinned, selected, writing.draft),
   };
 }
 
