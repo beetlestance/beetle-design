@@ -558,7 +558,8 @@ design is the newest version.
   opens that state.
 - Each has its name, sentence, comment count for the screen (which puts it in focus) and, for a
   project Admin, **Pick** where it changes the screen. **Open**, or a press on its page or name, shows it alone,
-  with **All variants** to go back. A press on a page comments only there, or beside the others once
+  with **All variants** to go back. A variant without the screen on view says so, with **Open all screens**,
+  which shows it alone. A press on a page comments only there, or beside the others once
   `c` has started a comment on the one in focus.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.

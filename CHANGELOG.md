@@ -27,6 +27,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   refuses the whole answer), so back up before upgrading and do not go back after commenting.
 - A state that moved to another screen or was renamed and is drawn the same is no longer listed as changed, and keeps its approval.
 - The comment box is narrower (300 px) with a smaller title, and says what is wrong under the title.
+- In Compare variants, a variant without the screen on view has **Open all screens**.
 
 ## 0.52.0
 
