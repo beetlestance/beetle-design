@@ -33,6 +33,45 @@
           "after": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$"
+          },
+          "moved": {
+            "description": "Its states that are new here and may be states gone from another place; a browser draws them to find out.",
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["state", "from"],
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "from": {
+                  "type": "array",
+                  "maxItems": 4,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["screen", "state", "before"],
+                    "properties": {
+                      "screen": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "state": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "before": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

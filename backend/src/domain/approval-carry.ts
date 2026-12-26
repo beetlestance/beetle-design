@@ -41,18 +41,35 @@ function shapeOf(files: Files, screen: string): ScreenShape | undefined {
 
 /** The comparisons that must all have found the screen's state drawn the same; undefined when it
     cannot be: the state is not in both, or the screen has other content, themes or sizes than it
-    had. */
+    had. `from` is the place it had before, for one that moved. */
 export function comparisonsFor(
   { before, after }: { before: Files; after: Files },
-  { screen, state }: { screen: string; state: string },
+  { screen, state, from }: { screen: string; state: string; from?: { screen: string; state: string } },
   hashes: { before: string; after: string },
 ): string[] | undefined {
-  const [was, is] = [shapeOf(before, screen), shapeOf(after, screen)];
+  const old = from ?? { screen, state };
+  const [was, is] = [shapeOf(before, old.screen), shapeOf(after, screen)];
   if (!was || !is || was.key !== is.key) return undefined;
-  if (!was.states.includes(state) || !is.states.includes(state)) return undefined;
+  if (!was.states.includes(old.state) || !is.states.includes(state)) return undefined;
+  const moved = from && { was: from.state };
   return is.profiles.flatMap((profile) =>
     is.skins.flatMap((skin) =>
-      is.viewports.map((viewport) => comparisonName({ ...hashes, screen, state, profile, skin, viewport })),
+      is.viewports.map((viewport) => comparisonName({ ...hashes, ...moved, screen, state, profile, skin, viewport })),
     ),
   );
+}
+
+/** What the comparisons of one state it could be have found; `unknown` while one is missing and none
+    said they differ. */
+export type Found = 'same' | 'differs' | 'unknown';
+
+/** Whether an approval carries to a moved state, from what was found of each state it could be. It
+    does when one approved is drawn the same and every one not approved is drawn differently, and
+    waits while that is not yet known. Otherwise there is none: nothing is approved that was not. */
+export function movedCarry(could: readonly { approved: boolean; found: Found }[]): 'holds' | 'pending' | 'none' {
+  const approved = could.filter((c) => c.approved);
+  const others = could.filter((c) => !c.approved);
+  if (others.some((c) => c.found === 'same') || approved.every((c) => c.found === 'differs')) return 'none';
+  const settled = approved.some((c) => c.found === 'same') && others.every((c) => c.found === 'differs');
+  return settled ? 'holds' : 'pending';
 }

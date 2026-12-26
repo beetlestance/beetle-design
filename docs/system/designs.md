@@ -453,6 +453,28 @@ Admin's, in the browser.
 **Removing** a used or closed direction deletes its rows and comments and is recorded in the audit
 list (`direction_removed`); the [unused-files sweep](services.md) frees what only it held.
 
+### States that moved
+
+A version may regroup screens: a state goes to another screen, or is renamed, and is drawn as it
+was. A state that is new at its place and is drawn the same as a state gone from its own place is
+not a change, in Review's Changed list and in Compare variants, and takes that state's
+[approval](#approvals-that-carry) along. Nobody pairs them by hand.
+
+**Candidates** come from the files (`domain/moved-states.ts`, `state-words.ts`): each state gone and
+each state new is read as the words, values, names, pictures and controls it puts on the page, with
+its components, content and `data-when` applied; wrappers, classes and element ids are left out. A
+gone state can be a new one when content profiles, themes, sizes and direction match and at least 80%
+of the words of the shorter page are on the longer one (the rest is what a style hides, such as a
+closed dialog, which the files do not tell). The closest four are kept: the same thing opened first,
+then the names, then the words. The differs route answers them under `moved`. A state whose
+candidate is not among the four is new.
+
+**Drawn the same** is what [approvals](#approvals-that-carry) mean by it: every content profile,
+theme and size, compared in a browser, under the kept name of a comparison with the old state's id
+added (`…|viewport|was`). The page draws a new state against each of its candidates. It is the same
+when any one is, changed when every one differs, and "not compared" when that cannot be told. A state
+its screen no longer has is not a change of that screen while some new state may still be it.
+
 ## Agents: MCP and the skill
 
 Code: `adapters/http/agents/`. Agents connect to `/mcp` ([api](api.md#mcp),
@@ -634,12 +656,24 @@ approved version), or while every drawing of that state was compared in a browse
 every content profile, theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
 It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
-is gone, when one comparison said they differ, or while one is missing. Other states changing, being
+is gone (unless it [moved](#states-that-moved)), when one comparison said they differ, or while one
+is missing. Other states changing, being
 added or being removed does not end it. The installation decides
 (`application/carried-approvals.ts`), from kept comparisons only, which only a signed-in Reviewer
 and above write. The statuses, Home's counts and the handoff all ask it; where an approval
 does not hold, the state is as if it had none (`lapsedStates` in the review). An agent asking for a
 handoff before anybody opened the new version gets `changed` for the screens whose files changed.
+
+**A moved state** ([states that moved](#states-that-moved)) takes the approval of the state it was,
+by the same comparisons, decided in `application/moved-approvals.ts`. Of the states it could be, one
+approved must be drawn the same and each one not approved must be drawn differently; one not compared
+yet leaves it waiting, and while only a candidate other than the closest is approved and none is
+found the same, nothing is said. An old approval spoken against since (a comment on that state) is
+not one. Nothing is stored for the new place: the review answers list the approval there with the
+version it was made at, so it holds, waits and counts like any other. A place's own approval wins
+while it holds, or when it is the later. Withdrawing at the new place also removes the approvals at
+the places it was found drawn the same as, at the head or the last named version. Comments do not
+move: those of a screen that is gone are listed as such.
 
 On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
 A state whose approval did not carry is listed as "changed" where it differs from what was
@@ -652,7 +686,8 @@ Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a scre
 in those is not changed and its approval carries, unless a style selects on those attributes.
 
 `GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
-`against`, each with both hashes: what a browser has to compare. With `direction={d}`, `{v}` is that
+`against`, each with both hashes: what a browser has to compare; and under `moved` the states that may have
+[moved](#states-that-moved) there, each with what it was before. With `direction={d}`, `{v}` is that
 direction's checkpoint and `against` the design's version.
 
 ## Kept results

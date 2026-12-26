@@ -34,7 +34,7 @@ const verdicts = boundedCache<string, Verdict>(200_000, (v) => (Array.isArray(v)
 type Version = Pick<DesignVersion, 'id' | 'seq'>;
 
 /** The files of the versions asked for, each read once. */
-function reader(deps: CarryDeps, project: string) {
+export function reader(deps: CarryDeps, project: string) {
   const read = new Map<string, Promise<Files>>();
   const load = async (id: string): Promise<Files> => {
     const found = await deps.designs.version(project, id);
@@ -62,7 +62,7 @@ function versionOf(files: Files): ReadVersion {
 type DifferDeps = CarryDeps & WorkspaceDeps;
 
 /** A hash of what the screen is made of in a version. */
-async function hashOf(read: Read, version: string, screen: string): Promise<string> {
+export async function hashOf(read: Read, version: string, screen: string): Promise<string> {
   const key = `${version}|${screen}`;
   let found = hashes.get(key);
   if (found === undefined) {
@@ -91,7 +91,12 @@ async function verdictOf(
 const isSame = (body: string) => (JSON.parse(body) as { same?: unknown }).same === true;
 
 /** The approvals made at a version before `shown`: those that would carry to it. */
-async function carriedOver(deps: CarryDeps, project: string, shown: Version, decisions: readonly StateDecision[]) {
+export async function carriedOver(
+  deps: CarryDeps,
+  project: string,
+  shown: Version,
+  decisions: readonly StateDecision[],
+) {
   const seqs = new Map<string, number | undefined>();
   const earlier: StateDecision[] = [];
   for (const decision of decisions) {
@@ -106,7 +111,7 @@ async function carriedOver(deps: CarryDeps, project: string, shown: Version, dec
 }
 
 /** What the kept comparisons of these names found: the same or not; nothing for one not kept. */
-async function findings(deps: CarryDeps, project: string, names: string[]): Promise<Map<string, boolean>> {
+export async function findings(deps: CarryDeps, project: string, names: string[]): Promise<Map<string, boolean>> {
   if (names.length === 0) return new Map();
   const found = await deps.results.find(project, names, deps.runtime.now());
   return new Map(found.map((r) => [r.name, isSame(r.body)]));

@@ -5,7 +5,8 @@ import { statesOf } from '../domain/design-review.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import { missing, refused, unknownVersion, versionFiles, type DesignReviewDeps } from './design-review.js';
-import { screenStatesOf } from './state-decisions.js';
+import { movedFrom } from './moved-approvals.js';
+import { screenStatesOf, stateDecisions } from './state-decisions.js';
 
 /** Why the version's screen takes no decision: it lacks the screen, or the state. */
 function lacking(files: ReadonlyMap<string, string>, screen: string, state: string | undefined) {
@@ -51,14 +52,35 @@ async function clearState(deps: DesignReviewDeps, project: string, screen: strin
   );
 }
 
+/** An approval that came along with a state that moved is stored at the place it came from, so that
+    is withdrawn too. Read before anything is removed, which would change what is found. */
+async function movedSources(deps: DesignReviewDeps, project: string, screen: string, state: string | undefined) {
+  const head = await deps.designs.version(project, 'head');
+  if (!head) return [];
+  // The head may be a checkpoint nothing was compared with yet; the approval is seen at a named version.
+  const last = (await deps.designs.named(project)).sort((a, b) => b.seq - a.seq)[0];
+  const review = await deps.designReviews.read(project);
+  const decisions = await stateDecisions(deps, project, review.decisions);
+  return movedFrom(deps, project, last ? [head, last] : [head], {
+    screen,
+    state,
+    decisions,
+    comments: review.comments,
+  });
+}
+
+const changed = () => fail(409, 'review_changed', 'The approval changed while it was being withdrawn. Try again.');
+
 export async function clearDesignDecision(
   deps: DesignReviewDeps,
   project: string,
   { screen, state }: { screen: string; state?: string | undefined },
 ): Promise<Outcome<undefined>> {
   if (!(await deps.designs.design(project))) return missing();
+  const sources = await movedSources(deps, project, screen, state);
   if (state === undefined) await deps.designReviews.clear(project, screen);
-  else if ((await clearState(deps, project, screen, state)) === 'changed')
-    return fail(409, 'review_changed', 'The approval changed while it was being withdrawn. Try again.');
+  else if ((await clearState(deps, project, screen, state)) === 'changed') return changed();
+  for (const from of sources)
+    if ((await clearState(deps, project, from.screen, from.state)) === 'changed') return changed();
   return { ok: true, value: undefined };
 }

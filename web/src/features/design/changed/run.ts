@@ -7,7 +7,7 @@ import { quiet } from '../quiet.js';
 import { isKnown, keep, keptUnder } from '../results.js';
 import { workers } from '../workers.js';
 import { Eyes } from './eyes.js';
-import type { Drawing, Unit } from './plan.js';
+import type { Drawing, Plan, Unit } from './plan.js';
 
 /** The frames are closed once there has been nothing to draw for this long. */
 const IDLE_MS = 10_000;
@@ -33,6 +33,26 @@ export function sameState(project: string, units: readonly Unit[]): boolean | nu
   if (names.some((name) => answerOf(project, name) === false)) return false;
   if (names.some((name) => open(project, name))) return undefined;
   return names.every((name) => answerOf(project, name) === true) ? true : null;
+}
+
+/** What is known of a state held against each it could have been: `true` once any is the same,
+    `false` when every one differs; else as `sameState`. */
+export function sameAmong(project: string, against: readonly Unit[][]): boolean | null | undefined {
+  const found = against.map((units) => sameState(project, units));
+  if (found.includes(true)) return true;
+  if (found.includes(undefined)) return undefined;
+  return found.includes(null) ? null : false;
+}
+
+/** The `screen/state` of the earlier version that some state may still be: not found to differ. */
+export function takenIn(project: string, plan: Plan): Set<string> {
+  const all = [...plan.screens.values()].flatMap((screen) => [...screen.states.values()].flat());
+  return new Set(
+    all.flatMap((units) => {
+      const from = units[0]?.from;
+      return from && sameState(project, units) !== false ? [`${from.screen.id}/${from.state.id}`] : [];
+    }),
+  );
 }
 
 interface Job {

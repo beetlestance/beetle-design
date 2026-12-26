@@ -35,7 +35,7 @@ import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import { boundedCache } from './bounded-cache.js';
-import { lapsedApprovals } from './carried-approvals.js';
+import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { stateDecisions } from './state-decisions.js';
 import {
   directionClosed,
@@ -100,7 +100,10 @@ function addressesIn(files: ReadonlyMap<string, string>) {
   };
 }
 
-type Standing = Pick<DesignReviewResponse, 'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates'>;
+type Standing = Pick<DesignReviewResponse, 'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates'> & {
+  /** The approvals that came along with states that moved. */
+  moved: Approvals['moved'];
+};
 
 /** What the head version says of the comments: where each screen stands, and those no screen shows. */
 async function atHead(
@@ -133,8 +136,9 @@ async function standing(
   const screens = screenStatesIn(read.ok ? read.value.files.find((f) => f.path === 'states.json')?.text : undefined);
   // A direction takes no decision.
   const decisions = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
-  const { lapsed } = await lapsedApprovals(deps, at.project, version, decisions);
-  const holding = decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
+  const approvals = await approvalsAt(deps, at.project, version, { decisions, comments: review.comments });
+  const { lapsed, moved } = approvals;
+  const holding = approvals.decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   const lapsedStates = Object.fromEntries(
     [...screens].flatMap(([screen, states]) => {
       const out = states.filter((state) => lapsed.has(stateKey(screen, state)));
@@ -145,6 +149,7 @@ async function standing(
     ...screenStandings(screens, review.comments, holding),
     lapsed: Object.keys(lapsedStates).sort(),
     lapsedStates,
+    moved,
   };
 }
 
@@ -177,7 +182,10 @@ export async function readDesignReview(
   const ofScreen = (c: DesignComment) =>
     c.component === undefined ? onScreen(c, screen as string) : drawn?.has(componentFile(c.component)) === true;
   const comments = screen === undefined ? review.comments : review.comments.filter(ofScreen);
-  const decisions = here(review.decisions);
+  // An approval that came along stands in for what the new place had.
+  const came = new Set(stands.moved.map((d) => stateKey(d.screen, d.state)));
+  const stored = review.decisions.filter((d) => d.state === undefined || !came.has(stateKey(d.screen, d.state)));
+  const decisions = here([...stored, ...stands.moved]);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));
   const actors = reviewActors(comments, decisions, sorted);

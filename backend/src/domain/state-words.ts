@@ -1,0 +1,192 @@
+/* What one state of a screen puts on the page, as far as the files alone say: its words, the values
+   and names it binds, its pictures and controls, with components in place and the elements of other
+   states left out. Wrappers, classes and element ids are not in it, so markup moved into another
+   screen's file reads the same. What a style rule hides is still in it. It only narrows which states a moved one could be; whether two are
+   drawn the same is the browser's to find (docs/system/designs.md#states-that-moved). */
+import { statesNamed } from '@beetle-design/contracts/address';
+import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import type { Element } from './design-html.js';
+import type { Version } from './screen-differs.js';
+
+const deepest = 8;
+const mostSaid = 20_000;
+/** A list's rows are read this far; the drawing reads them all. */
+const mostRows = 50;
+
+interface At {
+  /** The `data` around the element, and the list item it is in. */
+  base: readonly string[];
+  item?: unknown;
+  /** The use that placed this component, and what it gives the slots. */
+  use?: Element | undefined;
+  given: ReadonlyMap<string, { slot: Element; from: At }>;
+  depth: number;
+}
+
+const get = (o: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .reduce<unknown>(
+      (at, k) => (at && typeof at === 'object' && Object.hasOwn(at, k) ? Reflect.get(at, k) : undefined),
+      o,
+    );
+
+interface Reading {
+  version: Version;
+  state: string;
+  fixture: unknown;
+  schema: unknown;
+  said: string[];
+}
+
+function valueOf({ fixture, schema }: Reading, key: string, at: At): unknown {
+  const own = at.item === undefined ? undefined : get(at.item, key);
+  if (own !== undefined) return own;
+  const full = [...at.base, key].join('.');
+  return get(fixture, full) ?? get(schema, `properties.${full.replaceAll('.', '.properties.')}.default`);
+}
+
+/** Not on the page in this state. */
+function absent(reading: Reading, el: Element, at: At): boolean {
+  if (el.tag === 'template' || el.tag === 'style' || el.attrs.has('hidden')) return true;
+  const when = el.attrs.get('data-when');
+  if (when === undefined) return false;
+  const states = statesNamed(when);
+  if (states) return !states.includes(reading.state);
+  const list = valueOf(reading, when.replace(/^empty:/, ''), { ...at, item: undefined });
+  return Array.isArray(list) && list.length > 0;
+}
+
+function say(reading: Reading, kind: string, value: unknown) {
+  for (const word of String(value ?? '').split(/\s+/))
+    if (word && reading.said.length < mostSaid) reading.said.push(`${kind}${word}`);
+}
+
+const READ = ['alt', 'placeholder', 'value', 'aria-label', 'title', 'src', 'type'];
+
+function attributes(reading: Reading, el: Element, at: At) {
+  for (const [name, value] of el.attrs) {
+    if (READ.includes(name)) say(reading, `${name}:`, value);
+    else if (name === 'data-v') say(reading, 'value:', valueOf(reading, value, at));
+    else if (name.startsWith(ATTR_PREFIX)) {
+      const read = value.startsWith(PROP_PREFIX)
+        ? at.use?.attrs.get(value.slice(PROP_PREFIX.length))
+        : valueOf(reading, value, at);
+      say(reading, `${name.slice(ATTR_PREFIX.length)}:`, read);
+    } else if (name.startsWith('data-mark-') && statesNamed(value)?.includes(reading.state))
+      say(reading, 'mark:', name.slice('data-mark-'.length));
+  }
+}
+
+const slotsOf = (use: Element, from: At) =>
+  new Map(
+    use.children.filter((c) => c.tag === 'bd-slot').map((slot) => [slot.attrs.get('name') ?? '', { slot, from }]),
+  );
+
+function place(reading: Reading, use: Element, at: At) {
+  const { files, memo } = reading.version;
+  const text = files.get(`components/${use.attrs.get('name') ?? ''}.html`);
+  if (text === undefined || at.depth >= deepest) return;
+  const root = memo.elements(text).find((e) => e.tag === 'template')?.children[0];
+  if (!root) return;
+  const data = use.attrs.get('data');
+  const base = data === undefined ? at.base : [...at.base, data];
+  const item = data === undefined || at.item === undefined ? at.item : get(at.item, data);
+  visit(reading, root, { base, item, use, given: slotsOf(use, at), depth: at.depth + 1 });
+}
+
+function rows(reading: Reading, list: Element, key: string, at: At) {
+  const items = valueOf(reading, key, { ...at, item: undefined });
+  for (const item of Array.isArray(items) ? items.slice(0, mostRows) : [])
+    for (const child of list.children) visit(reading, child, { ...at, item });
+}
+
+/** What the use gives the slot, else the slot's own content. */
+function slot(reading: Reading, el: Element, at: At) {
+  const found = at.given.get(el.attrs.get('name') ?? '');
+  if (!found) {
+    for (const child of el.children) visit(reading, child, at);
+    return;
+  }
+  say(reading, '', found.slot.text);
+  for (const child of found.slot.children) visit(reading, child, found.from);
+}
+
+/** What the element itself says. */
+function own(reading: Reading, el: Element, at: At) {
+  attributes(reading, el, at);
+  const key = el.attrs.get('data-k');
+  say(reading, '', key === undefined ? el.text : valueOf(reading, key, at));
+  if (CONTROLS.includes(el.tag)) say(reading, 'control:', el.tag);
+}
+
+const CONTROLS = ['input', 'textarea', 'select'];
+
+function visit(reading: Reading, el: Element, at: At): void {
+  if (reading.said.length >= mostSaid || absent(reading, el, at)) return;
+  if (el.tag === 'bd-use') return place(reading, el, at);
+  if (el.tag === 'bd-slot') return slot(reading, el, at);
+  own(reading, el, at);
+  if (el.tag === 'svg') return say(reading, 'svg:', drawingIn(el));
+  const each = el.attrs.get('data-each');
+  if (each !== undefined) return rows(reading, el, each, at);
+  for (const child of el.children) visit(reading, child, at);
+}
+
+/** A drawing's shapes, without the ids its elements were given. */
+function drawingIn(svg: Element): string {
+  const inside = (el: Element): string => {
+    const attrs = [...el.attrs].filter(([name]) => name !== 'data-id' && name !== 'class');
+    return `${el.tag}(${attrs.join()})${el.children.map(inside).join('')}`;
+  };
+  return inside(svg).replace(/\s+/g, '_').slice(0, 2000);
+}
+
+interface Opened {
+  /** The words of the screen in the state, in any order. */
+  words: string;
+  /** What is particular to the element the state opens: the style rules that name it and what it
+      holds. Empty where there is nothing of either. */
+  opened: string;
+}
+
+/** The elements of the screen, its components' too, that carry this `data-id`. */
+function targets(version: Version, sources: readonly string[], id: string): Element[] {
+  return sources.flatMap((text) => version.memo.elements(text).filter((el) => el.id === id));
+}
+
+export interface StateEntry {
+  screen: string;
+  state: string;
+  open: string | undefined;
+  profiles: readonly string[];
+}
+
+export function saidBy(version: Version, { screen, state, open, profiles }: StateEntry, sources: string[]): Opened {
+  const { files, memo } = version;
+  const json = (path: string) => memo.json(files.get(path) ?? 'null').value;
+  const reading = (profile: string): Reading => ({
+    version,
+    state,
+    fixture: json(`fixtures/${profile}.json`),
+    schema: json('content.schema.json'),
+    said: [],
+  });
+  const top: At = { base: [], given: new Map(), depth: 0 };
+  const roots = memo.elements(files.get(`screens/${screen}.html`) ?? '').filter((el) => !el.parent);
+  const words = profiles.map((profile) => {
+    const one = reading(profile);
+    for (const el of roots) visit(one, el, top);
+    return [profile, one.said.sort()];
+  });
+  if (open === undefined) return { words: JSON.stringify(words), opened: '' };
+  const held = reading(profiles[0] ?? '');
+  for (const el of targets(version, sources, open)) visit(held, el, top);
+  const named = new RegExp(`\\[data-id=(["']?)${open.replace(/[^\w-]/g, '')}\\1\\]`);
+  const rules = version
+    .sheet()
+    .filter(({ rule }) => named.test(rule.selector))
+    .map(({ rule }) => `${rule.context}{${rule.body.replace(/\s+/g, '')}}`);
+  const particular = rules.length + held.said.length > 0;
+  return { words: JSON.stringify(words), opened: particular ? JSON.stringify([rules.sort(), held.said.sort()]) : '' };
+}
