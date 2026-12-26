@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.48.2
 
 - A design with thousands of content fields, or with many components, opens Review much faster and
   takes less memory while it is drawn and compared.
@@ -12,7 +12,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   opening the same version again does not load them again.
 - While versions are compared, the screen you are looking at is compared first, and the page updates
   once a second rather than after every state.
-- The Matrix of a large design scrolls, zooms and magnifies with less work.
+- The Matrix of a large design opens in less memory, and zooms and magnifies with less work.
 - A design left open through many versions lets go of those it no longer shows.
 - **Needs you** lists only states with an open comment or a fix to check. A screen whose approval did
   not carry is one row saying "changed since approved", not every state that changed.
