@@ -328,7 +328,7 @@
       "path": "/projects/{project}/design/versions/{version}/files",
       "response": "design-files-response",
       "status": 200,
-      "auth": "session; version is a version id or head; ?direction=<id> for a direction; ?preview=first for the design card"
+      "auth": "session; version is a version id or head; ?direction=<id> for a direction; ?preview=first for the design card; ?since=<version id> for only missing blobs and reused references"
     },
     {
       "name": "readDesignOutline",
@@ -577,6 +577,14 @@
       "response": "upload-status",
       "status": 200,
       "auth": "token or session"
+    },
+    {
+      "name": "watchProject",
+      "method": "GET",
+      "path": "/projects/{project}/events",
+      "response": "text/event-stream of what changed in the design, one word to a message",
+      "status": 200,
+      "auth": "session; 404 not a design; 429 too_many_streams"
     },
     {
       "name": "readCli",

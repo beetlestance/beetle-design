@@ -5,6 +5,24 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Styles in use**, first at the left of a design's Checks: the colours, type, spacing, radius and shadows its
+  screens really use, each with how many elements have it, and which of them no token gives. Choose one to see the
+  screens and states that use it. It also shows the widths the styles react to.
+- Checks warn of two colours that look the same, a font the design does not name, and offsets set on an element
+  that is not positioned.
+- Checks and Break UI group baseline measurements by viewport to reduce frame resizes.
+- Leaving Matrix immediately releases its previews. Returning to the same version restores
+  the scroll position. Scrolling drops component templates and styles that previews no longer use.
+- Comparing versions groups up to 16 states by viewport to spend less time resizing hidden frames.
+- Review, Checks and Break UI share up to two hidden pages. A new draft cancels obsolete
+  drawings. Matrix gives visible cells in the scroll direction priority.
+- Coverage reads components, lists and bound content in a background worker. Checks can
+  skip a clean text scan and share a page with Break UI for matching measurements.
+- Review can reuse previously rendered sides of a comparison across tabs in the same browser.
+- Opening another version can reuse unchanged files already available in the tab.
+
+## 0.62.0
+
 - Saving a design no longer holds up every other request: the whole-design check is far quicker (about
   0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
 - A state added since its screen was approved is no longer shown as approved when versions are compared.
@@ -14,11 +32,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
   than the rest of the app.
 - On PostgreSQL a save writes its files in two statements, not two for every file.
-- **Styles in use**, first at the left of a design's Checks: the colours, type, spacing, radius and shadows its
-  screens really use, each with how many elements have it, and which of them no token gives. Choose one to see the
-  screens and states that use it. It also shows the widths the styles react to.
-- Checks warn of two colours that look the same, a font the design does not name, and offsets set on an element
-  that is not positioned.
+- An open design shows a change as it is made: a comment, a decision, a new version or a variant, from the page, an
+  agent or the command, without waiting for the next check. The page no longer asks every few seconds while nothing
+  changes. Behind a proxy that holds long answers back, it goes on asking as before.
+- While one browser compares a new version, its other requests for the review come about every 15 seconds instead of
+  every 5.
 
 ## 0.61.0
 

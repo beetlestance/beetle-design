@@ -3,23 +3,25 @@
 
 /** Well above the components one design has. */
 const MOST = 1000;
-/** A thumbnail's frame lives long and draws one screen after another, so it keeps about one
-    screen's worth. */
-const FEW = 48;
+const templates = new Map<string, HTMLElement>();
+let current: Record<string, string> | undefined;
 
-let most = MOST;
-
-/** What the frame's next drawing needs kept: never less than it uses, so nothing is read twice. */
+/** A recycled thumbnail should keep no detached template from a previous
+    screen unless the new screen uses the same component source. */
 export function keepFor({ still, components }: { still?: boolean; components: Record<string, string> }) {
-  most = still ? Math.max(FEW, Object.keys(components).length) : MOST;
+  if (current === components) return;
+  current = still ? components : undefined;
+  if (!still || !templates.size) return;
+  const needed = new Set(Object.values(components));
+  for (const source of templates.keys()) if (!needed.has(source)) templates.delete(source);
 }
 
 /** The value of `key`, made if it is not kept; the last one read is the last one dropped. */
-export function recall<V>(known: Map<string, V>, key: string, make: () => V): V {
+function recall<V>(known: Map<string, V>, key: string, make: () => V): V {
   const found = known.get(key) ?? make();
   known.delete(key);
   known.set(key, found);
-  while (known.size > most) known.delete(known.keys().next().value as string);
+  while (known.size > MOST) known.delete(known.keys().next().value as string);
   return found;
 }
 
@@ -42,4 +44,4 @@ export function parsedOnce(parse: (source: string) => HTMLElement): (source: str
 }
 
 /** For the frame, which reads a component as it is written. */
-export const componentBody = parsedOnce(parseBody);
+export const componentBody = (source: string) => recall(templates, source, () => parseBody(source));

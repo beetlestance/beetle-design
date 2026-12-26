@@ -1,5 +1,5 @@
 /* Break UI's run as the screens see it: start and stop it for one screen or all, and read each
-   screen's result, which changes as it goes. A few screens are looked at at a time (`workers`); the
+   screen's result, which changes as it goes. One screen runs at a time; the
    others wait. A result is under the stamp of what it came from, so a later version whose screen is
    the same has it too, and it is kept (../results.ts). */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
@@ -9,7 +9,7 @@ import type { Design, ScreenDef } from '../model.js';
 import { thisBrowser } from '../../../app/browser.js';
 import { askFor, keep, keptUnder, useKeptChanges } from '../results.js';
 import { stampOf } from '../stamp.js';
-import { workers } from '../workers.js';
+
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
 import { placesOf } from './places.js';
 import type { Run } from './results.js';
@@ -110,7 +110,7 @@ async function go(job: Job) {
 
 /** Starts waiting screens while a place is free. */
 function next() {
-  while (going < workers()) {
+  while (going < 1) {
     const job = waiting.shift();
     if (!job) return;
     going += 1;
@@ -203,7 +203,12 @@ function resultOf(design: Design, screen: ScreenDef): ScreenResult {
 let looking = 0;
 
 /** Leaving the design ends its run; going from one of its views to another does not. */
-export function useBreakEnds() {
+export function useBreakEnds(design?: Design) {
+  useEffect(() => {
+    if (!design || jobs.size === 0) return;
+    const active = new Set(design.screens.map((screen) => stampFor(design, screen)));
+    stopEach([...jobs.values()].filter((job) => job.design.project !== design.project || !active.has(job.stamp)));
+  }, [design]);
   useEffect(() => {
     looking += 1;
     return () => {

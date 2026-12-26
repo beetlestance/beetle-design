@@ -349,6 +349,12 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
     about: 'Keeping what a browser found',
     operations: ['keepDesignResults'],
   },
+  {
+    words: 'watch',
+    page: '/',
+    about: 'Changes as they happen, in an open page',
+    operations: ['watchProject'],
+  },
   { words: 'audit', page: '/installation?tab=audit', about: 'The audit list', operations: ['readAudit'] },
   {
     words: 'sessions',

@@ -221,6 +221,10 @@ with **Edit designs**. Browser writes need CSRF.
 | `PUT`, `DELETE /decisions/{screen}` | Approve or withdraw: a screen, or one `state` of it |
 | `POST /sorted`, `DELETE /sorted/{id}` | Answer what Break UI found |
 
+`GET /api/v1/projects/{p}/events`, for a browser session, is a
+[Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) stream that says when
+something of the design changed: `design`, `review`, `comparisons` or `directions`, one word to a message.
+
 `GET /api/v1/projects/{p}/sides` says whether a project has a design, screenshots or both. The
 request and answer shapes are the `design-*` schemas.
 

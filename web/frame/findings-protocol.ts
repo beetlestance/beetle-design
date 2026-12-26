@@ -1,10 +1,9 @@
 /* A finding of the checks, part of the frame's bridge (protocol.ts) and checked the same way. */
 import type { Anchor } from './protocol.js';
-import { isRecord, matches, type Shape } from './shapes.js';
+import { isAnchor, isRecord, isShort, matches, oneOf, type Shape } from './shapes.js';
 import type { StyleReading } from './styles-protocol.js';
 
 export const FINDINGS_MAX = 500;
-export const TEXT_MAX = 300;
 
 export const CHECKS = [
   'Accessibility',
@@ -34,18 +33,15 @@ export interface FrameFinding {
   count: number;
 }
 
-/** What checking one drawing answers. */
-export interface Checked {
+/** What is found on one drawing. */
+export interface CheckFindings {
   findings: FrameFinding[];
   /** Findings over the limit, the least severe. */
   dropped: number;
   /** What the drawing uses, where it was asked for. */
-  styles?: StyleReading | undefined;
+  styles?: StyleReading;
 }
 
-const isShort = (v: unknown) => typeof v === 'string' && v.length <= TEXT_MAX;
-const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
-const isAnchor = (v: unknown) => isRecord(v) && typeof v.file === 'string' && typeof v.id === 'string';
 const FINDING: Shape = {
   check: oneOf(CHECKS),
   rule: isShort,

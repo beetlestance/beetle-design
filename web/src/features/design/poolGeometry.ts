@@ -29,11 +29,11 @@ export function placeOf(
 export const OUT_OF_VIEW = 1e7;
 
 /** The smaller, the sooner: the cells in view first, the middle of the grid before its edges. */
-export function orderOf(view: DOMRect, cell: DOMRect): number {
+export function orderOf(view: DOMRect, cell: DOMRect, direction: number): number {
   const seen = cell.bottom > view.top && cell.top < view.bottom && cell.right > view.left && cell.left < view.right;
   const x = cell.left + cell.width / 2 - (view.left + view.width / 2);
   const y = cell.top + cell.height / 2 - (view.top + view.height / 2);
-  return (seen ? 0 : OUT_OF_VIEW) + Math.hypot(x, y);
+  return (seen ? 0 : OUT_OF_VIEW) + Math.hypot(x, y - direction * view.height * 0.25);
 }
 
 /** Faster than this the grid is passing by, and nothing new is drawn for it. */
@@ -43,6 +43,7 @@ const OVER_MS = 100;
 
 /** Tells a fling from the scroll positions it is given. */
 export function scrollSpeed() {
+  let direction = 0;
   let at: { top: number; left: number } | undefined;
   let moves: { when: number; by: number }[] = [];
   const recent = () => {
@@ -52,10 +53,12 @@ export function scrollSpeed() {
   };
   return {
     moved: ({ scrollTop: top, scrollLeft: left }: HTMLElement) => {
+      if (at && top !== at.top) direction = Math.sign(top - at.top);
       const by = at ? Math.hypot(top - at.top, left - at.left) : 0;
       at = { top, left };
       moves.push({ when: performance.now(), by });
     },
+    direction: () => (recent() > 0 ? direction : 0),
     fast: () => recent() > (FLING * OVER_MS) / 1000 && moves.length > 1,
   };
 }

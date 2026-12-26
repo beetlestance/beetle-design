@@ -380,7 +380,11 @@ project may also hold revisions of screenshots, its [implementation](#design-and
   design.
 - `GET /api/v1/projects/{p}/design/versions/{v}/files`: `v` a version id or `head`; every file
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
-  memory by hash (16 MiB).
+  memory by hash (16 MiB). With `?since=<version id>` on the main design the server sends
+  each missing blob once and lists the other target paths and hashes under `reused`. The base
+  belongs to the same project. With `&markup=1` only HTML in the base is considered available.
+  The union is the target manifest, so removed paths disappear and a rename can reuse its blob.
+  A missing base uses an empty manifest. Home previews and directions keep their own reads.
 
 - `POST /api/v1/projects/{p}/design` with `{ message?, files: [{ path, text }] }`
   (`design-create-request`): creates the design as version v1, through the same
@@ -736,7 +740,8 @@ Rules:
 
 ## Asking again
 
-An open Review asks for `GET /design/review` every few seconds. The answer has an `ETag` and
+An open Review asks for `GET /design/review` when the [live stream](services.md#live-updates) says
+something changed, and every few seconds while it is down. The answer has an `ETag` and
 `Cache-Control: private, no-cache`: the browser keeps it, sends the tag back before using it again,
 and gets 304 with no body while nothing changed. The page sees a 200 either way.
 `application/review-stamp.ts` makes the tag without making the answer, from: the server's start,
@@ -860,6 +865,10 @@ in those is not changed and its approval carries, unless a style selects on thos
 `against`, each with both hashes: what a browser has to compare; and under `moved` the states that may have
 [moved](#states-that-moved) there, each with what it was before. With `direction={d}`, `{v}` is that
 direction's checkpoint and `against` the design's version.
+
+When the screen hashes differ, carrying an approval requires matching browser comparisons
+for that state. The server caches up to 4 MiB of pair summaries without retaining version
+files or parsed markup.
 
 ## Kept results
 

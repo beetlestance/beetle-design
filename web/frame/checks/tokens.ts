@@ -2,7 +2,7 @@
    token gives, and status marks that do not use their tone. Tokens are compared as the browser
    computes them, so any notation a token uses (hex, oklch, rem) counts. */
 import type { LoadPayload } from '../protocol.js';
-import { styleOf } from './measures.js';
+import { kept, styleOf } from './measures.js';
 import { addTiming, motionDrift, noTimings, type Timings } from './motion.js';
 import { shownElements, type Problem } from './problem.js';
 
@@ -74,7 +74,11 @@ function painted(s: CSSStyleDeclaration): string {
 /** The tone may be on the element itself, or on a dot or an icon in it. */
 const paintedIn = (element: Element) =>
   [element, ...element.querySelectorAll('*')]
-    .flatMap((el) => [undefined, '::before', '::after'].map((part) => painted(getComputedStyle(el, part))))
+    .flatMap((el) =>
+      [undefined, '::before', '::after'].map((part) =>
+        kept('paint' + part, el, () => painted(part ? getComputedStyle(el, part) : styleOf(el))),
+      ),
+    )
     .join(' ');
 
 export function statusTones({ colours, named }: Tokens): Problem[] {

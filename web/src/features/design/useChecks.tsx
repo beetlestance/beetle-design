@@ -1,6 +1,6 @@
 /* The checks a view needs: Review's combination on view, or the whole plan for Findings and
    Coverage. Only an open view checks, in its own browser. */
-import { useProgress } from './useCoverage.js';
+import { useProgress, useFailed } from './useCoverage.js';
 import { useMemo } from 'react';
 import { CheckRunner } from './CheckRunner.js';
 import {
@@ -21,7 +21,7 @@ import { partName } from './partName.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** The findings of the one combination on view; put `runner` on the page. */
-export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: Viewport) {
+export function useCheckHere({ design, coverage }: ReadyWorkspace, look: Look, viewport: Viewport) {
   const { screen, state, profile, skin } = look;
   const job = useMemo(
     () => jobOf({ screen, state, profile, skin, viewport }),
@@ -30,6 +30,7 @@ export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: V
   const jobs = useMemo(() => [job], [job]);
   const kept = useKeptChanges(design.project, 'checks');
   useMemo(() => recall(design, jobs), [design, jobs, kept]);
+  const failed = useFailed(coverage, job.combo);
   const result = useJobResult(design.versionId, job);
   return {
     result,
@@ -42,7 +43,7 @@ export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: V
       [design, profile, jobs, job, result],
     ),
     // Leave time to step through states without starting a check at every stop.
-    runner: <CheckRunner design={design} jobs={jobs} still={1000} />,
+    runner: failed ? null : <CheckRunner design={design} jobs={jobs} still={1000} />,
   };
 }
 

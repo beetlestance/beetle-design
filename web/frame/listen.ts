@@ -1,6 +1,4 @@
-/* What a design page runs inside the viewer's sandboxed frame (opaque origin): the live page
-   (runtime.ts) and the check page (check.ts), which adds the checks. The viewer posts what to draw;
-   the runtime draws it and answers. A new load re-renders in place.
+/* Both sandboxed pages draw in place and answer the viewer.
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
 import { triggered } from './address.js';
@@ -8,11 +6,11 @@ import { applyConditions, clearConditions, refreshConditions } from './condition
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
-import { hashOf } from './hash.js';
-import type { Checked } from './findings-protocol.js';
-import { picturesReady, seen } from './seen.js';
+import { picturesReady, seenHash } from './seen.js';
 import {
   parseToFrame,
+  type Checked,
+  type CheckWanted,
   type Explained,
   type FromFrame,
   type LoadPayload,
@@ -179,7 +177,7 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
 
 /** What the check page adds to the runtime. */
 export interface CheckPage {
-  check: (payload: LoadPayload, colourOnly: boolean, styles: boolean) => Promise<Checked>;
+  check: (payload: LoadPayload, wanted: CheckWanted) => Promise<Checked>;
   looked: (screenPath: string) => { findings: LookFinding[]; dropped: number };
   explain: (screenPath: string, wanted: Wanted[]) => Explained[];
 }
@@ -224,7 +222,7 @@ async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
   const failed = (error: unknown) => `The checks failed: ${String(error)}`;
   if (message.type === 'check')
     return ready(width)
-      .then((at) => page.check(at, message.colourOnly, message.styles === true))
+      .then((at) => page.check(at, message))
       .then((found): FromFrame => ({ bd: 1, type: 'checked', key, reason: null, ...found }))
       .catch((e) => ({ bd: 1, type: 'checked', key, reason: failed(e), findings: [], dropped: 0 }));
   if (message.type === 'look')
@@ -254,7 +252,7 @@ async function looking({ key, width }: Extract<ToFrame, { type: 'see' }>) {
   try {
     await ready(width);
     await picturesReady();
-    say({ bd: 1, type: 'seen', key, hash: hashOf(seen()) });
+    say({ bd: 1, type: 'seen', key, hash: seenHash() });
   } catch {
     say({ bd: 1, type: 'seen', key, hash: null });
   }

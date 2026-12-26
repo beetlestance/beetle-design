@@ -5,8 +5,7 @@ import {
   FINDINGS_MAX,
   isFindings,
   SEVERITIES,
-  TEXT_MAX,
-  type Checked,
+  type CheckFindings,
   type CheckName,
   type FrameFinding,
   type Severity,
@@ -15,7 +14,8 @@ import { isStyleReading } from './styles-protocol.js';
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
 import type { Pinched } from './pinch-protocol.js';
 import { ARRIVING, PLAY_ANSWERS, type Arriving, type PlayFromFrame } from './play-protocol.js';
-import { isRecord, isRect, isStringMap, isStringOrNull, isStrings, matches, type Shape } from './shapes.js';
+import * as shape from './shapes.js';
+import { TEXT_MAX, type Shape } from './shapes.js';
 
 /** Everything the runtime needs to draw one screen in one state. */
 export interface LoadPayload extends Arriving {
@@ -65,6 +65,22 @@ export type Page = Omit<LoadPayload, keyof Shared>;
 export interface SharedRef {
   id: number;
   content?: Shared;
+}
+
+/** What a check is asked for. */
+export interface CheckWanted {
+  colourOnly: boolean;
+  /** Also what Break UI finds on the page as designed. */
+  baseline?: boolean;
+  /** The words were read before and have no value left behind. */
+  cleanText?: boolean;
+  /** Also what the drawing uses, for Styles in use. */
+  styles?: boolean;
+}
+
+/** What checking one drawing answers. */
+export interface Checked extends CheckFindings {
+  baseline?: LookFinding[];
 }
 
 /** One element of a design: the file that holds it and its `data-id`. */
@@ -192,7 +208,7 @@ export type ToFrame =
   /** A hash of what a reader gets of the page (seen.ts), once the frame is this wide. */
   | { bd: 1; type: 'see'; key: number; width: number }
   /** The check page only: check what is drawn, once the frame is this wide. */
-  | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean; styles?: boolean | undefined }
+  | ({ bd: 1; type: 'check'; key: number; width: number } & CheckWanted)
   /** The check page only: everything Break UI finds on what is drawn. */
   | { bd: 1; type: 'look'; key: number; width: number }
   /** The check page only: the cause and a tried fix of some of what `look` found. */
@@ -225,106 +241,87 @@ export type FromFrame =
   | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
   | Pinched;
 
-const isText = (v: unknown) => typeof v === 'string';
-/** Far past any real pointer or wheel: a number beyond it is not from a hand. */
-const PINCH_MAX = 100_000;
-const isWithin = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= PINCH_MAX;
-const isTokens = (v: unknown) =>
-  isRecord(v) && isStringMap(v.all) && isRecord(v.skins) && Object.values(v.skins).every(isStringMap);
-
-const isAnchor = (v: unknown) => isRecord(v) && typeof v.file === 'string' && typeof v.id === 'string';
-const isAnchors = (v: unknown) => Array.isArray(v) && v.every(isAnchor);
-const isHit = (v: unknown) =>
-  v === null || (isRecord(v) && isAnchor(v) && [v.fx, v.fy, v.row ?? 0].every((n) => Number.isFinite(n)));
-
-const STYLES_MAX = 20;
-const isStyles = (v: unknown) =>
-  isStringMap(v) && Object.keys(v).length <= STYLES_MAX && Object.values(v).every((s) => s.length <= TEXT_MAX);
-/** An element's parent comes before it in the list. */
-const isMeasured = (v: unknown, at: number) =>
-  isRecord(v) &&
-  isAnchor(v) &&
-  Number.isInteger(v.copy) &&
-  (v.parent === null || (Number.isInteger(v.parent) && Number(v.parent) >= 0 && Number(v.parent) < at)) &&
-  isRect(v.rect) &&
-  isStyles(v.styles);
-
-const isShort = (v: unknown) => typeof v === 'string' && v.length <= TEXT_MAX;
-const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
 const isCount = (v: unknown) => Number.isInteger(v) && Number(v) >= 0;
-const isFew = (v: unknown) => Array.isArray(v) && v.length <= 2 && v.every(isAnchor);
-const WANTED: Shape = { rule: oneOf(RULES), anchors: isFew };
-const isSplit = (v: unknown) => v === null || (isStrings(v) && v.length <= TEXT_MAX && v.every(isShort));
-const PART: Shape = { text: isShort, box: (v) => v === null || oneOf(BOXES)(v), lines: isCount, split: isSplit };
+const isFew = (v: unknown) => Array.isArray(v) && v.length <= 2 && v.every(shape.isAnchor);
+const WANTED: Shape = { rule: shape.oneOf(RULES), anchors: isFew };
+const isSplit = (v: unknown) => v === null || (shape.isStrings(v) && v.length <= TEXT_MAX && v.every(shape.isShort));
+const PART: Shape = {
+  text: shape.isShort,
+  box: (v) => v === null || shape.oneOf(BOXES)(v),
+  lines: isCount,
+  split: isSplit,
+};
 const LOOKED: Shape = {
   ...WANTED,
-  level: oneOf(LEVELS),
-  message: isShort,
-  happens: isShort,
+  level: shape.oneOf(LEVELS),
+  message: shape.isShort,
+  happens: shape.isShort,
   row: (v) => v === null || isCount(v),
   copy: isCount,
-  part: (v) => v === null || (isRecord(v) && matches(v, PART)),
+  part: (v) => v === null || (shape.isRecord(v) && shape.matches(v, PART)),
   count: isCount,
 };
 const EXPLAINED: Shape = {
   ...LOOKED,
-  cause: (v) => v === null || isShort(v),
+  cause: (v) => v === null || shape.isShort(v),
   fix: (v) => v === null || (typeof v === 'string' && v.length <= CSS_MAX),
 };
-const isListOf = (shape: Shape, max: number) => (v: unknown) =>
-  Array.isArray(v) && v.length <= max && v.every((f) => isRecord(f) && matches(f, shape));
+const isListOf = (fields: Shape, max: number) => (v: unknown) =>
+  Array.isArray(v) && v.length <= max && v.every((f) => shape.isRecord(f) && shape.matches(f, fields));
 
 const SHARED: Shape = {
-  tokens: isTokens,
-  css: isText,
-  schema: isRecord,
-  components: isStringMap,
+  tokens: shape.isTokens,
+  css: shape.isText,
+  schema: shape.isRecord,
+  components: shape.isStringMap,
 };
 
 const isSharedRef = (v: unknown) =>
-  isRecord(v) &&
+  shape.isRecord(v) &&
   Number.isInteger(v.id) &&
-  (v.content === undefined || (isRecord(v.content) && matches(v.content, SHARED)));
+  (v.content === undefined || (shape.isRecord(v.content) && shape.matches(v.content, SHARED)));
 
 const PAGE: Shape = {
   key: Number.isInteger,
-  skin: isText,
-  screen: isText,
-  screenPath: isText,
-  fixture: isRecord,
-  open: isStringOrNull,
+  skin: shape.isText,
+  screen: shape.isText,
+  screenPath: shape.isText,
+  fixture: shape.isRecord,
+  open: shape.isStringOrNull,
   state: (v) => v === undefined || typeof v === 'string',
   run: (v) => typeof v === 'boolean',
   ...ARRIVING,
-  opens: isStrings,
+  opens: shape.isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',
-  conditions: (v) => v === undefined || (Array.isArray(v) && v.every(oneOf(CONDITIONS))),
+  conditions: (v) => v === undefined || (Array.isArray(v) && v.every(shape.oneOf(CONDITIONS))),
 };
 
 const COMMANDS: Record<ToFrame['type'], Shape> = {
   ...PART_COMMANDS,
-  load: { payload: (v) => isRecord(v) && matches(v, PAGE), shared: isSharedRef },
-  rects: { key: Number.isInteger, anchors: isAnchors },
+  load: { payload: (v) => shape.isRecord(v) && shape.matches(v, PAGE), shared: isSharedRef },
+  rects: { key: Number.isInteger, anchors: shape.isAnchors },
   elements: { key: Number.isInteger },
-  reveal: { key: Number.isInteger, anchor: isAnchor },
+  reveal: { key: Number.isInteger, anchor: shape.isAnchor },
   measure: { key: Number.isInteger, width: Number.isInteger, look: (v) => typeof v === 'string' },
   see: { key: Number.isInteger, width: Number.isInteger },
   check: {
     key: Number.isInteger,
     width: Number.isInteger,
     colourOnly: (v) => typeof v === 'boolean',
-    styles: (v) => v === undefined || typeof v === 'boolean',
+    styles: shape.optionalFlag,
+    baseline: shape.optionalFlag,
+    cleanText: shape.optionalFlag,
   },
   look: { key: Number.isInteger, width: Number.isInteger },
   explain: { key: Number.isInteger, width: Number.isInteger, wanted: isListOf(WANTED, WANTED_MAX) },
 };
 
 export function parseToFrame(data: unknown): ToFrame | undefined {
-  if (!isRecord(data) || data.bd !== 1 || typeof data.type !== 'string') return undefined;
+  if (!shape.isRecord(data) || data.bd !== 1 || typeof data.type !== 'string') return undefined;
   if (!Object.hasOwn(COMMANDS, data.type)) return undefined;
-  return matches(data, COMMANDS[data.type as ToFrame['type']]) ? (data as ToFrame) : undefined;
+  return shape.matches(data, COMMANDS[data.type as ToFrame['type']]) ? (data as ToFrame) : undefined;
 }
 
 const ANSWERS: Record<FromFrame['type'], Shape> = {
@@ -335,49 +332,51 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   result: {
     key: Number.isInteger,
     ok: (v) => typeof v === 'boolean',
-    reason: isStringOrNull,
+    reason: shape.isStringOrNull,
     ms: Number.isFinite,
   },
   unshared: { key: Number.isInteger },
-  opened: { key: Number.isInteger, id: isStringOrNull },
+  opened: { key: Number.isInteger, id: shape.isStringOrNull },
   rects: {
     key: Number.isInteger,
-    rects: (v) => isRecord(v) && Object.values(v).every((list) => Array.isArray(list) && list.every(isRect)),
+    rects: (v) =>
+      shape.isRecord(v) && Object.values(v).every((list) => Array.isArray(list) && list.every(shape.isRect)),
   },
-  elements: { key: Number.isInteger, anchors: isAnchors },
-  picked: { key: Number.isInteger, hit: isHit },
+  elements: { key: Number.isInteger, anchors: shape.isAnchors },
+  picked: { key: Number.isInteger, hit: shape.isHit },
   measured: {
     key: Number.isInteger,
     look: (v) => typeof v === 'string',
-    elements: (v) => Array.isArray(v) && v.length <= MEASURED_MAX && v.every(isMeasured),
+    elements: (v) => Array.isArray(v) && v.length <= MEASURED_MAX && v.every(shape.isMeasured),
   },
-  seen: { key: Number.isInteger, hash: (v) => v === null || isShort(v) },
+  seen: { key: Number.isInteger, hash: (v) => v === null || shape.isShort(v) },
   moved: { key: Number.isInteger },
-  wheel: { delta: isWithin, mode: (v) => v === 0 || v === 1 || v === 2, x: isWithin, y: isWithin },
+  wheel: { delta: shape.isWithin, mode: (v) => v === 0 || v === 1 || v === 2, x: shape.isWithin, y: shape.isWithin },
   gesture: {
     start: (v) => typeof v === 'boolean',
-    scale: (v) => isWithin(v) && Number(v) > 0,
-    x: isWithin,
-    y: isWithin,
+    scale: (v) => shape.isWithin(v) && Number(v) > 0,
+    x: shape.isWithin,
+    y: shape.isWithin,
   },
   checked: {
+    baseline: (v) => v === undefined || isListOf(LOOKED, FINDINGS_MAX)(v),
     key: Number.isInteger,
-    reason: isStringOrNull,
+    reason: shape.isStringOrNull,
     findings: isFindings,
     dropped: Number.isInteger,
     styles: isStyleReading,
   },
   looked: {
     key: Number.isInteger,
-    reason: isStringOrNull,
+    reason: shape.isStringOrNull,
     findings: isListOf(LOOKED, FINDINGS_MAX),
     dropped: Number.isInteger,
   },
-  explained: { key: Number.isInteger, reason: isStringOrNull, findings: isListOf(EXPLAINED, WANTED_MAX) },
+  explained: { key: Number.isInteger, reason: shape.isStringOrNull, findings: isListOf(EXPLAINED, WANTED_MAX) },
 };
 
 export function parseFromFrame(data: unknown): FromFrame | undefined {
-  if (!isRecord(data) || data.bd !== 1 || typeof data.type !== 'string') return undefined;
+  if (!shape.isRecord(data) || data.bd !== 1 || typeof data.type !== 'string') return undefined;
   if (!Object.hasOwn(ANSWERS, data.type)) return undefined;
-  return matches(data, ANSWERS[data.type as FromFrame['type']]) ? (data as FromFrame) : undefined;
+  return shape.matches(data, ANSWERS[data.type as FromFrame['type']]) ? (data as FromFrame) : undefined;
 }

@@ -116,8 +116,8 @@ function controlOf(el: Element): string | undefined {
 /** A picture or a control's own drawing; undefined for any other element. */
 export function pictureOf(el: Element, style: CSSStyleDeclaration): string | undefined {
   if (el.localName === 'svg') return shape(el, 0);
-  const fit = `${style.objectFit} ${style.objectPosition}`;
-  if (el instanceof HTMLImageElement) return `img ${el.currentSrc || el.src} ${fit}`;
+  if (el instanceof HTMLImageElement)
+    return `img ${el.currentSrc || el.src} ${style.objectFit} ${style.objectPosition}`;
   if (el.localName === 'video' || el.localName === 'canvas' || el.localName === 'hr') return el.localName;
   const control = controlOf(el);
   if (control === undefined) return undefined;

@@ -2,6 +2,7 @@
    design's own `prefers-reduced-motion` queries are answered as if it were on while the styles are
    read, and put back after. Fades and colours are not motion: only what slides, scales, turns or
    scrolls is said. */
+import { once, styleOf } from './measures.js';
 import { hold } from '../still.js';
 import { isShown, type Problem } from './problem.js';
 
@@ -129,7 +130,7 @@ const scrolls = (s: CSSStyleDeclaration): Said[] =>
 /** An element with its `::before` and `::after`, where it has them. */
 function stylesOf(el: Element): CSSStyleDeclaration[] {
   const parts = ['::before', '::after'].map((part) => getComputedStyle(el, part));
-  return [getComputedStyle(el), ...parts.filter((s) => !/^(none|normal)$/.test(s.content))];
+  return [styleOf(el), ...parts.filter((s) => !/^(none|normal)$/.test(s.content))];
 }
 
 /** Each motion the design leaves on with the setting on. The page is as it was, and held, after. */
@@ -138,10 +139,12 @@ export function stillMoving(): Problem[] {
   try {
     const frames = keyframes();
     const elements = [document.documentElement, document.body, ...document.body.querySelectorAll('*')];
-    return elements.filter(isShown).flatMap((element) =>
-      stylesOf(element)
-        .flatMap((s) => [...animations(s, frames), ...transitions(s), ...scrolls(s)])
-        .map((said) => ({ check: 'Reduced motion' as const, severity: 'warning' as const, element, ...said })),
+    return once(() =>
+      elements.filter(isShown).flatMap((element) =>
+        stylesOf(element)
+          .flatMap((s) => [...animations(s, frames), ...transitions(s), ...scrolls(s)])
+          .map((said) => ({ check: 'Reduced motion' as const, severity: 'warning' as const, element, ...said })),
+      ),
     );
   } finally {
     undo();
