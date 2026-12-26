@@ -73,8 +73,9 @@ and in the viewer `web/src/features/design/drawn.ts`.
   page, as before.
 - **`<template data-piece>`**: markup a design only repeats, such as a picture, a sample drawing or
   a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
-  not listed or counted as one, Checks say nothing of it, and Inspect names the nearest component
-  around it that is not a piece. A comment on one still opens it.
+  not listed or counted as one, and Inspect names the nearest component around it that is not a
+  piece. Checks reads one that uses a component or holds a control as part of the interface
+  ([web](web.md#checks)); any other is a picture. A comment on one still opens it.
 - **`<template data-sheet="Controls">`**: a label of 1 to 40 characters. Components with the same
   one are shown together, as one [sheet](web.md#component-sheets), instead of each on its own page.
   It changes nothing of how a component is used or drawn on a screen, and a comment stays on its own
@@ -180,8 +181,14 @@ are base styles and are not counted. The viewer does not show it.
 ### Seen on their own
 
 Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
-[Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent
-may [comment on a component](#comments-on-a-component).
+[Checks](web.md#checks) warns of one nothing uses, of markup copied by hand, and of controls, rows
+and blocks written by hand or again. A person or an agent may
+[comment on a component](#comments-on-a-component).
+
+Structure is a component's, data is not. A row, cell, card, list or table is a component with named
+places (`<bd-slot name="icon">`, `title`, `description`, `action`), so their order and look are set
+once; rows come from the fixture with `data-each`; a screen holds layout, uses and data. A slot
+called `content` that takes anything leaves each screen to write the structure itself.
 
 ### Icons and artwork
 
@@ -810,7 +817,10 @@ handoff before anybody opened the new version gets `changed` for the screens who
 by the same comparisons, decided in `application/moved-approvals.ts`. Of the states it could be, one
 approved must be drawn the same and each one not approved must be drawn differently; one not compared
 yet leaves it waiting, and while only a candidate other than the closest is approved and none is
-found the same, nothing is said. An old approval spoken against since (a comment on that state) is
+found the same, nothing is said. While it waits, a state with no approval of its own (one added
+since, which may prove to be new) is undecided and is not in `lapsedStates`: nobody is asked to
+approve it "again". A whole screen's approval covers only the states the screen had at its version,
+so such a state takes one only by being drawn the same as a state gone from its place. An old approval spoken against since (a comment on that state) is
 not one. Nothing is stored for the new place: the review answers list the approval there with the
 version it was made at, so it holds, waits and counts like any other. A place's own approval wins
 while it holds, or when it is the later. Withdrawing at the new place also removes the approvals at

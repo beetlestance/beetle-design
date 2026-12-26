@@ -9,9 +9,9 @@ import type { Design } from './model.js';
 export interface Copy {
   component: string;
   screen: string;
-  /** The first copy's `data-id`, and how many there are on the screen. */
+  /** The first copy's `data-id`, and each copy's. */
   id: string;
-  count: number;
+  ids: string[];
 }
 
 /** What one element alone says enough of: a control with a class of its own. */
@@ -69,8 +69,8 @@ export function copiesIn(design: Design): Copy[] {
     if (is.length === 1 && component !== undefined && id) {
       const key = `${screen}/${component}`;
       const copy = found.get(key);
-      if (copy) copy.count += 1;
-      else found.set(key, { component, screen, id, count: 1 });
+      if (copy) copy.ids.push(id);
+      else found.set(key, { component, screen, id, ids: [id] });
       return;
     }
     for (const child of el.children) visit(child, screen);

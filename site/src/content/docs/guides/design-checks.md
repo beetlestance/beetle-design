@@ -37,9 +37,20 @@ program finds only some problems.
 
 ## Components
 
-Checks also warns of a component that no screen uses, and of markup that copies a component by hand
-instead of using it. The second is said only when the elements, classes and order are exactly the
-component's.
+A design is easy to restyle when its structure lives in components: a row, card or table is a component with named
+places, such as icon, title, description and action. Rows come from the content with `data-each`, and a screen holds
+layout, component uses and data. Checks reads the files and warns of:
+
+| Warning | When |
+| --- | --- |
+| A component nothing uses | No screen places it |
+| A copy of a component's markup | The same elements, classes and order as a component, written by hand |
+| Controls written by hand | A button, field, checkbox, tab or menu item a screen writes itself, also into a component's slot |
+| Rows written out one by one | List or table rows of the same make, side by side |
+| The same block again | Three elements or more, in three places or more |
+
+These are warnings: none stops an approval, and a design need not have none. A picture marked `data-piece` is not read,
+unless it uses a component or holds a control.
 
 ## The whole design
 
