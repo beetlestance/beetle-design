@@ -107,7 +107,7 @@ button.dz-back {
 
 /* The implementation's Review: the screenshot stands beside the states. */
 .has-sides .rv-stage {
-  padding-right: var(--edge);
+  padding-right: var(--space-24);
   padding-left: 264px;
 }
 .has-sides.is-focus .rv-stage {
@@ -115,7 +115,7 @@ button.dz-back {
 }
 @container screen (width >= 1240px) {
   .rv:has(.rv-comments) .rv-stage {
-    padding-right: 392px;
+    padding-right: 388px;
   }
 }
 /* Below that the right panel stands under the screenshot, as on a design, so the picture keeps its
@@ -123,7 +123,7 @@ button.dz-back {
 @container screen (width < 1240px) {
   .rv:not(.is-focus):has(.rv-comments) .rv-stage {
     padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
-    --avail: calc(var(--sheet-top) - var(--stage-top) - 30px);
+    --avail: calc(var(--sheet-top) - var(--stage-top) - 42px);
   }
   .rv:has(.rv-stage) .rv-comments {
     top: var(--sheet-top);

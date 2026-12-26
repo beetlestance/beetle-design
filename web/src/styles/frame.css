@@ -150,6 +150,9 @@
   .rv.dz > .dz-stage {
     padding-bottom: 132px;
   }
+  .rv-stage {
+    --avail: calc(100dvh - var(--stage-top) - 132px - 30px);
+  }
 }
 
 /* Side panels: from under the top bar down to the bottom bar. */

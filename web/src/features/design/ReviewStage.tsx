@@ -1,6 +1,7 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
 import { useEffect, useState } from 'react';
+import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
@@ -26,7 +27,7 @@ const UNDER: Record<Condition, string> = { text200: 'Text at 200 %', rtl: 'Right
 function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [] }: On): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
   const running = look.run ? ' · Running' : '';
-  const size = viewport.label.endsWith('px') ? viewport.label : `${viewport.label} ${viewport.width}`;
+  const size = sizeSaid(viewport.label, viewport.width);
   const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
   const on = [...(said === undefined ? [] : [said]), ...conditions.map((c) => UNDER[c])];
   const parts = [look.screen.title, ...state, ...on, skin, size];
@@ -44,14 +45,22 @@ function liveWords({ answer, version, older, updated, direction }: ReadyWorkspac
   return both ? `Live · ${label}` : 'Design · live';
 }
 
-function Status({ workspace }: { workspace: ReadyWorkspace }) {
+function Caption(props: { workspace: ReadyWorkspace; what: string; failed: boolean }) {
+  const { workspace, what, failed } = props;
   const { older, updated } = workspace;
   const { both } = useSides();
   return (
-    <span className={updated ? 'dz-live is-new' : 'dz-live'} role="status">
-      {!older && <span className="dz-dot" aria-hidden="true" />}
-      {liveWords(workspace, both)}
-    </span>
+    <PageCaption
+      what={what}
+      note={failed && <span className="dz-badge is-fail">This state does not load</span>}
+      isNew={updated}
+      from={
+        <>
+          {!older && <span className="dz-dot" aria-hidden="true" />}
+          {liveWords(workspace, both)}
+        </>
+      }
+    />
   );
 }
 
@@ -85,13 +94,11 @@ export function ReviewStage(props: {
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
-        <figcaption>
-          <span className="dz-cap">
-            {captionOf(workspace.design, look, viewport, { said, conditions: props.conditions })}
-          </span>
-          {failed !== undefined && <span className="dz-badge is-fail">This state does not load</span>}
-          <Status workspace={workspace} />
-        </figcaption>
+        <Caption
+          workspace={workspace}
+          what={captionOf(workspace.design, look, viewport, { said, conditions: props.conditions })}
+          failed={failed !== undefined}
+        />
         <div
           className="dz-fw"
           data-w={viewport.width}
