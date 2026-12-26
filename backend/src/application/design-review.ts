@@ -14,6 +14,7 @@ import {
   isUnfixed,
   mayRewrite,
   missingIn,
+  moveProblems,
   reviewActors,
   screenStandings,
   screenStatesIn,
@@ -195,7 +196,7 @@ export async function addDesignComment(
   if (gone) return gone;
   const files = await versionFiles(deps, at, request.version);
   if (!files) return refused('comment_refused', [unknownVersion(request.version, at)]);
-  const problems = anchorProblems(files, request);
+  const problems = [...anchorProblems(files, request), ...moveProblems(files, request)];
   if (problems.length) return refused('comment_refused', problems);
   const comment: DesignComment = {
     id: `c${deps.runtime.newId().slice(0, 12)}`,
