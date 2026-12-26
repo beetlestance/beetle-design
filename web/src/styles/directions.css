@@ -12,6 +12,16 @@
   padding: 0;
   container: variants / inline-size;
 }
+/* The surround still fills the window, behind the panels too. */
+.rv.dz:has(> .vr-main.surround-dark) {
+  background: var(--stage-dark);
+}
+.rv.dz:has(> .vr-main.surround-mid) {
+  background: var(--stage-mid);
+}
+.rv.dz:has(> .vr-main.surround-light) {
+  background: var(--stage-light);
+}
 .rv.dz > .vr-main.is-talk {
   right: 388px;
 }
