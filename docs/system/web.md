@@ -438,7 +438,7 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
 - Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `f`, `g`, `p`, `d`, `?`, `1`–`5`
-  (views), Escape (Inspect, Play, the comment box, Compare, Focus).
+  (views), `u`, `o`, `y`, `m` (in Play), Escape (Inspect, Play, the comment box, Compare, Focus).
 
 ### Comment, Inspect and Play
 
@@ -457,8 +457,26 @@ are off; a variant alone has no Inspect.
 - **Play** (`r`, `?run=1`): the page works like the product. A press on a
   [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
   state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
-  does nothing on the first. There are no Play buttons of its own. Comment and Inspect press as before;
-  Inspect says **Goes to** under Behaviour.
+  does nothing on the first. Comment and Inspect press as before; Inspect says **Goes to** under
+  Behaviour, and that row opens the place.
+
+While Play is on, the bar has, after the modes (`features/design/{usePlay,PlayControls}.ts*`):
+
+- **Back** (`u`), to the last place of this play; off when there is none. **Restart** (`o`), to the
+  link's flow's start, else to where this play started; off when already there.
+- The design's flows, a menu, only when it has any; choosing one starts it.
+- **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
+  Back and Leave full screen. It is the app's own, not the browser's full screen.
+- Once a press has moved to another screen or state, **Replay** (`y`) and its speed, 1×, ½× or ¼×,
+  which holds for moves and replays. Both are off, saying why, for a move with no motion, with reduced
+  motion, or where the browser has no view transitions.
+
+Escape leaves full screen, then closes what a press opened, then leaves Play.
+
+A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
+the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,
+such as "Inbox to Task detail, slide left", with a button that shows the move again where the page
+is live. Sending it leaves Play.
 
 ### Zoom
 

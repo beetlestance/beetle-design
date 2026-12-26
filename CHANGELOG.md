@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- While Play is on, the bottom bar has Back, Restart, the design's flows and Full screen; after a
+  press moved from one screen or state to another, also Replay and a speed (1×, ½×, ¼×). Keys `u`,
+  `o`, `y` and `m`. Full screen is the page alone with Back and the way out. Escape now leaves full
+  screen, then closes what a press opened, then leaves Play. The same bar plays a variant alone in
+  Compare variants, where links now work.
+- A comment started right after a move keeps it (`move`: from, to and motion) and says it, with a way
+  to see it again. The API, MCP, CLI and handoff answers carry it. No database migration; an earlier
+  release does not understand a comment with a move, so do not go back to one after making such.
+- Inspect's **Goes to** row opens the place.
+- From 1240 to 1440 px the bottom bar starts further left, to make room.
+
 ## 0.51.0
 
 - Approve in a design's Review approves only the state on view, not every state of its screen. Each
