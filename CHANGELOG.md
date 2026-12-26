@@ -5,9 +5,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A screen can have 100 states (it was 50).
 - The screens panel has **Changed** between All and Needs you: the screens and states that look
   different from the named version before, found by drawing both and kept, so it is done once. On the
   implementation side it lists the screenshots that differ from the revision before.
+- While an earlier approval is still being compared, the comments panel says so and Home counts it as
+  not compared yet rather than not decided.
 - What Checks and Break UI find is kept by the installation and shared by everyone who sees the
   project: a version checked once shows its findings at once, in any browser, until a release changes
   the checks themselves.

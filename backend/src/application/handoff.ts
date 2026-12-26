@@ -83,7 +83,7 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
   const approved = await approvedFiles(deps, project.id, review.decisions);
   if (!approved.ok) return approved;
   const { comments, decisions, sorted } = review;
-  const lapsed = await lapsedApprovals(deps, project.id, read.value.version, decisions);
+  const { lapsed } = await lapsedApprovals(deps, project.id, read.value.version, decisions);
   return {
     ok: true,
     value: {

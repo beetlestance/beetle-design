@@ -22,15 +22,19 @@ export interface Changed {
         label: string;
         /** By screen that differs, its states that do; a screen may differ with none. */
         screens: Map<string, Set<string>>;
+        /** `screen/state` that could not be compared: neither changed nor the same. */
+        unread: Set<string>;
         /** Something is still being drawn or read. */
         settling: boolean;
       }
     | undefined;
-  /** Screens not yet settled against some version they are held to. */
-  comparing: Set<string>;
+  /** What this browser knows of each screen approved at an earlier version, held against that. */
+  approvals: Map<string, Verdict>;
 }
 
-export const NOTHING: Changed = { since: undefined, comparing: new Set() };
+export type Verdict = 'comparing' | 'same' | 'differs' | 'unread';
+
+export const NOTHING: Changed = { since: undefined, approvals: new Map() };
 
 /** The versions to hold the shown one against, and for which screens; `null` is every screen. */
 function againstOf(workspace: Workspace, review: DesignReviewResponse | undefined) {
@@ -101,6 +105,7 @@ function useDrawing(project: string, plans: [string, Plan | undefined][], ready:
 
 function sinceOf(project: string, plan: Plan) {
   const screens = new Map<string, Set<string>>();
+  const unread = new Set<string>();
   let settling = false;
   const add = (screen: string, state: string) => screens.set(screen, (screens.get(screen) ?? new Set()).add(state));
   for (const place of plan.outright) add(...(place.split('/') as [string, string]));
@@ -109,10 +114,22 @@ function sinceOf(project: string, plan: Plan) {
     for (const [state, units] of states) {
       const same = sameState(project, units);
       if (same === false) add(screen, state);
+      if (same === null) unread.add(`${screen}/${state}`);
       settling ||= same === undefined;
     }
   }
-  return { screens, settling };
+  return { screens, unread, settling };
+}
+
+function verdictOf(project: string, plan: Plan | undefined, screen: string): Verdict {
+  if (!plan) return 'comparing';
+  const found = plan.screens.get(screen);
+  if (!found) return 'same';
+  if (found.changed || [...plan.outright].some((place) => place.startsWith(`${screen}/`))) return 'differs';
+  const states = [...found.states.values()].map((units) => sameState(project, units));
+  if (states.includes(false)) return 'differs';
+  if (states.includes(undefined)) return 'comparing';
+  return states.includes(null) ? 'unread' : 'same';
 }
 
 export function useChanged(workspace: Workspace): Changed {
@@ -125,15 +142,15 @@ export function useChanged(workspace: Workspace): Changed {
   useDrawing(project, plans, ready);
   useSyncExternalStore(subscribe, changesSoFar);
   useKeptChanges();
-  const comparing = new Set(
-    plans.flatMap(([, plan]) =>
-      plan
-        ? unitsOf(plan).flatMap(({ screen, units }) => (sameState(project, units) === undefined ? [screen] : []))
-        : [],
-    ),
+  const planFor = (version: string) => plans.find(([id]) => id === version)?.[1];
+  const approvals = new Map(
+    (workspace.direction ? [] : approvedEarlier(workspace, review)).map((d) => [
+      d.screen,
+      verdictOf(project, planFor(d.version), d.screen),
+    ]),
   );
-  if (previous === undefined) return { since: undefined, comparing };
-  const plan = plans.find(([id]) => id === previous)?.[1];
-  const found = plan ? sinceOf(project, plan) : { screens: new Map<string, Set<string>>(), settling: true };
-  return { since: { label: labelOfId(workspace.answer.versions, previous), ...found }, comparing };
+  if (previous === undefined) return { since: undefined, approvals };
+  const plan = planFor(previous);
+  const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
+  return { since: { label: labelOfId(workspace.answer.versions, previous), ...found }, approvals };
 }

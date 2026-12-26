@@ -1,7 +1,7 @@
 /* The side panel of a review screen: its selects, the chips All, Changed and Needs you, and every screen with
    its states. The screen on view is open; each other opens in one click. Rows carry a status mark
    and the number of open comments. Styles: styles/tree.css. */
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { plainTip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
@@ -29,6 +29,8 @@ export interface TreeState {
   note?: string | undefined;
   /** Looks different than in the version before: shown under Changed. */
   changed?: boolean | undefined;
+  /** Could not be compared with the version before: listed under Changed, not counted. */
+  unread?: boolean | undefined;
   /** Its approval did not carry to this version: shown under Needs you. */
   again?: boolean | undefined;
   onPick: () => void;
@@ -59,6 +61,8 @@ export interface Since {
   label: string;
   /** Some screen is still being compared, so the count is not settled. */
   settling: boolean;
+  /** Some state could not be compared. */
+  unread?: boolean;
 }
 
 const waits = ({ mark, again }: TreeState) => mark === 'changes' || mark === 'fixed' || again === true;
@@ -78,8 +82,17 @@ const waitingOnly = (screens: TreeScreen[]) =>
 
 const changedOnly = (screens: TreeScreen[]) =>
   only(
-    screens.filter((s) => s.changed),
-    (state) => state.changed,
+    screens.filter((s) => s.changed || s.states.some((state) => state.unread)),
+    (state) => state.changed || state.unread,
+  );
+
+/** Those found changed: states, or a screen where none of its states is. */
+const countChanged = (screens: TreeScreen[]) =>
+  rowsIn(
+    only(
+      screens.filter((s) => s.changed),
+      (state) => state.changed,
+    ),
   );
 
 /** How many rows there are: states, or the screen itself where none of its states is one. */
@@ -167,6 +180,31 @@ interface ChipsProps {
   since: (Since & { count: number }) | undefined;
 }
 
+/** What the count reads and what is said of it. No number is shown before it is final, and none
+    that says nothing differs where not all could be compared. */
+function countSaid({ settling, unread, count }: Since & { count: number }) {
+  if (settling) return { shown: '…', note: 'still comparing' };
+  if (!unread) return { shown: String(count), note: undefined };
+  return { shown: count > 0 ? String(count) : '?', note: 'some could not be compared' };
+}
+
+function ChangedChip({ since, chip }: { since: Since & { count: number }; chip: ComponentProps<'button'> }) {
+  const { shown, note } = countSaid(since);
+  return (
+    <button
+      {...chip}
+      {...plainTip(`Changed since ${since.label}${note ? `: ${note}` : ''}`)}
+      aria-busy={since.settling}
+    >
+      Changed {/* Its room is kept, so the other chips stay where they are. */}
+      <span className="dz-chip-count">
+        <span aria-hidden={since.settling}>{shown}</span>
+        {note && <span className="sr-only">, {note}</span>}
+      </span>
+    </button>
+  );
+}
+
 function Chips({ filter, onFilter, needs, since }: ChipsProps) {
   const chip = (to: Filter) => ({
     type: 'button' as const,
@@ -177,11 +215,7 @@ function Chips({ filter, onFilter, needs, since }: ChipsProps) {
   return (
     <div className="dz-chips" role="group" aria-label="Screens shown">
       <button {...chip('all')}>All</button>
-      {since && (
-        <button {...chip('changed')} {...plainTip(`Changed since ${since.label}`)} aria-busy={since.settling}>
-          {`Changed ${since.count}`}
-        </button>
-      )}
+      {since && <ChangedChip since={since} chip={chip('changed')} />}
       <button {...chip('needs')}>{needs > 0 ? `Needs you ${needs}` : 'Needs you'}</button>
     </div>
   );
@@ -254,7 +288,7 @@ export function ScreenTree(props: {
           filter={filter}
           onFilter={setFilter}
           needs={needs}
-          since={since && { ...since, count: rowsIn(changed) }}
+          since={since && { ...since, count: countChanged(screens) }}
         />
       )}
       {queue ?? <List screens={shown} empty={nothing(filter, since)} />}

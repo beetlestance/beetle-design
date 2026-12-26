@@ -91,11 +91,18 @@ async function carriedOver(deps: CarryDeps, project: string, shown: Version, dec
   return earlier;
 }
 
-/** Of these comparisons, those that found the two drawn the same. */
-async function foundSame(deps: CarryDeps, project: string, names: string[]): Promise<Set<string>> {
-  if (names.length === 0) return new Set();
+/** What the kept comparisons of these names found: the same or not; nothing for one not kept. */
+async function findings(deps: CarryDeps, project: string, names: string[]): Promise<Map<string, boolean>> {
+  if (names.length === 0) return new Map();
   const found = await deps.results.find(project, names, deps.runtime.now());
-  return new Set(found.filter((r) => isSame(r.body)).map((r) => r.name));
+  return new Map(found.map((r) => [r.name, isSame(r.body)]));
+}
+
+export interface Lapsed {
+  /** Screens whose approval does not hold at the version. */
+  lapsed: Set<string>;
+  /** Those of them that only wait for a comparison nobody has made yet. */
+  pending: Set<string>;
 }
 
 /** Of the screens approved at a version before `shown`, those whose approval does not carry to it. */
@@ -104,19 +111,26 @@ export async function lapsedApprovals(
   project: string,
   shown: Version,
   decisions: readonly DesignDecision[],
-): Promise<Set<string>> {
+): Promise<Lapsed> {
   const read = reader(deps, project);
-  const lapsed = new Set<string>();
+  const out: Lapsed = { lapsed: new Set(), pending: new Set() };
   const needed: { screen: string; names: string[] }[] = [];
   for (const { version, screen } of await carriedOver(deps, project, shown, decisions)) {
     const verdict = await verdictOf(read, version, shown.id, screen);
-    if (verdict === 'changed') lapsed.add(screen);
+    if (verdict === 'changed') out.lapsed.add(screen);
     else if (verdict !== 'holds') needed.push({ screen, names: verdict });
   }
-  const names = needed.flatMap((n) => n.names);
-  const same = await foundSame(deps, project, names);
-  for (const n of needed) if (!n.names.every((name) => same.has(name))) lapsed.add(n.screen);
-  return lapsed;
+  const same = await findings(
+    deps,
+    project,
+    needed.flatMap((n) => n.names),
+  );
+  for (const { screen, names } of needed) {
+    if (names.every((name) => same.get(name) === true)) continue;
+    out.lapsed.add(screen);
+    if (!names.some((name) => same.get(name) === false)) out.pending.add(screen);
+  }
+  return out;
 }
 
 const screensIn = (files: Files) =>

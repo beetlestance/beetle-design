@@ -14,7 +14,7 @@ by small operations. Code:
 | --- | --- |
 | `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses) (`design-states`) |
+| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 100 states a screen (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
@@ -603,7 +603,9 @@ handoff before anybody opened the new version gets `changed` for the screens who
 
 On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
 One that did not carry is listed under [Changed and Needs you](web.md#changed-since-the-version-before)
-and says what changed; neither is said while its screen is still being compared.
+and says what changed. While its screen is being compared the panel says "Approved at v1, comparing
+with v2", and Home counts it apart ("2 approvals not compared yet"; a project's `comparing`), not as
+not decided. Somebody who may approve has to open the design for that comparison to be made.
 
 Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a screen that differs only
 in those is not changed and its approval carries, unless a style selects on those attributes.

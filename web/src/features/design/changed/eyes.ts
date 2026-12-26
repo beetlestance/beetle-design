@@ -5,7 +5,7 @@ import { FRAMES } from '../frames.js';
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
-const ANSWER_MS = 20_000;
+const ANSWER_MS = 8_000;
 
 export interface Size {
   width: number;

@@ -154,9 +154,26 @@ function inner(el: Element, style: CSSStyleDeclaration, inside: Around, going: G
     else if (node instanceof Text && set !== undefined && node.data.trim()) words(node, set, inside, going.out);
 }
 
-/** A picture not read yet has no size. */
-export const picturesReady = (): Promise<unknown> =>
-  Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
+const PICTURES_MS = 3000;
+
+/** Waits for the pictures, which have no size before they are read; fails when one does not arrive.
+    Not by `decode()`: in a frame that is not painted, as a hidden one is not, it never ends. */
+export async function picturesReady(): Promise<void> {
+  const waiting = [...document.images]
+    .filter((image) => !image.complete)
+    .map((image) => {
+      // A lazy picture outside what is shown is never asked for.
+      image.loading = 'eager';
+      return new Promise((done) => {
+        image.addEventListener('load', done, { once: true });
+        image.addEventListener('error', done, { once: true });
+      });
+    });
+  if (waiting.length === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise((_, fail) => (timer = setTimeout(() => fail(new Error('a picture is late')), PICTURES_MS)));
+  await Promise.race([Promise.all(waiting), late]).finally(() => clearTimeout(timer));
+}
 
 /** The page on screen, in the order it is drawn in. */
 export function seen(): string {

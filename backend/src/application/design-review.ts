@@ -129,8 +129,8 @@ async function standing(
   const read = await readFiles(deps, at, version.id);
   const screens = read.ok ? screensIn(new Map(read.value.files.map((f) => [f.path, f.text]))) : new Set<string>();
   // A direction takes no decision.
-  const lapsed =
-    at.direction === undefined ? await lapsedApprovals(deps, at.project, version, review.decisions) : new Set<string>();
+  const decisions = at.direction === undefined ? review.decisions : [];
+  const { lapsed } = await lapsedApprovals(deps, at.project, version, decisions);
   const holding = review.decisions.filter((d) => !lapsed.has(d.screen));
   return {
     statuses: screenStatuses(screens, review.comments, holding),

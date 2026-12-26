@@ -38,7 +38,8 @@ neither.
   another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
   another role or lose access; where only the Owner may move it, it says why and Move stays off.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
-  to check or something not decided; **Changes requested**; **Approved** (everything is);
+  to check, something not decided or an approval not yet compared with the newest version;
+  **Changes requested**; **Approved** (everything is);
   **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
 - An organisation with no project says "No projects in <name> yet.", with **Add project** for its
   Admin. A new project goes into the open organisation; the dialog says so, and the push command
@@ -697,19 +698,29 @@ results, and any that could not be sent, stay in that browser (`localStorage`,
 **Changed** lists what looks different from the newest named version before the one shown, which its
 hover label names; there is no chip where there is none. The installation says which screens are
 made of something else (`GET /design/versions/{version}/differs`). The browser then draws each state of
-those screens as both versions have it, in every theme and size, in two hidden live frames
+those screens as both versions have it, in every theme and size, in hidden live frames
 (`features/design/changed/`), and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
 the words where they stand, what is painted, pictures, what a control is called and the hover and
 focus rules. Markup that draws the same is the same. A new screen or state is changed without drawing;
-so is every state where themes, sizes or direction changed, and a drawing that cannot be read. One
-difference settles a state.
+so is every state where themes, sizes or direction changed. One difference settles a state.
 
-The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one browser;
-a later visit, or another reader, draws nothing. It runs in idle time while the tab is visible, after
-the version's states have loaded, and the count settles as it goes. The same is done against the
-versions that screens were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of
-a design has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the
-runtime would now say otherwise.
+There is a frame for each side and size, and none is ever resized: a hidden frame learns of a resize
+only when the page around it is next rendered. Nothing in `seen.ts` may wait for a frame to be
+painted (`requestAnimationFrame`, `image.decode()`): a hidden one never is.
+
+A page that does not answer, or whose pictures do not arrive, is neither changed nor the same: its
+state is listed under Changed as "not compared", the count does not include it (with none found it
+reads "?"), and an approval waiting on it says it could not be compared. After three states in a row
+the rest are not tried. Nothing is kept of them, so a reload tries again.
+
+The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one
+browser; a later visit, or another reader, draws nothing. It runs in idle time while the tab is
+visible, after the version's states have loaded. Until it is done the chip reads "…" in place of a
+number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
+100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
+were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
+has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the runtime would
+now say otherwise.
 
 #### Measured
 

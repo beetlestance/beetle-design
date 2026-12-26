@@ -59,9 +59,9 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sides = useSides();
-  const { since, comparing } = useChangedHere();
-  // An approval that may yet carry is not asked for again while its screen is compared.
-  const lapsed = new Set(unheld.filter((id) => !comparing.has(id)));
+  const { since, approvals } = useChangedHere();
+  // An approval that may yet carry is not asked for again: only one that was found not to.
+  const lapsed = new Set(unheld.filter((id) => ['differs', 'unread'].includes(approvals.get(id) ?? 'differs')));
   // Which screens have variants changes seldom.
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const go = (id: string, change: Record<string, string>) => {
@@ -87,7 +87,8 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
       current: s.id === current,
       mark: status,
       count: open,
-      note: failed ? 'fails' : undefined,
+      note: failed ? 'fails' : since?.unread.has(`${at.id}/${s.id}`) ? 'not compared' : undefined,
+      unread: since?.unread.has(`${at.id}/${s.id}`),
       changed: since?.screens.get(at.id)?.has(s.id),
       again: lapsed.has(at.id) && since?.screens.get(at.id)?.has(s.id),
       onPick: () => {
@@ -150,7 +151,7 @@ export function DesignRail(props: RailProps) {
       screens={rows}
       selects={<Selects {...props} />}
       needs={countWaiting(rows) + gone}
-      since={since}
+      since={since && { ...since, unread: since.unread.size > 0 }}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
       steps={props.steps}
     />

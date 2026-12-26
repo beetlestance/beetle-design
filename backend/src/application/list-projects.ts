@@ -70,11 +70,13 @@ async function screensOf(deps: ListDeps, head: Head): Promise<readonly string[]>
 async function designProgressOf(deps: ListDeps, project: string) {
   const head = await deps.designs.version(project, 'head');
   const [screens, review] = await Promise.all([screensOf(deps, head), deps.designReviews.read(project)]);
-  const progress = { ...noProgress, screens: screens.length };
-  const lapsed = head ? await lapsedApprovals(deps, project, head, review.decisions) : new Set<string>();
+  const progress = { ...noProgress, screens: screens.length, comparing: 0 };
+  const none = { lapsed: new Set<string>(), pending: new Set<string>() };
+  const { lapsed, pending } = head ? await lapsedApprovals(deps, project, head, review.decisions) : none;
   const holding = review.decisions.filter((d) => !lapsed.has(d.screen));
-  for (const status of Object.values(screenStatuses(screens, review.comments, holding)))
+  for (const [screen, status] of Object.entries(screenStatuses(screens, review.comments, holding)))
     if (status !== 'undecided') progress[status]++;
+    else if (pending.has(screen)) progress.comparing++;
   countComments(progress, review.comments);
   return progress;
 }
