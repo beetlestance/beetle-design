@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.57.0
 
 - Added: a screen's compare view has previous, the place and next at the panel's foot.
 - Changed: a design Review's headings are small capitals, and Screens counts the rows it lists.
