@@ -944,7 +944,8 @@ links a bug's comment, and has **Undo**. A link to a sorted finding says how it 
 ### Components in Review
 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,
-**Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
+**Screens** and **Components**, and a third, [Stylesheet](#stylesheet). Icons and artwork are not
+among them ([designs](designs.md#icons-and-artwork)). The Components list (`features/design/componentSection.tsx`) has
 a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
 comment, amber for a fix to check, blue for changed, hollow for nothing; at the end the word
 ("fixed", "changed") or the number of open comments, and only where there is neither the screens that
@@ -1018,7 +1019,37 @@ page are outlined with a dashed line, and the chosen part is named "Button · us
 stand at the bottom of the panel above previous and next, those before it at the top, and only the
 open one's list scrolls. A heading has a chevron, the name, a count and its icons, open or folded:
 choosing a filter or an order in a folded one opens it. The open one is in the link (`?list=`). A design
-without components, screenshot Review and Compare on variants have no sections.
+with neither components nor a Stylesheet page, screenshot Review and Compare on variants have no
+sections.
+
+### Stylesheet
+
+The third section of a design's Review panel (`features/design/stylesheet/`), with the pages that
+hold something, in this order: **Colours**, **Type**, **Spacing**, **Radius**, **Shadow** (the tokens
+of `tokens.json` whose names start `color.`, `font.`/`text.`/`type.`, `space.`/`spacing.`, `radius.`
+and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles/motion.css`),
+**Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts what the
+listed pages hold. A row is as a component's: blue and "changed" where the page differs from the last
+named version's, else hollow with the number it holds. The heading's filter has **All** and
+**Changed**. Previous, next, `j` and `k` go through the pages listed. The page is in the link
+(`?style=colours`).
+
+A page is drawn live on the stage by the frame, in the theme and size chosen, so its values, styles,
+icons and motions are the design's own; a long page scrolls inside. Each token says its value in that
+theme and how often the design reads it with `var()`; a dot marks what changed. Spacing and Radius
+run from small to large, the rest as the file has them. **Play** runs a motion on a sample: keyframes
+with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
+on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
+of every drawing, one larger than its cell scaled down, each laid out and painted only when near the
+view (`content-visibility`). There is nothing to edit, comment on, inspect or approve on these pages.
+A link to an icon's or an artwork's component opens its page; a link to a comment on one still opens
+it alone.
+
+The screens list may have named groups ([designs](designs.md#groups-of-screens),
+`components/ScreenGroups.tsx`): a heading that folds, with a rule around it, saying while folded the
+open comments and the mark inside. Folds are kept while the panel is made anew; going to a screen
+opens its group, and another filter or search opens all. Filter, search, counts and previous and next
+work through the groups.
 
 ### The Screens line
 

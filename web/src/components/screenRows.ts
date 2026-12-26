@@ -77,6 +77,8 @@ export interface TreeState {
 export interface TreeScreen {
   id: string;
   title: string;
+  /** The named group it is listed in; neighbours of one group stand under its name. */
+  group?: string | undefined;
   open: boolean;
   mark?: TreeMark | undefined;
   count?: number | undefined;

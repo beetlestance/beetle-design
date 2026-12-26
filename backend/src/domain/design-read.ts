@@ -102,6 +102,7 @@ export function outline(
       return {
         id: name,
         file,
+        ...(typeof s.group === 'string' ? { group: s.group } : {}),
         profiles: Array.isArray(s.profiles) ? s.profiles.filter((p): p is string => typeof p === 'string') : [],
         states: ids(s.states),
         elements: summaries(files.get(file) ?? ''),

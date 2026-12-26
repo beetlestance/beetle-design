@@ -32,6 +32,7 @@ import type { ReadyWorkspace } from './workspace.js';
 export const toComponent = (name: string): Change => ({
   component: name,
   list: 'components',
+  style: undefined,
   case: undefined,
   comment: undefined,
   finding: undefined,

@@ -16,6 +16,13 @@
         "additionalProperties": false,
         "required": ["profiles", "states"],
         "properties": {
+          "group": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "\\S",
+            "description": "Where the screen is listed: screens with the same group stand together under its name. It changes nothing that is drawn."
+          },
           "profiles": {
             "type": "array",
             "minItems": 1,

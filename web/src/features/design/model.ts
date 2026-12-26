@@ -21,6 +21,8 @@ export interface StateDef {
 export interface ScreenDef {
   id: string;
   title: string;
+  /** Where the screen is listed (states.json); screens of one group stand together. */
+  group?: string | undefined;
   profiles: string[];
   states: StateDef[];
 }
@@ -41,6 +43,8 @@ export interface Design {
   screens: ScreenDef[];
   tokens: LoadPayload['tokens'];
   css: string;
+  /** `styles/motion.css`, which `css` holds too. */
+  motion: string;
   schema: Record<string, unknown>;
   components: Record<string, string>;
   html: Record<string, string>;
@@ -96,12 +100,30 @@ export function titleOf(id: string): string {
 export const stateName = (id: string) => id.replaceAll('-', ' ');
 
 function screensOf(states: NonNullable<ReturnType<typeof readStates>>): ScreenDef[] {
-  return Object.entries(states.screens).map(([id, screen]) => ({
+  const screens = Object.entries(states.screens).map(([id, screen]) => ({
     id,
     title: titleOf(id),
+    group: screen.group,
     profiles: [...screen.profiles],
     states: screen.states.map((s) => ({ id: s.id, open: s.start?.open ?? null })),
   }));
+  return together(screens);
+}
+
+/** The design's order, with each group's screens brought to where its first one stands, so that
+    every view walks them as the panel lists them. */
+function together(screens: ScreenDef[]): ScreenDef[] {
+  const places = new Map<string, number>();
+  const place = screens.map(({ group }, at) => {
+    if (group === undefined) return at;
+    const first = places.get(group) ?? at;
+    places.set(group, first);
+    return first;
+  });
+  return screens
+    .map((screen, at) => ({ screen, at: place[at] as number }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ screen }) => screen);
 }
 
 const readStates = (files: Files, problems: FileProblem[]) => read(files, 'states.json', checkDesignStates, problems);
@@ -144,6 +166,7 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
     screens,
     tokens: tokensOf(tokens),
     css: Object.values(folder(files, 'styles/', '.css')).join('\n'),
+    motion: files.get('styles/motion.css') ?? '',
     schema,
     components: folder(files, 'components/', '.html'),
     html: folder(files, 'screens/', '.html'),

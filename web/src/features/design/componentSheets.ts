@@ -1,7 +1,7 @@
 /* The pages a design's components are shown on: one of its own, or a sheet that small components
    share by naming it (`<template data-sheet="Controls">`). A sheet is one row in the Components
    list, one place in the top bar's menu and one page on the stage. */
-import { listedComponents } from './componentUses.js';
+import { listedComponents } from './stylesheet/pages.js';
 import { parseComponent } from './markup.js';
 import { titleOf, type Design } from './model.js';
 
