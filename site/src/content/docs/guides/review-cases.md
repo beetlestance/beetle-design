@@ -152,9 +152,10 @@ bottom picks the size. **Run** lets you press what opens a menu or dialog and mo
 - **Findings** (`h`) lists what [the checks](/guides/design-checks/) found on the page.
 
 People do not edit a design in the browser; [agents](/guides/connect-agent/) or the
-[command line](/guides/command-line/) do. The design's tabs are Review, [Matrix](/guides/matrix/),
-[Checks](/guides/design-checks/#the-whole-design) and [Directions](/guides/directions/)
-(`1` to `4`).
+[command line](/guides/command-line/) do. The design's tabs are Review, [Matrix](/guides/matrix/) and
+[Checks](/guides/design-checks/#the-whole-design) (`1` to `3`). **Compare** in the bottom bar holds
+the screen against an earlier version, the implementation or its
+[variants](/guides/directions/).
 
 ## Export comments
 

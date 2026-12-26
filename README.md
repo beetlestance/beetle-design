@@ -16,7 +16,7 @@ can sit beside them in the same project.
 - **Check before you look.** Checks finds accessibility, formatting, token and layout problems.
   Break UI fills screens with worst-case content and suggests CSS fixes.
 - **Compare.** Put a design beside screenshots of the built app, or one version beside another.
-- **Try directions.** Ask an agent for alternatives, compare them and pick one.
+- **Try variants.** Ask an agent for alternatives, compare them and pick one.
 - **Hand off.** Download an approved version with its tokens, markup, content and open comments.
 - **Use agents.** MCP server with browser sign-in, an agent skill, a `beetle-design` command and
   an HTTP API.
