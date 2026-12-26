@@ -3,9 +3,10 @@ import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff, PanelButton, ZoomGroup } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment, type Choice } from '../../components/Segment.js';
-import { bySize, ViewDock } from '../../components/ViewDock.js';
+import { ViewDock } from '../../components/ViewDock.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
+import { NO_SHOTS, useSizes } from '../sides/sizes.js';
 import type { ReviewModel, Shot } from './model.js';
 import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './compare/modes.js';
 import { stageModes } from './stageModes.js';
@@ -76,19 +77,20 @@ function VariantChoice({ model, shot, onShot }: ShotProps) {
 function SizeChoices(props: ShotProps) {
   const { model, shot } = props;
   const pick = picking(props);
+  const sizes = useSizes(model.viewports);
   const width = model.viewports.find((v) => v.id === shot.viewport)?.width;
   return (
     <>
       <Segment
         label="Viewport (v)"
         tray
-        choices={bySize(model.viewports).map((v) => ({
+        choices={sizes.map((v) => ({
           key: v.id,
           label: v.label,
           icon: viewportIcon(v.width),
           title: `${v.label} (v)`,
           pressed: v.id === shot.viewport,
-          disabled: !shotAt(model, shot, shot.skin, v.id),
+          why: v.why ?? (shotAt(model, shot, shot.skin, v.id) ? undefined : NO_SHOTS),
           onPick: pick(shot.skin, v.id),
         }))}
       />

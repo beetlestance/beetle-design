@@ -1,7 +1,9 @@
 /* The implementation's side of the Matrix's filter panel: as the design's, then the changes between
-   revisions, with the kinds of problem and open comments that only screenshots have. */
+   revisions, with the kinds of problem that only screenshots have. */
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { ChipGroup, MatrixPanel, type Chip } from '../../sides/MatrixPanel.js';
+import { useSides } from '../../sides/context.js';
+import { useSizes, type Size } from '../../sides/sizes.js';
 import type { ReviewModel } from '../model.js';
 import {
   FILTER_LABEL,
@@ -67,6 +69,36 @@ function several(
   }));
 }
 
+/** The sizes, with the design's that no screenshot has: their columns stand empty. */
+function sizeChips(sizes: Size[], model: ReviewModel, filters: MatrixFilters, onChange: Change): Chip[] {
+  const chips = several('viewports', model.viewports, filters, onChange);
+  return sizes.map(
+    ({ id, label, why }) =>
+      chips.find((c) => c.key === id) ?? {
+        key: id,
+        label,
+        why,
+        pressed: filters.viewports.length === 0,
+        onPick: () => undefined,
+      },
+  );
+}
+
+/** The design's contents, in their place and off: screenshots have what they were taken with. */
+function Content() {
+  const { design } = useSides();
+  if (!design) return null;
+  const why = 'Content is of the design alone';
+  const chips = design.file.profiles.map(({ id, label }) => ({
+    key: id,
+    label,
+    why,
+    pressed: false,
+    onPick: () => undefined,
+  }));
+  return <ChipGroup legend="Content" chips={chips} />;
+}
+
 /** Escape anywhere in the panel, the search field included, goes back to the grid. */
 function useEscape() {
   const panel = useRef<HTMLElement>(null);
@@ -96,6 +128,7 @@ interface PanelProps {
 export function FilterPanel(props: PanelProps) {
   const { model, filters, counts, onChange, searchRef } = props;
   const panel = useEscape();
+  const sizes = useSizes(model.viewports);
   const sections = [...new Set(model.cases.map((c) => c.section))].map((id) => ({ id, label: id }));
   return (
     <MatrixPanel
@@ -108,9 +141,10 @@ export function FilterPanel(props: PanelProps) {
       kinds={<Kinds {...{ model, filters, counts, onChange }} />}
       review={reviewChips(filters, onChange)}
       theme={several('skins', model.skins, filters, onChange)}
-      size={several('viewports', model.viewports, filters, onChange)}
+      size={sizeChips(sizes, model, filters, onChange)}
       screens={several('sections', sections, filters, onChange)}
     >
+      <Content />
       {props.revisions}
     </MatrixPanel>
   );

@@ -1,5 +1,6 @@
 /* The design's side of the Matrix's filter panel: as the implementation's, then the content. */
 import { ChipGroup, MatrixPanel, oneOf, type Chip } from '../sides/MatrixPanel.js';
+import { useSizes } from '../sides/sizes.js';
 import type { Design } from './model.js';
 import { byWidth } from './matrixSize.js';
 import { chosen, wantedOf, type Filter } from './matrixFilter.js';
@@ -34,6 +35,8 @@ function several(props: Props, key: Filter, all: { id: string; label: string }[]
 export function MatrixFilters(props: Props) {
   const { design, params, profile, onChange } = props;
   const wanted = wantedOf(params);
+  const sizes = useSizes(design.file.viewports);
+  const chips = several(props, 'vps', byWidth(design.file.viewports));
   return (
     <MatrixPanel
       search={{ value: wanted.search, onChange: (find) => onChange({ find: find || undefined }) }}
@@ -45,7 +48,10 @@ export function MatrixFilters(props: Props) {
         (key) => onChange({ stands: key === 'any' ? undefined : key }),
       )}
       theme={several(props, 'skins', design.file.skins)}
-      size={several(props, 'vps', byWidth(design.file.viewports))}
+      size={sizes.map(
+        ({ id, label, why }) =>
+          chips.find((c) => c.key === id) ?? { key: id, label, why, pressed: false, onPick: () => undefined },
+      )}
       screens={several(
         props,
         'screens',

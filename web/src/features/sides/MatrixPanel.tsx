@@ -1,6 +1,7 @@
 /* The Matrix's filter panel, the same on both sides: search, which states, the review status, then
    the themes, sizes and screens shown, and what one side alone filters by. Styles:
    styles/matrix.css. */
+import { tip } from '../../components/HoverLabel.js';
 import { useId, type ReactNode, type RefObject } from 'react';
 
 export interface Chip {
@@ -8,6 +9,8 @@ export interface Chip {
   label: string;
   pressed: boolean;
   onPick: () => void;
+  /** Why it cannot be chosen: off, but still in the tab order so the reason can be read. */
+  why?: string | undefined;
   /** How many it would show, where that is told. */
   count?: number;
 }
@@ -18,7 +21,15 @@ export function ChipGroup({ legend, chips }: { legend: string; chips: Chip[] }) 
       <legend>{legend}</legend>
       <div className="chips">
         {chips.map((c) => (
-          <button key={c.key} type="button" className="chip" aria-pressed={c.pressed} onClick={c.onPick}>
+          <button
+            key={c.key}
+            type="button"
+            className="chip"
+            aria-pressed={c.pressed}
+            aria-disabled={c.why === undefined ? undefined : true}
+            {...(c.why === undefined ? {} : tip(c.why))}
+            onClick={() => c.why === undefined && c.onPick()}
+          >
             {c.label}
             {c.count !== undefined && ' '}
             {c.count !== undefined && <span className="mx-chip-count">{c.count.toLocaleString()}</span>}

@@ -1,12 +1,12 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
    Compare, Run, and an agent editing now. */
+import { useSizes } from '../sides/sizes.js';
 import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff, PanelButton } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
-import { bySize } from '../../components/ViewDock.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { conditionsIn } from './breakUi/link.js';
 import type { ConditionId } from './breaking/findings.js';
@@ -45,17 +45,19 @@ export function SizeChoices(props: {
   const { viewports } = workspace.design.file;
   const width = viewports.find((v) => v.id === current)?.width;
   const narrow = on.includes('320');
+  const sizes = useSizes(viewports);
   return (
     <>
       <Segment
         label="Viewport (v)"
         tray
-        choices={bySize(viewports).map((v) => ({
+        choices={sizes.map((v) => ({
           key: v.id,
           label: v.label,
           icon: viewportIcon(v.width),
           title: `${v.label} (v): ${v.width} px`,
           pressed: v.id === current && !narrow,
+          why: v.why,
           onPick: () => change({ vp: v.id, at: undefined }),
         }))}
       />
