@@ -4,6 +4,7 @@
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
+import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
 import {
@@ -64,6 +65,43 @@ function onClick(event: MouseEvent) {
   else if (shown?.pin) picked(shown, target, event);
 }
 
+/** The part last told under the pointer, so that a move within it says nothing. */
+let over = '';
+
+function pointed(at: LoadPayload, target: Element | null, press: boolean) {
+  const part = target && pointedAt(at.screenPath, target);
+  over = part ? `${part.file}#${part.id} ${part.copy}` : '';
+  say({ bd: 1, type: 'pointed', key: at.key, press, part });
+}
+
+/** Inspect's pointer: one look per frame drawn, told when it reaches another part. */
+function points() {
+  let target: Element | null = null;
+  let waiting = false;
+  const look = () => {
+    waiting = false;
+    if (!shown?.inspect) return;
+    const part = target && pointedAt(shown.screenPath, target);
+    if ((part ? `${part.file}#${part.id} ${part.copy}` : '') !== over) pointed(shown, target, false);
+  };
+  const to = (next: EventTarget | null) => {
+    target = next instanceof Element ? next : null;
+    if (waiting || !shown?.inspect) return;
+    waiting = true;
+    requestAnimationFrame(look);
+  };
+  document.addEventListener('mousemove', (event) => to(event.target));
+  document.documentElement.addEventListener('mouseleave', () => to(null));
+  // Not `click`: a disabled control is a part too, and gets none.
+  document.addEventListener('pointerup', (event) => {
+    if (shown?.inspect && event.button === 0 && event.target instanceof Element) pointed(shown, event.target, true);
+  });
+  // What was under the pointer has moved from under it.
+  document.addEventListener('scroll', () => shown?.inspect && over && pointed(shown, null, false), true);
+  // A press on a part must not focus it, or draw it pressed.
+  document.addEventListener('mousedown', (event) => shown?.inspect && event.preventDefault());
+}
+
 function picked(at: LoadPayload, target: Element, event: MouseEvent) {
   const hit = hitAt(at.screenPath, target, event.clientX, event.clientY);
   say({ bd: 1, type: 'picked', key: at.key, hit });
@@ -105,7 +143,8 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
   drawnAnew();
   drawn = reason === null ? { shared, reads } : undefined;
   window.scrollTo(0, scroll);
-  document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
+  over = '';
+  document.documentElement.style.cursor = payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';
   return reason;
 }
 
@@ -181,7 +220,16 @@ function heard(message: ToFrame, page: CheckPage | undefined): void {
     return;
   }
   if (message.type === 'measure') return void measured(message).catch(() => undefined);
+  if (message.type === 'parts' || message.type === 'details') return inspected(message);
   asked(message);
+}
+
+/** Inspect's questions. */
+function inspected(message: Extract<ToFrame, { type: 'parts' | 'details' }>) {
+  if (!shown) return;
+  const { key } = message;
+  if (message.type === 'parts') say({ bd: 1, type: 'parts', key, parts: partsShown(shown.screenPath) });
+  else say({ bd: 1, type: 'detailed', key, detail: detailOf(shown, message.part) });
 }
 
 /** Questions about where elements are. */
@@ -248,8 +296,11 @@ export function listen(page?: CheckPage) {
   document.addEventListener('click', onClick);
   document.addEventListener('auxclick', (event) => event.preventDefault());
   document.addEventListener('submit', (event) => event.preventDefault());
+  points();
   document.addEventListener('keydown', (event) => {
-    if (!shown?.run || event.key !== 'Escape') return;
+    if (event.key !== 'Escape') return;
+    if (shown?.inspect) say({ bd: 1, type: 'escaped', key: shown.key });
+    if (!shown?.run) return;
     closeAll();
     told(null);
   });

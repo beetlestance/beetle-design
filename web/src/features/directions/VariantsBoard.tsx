@@ -1,21 +1,19 @@
 /* Today's design and the open variants side by side, or one of them alone, with what is asked before
-   one is closed or made the next version. */
+   one is closed. An Admin picks here which variant a screen is taken from. */
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useProjectRole } from '../../app/account.js';
 import type { People } from '../../app/people.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
+import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { useKept } from '../design/kept.js';
 import { useDesignReview } from '../design/reviewData.js';
 import { isResolved, placedIn } from '../design/places.js';
-import { carried, screenPath } from '../design/view.js';
 import { versionLabel } from '../design/versions.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { ClosedDialog } from './ClosedDialog.js';
 import { useDirectionWrites, type Direction } from './data.js';
-import { nextName } from './model.js';
-import { UseDialog, type Asked } from './UseDialog.js';
+import type { Picking } from './usePicks.js';
 import { useVariant } from './useVariant.js';
 import { TODAY, type VariantsView } from './useVariantsView.js';
 import { VariantColumn, type ColumnProps, type Focused, type Shown } from './VariantColumn.js';
@@ -29,6 +27,7 @@ interface Common {
   focus: Focused;
   kept: ColumnProps['kept'];
   root: Element | null;
+  picking: Picking;
 }
 
 /** A design's comments on this screen that are not resolved. */
@@ -70,36 +69,46 @@ function TodayColumn({ common }: { common: Common }) {
 }
 
 interface Asking {
-  onUse: (direction: Direction, head: string, from: Element) => void;
   onClose: (direction: Direction, from: Element) => void;
 }
 
+/** Whether this screen of the next version is taken from this variant. */
+function Pick({ direction, common }: { direction: Direction; common: Common }) {
+  const { picks, toggle } = common.picking;
+  const { screen } = common.at;
+  const picked = picks[screen] === direction.id;
+  return (
+    <button
+      type="button"
+      className={picked ? 'btn ghost is-picked' : 'btn ghost'}
+      aria-pressed={picked}
+      aria-label={picked ? 'Picked: press to unpick' : `Pick ${direction.name}`}
+      {...(picked ? {} : tip('Pick for this screen'))}
+      onClick={() => toggle(screen, direction.id)}
+    >
+      {picked && <Icon name="approve" />}
+      {picked ? 'Picked' : 'Pick'}
+    </button>
+  );
+}
+
 /** What an Admin does with an open variant. It is closed from its own view. */
-function Actions(props: Asking & { direction: Direction; head: string | undefined; alone: boolean }) {
-  const { direction, head, alone, onUse, onClose } = props;
+function Actions({ direction, common, asking }: { direction: Direction; common: Common; asking: Asking }) {
   const admin = useProjectRole() === 'admin';
   if (!admin || direction.state !== 'open') return null;
   return (
     <>
-      {alone && (
+      {common.view.alone && (
         <button
           type="button"
           className="btn ghost"
           aria-label={`Close ${direction.name}`}
-          onClick={(event) => onClose(direction, event.currentTarget)}
+          onClick={(event) => asking.onClose(direction, event.currentTarget)}
         >
           Close
         </button>
       )}
-      <button
-        type="button"
-        className="btn ghost"
-        aria-label={`Make next version: ${direction.name}`}
-        disabled={head === undefined}
-        onClick={(event) => head !== undefined && onUse(direction, head, event.currentTarget)}
-      >
-        Make next version
-      </button>
+      {direction.differs.includes(common.at.screen) && <Pick direction={direction} common={common} />}
     </>
   );
 }
@@ -115,7 +124,7 @@ function DirectionColumn({ direction, common, asking }: { direction: Direction; 
       variant={variant}
       count={useCountHere(common, design, direction.id)}
       editing={direction.editing[0]?.agent}
-      actions={<Actions {...asking} direction={direction} head={design?.versionId} alone={common.view.alone} />}
+      actions={<Actions {...{ direction, common, asking }} />}
     />
   );
 }
@@ -141,20 +150,11 @@ function CloseDialog(props: { project: string; direction: Direction; from: Eleme
 
 /** The dialogs over the board, and what opens them. */
 function useDialogs({ today, view, people }: Common, closed: Direction[]) {
-  const { project, answer } = today;
-  const navigate = useNavigate();
+  const { project } = today;
   const admin = useProjectRole() === 'admin';
-  const [asked, setAsked] = useState<Asked>();
   const [closing, setClosing] = useState<{ direction: Direction; from: Element }>();
   const [listed, setListed] = useState(false);
-  const asking: Asking = {
-    onUse: (direction, head, from) => setAsked({ direction, head, from }),
-    onClose: (direction, from) => setClosing({ direction, from }),
-  };
-  const used = () => {
-    const kept = carried(view.params, { version: undefined, state: view.params.get('state') ?? undefined });
-    void navigate(screenPath(project, view.screen?.id ?? today.design.file.entry) + kept);
-  };
+  const asking: Asking = { onClose: (direction, from) => setClosing({ direction, from }) };
   const dialogs = (
     <>
       {listed && (
@@ -171,16 +171,6 @@ function useDialogs({ today, view, people }: Common, closed: Direction[]) {
         />
       )}
       {closing && <CloseDialog project={project} {...closing} onDone={() => setClosing(undefined)} />}
-      {asked && (
-        <UseDialog
-          project={project}
-          asked={asked}
-          others={view.open.filter((d) => d.id !== asked.direction.id)}
-          next={nextName(answer.versions)}
-          onClose={() => setAsked(undefined)}
-          onUsed={used}
-        />
-      )}
     </>
   );
   return { asking, dialogs, openClosed: () => setListed(true) };

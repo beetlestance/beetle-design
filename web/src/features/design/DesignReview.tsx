@@ -21,6 +21,7 @@ import type { ScreenDef } from './model.js';
 import { findingLink } from './breakUi/link.js';
 import { useBreakLook, type BreakLook } from './breakUi/useBreakLook.js';
 import { pageOf } from './breaking/store.js';
+import { useInspect, type Inspecting } from './useInspect.js';
 import type { Finding } from './breaking/findings.js';
 import { carried, screenPath, showsVariants, useQueryChange } from './view.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
@@ -36,7 +37,7 @@ type Drawn = Parameters<typeof ReviewStage>[0]['look'];
 
 /** The findings as outlines, while their panel is open. */
 const found = ({ findings }: CheckedHere, { finding }: Reviewing) =>
-  findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding }));
+  findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding, name: f.part }));
 
 /** Comments, with what the checks found, or Break UI's findings, numbered. */
 function marksFor(reviewing: Reviewing, checked: CheckedHere, breaks: BreakLook, onNumber: (f: Finding) => void) {
@@ -64,8 +65,9 @@ function Stage(props: {
   chrome: StageChrome;
   onScale: (percent: number) => void;
   onElements: (anchors: Anchor[]) => void;
+  inspect: Inspecting;
 }) {
-  const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements } = props;
+  const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements, inspect } = props;
   const { run } = view;
   const { design } = workspace;
   const open = (finding: Finding) => view.change(findingLink(design, finding, pageOf(design, drawn.screen, finding)));
@@ -98,6 +100,7 @@ function Stage(props: {
         onPick={reviewing.writing.pick}
         onSelect={select}
         onElements={reviewing.writing.draft ? onElements : undefined}
+        inspect={inspect.on ? inspect : undefined}
       />
     </main>
   );
@@ -111,11 +114,17 @@ function findingsCount({ result, findings }: CheckedHere, broke: number) {
 
 function useCommentKeys(reviewing: Reviewing) {
   useReviewKeys({
-    t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
-    h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
+    t: () => reviewing.toggle('comments'),
+    h: () => reviewing.toggle('checks'),
     c: reviewing.newComment,
     a: reviewing.approve,
   });
+}
+
+/** The keys of Inspect and Play, and what Inspect holds. */
+function useModes(view: ReviewView, place: string) {
+  useReviewKeys({ d: () => view.toggle('inspect'), r: () => view.toggle('play') });
+  return useInspect({ place, on: view.inspect, leave: () => view.change({ inspect: undefined }) });
 }
 
 interface ScreenProps {
@@ -127,10 +136,11 @@ function Screen({ workspace, screen }: ScreenProps) {
   const view = useReviewView(workspace, screen);
   const [percent, setPercent] = useState(100);
   const [elements, setElements] = useState<Anchor[]>([]);
-  const { look, state, run } = view;
-  const reviewing = useReviewing(workspace, { screen, state, run, look });
+  const { look, state, run, inspect: inspecting } = view;
+  const reviewing = useReviewing(workspace, { screen, state, run, inspect: inspecting, look });
   useCommentKeys(reviewing);
-  const marked = (reviewing.panel === 'checks' || reviewing.panel === 'none') && !run;
+  const inspect = useModes(view, `${screen.id}/${state.id}`);
+  const marked = (reviewing.panel === 'checks' || reviewing.panel === 'none') && !run && !inspecting;
   const breaks = useBreakLook(workspace, screen, { ...look, state, marked });
   const zoom = useBoardZoom(`${screen.id}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
@@ -146,6 +156,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     profile: look.profile.id,
     skin: look.skin.id,
     run,
+    inspect: inspecting,
     pin: reviewing.pin,
     fixture: breaks.fixture,
     conditions: breaks.conditions,
@@ -165,6 +176,7 @@ function Screen({ workspace, screen }: ScreenProps) {
         {...{ workspace, view, drawn, reviewing, checked, breaks, zoom, chrome }}
         onScale={setPercent}
         onElements={setElements}
+        inspect={inspect}
       />
       {chrome.shown && (
         <DesignRail
@@ -184,7 +196,7 @@ function Screen({ workspace, screen }: ScreenProps) {
         />
       )}
       <DesignPanels
-        {...{ workspace, view, screen, checked, breaks, reviewing, elements }}
+        {...{ workspace, view, screen, checked, breaks, reviewing, elements, inspect }}
         tabs={
           <PanelTabs
             tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}

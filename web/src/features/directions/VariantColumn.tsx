@@ -47,7 +47,7 @@ export interface ColumnProps {
   count: number;
   /** Agents editing it now. */
   editing: string | undefined;
-  /** Make next version, and Close, for who may. */
+  /** Pick, and Close, for who may. */
   actions: ReactNode;
   focus: Focused | undefined;
   /** The only one on view. */

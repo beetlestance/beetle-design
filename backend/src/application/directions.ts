@@ -33,7 +33,7 @@ export type DirectionView = Direction & { comments: CommentCounts; editing: Lock
 const judged = new Map<string, readonly string[]>();
 const keptJudged = 500;
 
-async function differsOf(deps: DirectionDeps, project: string, direction: Direction): Promise<string[]> {
+export async function differsOf(deps: DirectionDeps, project: string, direction: Direction): Promise<string[]> {
   const key = `${project}/${direction.head.id}`;
   let found = judged.get(key);
   if (!found) {
@@ -117,7 +117,7 @@ export async function closeDirection(deps: DirectionDeps, project: string, id: s
   return readDirection(deps, project, id);
 }
 
-const headMoved = (what: string) => fail(409, 'head_moved', `${what} Nothing was changed.`);
+export const headMoved = (what: string) => fail(409, 'head_moved', `${what} Nothing was changed.`);
 
 const directionMoved = (head: string) =>
   headMoved(`The direction's head is ${head}: it changed after you saw it. Look at it again.`);
@@ -136,7 +136,7 @@ function conflicting(files: readonly string[]) {
   return failure;
 }
 
-function invalid(problems: DesignProblem[]) {
+export function invalid(problems: DesignProblem[]) {
   const failure = fail(
     422,
     'design_invalid',
@@ -196,7 +196,7 @@ export async function useDirection(
     at: deps.runtime.now().toISOString(),
     files: stored.map(({ path, sha256, size }) => ({ path, sha256, size })),
   };
-  const result = await deps.directions.use(project, id, { head, designHead: merged.value.designHead, version });
+  const result = await deps.directions.use(project, [{ id, head }], { designHead: merged.value.designHead, version });
   if (result === 'missing') return noDirection();
   if (result === 'closed') return directionClosed();
   if (result === 'stale') return headMoved('The direction changed while it was being used; look at it again.');

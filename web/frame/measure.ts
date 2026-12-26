@@ -7,7 +7,7 @@ import { fileOf } from './marks.js';
 const hex = (n: string) => Math.round(Number(n)).toString(16).padStart(2, '0');
 
 /** `#rrggbb` as in tokens, with the opacity when it is not whole; undefined when nothing is painted. */
-function colour(value: string): string | undefined {
+export function colour(value: string): string | undefined {
   const [r, g, b, a = '1'] = value.match(/[\d.]+/g) ?? [];
   if (!value.startsWith('rgb') || r === undefined || g === undefined || b === undefined) return value;
   if (Number(a) === 0) return undefined;

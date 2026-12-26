@@ -1,0 +1,213 @@
+/* A part of a design in words a person knows, "Mark done button" or "Notes card": its accessible
+   name or its own words, else what its content is called, then its kind. Read from a version's
+   markup and fixtures. The one place a part is named. */
+import type { Anchor } from '../../../frame/protocol.js';
+import { elementIn } from './elements.js';
+import type { Design } from './model.js';
+
+const SHORT = 32;
+const HEADING = 'h1, h2, h3, h4, h5, h6, legend, caption, [role="heading"]';
+
+/** Words in a class or a role that say what a thing is. */
+const CALLED: Record<string, string> = {
+  card: 'card',
+  chip: 'chip',
+  tag: 'tag',
+  badge: 'badge',
+  pill: 'pill',
+  avatar: 'avatar',
+  toggle: 'switch',
+  switch: 'switch',
+  menu: 'menu',
+  menuitem: 'menu item',
+  banner: 'banner',
+  toolbar: 'toolbar',
+  dialog: 'dialog',
+  modal: 'dialog',
+  sheet: 'sheet',
+  tabs: 'tabs',
+  tab: 'tab',
+  btn: 'button',
+  button: 'button',
+  link: 'link',
+  row: 'row',
+  list: 'list',
+  field: 'field',
+  input: 'field',
+  checkbox: 'checkbox',
+  radio: 'option',
+  panel: 'panel',
+  sidebar: 'sidebar',
+  navigation: 'navigation',
+  nav: 'navigation',
+  alert: 'alert',
+  tooltip: 'tooltip',
+  heading: 'heading',
+  listitem: 'row',
+};
+
+const TAGS: Record<string, string> = {
+  button: 'button',
+  a: 'link',
+  h1: 'heading',
+  h2: 'heading',
+  h3: 'heading',
+  h4: 'heading',
+  h5: 'heading',
+  h6: 'heading',
+  select: 'field',
+  textarea: 'field',
+  img: 'image',
+  svg: 'image',
+  ul: 'list',
+  ol: 'list',
+  li: 'row',
+  table: 'table',
+  tr: 'row',
+  td: 'cell',
+  th: 'cell',
+  nav: 'navigation',
+  header: 'header',
+  footer: 'footer',
+  form: 'form',
+  section: 'section',
+  aside: 'sidebar',
+  dialog: 'dialog',
+  p: 'text',
+  label: 'field',
+};
+
+/** What a press does says more of these than a class does. */
+const FIRST = ['button', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'input', 'select', 'textarea'];
+
+const INPUTS: Record<string, string> = { checkbox: 'checkbox', radio: 'option', submit: 'button', button: 'button' };
+
+const spoken = (id: string) => id.replaceAll(/[-_]/g, ' ');
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The kind its class says, else, for a component's outermost element, the component. */
+function calledBy(el: Element, anchor: Anchor): string | undefined {
+  const named = [...el.classList].find((c) => CALLED[c]);
+  if (named) return CALLED[named];
+  const component = /^components\/(.+)\.html$/.exec(anchor.file)?.[1];
+  return component && !el.parentElement?.closest('[data-id]') ? spoken(component) : undefined;
+}
+
+export function kindOf(el: Element, anchor: Anchor): string | undefined {
+  const tag = el.localName;
+  if (tag === 'input') return INPUTS[el.getAttribute('type') ?? ''] ?? 'field';
+  const role = CALLED[el.getAttribute('role') ?? ''];
+  if (role) return role;
+  return FIRST.includes(tag) ? TAGS[tag] : (calledBy(el, anchor) ?? TAGS[tag]);
+}
+
+const at = (value: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .reduce<unknown>(
+      (from, k) => (from && typeof from === 'object' && Object.hasOwn(from, k) ? Reflect.get(from, k) : undefined),
+      value,
+    );
+
+interface Source {
+  design: Design;
+  fixture: Record<string, unknown>;
+}
+
+const defaultOf = ({ design }: Source, key: string) =>
+  at(design.schema, `properties.${key.replaceAll('.', '.properties.')}.default`);
+
+/** What a content key shows; in a list, only what every row shows alike. */
+function shownBy(source: Source, el: Element, key: string): string | undefined {
+  const list = el.closest('[data-each]')?.getAttribute('data-each');
+  const items = list ? at(source.fixture, list) : undefined;
+  const values = Array.isArray(items) ? items.map((item) => at(item, key)) : [];
+  const own = new Set(values.filter((v) => v !== undefined));
+  if (own.size > 1) return undefined;
+  const value = [...own][0] ?? at(source.fixture, key) ?? defaultOf(source, key);
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+}
+
+const tidy = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
+
+/** The words in an element, as the fixture fills them in; one entry for each piece. */
+function words(source: Source, el: Element): string[] {
+  const key = el.getAttribute('data-k');
+  if (key !== null) return [tidy(shownBy(source, el, key))].filter(Boolean);
+  return [...el.childNodes].flatMap((node) => {
+    if (node instanceof Element) return words(source, node);
+    return node.nodeType === Node.TEXT_NODE && tidy(node.textContent) ? [tidy(node.textContent)] : [];
+  });
+}
+
+/** The words of what labels it: the element `aria-labelledby` names, or the field's label. */
+function labelledBy(source: Source, el: Element): string {
+  const by = el.getAttribute('aria-labelledby')?.split(' ')[0];
+  const target = by ? (el.getRootNode() as ParentNode).querySelector(`#${CSS.escape(by)}`) : null;
+  const field = ['input', 'select', 'textarea'].includes(el.localName) ? el.closest('label') : null;
+  const from = target ?? field;
+  return from ? words(source, from).join(' ') : '';
+}
+
+/** The name given to assistive technology. */
+function labelled(source: Source, el: Element): string {
+  const direct = ['aria-label', 'alt', 'title', 'placeholder'].map((a) => tidy(el.getAttribute(a))).find(Boolean);
+  const said = direct ?? labelledBy(source, el);
+  if (said) return said;
+  const pressed = el.localName === 'input' && ['submit', 'button'].includes(el.getAttribute('type') ?? '');
+  return pressed ? tidy(el.getAttribute('value')) : '';
+}
+
+/** "detail.notes" on the element, or on the one element in it that shows content: "notes". */
+function keyWord(el: Element): string | undefined {
+  const keyed = ['data-k', 'data-v', 'data-each'];
+  const own = keyed.map((a) => el.getAttribute(a)).find((k) => k !== null);
+  const inside = [...el.querySelectorAll('[data-k], [data-v], [data-each]')];
+  const one = inside.length === 1 ? keyed.map((a) => inside[0]?.getAttribute(a)).find((k) => k != null) : undefined;
+  const key = own ?? one;
+  const word = key?.split('.').at(-1);
+  return word ? capital(spoken(word.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())) : undefined;
+}
+
+/** A part whose own words stand for it: they are one piece, or it is a thing to press. */
+function ownWords(source: Source, el: Element): string | undefined {
+  const found = words(source, el);
+  const pressed = ['button', 'a'].includes(el.localName);
+  return found.length === 1 || pressed ? found.join(' ') || undefined : undefined;
+}
+
+function nameOf(source: Source, el: Element): string | undefined {
+  const said = labelled(source, el);
+  if (said) return said;
+  const own = ownWords(source, el);
+  if (own && own.length <= SHORT) return own;
+  const heading = el.querySelector(HEADING);
+  const headed = heading ? words(source, heading).join(' ') : '';
+  if (headed && headed.length <= SHORT) return headed;
+  const word = keyWord(el);
+  if (word) return word;
+  return own && `${own.slice(0, SHORT - 1).trimEnd()}…`;
+}
+
+const fixtureOf = (design: Design, profile: string | undefined) =>
+  design.fixtures[profile ?? ''] ?? design.fixtures[design.file.profiles[0]?.id ?? ''] ?? {};
+
+/** "Mark done button"; undefined when the version lacks the part or nothing is known of it. */
+export function partName(design: Design, anchor: Anchor, profile?: string): string | undefined {
+  const el = elementIn(design, anchor);
+  if (!el) return undefined;
+  const kind = kindOf(el, anchor);
+  const name = nameOf({ design, fixture: fixtureOf(design, profile) }, el);
+  // "text" alone says nothing.
+  if (!name) return kind === 'text' || kind === undefined ? undefined : capital(kind);
+  if (!kind || name.toLowerCase().endsWith(kind)) return name;
+  return `${name} ${kind}`;
+}
+
+/** "On the Notes card", else "On el:d5". */
+export function onPart(name: string | undefined, id: string): string {
+  if (name === undefined) return `On el:${id}`;
+  // A kind alone starts with a capital only as a heading of its own.
+  const said = Object.values({ ...CALLED, ...TAGS }).includes(name.toLowerCase()) ? name.toLowerCase() : name;
+  return `On the ${said}`;
+}

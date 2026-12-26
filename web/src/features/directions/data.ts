@@ -4,15 +4,17 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   checkDesignDirectionResponse,
   checkDesignDirectionsResponse,
-  checkDesignDirectionUseResponse,
   checkDesignFilesResponse,
+  checkDesignPicksResponse,
   type DesignDirectionsResponse,
+  type DesignPicksRequest,
 } from '@beetle-design/contracts';
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
 import { pathOf } from '../design/data.js';
 import { parseDesign } from '../design/model.js';
 
 export type Direction = DesignDirectionsResponse['directions'][number];
+export type PicksRequest = DesignPicksRequest;
 
 const listPath = (project: string) => `${pathOf(project)}/directions`;
 
@@ -44,6 +46,26 @@ export function useDirectionFiles(project: string, id: string, head: string | un
   });
 }
 
+const posted = async (value?: unknown) => ({
+  method: 'POST',
+  csrf: await csrfToken(),
+  ...(value === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) }),
+});
+
+const sendPicks = async (project: string, request: PicksRequest) =>
+  write(`${listPath(project)}/picks`, await posted(request), checkDesignPicksResponse);
+
+/** What making the next version from these picks would also change; changes nothing. */
+export function usePicksPreview(project: string, request: PicksRequest) {
+  return useQuery({
+    queryKey: ['picks-preview', project, request],
+    queryFn: () => sendPicks(project, { ...request, dryRun: true }),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
 export function useDirectionWrites(project: string) {
   const client = useQueryClient();
   const onSettled = () =>
@@ -51,24 +73,15 @@ export function useDirectionWrites(project: string) {
       client.invalidateQueries({ queryKey: ['directions', project] }),
       client.invalidateQueries({ queryKey: ['design', project] }),
     ]);
-  const post = async (value?: unknown) => ({
-    method: 'POST',
-    csrf: await csrfToken(),
-    ...(value === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) }),
-  });
-  const use = useMutation({
-    mutationFn: async ({ id, head }: { id: string; head: string }) =>
-      write(`${listPath(project)}/${id}/use`, await post({ head }), checkDesignDirectionUseResponse),
-    onSettled,
-  });
+  const make = useMutation({ mutationFn: (request: PicksRequest) => sendPicks(project, request), onSettled });
   const close = useMutation({
     mutationFn: async (id: string) =>
-      write(`${listPath(project)}/${id}/close`, await post(), checkDesignDirectionResponse),
+      write(`${listPath(project)}/${id}/close`, await posted(), checkDesignDirectionResponse),
     onSettled,
   });
   const remove = useMutation({
     mutationFn: (id: string) => deletePath(`${listPath(project)}/${id}`),
     onSettled,
   });
-  return { use, close, remove };
+  return { make, close, remove };
 }

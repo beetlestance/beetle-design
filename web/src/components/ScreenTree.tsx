@@ -38,6 +38,8 @@ export interface TreeScreen {
   note?: string | undefined;
   /** Said after the name, open or not: "3 variants". */
   tag?: string | undefined;
+  /** A variant of it is picked: a tick after the tag. */
+  picked?: boolean | undefined;
   /** Waits for the reader: shown under Needs you. */
   needs?: boolean | undefined;
   onPick: () => void;
@@ -100,6 +102,12 @@ function Screen({ screen }: { screen: TreeScreen }) {
         </span>
         <span className="dz-stname">{screen.title}</span>
         {screen.tag && <span className="st-tag">{screen.tag}</span>}
+        {screen.picked && (
+          <span className="st-picked">
+            <Icon name="approve" />
+            <span className="sr-only">, picked</span>
+          </span>
+        )}
         {!screen.open && (
           <>
             {screen.note && <span className="dz-fails">{screen.note}</span>}

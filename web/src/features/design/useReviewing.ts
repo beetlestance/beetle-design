@@ -8,6 +8,7 @@ import { thisBrowser } from '../../app/browser.js';
 import { useResolvedPin } from '../../components/resolved.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
+import { onPart, partName } from './partName.js';
 import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
@@ -25,6 +26,7 @@ export interface Looked {
   screen: ScreenDef;
   state: StateDef;
   run: boolean;
+  inspect?: boolean;
   look: { skin: { id: string }; viewport: { id: string }; profile: { id: string } };
 }
 
@@ -81,6 +83,7 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
 /** A pin for each of this screen's comments, numbered in the order made. A resolved one keeps its
     number and has its pin only while `pinned` says so. */
 const marksOf = (
+  design: ReadyWorkspace['design'],
   mine: Placed[],
   pinned: (id: string) => boolean,
   selected: string | undefined,
@@ -91,6 +94,7 @@ const marksOf = (
       ...spot.element,
       comment: comment.id,
       n: i + 1,
+      on: onPart(partName(design, spot.element, comment.look.profile), spot.element.id),
       status: comment.status,
       selected: comment.id === selected,
     }))
@@ -99,10 +103,10 @@ const marksOf = (
   boxes: [],
 });
 
-function useDraft(screen: string, run: boolean) {
+function useDraft(screen: string, hidden: boolean) {
   const [draft, setDraft] = useState<Draft>();
-  // A draft belongs to the screen it was started on, and Run hides it.
-  const current = draft?.screen === screen && !run ? draft : undefined;
+  // A draft belongs to the screen it was started on; Run and Inspect hide it.
+  const current = draft?.screen === screen && !hidden ? draft : undefined;
   const [missed, setMissed] = useState(false);
   return {
     draft: current,
@@ -172,7 +176,8 @@ const seenAt = ({ look }: Looked) => ({
   browser: thisBrowser,
 });
 
-/** The panel and the finding chosen in it, both in the link. */
+/** The panel and the finding chosen in it, both in the link. Asking for a panel's list ends
+    Inspect, which has the panel while it is on. */
 function usePanel() {
   const [params, change] = useQueryChange();
   const asked = params.get('panel');
@@ -180,7 +185,7 @@ function usePanel() {
     asked === 'comments' || asked === 'checks' || asked === 'gone' || asked === 'none' ? asked : 'comments';
   return {
     panel,
-    setPanel: (next: Panel) => change({ panel: next }),
+    setPanel: (next: Panel) => change(next === 'none' ? { panel: next } : { panel: next, inspect: undefined }),
     finding: params.get('finding') ?? undefined,
     selectFinding: (finding: string | undefined) => change({ finding, panel: 'checks', break: undefined }),
   };
@@ -192,7 +197,9 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const comments = useComments(workspace, screen, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
-  const writing = useDraft(screen, at.run);
+  // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.
+  const bare = at.run || at.inspect === true;
+  const writing = useDraft(screen, bare);
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
   const own = usePanel();
@@ -203,10 +210,20 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     writes.reset();
   };
 
+  const [, change] = useQueryChange();
+  // From another mode, the comment key goes back to commenting.
   const newComment = () => {
-    if (readOnly || at.run) return;
-    writing.start();
+    if (bare) change({ run: undefined, inspect: undefined });
+    else if (!readOnly) writing.start();
   };
+
+  /** Comments on a part Inspect has chosen. */
+  const commentOn = (anchor: Anchor) => {
+    change({ run: undefined, inspect: undefined, panel: 'comments' });
+    writing.start({ file: anchor.file, id: anchor.id, fx: 0.5, fy: 0.5 });
+  };
+
+  const toggle = (panel: Panel) => shown.setPanel(!at.inspect && shown.panel === panel ? 'none' : panel);
 
   const send = async (text: string) => {
     const hit = writing.draft?.hit;
@@ -236,9 +253,12 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     ...shown,
     close,
     newComment,
+    commentOn,
+    toggle,
+    inspecting: at.inspect === true,
     send,
-    pin: !readOnly && !at.run,
-    marks: at.run ? undefined : marksOf(comments.mine, pinned, selected, writing.draft),
+    pin: !readOnly && !bare,
+    marks: bare ? undefined : marksOf(design, comments.mine, pinned, selected, writing.draft),
   };
 }
 

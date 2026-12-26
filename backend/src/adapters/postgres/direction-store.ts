@@ -34,7 +34,7 @@ const q = {
   shutOne: "UPDATE directions SET state = 'closed', closed_at = $1, closed_by = $2, closed_for = $3 WHERE id = $4",
   used: "UPDATE directions SET state = 'used', closed_at = $1, closed_by = $2, used_version = $3 WHERE id = $4",
   others: `UPDATE directions SET state = 'closed', closed_at = $1, closed_by = $2, closed_for = $3
-           WHERE project_id = $4 AND state = 'open' AND id <> $5`,
+           WHERE project_id = $4 AND state = 'open'`,
   drop: [
     'DELETE FROM direction_files WHERE version_id IN (SELECT id FROM direction_versions WHERE direction_id = $1)',
     'DELETE FROM direction_versions WHERE direction_id = $1',
@@ -123,15 +123,21 @@ export function postgresDirectionStore(pool: pg.Pool): DirectionStore {
         await sql.query(q.shutOne, [at, by, null, id]);
         return 'closed_now';
       }),
-    use: (projectId, id, { head, designHead: merged, version }) =>
+    use: (projectId, used, { designHead: merged, version }) =>
       transaction(pool, async (sql) => {
-        const mine = await after(sql, projectId, id, head);
-        if (typeof mine === 'string') return mine;
+        const names: string[] = [];
+        for (const { id, head } of used) {
+          const mine = await after(sql, projectId, id, head);
+          if (typeof mine === 'string') return mine;
+          names.push(mine.name);
+        }
         const current = await designHead(sql, projectId);
         if (!current || current.id !== merged) return 'moved';
         await insertDesignVersion(sql, projectId, Number(current.seq) + 1, version);
-        await sql.query(q.used, [version.at, version.by, version.id, id]);
-        await sql.query(q.others, [version.at, version.by, mine.name, projectId, id]);
+        for (const { id } of used) await sql.query(q.used, [version.at, version.by, version.id, id]);
+        // The others say which was used instead, where it was only one.
+        const instead = names.length === 1 ? (names[0] ?? null) : null;
+        await sql.query(q.others, [version.at, version.by, instead, projectId]);
         return 'used';
       }),
     remove: (projectId, id, record) =>

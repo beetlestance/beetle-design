@@ -9,6 +9,8 @@ import type { Finding } from './breaking/findings.js';
 export interface Pin extends Hit {
   comment: string;
   n: number;
+  /** "On the Notes card". */
+  on: string;
   status: 'open' | 'fixed' | 'resolved' | 'reopened';
   selected: boolean;
 }
@@ -17,6 +19,8 @@ export interface Found {
   anchors: Anchor[];
   severity: Severity;
   selected: boolean;
+  /** Its part in words. */
+  name?: string | undefined;
 }
 
 export interface Marks {
@@ -129,7 +133,9 @@ function FoundBoxes({ frame, found }: { frame: Frame; found: Found[] }) {
           aria-hidden="true"
           style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
         >
-          {f.selected && i === 0 && <b className={r.y * scale < 28 ? 'is-under' : undefined}>el:{a.id}</b>}
+          {f.selected && i === 0 && (
+            <b className={r.y * scale < 28 ? 'is-under' : undefined}>{f.name ?? `el:${a.id}`}</b>
+          )}
         </span>
       )),
     ),
@@ -156,7 +162,7 @@ export function FrameMarks(props: Frame & { marks: Marks; onSelect?: (comment: s
               type="button"
               className={`pin st-${pin.status}${pin.selected ? ' is-sel' : ''}`}
               style={at}
-              aria-label={`Comment ${pin.n}, ${pin.status}, on el:${pin.id}`}
+              aria-label={`Comment ${pin.n}, ${pin.status}, ${pin.on.replace(/^On/, 'on')}`}
               aria-pressed={pin.selected}
               onClick={() => onSelect?.(pin.comment)}
             >

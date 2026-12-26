@@ -6,7 +6,9 @@ import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
-import { drawingOf, stateName, type Design, type Look } from './model.js';
+import { InspectOverlay } from './InspectOverlay.js';
+import type { Inspecting } from './useInspect.js';
+import { drawingOf, stateName, type Design, type Drawing, type Look } from './model.js';
 import { useFit } from './useFit.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import { statusLabel } from './versions.js';
@@ -64,6 +66,28 @@ function Caption(props: { workspace: ReadyWorkspace; what: string; failed: boole
   );
 }
 
+const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
+  if (!drawing.ok) return drawing.reason;
+  return result && !result.ok ? result.reason : undefined;
+};
+
+const sizeOf = ({ width, height }: Viewport) => ({ width, height });
+
+/** The elements to ask the frame for: the marks', or the one inspected. */
+function anchorsIn(marks: Marks | undefined, inspect: Inspecting | undefined): Anchor[] | undefined {
+  if (!inspect) return anchorsOf(marks);
+  return inspect.chosen ? [{ file: inspect.chosen.file, id: inspect.chosen.id }] : [];
+}
+
+const inspectLinks = (inspect: Inspecting | undefined) =>
+  inspect && {
+    detailed: inspect.chosen,
+    onPointed: inspect.point,
+    onEscape: inspect.escape,
+    onParts: inspect.setParts,
+    onDetail: inspect.setDetail,
+  };
+
 export function ReviewStage(props: {
   workspace: ReadyWorkspace;
   look: Look;
@@ -81,14 +105,17 @@ export function ReviewStage(props: {
   onSelect: (comment: string) => void;
   /** Asks for the elements a comment can name, while one is being written. */
   onElements: ((anchors: Anchor[]) => void) | undefined;
+  /** Inspect, while it is on. */
+  inspect?: Inspecting | undefined;
 }) {
-  const { workspace, look, viewport, said, zoom, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
+  const { workspace, look, viewport, said, zoom, onScale, onOpened, marks, onPick, onSelect, onElements, inspect } =
+    props;
   const { ref, ...fit } = useFit(viewport.width, viewport.height);
   const scale = zoom.scaleOf(fit);
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const drawing = drawingOf(workspace.design, look);
-  const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
+  const failed = failureOf(drawing, result);
   const percent = Math.round(scale * 100);
   useEffect(() => onScale(percent), [percent, onScale]);
   return (
@@ -113,21 +140,21 @@ export function ReviewStage(props: {
               title={`${look.screen.title}, ${stateName(look.state.id)}, live design`}
               onResult={setResult}
               onOpened={onOpened}
-              anchors={anchorsOf(marks)}
+              anchors={anchorsIn(marks, inspect)}
               reveal={revealOf(marks)}
+              {...inspectLinks(inspect)}
               onRects={setRects}
               onPick={onPick}
               onElements={onElements}
             />
           )}
-          {drawing.ok && marks && (
-            <FrameMarks
-              marks={marks}
-              rects={rects}
-              scale={scale}
+          {drawing.ok && marks && <FrameMarks {...{ marks, rects, scale, onSelect }} {...sizeOf(viewport)} />}
+          {drawing.ok && inspect && (
+            <InspectOverlay
+              {...{ inspect, rects, scale }}
+              design={workspace.design}
+              profile={look.profile}
               width={viewport.width}
-              height={viewport.height}
-              onSelect={onSelect}
             />
           )}
           {failed !== undefined && (

@@ -32,6 +32,8 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'screens', label: 'Screens', group: 'Move', keys: ['1', '2', '3', '4'], remap: false, shown: '1–4' },
   one('approve', 'a', 'Approve', 'Review'),
   one('comment', 'c', 'New comment', 'Review'),
+  one('inspect', 'd', 'Inspect', 'Review'),
+  one('play', 'r', 'Play', 'Review'),
   one('comments', 't', 'Comments', 'Review'),
   one('checks', 'h', 'Findings', 'Review'),
   one('export', 'e', 'Export comments', 'Review'),

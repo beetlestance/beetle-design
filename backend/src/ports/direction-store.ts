@@ -45,8 +45,7 @@ export interface NewDirectionVersion {
 }
 
 export interface DirectionUse {
-  /** The direction's head the person saw, and the design's head the merge was made on. */
-  head: string;
+  /** The design's head the merge was made on. */
   designHead: string;
   /** The named version the merge makes. */
   version: NewDesignVersion;
@@ -80,9 +79,14 @@ export interface DirectionStore {
     next: NewDirectionVersion,
   ): Promise<'appended' | DirectionRefusal>;
   close(projectId: string, id: string, by: string, at: string): Promise<'closed_now' | 'missing' | 'closed'>;
-  /** Adds the merged version to the design, marks the direction used and closes the other open ones.
-      `moved` when the design's head is no longer `designHead`. */
-  use(projectId: string, id: string, use: DirectionUse): Promise<'used' | 'moved' | DirectionRefusal>;
+  /** Adds the merged version to the design, marks the directions used and closes the other open
+      ones. `head` is the one of each the person saw; `moved` when the design's head is no longer
+      `designHead`. */
+  use(
+    projectId: string,
+    used: readonly { id: string; head: string }[],
+    use: DirectionUse,
+  ): Promise<'used' | 'moved' | DirectionRefusal>;
   /** Deletes a direction that is not open, with its checkpoints and comments; its blobs are left to
       the unused-files sweep. */
   remove(projectId: string, id: string, record: AuditEvent): Promise<'removed' | 'missing' | 'open'>;

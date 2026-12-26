@@ -31,7 +31,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'stage',
     title: 'The live page',
-    text: 'Press an element to pin a comment to it. Run, at the end of the bottom bar, lets you use the page instead.',
+    text: 'Press an element to pin a comment to it. At the end of the bottom bar, Inspect shows a part’s details and Play lets you use the page.',
     keys: [
       ['c', 'comment'],
       ['f', 'focus mode'],

@@ -86,6 +86,8 @@ with `1` to `4` for its tabs:
 | `t` | Comments on this case |
 | `h` | Findings on this case |
 | `c` | New comment |
+| `d` | Inspect a design's page |
+| `r` | Play a design's page |
 | `a` | Approve |
 | `p` | Pin or unpin the view dock |
 | `0` / `Shift` `0` | Fit / 1:1 |
@@ -94,7 +96,7 @@ with `1` to `4` for its tabs:
 | `?` | The guide |
 | `2` | Matrix: every case at once |
 | `3` | Checks |
-| `Escape` | Close panels and the comment box, and leave focus mode |
+| `Escape` | Close panels and the comment box, leave Inspect, and leave focus mode |
 
 In the [Matrix](/guides/matrix/), `-` and `=` change the thumbnail size, `/` opens the filters
 and `z` the magnifier. The arrow keys and `Escape` always work: they are not single characters.

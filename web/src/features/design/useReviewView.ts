@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
-import { carried, lookOf, screenPath, useQueryChange } from './view.js';
+import { carried, lookOf, screenPath, toMode, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const defaultState = (screen: ScreenDef) =>
@@ -22,7 +22,9 @@ function useSteps(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef)
     const to = at(by);
     if (to.screen.id === screen.id) return pick(to.state);
     const panel = params.get('panel');
-    const kept = { state: to.state.id, ...(panel ? { panel } : {}) };
+    // Inspect goes along to the next screen.
+    const inspect = params.get('inspect') ?? undefined;
+    const kept = { state: to.state.id, ...(panel ? { panel } : {}), ...(inspect ? { inspect } : {}) };
     void navigate(screenPath(workspace.project, to.screen.id) + carried(params, kept));
   };
   const named = (by: number) => `${at(by).screen.title} · ${stateName(at(by).state.id)}`;
@@ -35,6 +37,7 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   const look = lookOf(workspace.design, params, theme);
   const state = screen.states.find((s) => s.id === params.get('state')) ?? defaultState(screen);
   const run = params.get('run') === '1';
+  const inspect = !run && params.get('inspect') === '1';
   const steps = useSteps(workspace, screen, state);
   const reset = () => state.id !== defaultState(screen).id && steps.pick(defaultState(screen));
   const after = (list: readonly { id: string }[], current: string) =>
@@ -51,7 +54,9 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
     const match = id === null ? defaultState(screen) : screen.states.find((s) => s.open === id);
     if (match && match.id !== state.id) steps.pick(match);
   };
-  return { look, state, run, change, reset, opened, ...steps };
+  // Pressed again, a mode's key goes back to commenting.
+  const toggle = (mode: 'inspect' | 'play') => change(toMode((mode === 'play' ? run : inspect) ? 'comment' : mode));
+  return { look, state, run, inspect, change, reset, opened, toggle, ...steps };
 }
 
 export type ReviewView = ReturnType<typeof useReviewView>;

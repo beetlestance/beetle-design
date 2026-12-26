@@ -1,7 +1,9 @@
 /* Review with Compare on variants: the screens at the left, today's design and the variants at the
    state on view, and the comments of the one in focus at the right. */
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
+import { useProjectRole } from '../../app/account.js';
 import type { People } from '../../app/people.js';
 import { Banner } from '../../components/Banner.js';
 import { PanelButton } from '../../components/DockParts.js';
@@ -15,10 +17,14 @@ import type { ScreenDef, StateDef } from '../design/model.js';
 import { useCheckHere, type CheckedHere } from '../design/useChecks.js';
 import { useReviewing, type Looked, type Reviewing } from '../design/useReviewing.js';
 import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
+import { carried, screenPath } from '../design/view.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { Direction } from './data.js';
-import { columnWorkspace, defaultStateOf, directionAnswer, statesOf } from './model.js';
+import { columnWorkspace, defaultStateOf, directionAnswer, nextName, statesOf } from './model.js';
+import { PicksBar } from './PicksBar.js';
+import { PicksDialog, type Asked } from './PicksDialog.js';
+import { usePicks, type Picking } from './usePicks.js';
 import { useVariant } from './useVariant.js';
 import { TODAY, type VariantsView } from './useVariantsView.js';
 import { placeIn, type Shown } from './VariantColumn.js';
@@ -106,8 +112,8 @@ function useKeys(view: VariantsView, reviewing: Reviewing) {
   });
 }
 
-function Stage(props: Props & { focused: InFocus; chrome: StageChrome }) {
-  const { workspace, view, directions, people, focused, chrome } = props;
+function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: Picking }) {
+  const { workspace, view, directions, people, focused, chrome, picking } = props;
   const { at, looked, reviewing, checked } = focused;
   const [elements, setElements] = useState<Anchor[]>([]);
   const [root, setRoot] = useState<Element | null>(null);
@@ -139,7 +145,7 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome }) {
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: variants of ${title}`}</h1>
         <VariantsBoard
-          {...{ at, people, focus, root }}
+          {...{ at, people, focus, root, picking }}
           today={workspace}
           view={moving}
           closed={directions.filter((d) => d.state !== 'open')}
@@ -156,11 +162,50 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome }) {
   );
 }
 
+/** The picks, said, and what making the next version from them asks first. */
+function useMaking({ workspace, view, directions }: Props) {
+  const { project, answer, design } = workspace;
+  const picking = usePicks(project, directions);
+  const navigate = useNavigate();
+  const admin = useProjectRole() === 'admin';
+  const [asked, setAsked] = useState<Asked>();
+  const variants = new Map(view.open.map((d) => [d.id, d.name]));
+  const titleOf = (id: string) => view.screens.find((s) => s.id === id)?.title ?? id;
+  const said = Object.entries(picking.picks).map(([screen, id]) => ({
+    screen,
+    said: `${titleOf(screen)} · ${variants.get(id)}`,
+  }));
+  const onMake = (from: Element) => {
+    const { picks } = picking;
+    const heads = view.open.filter((d) => Object.values(picks).includes(d.id)).map((d) => [d.id, d.head.id]);
+    setAsked({ request: { base: answer.head.id, picks, heads: Object.fromEntries(heads) }, from });
+  };
+  const made = () => {
+    picking.clear();
+    const kept = carried(view.params, { version: undefined, state: view.params.get('state') ?? undefined });
+    void navigate(screenPath(project, view.screen?.id ?? design.file.entry) + kept);
+  };
+  const bar = admin && said.length > 0 && <PicksBar picks={said} onRemove={picking.remove} onMake={onMake} />;
+  const dialog = asked && (
+    <PicksDialog
+      {...{ project, asked, variants, titleOf }}
+      unpicked={view.screens
+        .map((s) => s.id)
+        .filter((id) => !asked.request.picks[id] && view.open.some((d) => d.differs.includes(id)))}
+      next={nextName(answer.versions)}
+      onMade={made}
+      onClose={() => setAsked(undefined)}
+    />
+  );
+  return { picking, bar, dialog };
+}
+
 export function VariantsReview(props: Props) {
   const { workspace, view, directions } = props;
   const focused = useFocused(props);
   const { at, reviewing, checked, variant } = focused;
   const chrome = useStageChrome();
+  const { picking, bar, dialog } = useMaking(props);
   useKeys(view, reviewing);
   const { direction } = view;
   return (
@@ -174,12 +219,13 @@ export function VariantsReview(props: Props) {
       >
         <DesignTalk {...{ reviewing, checked }} broke={0} />
       </DesignTop>
-      <Stage {...props} focused={focused} chrome={chrome} />
+      <Stage {...props} focused={focused} chrome={chrome} picking={picking} />
       {chrome.shown && (
         <VariantsRail
           {...{ workspace, view, directions, reviewing }}
           variant={view.focus === TODAY ? undefined : variant.workspace?.design}
           current={at.state}
+          picked={Object.keys(picking.picks)}
         />
       )}
       <DesignDock
@@ -188,12 +234,14 @@ export function VariantsReview(props: Props) {
         groups={{
           panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
           size: <SizeChoices workspace={workspace} current={at.viewport.id} />,
+          picks: bar,
           compare: <CompareButton workspace={workspace} on onStop={view.stop} />,
           // A variant's prototype is run from its own view.
           play: view.alone && <Run view={view} />,
         }}
       />
       {chrome.exit}
+      {dialog}
       {view.closed && direction && (
         <Banner tone="warn">{`“${direction.name}” is ${direction.state} · read only.`}</Banner>
       )}

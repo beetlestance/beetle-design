@@ -38,6 +38,8 @@ export * from './design-name-request.js';
 export * from './design-operations-request.js';
 export * from './design-operations-response.js';
 export * from './design-outline-response.js';
+export * from './design-picks-request.js';
+export * from './design-picks-response.js';
 export * from './design-response.js';
 export * from './design-review-response.js';
 export * from './design-search-response.js';

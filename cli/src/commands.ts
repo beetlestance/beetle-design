@@ -357,7 +357,7 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
     words: 'direction',
     page: '/',
     about: 'Using or removing a direction, which is an Admin’s choice',
-    operations: ['useDirection', 'removeDirection'],
+    operations: ['useDirection', 'useDirectionPicks', 'removeDirection'],
   },
   {
     words: 'remove',

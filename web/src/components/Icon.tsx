@@ -75,6 +75,8 @@ const PATHS = {
     </>
   ),
   play: <path d="M8 5l11 7-11 7z" />,
+  commentMode: <path d="M4 5h16v11H9l-5 4zM12 7.5v6M9 10.5h6" />,
+  inspect: <path d="M4 4h4M11 4h4M4 4v4M4 11v4M11 11l9 3.5-4 1.5-1.5 4z" />,
   down: <path d="M6 9l6 6 6-6" />,
   skins: (
     <>

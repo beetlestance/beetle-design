@@ -40,6 +40,8 @@ export declare const designNameRequest: Validate;
 export declare const designOperationsRequest: Validate;
 export declare const designOperationsResponse: Validate;
 export declare const designOutlineResponse: Validate;
+export declare const designPicksRequest: Validate;
+export declare const designPicksResponse: Validate;
 export declare const designResponse: Validate;
 export declare const designReviewResponse: Validate;
 export declare const designSearchResponse: Validate;

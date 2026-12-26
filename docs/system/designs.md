@@ -235,13 +235,14 @@ on a direction.
 | `POST /` `{ name, sentence }` | Project Admin or **edit designs** | 201 from the design's head; 409 `too_many_directions` (4 are open), `direction_name_taken` (among open ones, case ignored) |
 | `POST /{d}/close` | The same | The direction, `closed` |
 | `POST /{d}/use` `{ head }` | Project Admin's session only | 201 `{ direction, version }` |
+| `POST /picks` `{ base, picks, heads?, dryRun? }` | Project Admin's session only | 201 `{ version, also }`; 200 with `version: null` for a dry run |
 | `DELETE /{d}` | Project Admin's session only | 204; 409 `direction_open` |
 
 A direction answers `{ id, name, sentence, state, from: { id, seq, name, after }, head, createdAt,
 by, differs, comments: { open, fixed, resolved }, editing, closed: { at, by, for } | null, version }`.
 `from.after` is the newest named version at or before the start; `differs` lists the screens it
 changed against the start ([below](#which-screens-differ)); `closed.for`
-names the direction used instead; `version` is the design version a used one became. Unknown:
+names the direction used instead (null when picks used more than one); `version` is the design version a used one became. Unknown:
 404 `direction_not_found`. A used or closed direction is read, never written or reopened (409
 `direction_closed` for edits, locks and every comment write).
 
@@ -264,6 +265,21 @@ passes the [checks](#checks), and may not place a component that one side remove
 and the other open ones are closed, in one transaction. `head` is the direction checkpoint the
 person saw; 409 `head_moved` when it, or the design's head during the merge, has changed. Screen
 locks do not stop it.
+
+**Picks** (`domain/picks.ts`, `application/direction-picks.ts`) make the next version from a
+direction for each of several screens: `picks` is `{ screen: direction }`, `base` the design's head
+the person saw, and `heads` the head of each direction they saw (409 `head_moved` for either). A
+screen left out keeps the design's; each picked direction must be open and change the screen. From
+each direction comes, by whole file, what only its picked screens use (their HTML, and a component no
+other screen places) and every file screens share that it changed (styles, tokens, other
+components, `states.json`, `design.json`, content). A shared file two picked directions changed
+differently is 409 `picks_conflict`, with the files and the directions in `problems`; a taken file
+the design changed since that direction started is 409 `merge_conflict`, and the checks apply as
+above. One named version is made, the picked directions are `used` and the other open ones closed,
+all or none; picking one direction for every screen it changes takes all of it. `also` lists, per
+direction, the shared files that change screens nobody picked. A dry run answers the same and the
+same refusals, and writes nothing. There is no token, CLI command or MCP tool for it: choosing is an
+Admin's, in the browser.
 
 **Removing** a used or closed direction deletes its rows and comments and is recorded in the audit
 list (`direction_removed`); the [unused-files sweep](services.md) frees what only it held.
