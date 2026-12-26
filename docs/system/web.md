@@ -253,6 +253,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
   chip off) and shows Content, off; the column, section and state names stand alike on both.
+  A long name wraps inside its chip, there and among a problem's places in Checks, so neither panel
+  scrolls sideways.
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
   warnings) and missing screenshots (broken). Under the list, folded: not scanned, changed in run,
