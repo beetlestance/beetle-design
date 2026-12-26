@@ -60,8 +60,20 @@ function addLength(out: StyleTokens, probe: HTMLElement, name: string, value: st
   }
 }
 
-/** It puts an element on the page for a moment, so it is called before anything is measured. */
+/** A version's tokens are the same object from one drawing to the next, and a probe per token is
+    not nothing. */
+const made = new WeakMap<LoadPayload['tokens'], Map<string, StyleTokens>>();
+
+/** It may put an element on the page for a moment, so it is called before anything is measured. */
 export function styleTokens({ tokens, skin }: LoadPayload): StyleTokens {
+  let of = made.get(tokens);
+  if (!of) made.set(tokens, (of = new Map()));
+  let found = of.get(skin);
+  if (!found) of.set(skin, (found = probed(tokens, skin)));
+  return found;
+}
+
+function probed(tokens: LoadPayload['tokens'], skin: string): StyleTokens {
   const colours = new Map<string, string>();
   const out: StyleTokens = { text: colours, background: colours, border: colours };
   const probe = document.createElement('span');

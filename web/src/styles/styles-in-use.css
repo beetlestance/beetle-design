@@ -148,6 +148,7 @@
 }
 .su-chip {
   display: block;
+  width: 100%;
   height: 56px;
   border-radius: var(--r-sm);
   box-shadow: var(--edge-strong);
