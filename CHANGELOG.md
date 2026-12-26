@@ -7,6 +7,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - Checks and Findings say what in a design still moves for a reader who asks for less motion: a motion, a transition
   or smooth scrolling its styles do not turn off. Fades and colour changes are not reported.
+- Once approved, the foot of the right panel says **Approved** with the time small beside it, and who approved on the
+  line below.
 
 ## 0.59.0
 
