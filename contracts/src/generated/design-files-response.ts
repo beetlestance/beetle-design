@@ -20,7 +20,7 @@ export const designFilesResponseSchema = {
     },
     "files": {
       "type": "array",
-      "maxItems": 300,
+      "maxItems": 600,
       "items": {
         "type": "object",
         "additionalProperties": false,

@@ -10,7 +10,7 @@
     "files": {
       "type": "array",
       "minItems": 4,
-      "maxItems": 300,
+      "maxItems": 600,
       "description": "Needs design.json, tokens.json, states.json, content.schema.json, a fixture for each profile and a file for each screen; 256 KiB a file, 4 MiB together.",
       "items": {
         "type": "object",

@@ -149,6 +149,11 @@ export interface Look {
   conditions?: Condition[] | undefined;
 }
 
+const stateCondition = /data-when\s*=\s*["']?state:/;
+
+const asksState = ({ components }: Design, screen: string) =>
+  [screen, ...Object.values(components)].some((html) => stateCondition.test(html));
+
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
 export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: false; reason: string };
 
@@ -171,6 +176,8 @@ export function drawingOf(design: Design, look: Look): Drawing {
       screenPath: `screens/${screen.id}.html`,
       fixture,
       open: state.open,
+      // Only where markup asks for it: opening a menu in Run mode else draws nothing anew.
+      ...(asksState(design, html) ? { state: state.id } : {}),
       run,
       pin,
       ...inspecting,

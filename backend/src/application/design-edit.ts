@@ -5,6 +5,7 @@ import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from 
 import { applyOperations, screenOf, type DesignOperation } from '../domain/design-edit.js';
 import { ensureIds, markupOf, MarkupError } from '../domain/design-html.js';
 import { changes, outline, search } from '../domain/design-read.js';
+import { partsOf, screensPlacing } from '../domain/handoff-parts.js';
 import { describeProblem, designProblems, type DesignProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignVersion } from '../ports/design-store.js';
@@ -50,6 +51,13 @@ export async function readOutline(deps: EditDeps, at: Place, version: string) {
   return { ok: true as const, value: outline(read.value.version.id, read.value.files, editing) };
 }
 
+/** Where an address of a screen is written: its component's file and id. */
+function drawnAt(files: ReadonlyMap<string, string>, file: string, address: string) {
+  const screen = screenOf(file);
+  const found = screen === undefined ? undefined : partsOf(files, screen).addresses.get(address);
+  return found && { ...found, address };
+}
+
 export async function readElement(
   deps: EditDeps,
   at: Place,
@@ -58,10 +66,16 @@ export async function readElement(
 ) {
   const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
-  const text = read.value.files.get(file);
-  if (text === undefined || !file.endsWith('.html')) return fail(404, 'element_not_found', `No markup file ${file}.`);
+  const { files } = read.value;
+  const drawn = id.includes('/') ? drawnAt(files, file, id) : { file, id };
+  if (!drawn) return fail(404, 'element_not_found', `${file} has no element ${id}.`);
+  const text = files.get(drawn.file);
+  if (text === undefined || !drawn.file.endsWith('.html'))
+    return fail(404, 'element_not_found', `No markup file ${drawn.file}.`);
+  const written = 'address' in drawn ? { screens: screensPlacing(files, drawn.file) } : {};
   try {
-    return { ok: true as const, value: { version: read.value.version.id, file, id, ...markupOf(text, id) } };
+    const value = { version: read.value.version.id, ...drawn, ...written, ...markupOf(text, drawn.id) };
+    return { ok: true as const, value };
   } catch (e) {
     if (e instanceof MarkupError) return fail(404, 'element_not_found', `${file} ${e.message}.`);
     throw e;

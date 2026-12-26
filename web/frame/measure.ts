@@ -1,8 +1,8 @@
 /* How each element is drawn: its place, size and the styles a reader sees, for Compare to set
    beside the same element in another version. */
 import { isShown } from './checks/problem.js';
-import { MEASURED_MAX, type Measured } from './protocol.js';
-import { fileOf } from './marks.js';
+import { anchorFor } from './address.js';
+import { anchorKey, MEASURED_MAX, type Measured } from './protocol.js';
 
 const hex = (n: string) => Math.round(Number(n)).toString(16).padStart(2, '0');
 
@@ -56,10 +56,10 @@ export function measure(screenPath: string): Measured[] {
   const copies = new Map<string, number>();
   const out: Measured[] = [];
   for (const el of document.body.querySelectorAll('[data-id]')) {
-    const id = (el.getAttribute('data-id') ?? '').split('.')[0] ?? '';
-    const file = fileOf(el, screenPath);
-    const copy = copies.get(`${file}#${id}`) ?? 0;
-    copies.set(`${file}#${id}`, copy + 1);
+    const { file, id } = anchorFor(el, screenPath);
+    const key = anchorKey({ file, id });
+    const copy = copies.get(key) ?? 0;
+    copies.set(key, copy + 1);
     // A hidden copy keeps its number, so the ones after it are still held beside their own.
     if (!isShown(el)) continue;
     if (out.length === MEASURED_MAX) break;

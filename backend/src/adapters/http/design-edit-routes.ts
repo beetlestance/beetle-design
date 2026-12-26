@@ -1,3 +1,4 @@
+import { addressPattern } from '@beetle-design/contracts/address';
 /* The agent editing API for a design (D2 step 3). Like review.json (decision 016) one URL takes
    either credential: a personal access token or a browser session (writes with CSRF), each within
    its person's role. A screen lock belongs to one credential. Refusals name each problem so an
@@ -21,7 +22,6 @@ import {
   type EditDeps,
 } from '../../application/design-edit.js';
 import { lockKey, type Holder } from '../../application/design-locks.js';
-import { idPattern } from '../../domain/design-html.js';
 import { designPathPattern } from '../../domain/design.js';
 import {
   answer,
@@ -52,8 +52,8 @@ function readRoutes(scope: FastifyInstance, deps: EditDeps): void {
 
   scope.get(`${design}/elements`, async (request, reply) => {
     const { file, id } = request.query as Query;
-    if (!file || !designPathPattern.test(file) || !id || !idPattern.test(id))
-      return bad(reply, 'Need file (a markup path) and id (an element id).');
+    if (!file || !designPathPattern.test(file) || !id || !addressPattern.test(id))
+      return bad(reply, 'Need file (a markup path) and id (an element id or address).');
     return answer(reply, await readElement(deps, placeOf(request), versionOf(request), { file, id }));
   });
 

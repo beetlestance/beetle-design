@@ -107,7 +107,12 @@ A screen is then a few lines, and a change to the part is one file.
   inside the use: \`<bd-use name="dialog"><bd-slot name="body">…</bd-slot></bd-use>\`. What fills it reads and is styled
   as where it is written. Unfilled, the slot shows its own content.
 - Other attributes of \`bd-use\` arrive on the component's element as \`data-prop-…\`, for variants.
-- Ids, comments and edits name an element by its file: \`components/menu.html\`.
+- On a screen, a part's element is addressed by its use's \`data-id\` and its own: \`m1/title\` (nested: \`panel/menu/row\`), in
+  \`screens/<id>.html\`. Comments, states' \`open\`, Inspect and \`read_element\` take that address; a \`bd-use\` without a
+  \`data-id\` gets one on saving. Markup in the screen, and in a slot, keeps its own id.
+- Edits change files, not addresses: to change a part for every screen that uses it, edit \`components/menu.html\` by id;
+  for one use only, edit the \`bd-use\` or the content it reads. An edit aimed at an address is refused and says which.
+- \`data-when="state:loading failed"\` shows an element only in those states of the screen, so no CSS needs a state's id.
 
 ## Motions
 

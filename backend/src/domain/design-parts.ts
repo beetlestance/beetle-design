@@ -1,7 +1,8 @@
 /* What a version's files must hold for components: a component's own `<style>`, its slots and what
    fills them, `data` on a `<bd-use>` and the motions used by name (motions.ts). Only markup that uses these is judged, so a design without
    them is as it was. The files have passed the other checks. Pure. */
-import { isDataPath } from '@beetle-design/contracts';
+import { isDataPath, type DesignStates } from '@beetle-design/contracts';
+import { statesNamed } from '@beetle-design/contracts/address';
 import { rulesOf, styleLineRules } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import type { DesignProblem, DesignText } from './design.js';
@@ -135,6 +136,37 @@ function dataProblems(files: Files, say: Say) {
   }
 }
 
+/** `data-when` on what is not drawn as an element of its own would be silently dropped. */
+const undrawn = new Set(['bd-use', 'bd-slot', 'template']);
+
+/** A state condition names states of its screen; in a component, of a screen that places it (of any
+    screen when none does). */
+function stateProblems(files: Files, sources: readonly Source[], say: Say) {
+  const { screens } = JSON.parse(files.get('states.json') ?? '{}') as DesignStates;
+  const placed = Object.keys(screens).map((id) => ({
+    path: `screens/${id}.html`,
+    components: partsOf(files, id).components,
+    states: (screens[id]?.states ?? []).map((s) => s.id),
+  }));
+  const statesFor = (path: string) => {
+    const own = placed.filter((s) => s.path === path || s.components.has(path));
+    return new Set((own.length || !path.startsWith('components/') ? own : placed).flatMap((s) => s.states));
+  };
+  for (const { path, elements } of sources) for (const el of elements) conditionProblems(path, el, statesFor, say);
+}
+
+function conditionProblems(path: string, el: Element, statesFor: (path: string) => Set<string>, say: Say) {
+  const named = statesNamed(el.attrs.get('data-when') ?? '');
+  if (!named) return;
+  if (undrawn.has(el.tag))
+    return say(path, el.line, `has data-when="state:…" on <${el.tag}>, which does not read it; put it on an element`);
+  if (named.length === 0) say(path, el.line, 'has data-when="state:" without a state');
+  const states = statesFor(path);
+  const whose = path.startsWith('components/') ? 'no screen that uses it has' : 'this screen does not have';
+  for (const name of named)
+    if (!states.has(name)) say(path, el.line, `names state "${name}" in data-when, which ${whose}`);
+}
+
 export function partProblems(texts: readonly DesignText[], problems: DesignProblem[]): void {
   const say: Say = (path, line, message) => {
     if (problems.length < 50) problems.push({ path, line, message });
@@ -152,5 +184,6 @@ export function partProblems(texts: readonly DesignText[], problems: DesignProbl
   }
   const files = new Map(texts.map((f) => [f.path, f.text]));
   dataProblems(files, say);
+  stateProblems(files, sources, say);
   motionProblems(files, say);
 }

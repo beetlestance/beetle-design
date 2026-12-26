@@ -1,7 +1,7 @@
 /* A part of a design in words a person knows, "Mark done button" or "Notes card": its accessible
    name or its own words, else what its content is called, then its kind. Read from a version's
    markup and fixtures. The one place a part is named. */
-import { chainOf } from '../../../frame/expand.js';
+import { chainOf, FILE, ROOT } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
@@ -91,8 +91,11 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 function calledBy(el: Element, anchor: Anchor): string | undefined {
   const named = [...el.classList].find((c) => CALLED[c]);
   if (named) return CALLED[named];
-  const component = /^components\/(.+)\.html$/.exec(anchor.file)?.[1];
-  return component && !el.parentElement?.closest('[data-id]') ? spoken(component) : undefined;
+  // Drawn by a component, the element says which; read from its file, the anchor does.
+  const drawn = el.getAttribute(FILE);
+  const component = /^components\/(.+)\.html$/.exec(drawn ?? anchor.file)?.[1];
+  const outermost = drawn === null ? !el.parentElement?.closest('[data-id]') : el.hasAttribute(ROOT);
+  return component && outermost ? spoken(component) : undefined;
 }
 
 export function kindOf(el: Element, anchor: Anchor): string | undefined {

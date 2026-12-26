@@ -1,6 +1,7 @@
 /* What Compare lists: the elements and files the installation says differ, with what differs read
    from the two versions' files, and which screen and state show each. */
 import type { DesignChangesResponse } from '@beetle-design/contracts';
+import { answersTo } from '../../../frame/address.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { elementIn, tagOf } from './elements.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
@@ -91,6 +92,12 @@ export function screenOf(item: ChangeItem, to: Design, current: ScreenDef): Scre
   return to.screens.find((s) => uses(to, s.id, name)) ?? current;
 }
 
+/** Whether an element is, or is inside, what a state opens. */
+function within(el: Element, screenPath: string, open: string): boolean {
+  for (let at: Element | null = el; at; at = at.parentElement) if (answersTo(at, screenPath, open)) return true;
+  return false;
+}
+
 /** For a change in the files, the state that opens what holds the element; else the one in the link
     (`asked`), or the screen's default. */
 export function stateOf(
@@ -102,6 +109,6 @@ export function stateOf(
   const el = item?.kind === 'Element' && item.anchor ? elementIn(design, item.anchor) : undefined;
   const named = item && item.kind !== 'Looks' ? undefined : screen.states.find((s) => s.id === asked);
   if (named) return named;
-  const open = screen.states.find((s) => s.open !== null && el?.closest(`[data-id="${CSS.escape(s.open)}"]`));
+  const open = screen.states.find((s) => s.open !== null && el && within(el, `screens/${screen.id}.html`, s.open));
   return open ?? screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
 }

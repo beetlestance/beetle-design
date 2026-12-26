@@ -55,7 +55,7 @@ when the next upload starts, or by the daily cleanup.
 
 | Limit                                     | Value   |
 | ----------------------------------------- | ------- |
-| Files in a design                         | 300     |
+| Files in a design                         | 600     |
 | One file                                  | 256 KiB, UTF-8 |
 | All files together                        | 4 MiB   |
 | Components inside components              | 8 deep  |

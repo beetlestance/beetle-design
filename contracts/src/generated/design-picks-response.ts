@@ -98,7 +98,7 @@ export const designPicksResponseSchema = {
           },
           "files": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 1200,
             "items": {
               "type": "string",
               "minLength": 1,

@@ -94,8 +94,8 @@ export const designOperationsRequestSchema = {
               },
               "id": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                "description": "An element's data-id within its file."
+                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "name": {
                 "type": "string",
@@ -134,8 +134,8 @@ export const designOperationsRequestSchema = {
               },
               "target": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                "description": "An element's data-id within its file."
+                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "at": {
                 "type": "string",
@@ -173,13 +173,13 @@ export const designOperationsRequestSchema = {
               },
               "id": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                "description": "An element's data-id within its file."
+                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "target": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                "description": "An element's data-id within its file."
+                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "at": {
                 "type": "string",
@@ -210,8 +210,8 @@ export const designOperationsRequestSchema = {
               },
               "id": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                "description": "An element's data-id within its file."
+                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               }
             },
             "description": "Removes an element with its children."

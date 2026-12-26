@@ -9,8 +9,12 @@ export type Files = ReadonlyMap<string, string>;
 export interface Parts {
   /** The paths of the components it places. */
   components: Set<string>;
-  /** The `data-id`s a state may open. Elements in a list's rows have none: each row numbers its own. */
+  /** What a state may open: `data-id`s and addresses. Elements in a list's rows have none: each row
+      numbers its own. */
   ids: Set<string>;
+  /** By address, the element in the file that writes it: an element a component draws is `use/id`,
+      and a use's own address names its component's outermost element. */
+  addresses: Map<string, { file: string; id: string }>;
   /** The content keys it binds, each with the list whose rows it is in. A row's key is as the row
       names it; `full` is the whole key it falls back to, when `data` makes that another one. */
   bound: { list: string | null; key: string; full?: string }[];
@@ -34,6 +38,11 @@ interface At {
   /** The list whose rows it is in, and the `data` around that list. */
   row: { list: string; chain: string[] } | null;
   depth: number;
+  /** What comes before an element's id in its address: '' for the screen's own, `m1/` in a use;
+      null under a use without an id, whose elements have none. */
+  use: string | null;
+  /** The uses whose component's outermost element comes next. */
+  stands: string[];
   /** What the use of this component gives its slots. */
   given: Map<string, { slot: Element; from: At }>;
 }
@@ -64,9 +73,23 @@ const slotsOf = (use: Element, from: At) =>
     use.children.filter((c) => c.tag === 'bd-slot').map((slot) => [slot.attrs.get('name') ?? '', { slot, from }]),
   );
 
+/** The addresses an element answers to; a list's copies share theirs. */
+function addressed(parts: Parts, el: Element, { file, use, stands, row }: At) {
+  if (el.id === undefined) return;
+  const own = use === null ? [] : [`${use}${el.id}`];
+  for (const name of [...stands, ...own]) parts.addresses.set(name, { file, id: el.id });
+  if (row === null) for (const name of [el.id, ...stands, ...own]) parts.ids.add(name);
+}
+
 function readerOf(files: Files) {
-  const parts: Parts = { components: new Set(), ids: new Set(), bound: [], data: [] };
+  const parts: Parts = { components: new Set(), ids: new Set(), addresses: new Map(), bound: [], data: [] };
   let placed = 0;
+  const parsed = new Map<string, Element[]>();
+  const elementsIn = (path: string, text: string) => {
+    const known = parsed.get(path) ?? elementsOf(text);
+    parsed.set(path, known);
+    return known;
+  };
 
   /** The template's element of a component that is placed; undefined, and why, when it cannot be. */
   const rootOf = (name: string, depth: number): Element | undefined => {
@@ -82,7 +105,7 @@ function readerOf(files: Files) {
       parts.problem ??= `components nest more than ${deepest} deep, or there are more than ${mostPlaced}`;
       return undefined;
     }
-    const root = elementsOf(text).find((e) => e.tag === 'template')?.children[0];
+    const root = elementsIn(path, text).find((e) => e.tag === 'template')?.children[0];
     if (!root) parts.problem ??= `${path} has no <template> with an element`;
     return root;
   };
@@ -95,7 +118,10 @@ function readerOf(files: Files) {
     if (!root) return;
     const chain = data === undefined ? at.chain : [...at.chain, data];
     const file = `components/${name}.html`;
-    visit(root, { ...at, file, chain, depth: at.depth + 1, given: slotsOf(use, at) });
+    const address = at.use === null || use.id === undefined ? null : `${at.use}${use.id}`;
+    const inside = address === null ? null : `${address}/`;
+    const stands = address === null ? at.stands : [...at.stands, address];
+    visit(root, { ...at, file, chain, depth: at.depth + 1, use: inside, stands, given: slotsOf(use, at) });
   };
 
   /** A slot's place in a component: what the use gives it, else its own content. */
@@ -104,20 +130,20 @@ function readerOf(files: Files) {
     if (!found) return el.children.forEach((child) => visit(child, at));
     // A list around the slot is around what fills it, unless that is written outside its `data`.
     const row = at.row && within(at.row.chain, found.from.chain) ? at.row : found.from.row;
-    return found.slot.children.forEach((child) => visit(child, { ...found.from, row }));
+    return found.slot.children.forEach((child) => visit(child, { ...found.from, stands: [], row }));
   };
 
   /** What an element binds; answers where what is inside it is read. */
   const note = (el: Element, at: At): At => {
-    if (el.id !== undefined && at.row === null) parts.ids.add(el.id);
-    let inside = at;
+    addressed(parts, el, at);
+    let inside = { ...at, stands: [] as string[] };
     for (const [name, key] of el.attrs) {
       if (!binds.test(name)) continue;
       if (name !== 'data-each') parts.bound.push(bindingOf(at, key));
       else {
         const list = [...at.chain, key].join('.');
         parts.bound.push({ list: null, key: list });
-        inside = { ...at, row: { list, chain: at.chain } };
+        inside = { ...inside, row: { list, chain: at.chain } };
       }
     }
     return inside;
@@ -139,7 +165,7 @@ export function partsOf(files: Files, screen: string): Parts {
   const { parts, visit } = readerOf(files);
   const file = `screens/${screen}.html`;
   for (const el of elementsOf(files.get(file) ?? ''))
-    if (!el.parent) visit(el, { file, chain: [], row: null, depth: 0, given: new Map() });
+    if (!el.parent) visit(el, { file, chain: [], row: null, depth: 0, use: '', stands: [], given: new Map() });
   return parts;
 }
 
@@ -148,6 +174,12 @@ export function whyNotLoading(parts: Parts, opens: string | undefined): string |
   if (parts.problem !== undefined) return parts.problem;
   return opens === undefined || parts.ids.has(opens) ? undefined : `no element with data-id "${opens}"`;
 }
+
+/** How many screens place a component, also through others. */
+export const screensPlacing = (files: Files, component: string): number =>
+  [...files.keys()]
+    .flatMap((path) => /^screens\/(.+)\.html$/.exec(path)?.[1] ?? [])
+    .filter((screen) => partsOf(files, screen).components.has(component)).length;
 
 const stateEntry = (files: Files, screen: string) =>
   JSON.stringify((JSON.parse(files.get('states.json') ?? 'null') as DesignStates | null)?.screens[screen]);

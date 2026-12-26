@@ -47,7 +47,7 @@ export const designCommentRequestSchema = {
         },
         "id": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+          "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"
         },
         "fx": {
           "type": "number",

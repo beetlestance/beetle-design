@@ -1,6 +1,7 @@
 /* A screen's markup with its components in place as the frame places them (frame/expand.ts), to be
    read and never shown: which element came from which file, and what content it reads. */
-import { chainOf, expand, FILE } from '../../../frame/expand.js';
+import { finder } from '../../../frame/address.js';
+import { chainOf, expand } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { parseMarkup } from './markup.js';
 import type { Design } from './model.js';
@@ -15,7 +16,7 @@ export interface Drawn {
 
 const screens = new WeakMap<Design, Map<string, Element>>();
 
-function drawnScreen(design: Design, screen: string): Element {
+export function drawnScreen(design: Design, screen: string): Element {
   const cache = screens.get(design) ?? new Map<string, Element>();
   screens.set(design, cache);
   let root = cache.get(screen);
@@ -28,14 +29,17 @@ function drawnScreen(design: Design, screen: string): Element {
   return root;
 }
 
-/** Where a screen, or any screen, draws an element of a design. */
-export function drawnAt(design: Design, { file, id }: Anchor, screen?: string): Drawn[] {
+const finders = new WeakMap<Element, ReturnType<typeof finder>>();
+
+/** Where a screen, or any screen, draws an element of a design (frame/address.ts). */
+export function drawnAt(design: Design, anchor: Anchor, screen?: string): Drawn[] {
   const names = screen !== undefined && Object.hasOwn(design.html, screen) ? [screen] : Object.keys(design.html);
-  return names.flatMap((name) =>
-    [...drawnScreen(design, name).querySelectorAll(`[data-id="${CSS.escape(id)}"]`)]
-      .filter((el) => (el.getAttribute(FILE) ?? `screens/${name}.html`) === file)
-      .map((el) => ({ screen: name, el, chain: chainOf(el) })),
-  );
+  return names.flatMap((name) => {
+    const root = drawnScreen(design, name);
+    const find = finders.get(root) ?? finder(root, `screens/${name}.html`);
+    finders.set(root, find);
+    return find(anchor).map((el) => ({ screen: name, el, chain: chainOf(el) }));
+  });
 }
 
 /** The content key as a whole: the key under the `data` around it. */

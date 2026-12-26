@@ -519,7 +519,8 @@ by comparing its parts (`sameDrawing`), not by keeping it as text.
 
 When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
 shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything
-else differs: the screen, state, skin or version, a list or its rows, `data-when`, `data-bind-*`, a text
+else differs: the screen, state, skin or version, a list or its rows, `data-when` (the state is sent
+only to a design that shows by state), `data-bind-*`, a text
 inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
 
@@ -532,7 +533,7 @@ press do nothing but tell), `wheel` and
 `gesture` (a pinch, [above](#zoom)) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
-2000 drawn elements with their boxes and styles, which Compare matches by file, `data-id` and copy
+2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
 (`differences.ts`); an endless animation is measured where it begins.
 
 ### The preview (`web/preview`)
@@ -549,7 +550,8 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
 frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
-`checked`: rule, severity, element (`data-id` and file), message, measurement. Within one look the checks share
+`checked`: rule, severity, element (`data-id` and file, the screen and an
+[address](designs.md#addresses) for a component's element), message, measurement. Within one look the checks share
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
 and nothing is kept for the next look. Two frames draw at once
 (one on a small machine, `workers.ts`), each its share of the combinations.
