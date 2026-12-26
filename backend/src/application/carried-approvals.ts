@@ -3,7 +3,7 @@
    (docs/system/designs.md#approvals-that-carry). Decided here, from kept comparisons, never from
    what a page says of itself. */
 import { setImmediate } from 'node:timers/promises';
-import type { DesignDiffersResponse } from '@beetle-design/contracts';
+import { heldName, type DesignDiffersResponse } from '@beetle-design/contracts';
 import { comparisonsFor } from '../domain/approval-carry.js';
 import { stateKey, type StateDecision } from '../domain/design-review.js';
 import type { Files } from '../domain/handoff-parts.js';
@@ -116,11 +116,18 @@ export async function carriedOver(
   return earlier;
 }
 
-/** What the kept comparisons of these names found: the same or not; nothing for one not kept. */
+/** What the kept comparisons of these names found: the same or not; nothing for one not kept. One
+    not made by the rule of today that was found the same by the one before is still the same. */
 export async function findings(deps: CarryDeps, project: string, names: string[]): Promise<Map<string, boolean>> {
   if (names.length === 0) return new Map();
-  const found = await deps.results.find(project, names, deps.runtime.now());
-  return new Map(found.map((r) => [r.name, isSame(r.body)]));
+  const held = new Map(names.map((name) => [heldName(name), name]));
+  const found = await deps.results.find(project, [...names, ...held.keys()], deps.runtime.now());
+  const out = new Map(found.filter((r) => !held.has(r.name)).map((r) => [r.name, isSame(r.body)]));
+  for (const r of found) {
+    const name = held.get(r.name);
+    if (name !== undefined && !out.has(name) && isSame(r.body)) out.set(name, true);
+  }
+  return out;
 }
 
 /** States, each as `screen/state`. */
