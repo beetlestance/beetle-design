@@ -2,11 +2,18 @@
 title: Resolve review comments with an agent
 description: Read review.json over HTTP, let an agent fix every open comment in one pass, and send the answers back.
 sidebar:
-  order: 7
+  order: 13
 ---
 
 Every comment a reviewer makes is a task an agent can read and resolve in one pass. The
 reviewer then checks only what the agent says it fixed.
+
+This page is for comments on screenshots. For comments on a live design, an
+[agent connected over MCP](/guides/connect-agent/) reads them with `read_review` and marks them
+with `mark_fixed` (the command line: `design review` and `design fixed`).
+
+The token needs **Comment and decide**, and its person must be an Admin of the project to mark
+comments fixed.
 
 ## 1. Read the review
 

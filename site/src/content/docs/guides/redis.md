@@ -2,7 +2,7 @@
 title: Keep sign-in state in Redis
 description: Hold pending sign-ins and the sign-in rate limit in Redis or Valkey instead of the backend's memory.
 sidebar:
-  order: 11
+  order: 23
 ---
 
 While someone signs in, Design keeps a short-lived record of the sign-in until the provider

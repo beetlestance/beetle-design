@@ -2,11 +2,11 @@
 title: Keep metadata in PostgreSQL
 description: Store projects, reviews, sessions and the rest of Design's records in an existing PostgreSQL database instead of SQLite.
 sidebar:
-  order: 12
+  order: 22
 ---
 
-Design keeps its records (projects and revisions, uploads, reviews, browser sessions, the push
-token's hash, members and roles, and the audit list) in a SQLite file on its data volume. It can keep them in a
+Design keeps its records (projects, revisions and designs, uploads, reviews, sessions, access
+token hashes, organisations, members and roles, and the audit list) in a SQLite file on its data volume. It can keep them in a
 PostgreSQL database you already run instead. Screenshots and thumbnails stay on the data volume,
 or in your bucket if you [use one](/guides/s3-storage/), so the volume is still needed.
 
@@ -31,7 +31,7 @@ or in your bucket if you [use one](/guides/s3-storage/), so the volume is still 
 4. If this installation already has projects, move them first (below). Otherwise run
    `docker compose up -d`. The backend log says
    `Metadata is stored in PostgreSQL: postgres (TLS) db.example.com:5432/design, schema "design_main".`
-   and, the first time, `PostgreSQL schema migrated from 0 to 1 (a new installation).`
+   and, the first time, that the schema was migrated (a new installation).
 
 ## Move an existing installation
 

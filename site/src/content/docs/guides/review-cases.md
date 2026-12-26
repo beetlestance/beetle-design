@@ -1,24 +1,25 @@
 ---
-title: Review cases
-description: Open a project and look at each case at full size, by keyboard or mouse.
+title: Review and approve
+description: Look at each screen and state at full size, comment on it and approve it, on screenshots and live designs.
 sidebar:
-  order: 6
+  order: 1
 ---
 
-Click a project's name on Home to open its **Review** screen. It shows the latest
-revision, one case at a time. The link has the case and shot in it, so a reload or
+Select a project's card on Home. A project of screenshots opens in **Review**, which shows the
+latest revision one case at a time; a live design opens in its Matrix, and choosing a screen
+there opens [Review of the design](#review-a-live-design). The rest of this page is about
+screenshots unless it says otherwise. The link has the case and shot in it, so a reload or
 a pasted link opens the same view.
 
 The first time you open Review in a browser, a five-step guide points out each part:
-the path, the screens, the review loop, the screenshot and the dock. Everything but the
-part it explains is dimmed; the screenshot itself is never dimmed or covered with a
-tint. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
+the path, the screens, the review loop, the screenshot and the dock. It rings the part it
+explains and dims nothing. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
 reviewing** close it (on Matrix and Checks, the last button is **Back to**
 that screen). Press `?`, or choose **Guide** in the help button's menu (a question mark in a
 circle, beside the screens), to see it again. Matrix and Checks have the same button and `?`
 key; there the guide starts at the
-screens, and steps about parts only Review has say so. The sample on Home, marked **Example**,
-is a good place to try it.
+screens, and steps about parts only Review has say so. The samples on Home, marked **Example**,
+are a good place to try it.
 
 ## What you see
 
@@ -88,6 +89,9 @@ the list behind **N resolved**: open it to read them and to see their pins, clos
 A link to a resolved comment opens it for you. The other comments keep their numbers. Designs and
 directions work the same way.
 
+When old screenshots have been [cleared](/guides/installation/#old-screenshots), that version
+says so and takes no new comment or approval.
+
 A comment on a screenshot that the revision no longer has is folded at the end of the list, with
 a small picture of how it was. A comment on a screen or state that is gone altogether is counted
 under **Needs you**, and a line at the foot of the side panel opens it with its old name, so you
@@ -127,9 +131,31 @@ Everything is saved in the installation at once, where an agent reads it as
 it no longer fits, or the installation refuses it, a message says why and nothing is
 saved.
 
+## Review a live design
+
+In a design, **Review** draws one screen live. The left panel picks the theme, the
+[content](/guides/design-checks/#look-at-the-content) and the screen and state; the bar at the
+bottom picks the size. **Run** lets you press what opens a menu or dialog and move between states.
+
+- **Comment:** press an element on the page, or press `c` and choose one from the list. The pin
+  follows the element through themes and sizes. An agent marks it fixed with a note; you then
+  **Resolve** or **Reopen** it.
+- **Approve** (`a`) applies to one screen, on a named version. A draft cannot be approved. When a
+  screen changed after you approved it, the panel names the files.
+- **Versions:** the version in the path lists the named ones and the latest draft. Older
+  versions are read only. From a named version you can
+  [compare](/guides/design-checks/#what-changed-between-two-versions) it or
+  [hand it off](/guides/design-implementation/#hand-a-version-to-whoever-builds-it).
+- **Findings** (`h`) lists what [the checks](/guides/design-checks/) found on the page.
+
+People do not edit a design in the browser; [agents](/guides/connect-agent/) or the
+[command line](/guides/command-line/) do. The design's tabs are Review, [Matrix](/guides/matrix/),
+[Checks](/guides/design-checks/#the-whole-design) and [Directions](/guides/directions/)
+(`1` to `4`).
+
 ## Export comments
 
-To take open feedback to a pull request or an issue, choose **Export comments** at the foot of
+This is for screenshot projects. To take open feedback to a pull request or an issue, choose **Export comments** at the foot of
 the side panel, or press `e`. The open and reopened comments made on the
 revision you are reviewing are chosen; comments from earlier revisions are under **From
 earlier revisions**, chosen only if you tick them, since they were made on an older

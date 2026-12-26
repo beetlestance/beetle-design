@@ -2,7 +2,7 @@
 title: Connect an agent
 description: Let an agent such as Claude Code read, edit and review designs over MCP, or with the agent skill.
 sidebar:
-  order: 4
+  order: 10
 ---
 
 An agent connects to an installation at one address, `https://design.example.com/mcp` (your
@@ -86,8 +86,8 @@ downloaded skill says all of this to the agent.
 
 Say, for example, "Show me three directions for Home". The agent starts each one as a named
 alternative to the design, with a sentence saying what is different, and edits it; the design stays
-as it is. At most four are open at a time. Screens to compare them, comment on them and choose one
-are coming; until then an agent can list and read them, and choosing takes a signed-in Admin.
+as it is. At most four are open at a time. You [compare them, comment and choose](/guides/directions/)
+on the design's **Directions** tab; an agent cannot choose.
 
 ## Without MCP
 

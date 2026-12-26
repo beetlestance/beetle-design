@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: The operations under /api/v1, the import route that takes a .zip, and the upload protocol that pushes a bundle in batches and chunks.
+description: The operations under /api/v1, the design routes, the import route that takes a .zip, and the upload protocol.
 sidebar:
   order: 2
 ---
@@ -18,24 +18,25 @@ and the operations in
 | `POST /api/v1/session`                             | Same-origin page | 201 `{ csrf, expiresAt, access, account }` and the session cookie |
 | `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access, account }`             |
 | `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
-| `GET /api/v1/installation`                         | Session, owner   | 200 `{ access, origin, provider, owner, sessionHours }` |
-| `GET /api/v1/sessions`                             | Session, owner   | 200 `{ sessionHours, total, sessions }`: this account's browsers |
-| `DELETE /api/v1/sessions/{id}`                     | Session and CSRF, owner | 204; signs out that browser                   |
-| `DELETE /api/v1/sessions`                          | Session and CSRF, owner | 204; signs out every browser, this one too   |
+| `GET /api/v1/installation`                         | Session (Admins) | 200 access, origin, provider, owner and screenshot storage |
+| `GET`, `PUT /api/v1/installation/screenshots`      | Session (Admins); CSRF to write | 200 `{ versions, bytes }` that clearing would take; 204 |
+| `GET /api/v1/sessions`                             | Session          | 200 `{ sessionHours, total, sessions }`: this account's browsers |
+| `DELETE /api/v1/sessions/{id}`                     | Session and CSRF | 204; signs out that browser                   |
+| `DELETE /api/v1/sessions`                          | Session and CSRF | 204; signs out every browser, this one too   |
 | `GET /api/v1/tokens`                               | Session          | 200 `{ tokens, next }`: your own, or everyone's with `all=1` (Admins) |
 | `POST /api/v1/tokens`                              | Session and CSRF | 201 `{ secret, token }`                              |
 | `DELETE /api/v1/tokens/{id}`                       | Session and CSRF | 204; revokes it; 403 `owner_token` for an Admin on the Owner's token |
 | `GET /api/v1/service-accounts`, `…/seen`           | Session (Admins) | 200 `{ enabled, provider, accounts }`; `{ machines }` |
 | `POST /api/v1/service-accounts`                    | Session and CSRF (Admins) | 201 the account                              |
 | `PATCH`, `DELETE /api/v1/service-accounts/{id}`    | Session and CSRF (Admins) | 200 the account; 204                         |
-| `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
+| `GET /api/v1/projects`                             | Session          | 200 `{ projects }`: each with its organisation, kind, `latest` revision and design counts |
 | `DELETE /api/v1/projects/{p}`                     | Session and CSRF | 204; removes the project and everything stored for it |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session | 200 the project's `review.json`, with `ETag` |
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
-| `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded, people }`: the comments that may be exported |
-| `POST /api/v1/projects/{p}/comment-export`         | Session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
+| `GET /api/v1/projects/{p}/comment-export?revision=r` | Token or session | 200 `{ project, revision, current, earlier, excluded, people }`: the comments that may be exported |
+| `POST /api/v1/projects/{p}/comment-export`         | Token, or session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
 | `GET /api/v1/projects/{p}/design/directions`, `…/{d}` | Token or session | 200 the design's directions, named alternatives to it; one of them |
 | `POST /api/v1/projects/{p}/design/directions`, `…/{d}/close` | Token, or session and CSRF (project Admins) | 201 a new direction from the design; 200 closed. At most 4 open |
 | `POST …/directions/{d}/use`, `DELETE …/directions/{d}` | Session and CSRF (project Admins) | 201 it is the design's next version; 204 removed. No token |
@@ -50,9 +51,15 @@ and the operations in
 | `POST /api/v1/imports/staged/{id}`                 | Token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 404, 410, 409 |
 
 A design's file reads and edits, locks and comments also take `?direction=<id>`, and then work on
-that direction without changing the design. Screens for directions are coming.
+that direction without changing the design.
 
-In the project list, `latest` is the newest revision with its counts, or `null`.
+Other routes: [organisations](#organisations), [installation and sessions](#installation-and-sessions),
+[designs](#designs), and `GET /api/v1/cli` (the [command](/guides/command-line/), public),
+`GET /api/v1/agent-skill` (the [agent skill](/guides/connect-agent/#without-mcp)) and
+`POST /mcp` ([MCP](/guides/connect-agent/), a token).
+
+In the project list, `latest` is the newest revision with its counts, or `null` without
+screenshots; `design` is `null` without a design.
 Projects with the most recent activity come first.
 
 The activity lists the newest 50 uploads that are `open`, `checking` or `refused`, with
@@ -115,7 +122,7 @@ sign-in). Roles are read on every request.
 | -------- | ----------------------------------------------------------------------- |
 | Viewer   | Read projects, revisions, review files, comment exports and images      |
 | Reviewer | Also comment, resolve, reopen and decide                                |
-| Admin    | Also upload, import, edit designs, remove and move the project          |
+| Admin    | Also upload, import, edit designs, remove the project; move it (Admin of both organisations) |
 
 A session whose role does not reach answers 403 `forbidden_role`; a project it has no role on
 answers 404 `project_not_found`. On a network installation, a request whose session has ended
@@ -195,9 +202,29 @@ If the installation's transient state (Redis) does not answer, `start` and `call
 [Open from other machines](/guides/network-access/). At most 10 starts a minute are accepted
 from one address.
 
+## Designs
+
+All under `/api/v1/projects/{p}/design`. Reads need any role on the project, or a token.
+Comments and decisions need the Reviewer role. Creating and editing need an Admin, or a token
+with **Edit designs**. Browser writes need CSRF.
+
+| Operation | Does |
+| --- | --- |
+| `GET`, `POST` (the design itself) | Versions and who is editing; create a design from its files |
+| `GET /versions/{v}/files`, `/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Read it, whole or in small parts |
+| `POST /operations`, `/versions` | Edit by operations, all or none; name the latest as the next `vN` |
+| `PUT`, `DELETE /locks/{screen}` | Hold or release a screen |
+| `GET /review` | Comments, decisions, sorted breaks and each screen's status |
+| `POST /comments`, `PATCH`, `DELETE /comments/{id}`, `POST /comments/{id}/fix`, `/resolve`, `/reopen` | Comments; `fix` is for tokens |
+| `PUT`, `DELETE /decisions/{screen}` | Approve a screen on a named version, or withdraw |
+| `POST /sorted`, `DELETE /sorted/{id}` | Answer what Break UI found |
+
+`GET /api/v1/projects/{p}/sides` says whether a project has a design, screenshots or both. The
+request and answer shapes are the `design-*` schemas.
+
 ## Review file
 
-A project has one review: every decision and comment, as
+A project of screenshots has one review: every decision and comment, as
 [`review-file.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/review-file.schema.json).
 Read and write it through any of the project's revisions; `r` is a revision id or `latest`.
 
@@ -234,8 +261,7 @@ See [Resolve review comments](/guides/resolve-review-comments/) for the agent's 
 
 The report that **Export comments** in Review copies or downloads is made by the
 installation, so every client gets the same text. Both operations read the review and change
-nothing: its version and `ETag` stay as they were. They need a browser session; the push
-token is not accepted.
+nothing: its version and `ETag` stay as they were. They need a browser session or a token with **read**.
 
 `GET /api/v1/projects/{p}/comment-export?revision=r` (`r` is a revision id or `latest`) lists
 the open and reopened comments
@@ -247,7 +273,7 @@ its `ref`, case, shot, revision (`id`, `label`), skin and viewport labels, `pin`
 link opens the case without the shot) and `plainText` (a mention, link or image is kept as
 plain text). `people` names each author, as in the review file.
 
-`POST /api/v1/projects/{p}/comment-export` with the CSRF header and
+`POST /api/v1/projects/{p}/comment-export` with a token, or the CSRF header, and
 
 ```json
 { "revision": "latest", "comments": ["c-6f1d0a52-8b2e-4c11-9d07-3e5a1b2c4d6f"] }
@@ -270,7 +296,7 @@ An id that is not an open or reopened comment of the project answers
   revision links the case.
 - Comment text stays plain: Markdown is escaped; mentions, URLs and issue numbers become code
   spans, so pasting the report notifies and links nothing.
-- The report has no time and names no author: the same selection gives the same bytes.
+- The report has no time: the same selection gives the same bytes.
 
 ## Token management
 

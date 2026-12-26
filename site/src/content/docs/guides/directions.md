@@ -2,7 +2,7 @@
 title: Compare directions for a design
 description: Ask an agent for two or three ideas, look at them side by side and choose one.
 sidebar:
-  order: 6
+  order: 8
 ---
 
 A **direction** is a named alternative to your design, such as "Quieter" or "Dense table". An agent
@@ -27,7 +27,7 @@ send it to someone.
 
 ## Comment
 
-The speech bubble on a column opens that direction's comments. They work as comments on the design
+The comment count on a column opens that direction's comments. They work as comments on the design
 do, and stay with the direction. **Review** opens the direction on its own, with states it changed
 marked "changed". Ask your agent to fix a comment there as you would for the design.
 
