@@ -571,7 +571,7 @@ frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a co
 [address](designs.md#addresses) for a component's element), message, measurement. Within one look the checks share
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
 and nothing is kept for the next look. Two frames draw at once
-(one on a small machine, `workers.ts`), each its share of the combinations.
+(one on a small machine, `workers.ts`, or where there is one combination, as in Review), each its share of the combinations.
 Before it measures, a look waits up to 3 s for the fonts the page uses. Results are
 [kept](#kept-results) on the installation. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser

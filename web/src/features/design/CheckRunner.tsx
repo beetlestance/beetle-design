@@ -146,13 +146,15 @@ export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[]
     IDLE_MS,
   );
   if (!open || jobs.length === 0) return null;
+  // Never more pages than there are jobs to share out.
+  const pages = lives.slice(0, jobs.length);
   return (
     <div className="dz-hidden" aria-hidden="true">
-      {lives.map((life, n) => (
+      {pages.map((life, n) => (
         <CheckFrame
           key={`${n} ${life}`}
           design={design}
-          jobs={jobs.filter((_, i) => i % lives.length === n)}
+          jobs={jobs.filter((_, i) => i % pages.length === n)}
           onLost={() => setLives((all) => all.map((l, i) => (i === n ? l + 1 : l)))}
         />
       ))}
