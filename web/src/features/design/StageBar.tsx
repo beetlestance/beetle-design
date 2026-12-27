@@ -2,10 +2,11 @@
    variants. The groups such a stage always has are required, so that leaving one out does not
    compile; one that does not apply is passed off, with its reason. */
 import type { ReactElement, ReactNode } from 'react';
+import { FloatingBar } from '../../components/FloatingBar.js';
 import { PanelButton } from '../../components/DockParts.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { Modes, type Mode, type Off } from '../../components/Modes.js';
-import { Segment } from '../../components/Segment.js';
+import { Segment, Sep } from '../../components/Segment.js';
 import { choicesOf, FocusAndPin, Surrounds } from '../review/Dock.js';
 import type { LiveWay, ModeOption } from '../review/compare/modes.js';
 import { useSizes } from '../sides/sizes.js';
@@ -80,6 +81,21 @@ export interface StageBarProps {
   note?: ReactNode;
 }
 
+/** Play's controls, over its button. */
+function PlayBar({ play }: { play: Play }) {
+  return (
+    <FloatingBar anchor='.is-play [aria-pressed="true"]' label="Play controls" buttons>
+      <PlayGroup play={play} />
+      {play.last && (
+        <>
+          <Sep />
+          <MoveGroup play={play} />
+        </>
+      )}
+    </FloatingBar>
+  );
+}
+
 export function StageBar(props: StageBarProps) {
   const { workspace, chrome, size, zoom, compare, play, playing, picks, note } = props;
   const { prefs, setPrefs } = chrome;
@@ -87,6 +103,7 @@ export function StageBar(props: StageBarProps) {
     <DesignDock
       away={chrome.away}
       onWake={chrome.wake}
+      float={playing && <PlayBar play={playing} />}
       groups={{
         panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
         size: <SizeChoices workspace={workspace} {...size} />,
@@ -103,8 +120,6 @@ export function StageBar(props: StageBarProps) {
         picks,
         compare,
         play: <Modes {...play} />,
-        playing: playing && <PlayGroup play={playing} />,
-        moved: playing?.last && <MoveGroup play={playing} />,
         note,
       }}
     />
