@@ -26,4 +26,5 @@ private path in both processes and set `RENDER_CACHE` to a writable SQLite path.
 installed fonts. Run `node dist/worker/main.js` as an unprivileged user in isolation.
 
 The root renderer-seccomp.json comes from [Playwright](https://github.com/microsoft/playwright/blob/ae935a43d9e376e4759548f6b3c6905c7b282333/utils/docker/seccomp_profile.json)
-with formatting adjusted. See LICENSE.playwright for Apache 2.0 terms.
+with formatting adjusted and `chroot` allowed: the sandbox calls it inside its own user namespace,
+and the container keeps no capability that would allow it. See LICENSE.playwright for Apache 2.0 terms.

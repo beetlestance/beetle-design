@@ -40,6 +40,9 @@ async function startedFor(deps: UploadDeps, id: string) {
   return { project, organisation: organisation ?? null, upload: true };
 }
 
+/** As long as nginx waits for the answer. */
+const sealTimeout = 5 * 60 * 1000;
+
 export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, session: UploadSession): void {
   const credentials = uploadCredentials(session.guard);
   app.register(async (scope) => {
@@ -98,6 +101,8 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, session: Up
     scope.post<{ Params: { upload: string } }>('/api/v1/uploads/:upload/seal', async (request, reply) => {
       if (!/^[0-9a-f]{32}$/.test(request.params.upload))
         return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
+      // Quiet while the head of every picture is read, which may outlast the usual 30 s.
+      request.raw.socket.setTimeout(sealTimeout);
       const by = publisherOf(session.callerOf(request));
       return send(reply, await sealUpload(deps, request.params.upload, by), 202);
     });

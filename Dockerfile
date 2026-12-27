@@ -69,7 +69,7 @@ CMD ["node", "--max-old-space-size-percentage=70", "/app/main.js"]
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS worker
 ARG VCS_REF=local
 LABEL org.opencontainers.image.licenses="MIT" org.opencontainers.image.revision="${VCS_REF}"
-RUN apk upgrade --no-cache && apk add --no-cache chromium fontconfig font-liberation font-noto font-noto-emoji \
+RUN apk upgrade --no-cache && apk add --no-cache tini chromium fontconfig font-liberation font-noto font-noto-emoji \
  && mkdir -p /run/render /cache /app \
  && chown node:node /run/render /cache \
  && find /usr/share/fonts -type f -exec sha256sum {} + | sort > /app/fonts.sha256 \
@@ -77,6 +77,8 @@ RUN apk upgrade --no-cache && apk add --no-cache chromium fontconfig font-libera
 COPY --from=build /src/dist/worker /app
 COPY --from=backend-deps /deps/node_modules /app/node_modules
 USER node
+# Clears the processes a closed Chromium leaves, also where the container has no init of its own.
+ENTRYPOINT ["/sbin/tini", "-s", "--"]
 CMD ["node", "--max-old-space-size=192", "/app/main.js"]
 
 # nginx mainline: the 1.29 branch gets no more image updates.

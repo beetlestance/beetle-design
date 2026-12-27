@@ -166,8 +166,8 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
   paths: `invalid_request` 400, `body_too_large` 413, `unsupported_media_type` 415,
   `request_timeout` 408, `internal_error` 500 (logged).
 - Limits (`serverLimits` in `server.ts`, `body-deadline.ts`): JSON bodies 1 MiB (9 MiB to start
-  an upload, 6 MiB to create a design), a request within 5 min (imports 30 min), headers 10 s, idle 30 s, keep-alive
-  5 s, 64 connections.
+  an upload, 6 MiB to create a design), a request within 5 min (imports 30 min), headers 10 s, idle 30 s
+  (5 min to finish an upload), keep-alive 5 s, 64 connections.
 - Project ids: read, review, compare, export and removal take
   `^_?[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$` (`http/params.ts`); pushes and imports the same
   without `_`, which is reserved for the installation's own projects.
