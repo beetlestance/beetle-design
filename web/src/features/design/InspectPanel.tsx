@@ -8,6 +8,7 @@ import { copyText } from '../../app/files.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { Select } from '../../components/Select.js';
 import { shownId, type Subject } from './inspectSubject.js';
 import type { Design } from './model.js';
 import { placeOf, type Place } from './usePlay.js';
@@ -25,17 +26,13 @@ function Pick({ subject, inspect }: Context) {
   const { chosen, parts } = inspect;
   const value = chosen ? anchorKey(chosen) : '';
   return (
-    <label className="dz-el">
-      <span>Part</span>
-      <select value={value} onChange={(e) => inspect.choose(parts.find((p) => anchorKey(p) === e.target.value))}>
-        <option value="">None chosen</option>
-        {parts.map((part) => (
-          <option key={anchorKey(part)} value={anchorKey(part)}>
-            {subject.label(part)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label="Part"
+      wide
+      value={value}
+      options={[['', 'None chosen'], ...parts.map((part) => [anchorKey(part), subject.label(part)] as const)]}
+      onChange={(key) => inspect.choose(parts.find((part) => anchorKey(part) === key))}
+    />
   );
 }
 

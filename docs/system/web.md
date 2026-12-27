@@ -87,6 +87,7 @@ Pieces every screen uses, so a screen only arranges them.
   the one selected style (tint, inset outline, heavier weight).
 - `styles/frame.css`: the two top pills (`.rv-path`, `.rv-bar` with `.rv-tabs`, `.rv-loop`,
   `.rv-end`), side panel frames, the bottom bar and the dialog.
+- `components/Select.tsx`: the one native drop-down (Audit filters, Inspect's Part, a screenshot's variant).
 - `components/Menu.tsx` with `styles/menu.css`: the one menu; a screen only says what its rows are.
   A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading and one-line rows:
   action, link, choice (the chosen one filled and ticked) or switch; a grey line or heading divides
