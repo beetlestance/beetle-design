@@ -201,7 +201,7 @@ ask for. Uploads are not told (they belong to no one project), nor screenshots' 
 A word is said after the write it is about has returned, by the stores themselves (`announced.ts`
 wraps them where the backend is wired) and by the screen locks, so it is the same for the page, MCP
 and the command. A write that fails or is refused says nothing. Words said within 100 ms go
-together. A browser keeps comparisons every few seconds while it compares, so `comparisons` is
+together. The renderer returns comparison batches, so `comparisons` is
 said at most every 15 s, and once more 5 s after they stop.
 
 It takes a session that may read the project (no token), and asks again before every message
@@ -260,6 +260,15 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
   by digest from its `beetle-design.env`.
 
 ## Comparison worker
+
+The worker reads Checks and style information on the current comparison page after
+pixel capture. A save also schedules a pass over missing results, including first
+versions, new states and sizes skipped after an early difference. The worker asks for
+existing names in batches of up to 120. Coverage can resolve opening targets without
+a visual pass. A 2 MiB cache lets overlapping requests reuse recent checks before a batch
+reaches storage. Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
+cache holds baseline findings and geometry by renderer setup, input stamp, state,
+payload and size. Eviction causes the baseline to be measured again.
 
 A successful design append or adoption schedules work in `render-queue.sqlite` on the
 backend volume, including when the main store uses PostgreSQL. A newer save replaces

@@ -3,10 +3,10 @@
    kept under names of their own (results.ts), so only Checks asks for them. */
 import { useSyncExternalStore } from 'react';
 import type { StyleReading } from '../../../frame/styles-protocol.js';
-import { thisBrowser } from '../../app/browser.js';
+
 import { widest, type CheckJob } from './checkStore.js';
 import type { Design } from './model.js';
-import { askFor, isKnown, keep, keptUnder, useKeptChanges } from './results.js';
+import { askFor, isKnown, keptUnder, useKeptChanges } from './results.js';
 import { stampOf } from './stamp.js';
 
 /** Whether this job's drawing is the one read for its state and theme: at the widest size, with the
@@ -47,8 +47,6 @@ export function askReadings(design: Design, jobs: CheckJob[]) {
 }
 
 export function recordReading(design: Design, job: CheckJob, reading: StyleReading | undefined) {
-  if (reading && design.project !== undefined)
-    keep(design.project, nameOf(design, job), { browser: thisBrowser, result: reading });
   let of = read.get(design.versionId);
   if (!of) read.set(design.versionId, (of = new Map()));
   of.set(job.key, reading ?? null);

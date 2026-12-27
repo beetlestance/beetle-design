@@ -1,3 +1,4 @@
+import { saveAnalysis } from './render-analysis.js';
 import { createConnection } from 'node:net';
 import { checkDesignResults, checkDesignResultsFindRequest, COMPARE_RUN } from '@beetle-design/contracts';
 import { channel, type Channel } from '@beetle-design/contracts/render';
@@ -44,10 +45,14 @@ async function receive(deps: Deps, project: string, wire: Channel, valid: (name:
   for (;;) {
     const message = await wire.read();
     if (message === 'done') return;
+    if (isAnalysis(message)) {
+      await saveAnalysis(deps, project, message.analysis);
+      continue;
+    }
     const lookup = checkDesignResultsFindRequest(message);
     if (lookup.ok) {
       const { names } = lookup.value;
-      if (names.length > 128 || !names.every(valid)) throw new Error('Invalid render lookup');
+      if (!allowedLookup(names, valid)) throw new Error('Invalid render lookup');
       asked = new Set(names);
       const known = await findDesignResults(deps, project, names);
       if (!known.ok) return;
@@ -60,4 +65,11 @@ async function receive(deps: Deps, project: string, wire: Channel, valid: (name:
       if (!saved.ok) throw new Error('Failed to store drawing');
     }
   }
+}
+
+function isAnalysis(value: unknown): value is { analysis: unknown } {
+  return !!value && typeof value === 'object' && 'analysis' in value;
+}
+function allowedLookup(names: string[], valid: (name: string) => boolean | undefined) {
+  return names.length <= 128 && names.every(valid);
 }

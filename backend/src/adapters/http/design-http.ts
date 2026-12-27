@@ -37,6 +37,7 @@ const directed = new Set(
   [
     'GET /versions/:version/files',
     'GET /versions/:version/preview',
+    'POST /versions/:version/analysis',
     'GET /outline',
     'GET /elements',
     'GET /search',

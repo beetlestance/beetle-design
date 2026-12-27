@@ -143,11 +143,6 @@ const joined = (rules: Kept[], names: Names): string =>
 
 let last: { css: string; rules: Kept[] } | undefined;
 
-export const needsRules = (css: string) => last?.css !== css;
-export function primeRules(css: string, rules: Kept[]) {
-  if (needsRules(css)) last = { css, rules };
-}
-
 /** The style sheet without the rules that cannot apply, the rest exactly as written, for a page that
     is drawn with it (`stylesFor` rewrites each rule, which can lose a shorthand holding `var()`). */
 export function rulesFor(css: string, names: Names): string {

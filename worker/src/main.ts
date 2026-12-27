@@ -1,3 +1,5 @@
+import { sweep } from './sweep.js';
+import { analysis } from './analysis.js';
 import { preview } from './preview.js';
 import type { Session } from './surface.js';
 import { createServer, type Socket } from 'node:net';
@@ -70,10 +72,14 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
         }
       }),
     browser: {
-      async draw(side, payload, size) {
+      inspect(method, ...args) {
+        signal.throwIfAborted();
+        return ensure(scope).then((b) => b.inspect(method, ...args));
+      },
+      async draw(side, payload, size, only) {
         const browser = await ensure(scope);
         signal.throwIfAborted();
-        return browser.draw(side, payload, size);
+        return browser.draw(side, payload, size, only);
       },
       async focus(anchor) {
         signal.throwIfAborted();
@@ -97,6 +103,8 @@ async function run(socket: Socket) {
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
   const open = () => openSession(scope, stop.signal);
+  if (job[0] === 'sweep') return sweep(wire, open, job);
+  if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'preview') {
     if (serving) throw new Error('Busy');
     serving = true;

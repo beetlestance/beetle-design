@@ -6,7 +6,7 @@ import sharp from 'sharp';
 sharp.cache(false);
 sharp.concurrency(1);
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
-type Image = { id: string; hash: string; pixels: () => Promise<Uint8Array> };
+type Image = { readonly fresh: boolean; id: string; hash: string; pixels: () => Promise<Uint8Array> };
 type Stored = { hash: string; png: Uint8Array | null };
 
 // Only a difference confined to paint geometry on two fitting pages can
@@ -48,17 +48,22 @@ export function archive(path: string) {
     const id = digest(setup + key);
     const known = get.get(id) as Stored | undefined;
     if (known) touch.run(Date.now(), id);
+    let fresh = !known;
     const hash = known?.hash ?? (await draw());
     const png = known ? known.png : previous === null || needsPixels(hash, previous) ? await capture() : null;
     if (!known) save(id, setup, { hash, png });
     return {
       id,
       hash,
+      get fresh() {
+        return fresh;
+      },
       async pixels() {
         if (png) return png;
         // A fingerprint-only hit from a different pair may need pixels now.
         // A fresh drawing must still agree with that saved fingerprint.
         if (!known || (await draw()) !== hash) throw new Error('Missing matching surface');
+        fresh = true;
         const pixels = await capture();
         if (attach.run(pixels, id).changes) reserve(pixels.byteLength);
         return pixels;

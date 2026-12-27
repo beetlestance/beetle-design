@@ -810,12 +810,12 @@
       "auth": "token, or session + csrf (Viewer)"
     },
     {
-      "name": "keepDesignResults",
+      "name": "analyseDesign",
       "method": "POST",
-      "path": "/projects/{project}/design/results",
-      "request": "design-results",
-      "status": 204,
-      "auth": "session + csrf (Reviewer)"
+      "path": "/projects/{project}/design/versions/{version}/analysis",
+      "request": "design-analysis-request",
+      "response": "design-results",
+      "auth": "session + csrf (Viewer)"
     }
   ]
 }

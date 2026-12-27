@@ -80,4 +80,5 @@ function remember({ components, screen, screenPath }: LoadPayload, root: HTMLEle
 }
 
 // The renderer alone runs in a srcdoc frame inside a fresh opaque page.
-listen(undefined, '*', { clone, remember });
+import { checkPage } from './check.js';
+listen(checkPage, '*', { clone, remember });

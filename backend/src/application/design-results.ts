@@ -1,4 +1,4 @@
-/* What browsers found on a design, kept so that nobody finds it again: checks, Break UI runs and
+/* What the renderer found on a design, kept so that nobody finds it again: checks, Break UI runs and
    comparisons, each under a name that stands for everything it came from. The names and what they
    mean are the page's; the installation bounds them and hands them back. */
 import type { DesignResults } from '@beetle-design/contracts';
@@ -27,8 +27,8 @@ const refused = (message: string) => fail(422, 'result_refused', message);
 
 // Older public clients could send any s| name, even for a future comparison
 // generation. Only worker submissions are kept in this private namespace.
-export const storageName = (name: string) => name.replace(/^s\|/, 'w|');
-export const resultName = (name: string) => name.replace(/^w\|/, 's|');
+export const storageName = (name: string) => name.replace(/^s\|/, 'w|').replace(/^([cub]\|)/, 'worker:$1');
+export const resultName = (name: string) => name.replace(/^w\|/, 's|').replace(/^worker:/, '');
 type Item = DesignResults['results'][number];
 
 export async function findDesignResults(
@@ -40,7 +40,7 @@ export async function findDesignResults(
   const comparing = names.some((n) => n.startsWith('s|')) && deps.results.render?.pending(project);
   const found = await deps.results.find(
     project,
-    [...new Set(names)].filter((n) => !n.startsWith('w|')).map(storageName),
+    [...new Set(names)].filter((n) => !n.startsWith('w|') && !n.startsWith('worker:')).map(storageName),
     deps.runtime.now(),
   );
   const results = found.map(({ name, browser, body }) => ({

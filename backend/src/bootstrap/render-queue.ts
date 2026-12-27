@@ -1,3 +1,4 @@
+import { fillAnalysis } from '../application/render-analysis.js';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
@@ -82,6 +83,7 @@ async function head(deps: Deps, project: string, signal: AbortSignal) {
   const prior = (await deps.designs.named(project)).filter((v) => v.seq < now.seq).at(-1);
   const previous = prior?.id ?? (await deps.designs.versions(project, 2)).versions[1]?.id;
   if (previous) await compareHead(deps, { project, version: now.id, against: previous }, signal);
+  await fillAnalysis(deps, project, now.id, signal);
 }
 async function compareHead(deps: Deps, { project, version, against: previous }: Pair, signal: AbortSignal) {
   await renderPair(deps, { project, version, against: previous }, signal);

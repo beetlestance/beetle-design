@@ -1,6 +1,12 @@
 /* The worker's single sandbox fills the viewport for screenshot capture. */
 import {
   type Revealed,
+  type CheckWanted,
+  type Anchor,
+  type Explained,
+  type LookFinding,
+  type Rect,
+  type Wanted,
   parseFromFrame,
   type FromFrame,
   type LoadPayload,
@@ -9,7 +15,7 @@ import {
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
-const ANSWER_MS = 8_000;
+const ANSWER_MS = 30_000;
 
 export interface Size {
   width: number;
@@ -105,6 +111,42 @@ export class Eyes {
     this.post({ bd: 1, type: 'focus', key: this.key, anchor });
     const { rects, scrolled } = await reply;
     return { rects, scrolled };
+  }
+
+  private async ask<T extends 'looked' | 'explained'>(type: T, message: ToFrame) {
+    const told = this.answer(type, ANSWER_MS);
+    this.post(message);
+    const answer = await told;
+    const { reason } = answer as { reason: string | null };
+    if (reason !== null) throw new Error(reason);
+    return answer;
+  }
+
+  async check(wanted: CheckWanted) {
+    const done = this.answer('checked', ANSWER_MS);
+    this.post({ bd: 1, type: 'check', key: this.key, width: innerWidth, ...wanted });
+    return done;
+  }
+
+  /** Everything Break UI finds on the page drawn. */
+  async look(): Promise<LookFinding[]> {
+    const { findings } = await this.ask('looked', { bd: 1, type: 'look', key: this.key, width: innerWidth });
+    return findings;
+  }
+
+  async explain(wanted: Wanted[]): Promise<Explained[]> {
+    const { findings } = await this.ask('explained', {
+      ...{ bd: 1, type: 'explain' },
+      ...{ key: this.key, width: innerWidth, wanted },
+    });
+    return findings;
+  }
+
+  /** Where the page drawn shows these elements. */
+  async rects(anchors: Anchor[]): Promise<Record<string, Rect[]>> {
+    const told = this.answer('rects', ANSWER_MS);
+    this.post({ bd: 1, type: 'rects', key: this.key, anchors });
+    return (await told).rects;
   }
 
   close() {

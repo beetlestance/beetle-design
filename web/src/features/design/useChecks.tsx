@@ -1,5 +1,5 @@
 /* The checks a view needs: Review's combination on view, or the whole plan for Findings and
-   Coverage. Only an open view checks, in its own browser. */
+   Coverage. Missing results are requested from the renderer. */
 import { useProgress, useFailed } from './useCoverage.js';
 import { useMemo } from 'react';
 import { CheckRunner } from './CheckRunner.js';

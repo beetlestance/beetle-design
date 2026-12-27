@@ -171,3 +171,14 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 - Project ids: read, review, compare, export and removal take
   `^_?[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$` (`http/params.ts`); pushes and imports the same
   without `_`, which is reserved for the installation's own projects.
+
+## Design analysis
+
+A signed-in project reader can send a `design-analysis-request` to
+`POST /projects/{project}/design/versions/{version}/analysis` with an optional
+`direction` query. Coverage selects a screen and profile. Check selects a state,
+profile, skin and viewport. Board selects a state, skin, profile, dimensions and
+optional fixture and conditions for temporary marks. These return `design-results`.
+Break selects one screen and streams one `design-results` per line as
+`application/x-ndjson`. A completed run ends with state `done`. An interrupted
+stream leaves only local progress. The public results upload route is removed.

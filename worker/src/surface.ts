@@ -3,7 +3,7 @@ import { type archive, digest } from './images.js';
 import type { chrome } from './chrome.js';
 
 export type Session = {
-  browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture' | 'focus'>;
+  browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture' | 'focus' | 'inspect'>;
   setup: string;
   images: ReturnType<typeof archive>;
   signal: AbortSignal;

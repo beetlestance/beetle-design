@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- The required render worker now runs Coverage, Checks, Styles in use and Break UI.
+  Checks reuse comparison drawings after the verdict. Saves fill missing results,
+  including on the first version. Break UI streams progress when requested.
+  The results upload endpoint has been removed. Update the backend, viewer and worker together.
+
 - Home, design Matrix, earlier Review comments and saved screen previews in Checks reuse
   the comparison worker's PNGs. The design files route no longer supports `?preview=first`.
   Use the version's `/preview` endpoint for a picture.

@@ -220,6 +220,7 @@ type Asked = Extract<ToFrame, { type: 'check' | 'look' | 'explain' }>;
 async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
   const { key, width } = message;
   const failed = (error: unknown) => `The checks failed: ${String(error)}`;
+  if (message.type === 'check') still(false);
   if (message.type === 'check')
     return ready(width)
       .then((at) => page.check(at, message))

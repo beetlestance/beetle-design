@@ -1,22 +1,11 @@
-import {
-  checkDesignFilesResponse,
-  checkDesignDiffersResponse,
-  checkDesignResults,
-  type DesignResults,
-} from '@beetle-design/contracts';
+import { design } from './inputs.js';
+import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf, parseDesign, planOf, type Drawing, type Unit } from '../../web/renderer.js';
+import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
+import { together } from './analysis.js';
 import { digest, equivalent } from './images.js';
 import { address, surface, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
-export function design(value: unknown) {
-  const files = checkDesignFilesResponse(value);
-  if (!files.ok) throw new Error('Invalid version');
-  const result = parseDesign(files.value);
-  if (!result.ok) throw new Error('Invalid design');
-  return result.design;
-}
-
 function planned(value: unknown) {
   if (!Array.isArray(value) || value.length !== 4) throw new Error('Invalid job');
   const changes = checkDesignDiffersResponse(value[2]);
@@ -78,9 +67,19 @@ function reader() {
     try {
       const before = await image(session, step, 'from');
       const after = await image(session, step, 'to', before.hash);
+      const oldWasFresh = before.fresh;
       const same = await equivalent(before, after);
+      // Hydrating an old hash-only hit can put the old version back on screen.
+      const current = after.fresh && (oldWasFresh || !before.fresh);
+      const checks = current
+        ? await together(session, step.unit, step.drawing).catch(() => {
+            session.signal.throwIfAborted();
+            console.warn('Check deferred until the missing results pass');
+            return undefined;
+          })
+        : undefined;
       failures = 0;
-      return same;
+      return { same, checks };
     } catch (error) {
       session.signal.throwIfAborted();
       if (++failures >= 3) throw error;
@@ -94,13 +93,18 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
   const different = new Set<Unit[]>();
   let session: Session | undefined;
   let results: Answers = [];
+  let analyses: Answers = [];
   const flush = async () => {
     if (!results.length) return;
     await wire.send({ results });
     results = [];
+    if (analyses.length) {
+      await wire.send({ analysis: { results: analyses } });
+      analyses = [];
+    }
   };
   let last = Date.now();
-  const due = () => results.length >= 100 || Date.now() - last >= 2000;
+  const due = () => results.length >= 40 || Date.now() - last >= 2000;
   for (const steps of batches(value)) {
     const existing = await known(wire, steps);
     for (const step of missing(steps, existing, different)) {
@@ -112,9 +116,12 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
       session ??= await open();
       const browser = 'worker/' + digest(session.setup).slice(0, 40);
       const current = session;
-      const same = await current.exclusive(() => read(current, step));
+      const answer = await current.exclusive(() => read(current, step));
+      if (!answer) continue;
+      const { same, checks } = answer;
+      if (checks) analyses.push(...checks.results);
       if (same === false) different.add(group);
-      if (same !== undefined) results.push({ name, browser, result: { same } });
+      results.push({ name, browser, result: { same } });
       if (due()) {
         await flush();
         last = Date.now();

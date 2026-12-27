@@ -2,7 +2,7 @@
    at 200 % and, when the design supports it, right to left. */
 import type { Condition } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
-import type { Size } from './bench.js';
+import type { Size } from '../changed/eyes.js';
 import { placeUnder } from './findings.js';
 
 export interface Place extends Size {

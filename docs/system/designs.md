@@ -939,7 +939,7 @@ files or parsed markup.
 
 ## Kept results
 
-What browsers and the worker found on a design is kept, so nobody who sees the project finds it again
+What the worker found on a design is kept, so nobody who sees the project finds it again
 (`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
 combination or whether it loads (`c|`), a screen's Break UI run (`b|`), for the Changed list a comparison of two
 drawings (`s|`) and, for Styles in use, what one drawing uses (`u|`). Each is a name that stands for everything it came from, the browser that found it
@@ -948,10 +948,12 @@ any version.
 
 - `POST /design/results/find` with `{ "names": [...] }` (at most 12,000) answers those kept: any
   role, and a token with read. Reading counts as a use, noted at most once a day.
-- `POST /design/results` keeps a batch of at most 200, each at most 256 KiB as JSON: a signed-in
-  Reviewer and above for browser jobs. HTTP writes containing a comparison are refused.
-  The server maps public `s|` names to private `w|` rows and ignores older browser verdicts.
-  A comparison once said to differ stays so. Lookups include `comparing: true` while work remains.
+- A signed-in reader can request missing results at
+  `POST /design/versions/:version/analysis`. The backend selects the files and stores
+  validated results under private names. Only board marks accept temporary fixture values.
+  Those marks are never stored. Break UI streams progress and saves completed runs.
+  Public comparison names map to private `w|` rows. Other worker findings use the
+  `worker:` prefix. Lookups include `comparing: true` while comparison work remains.
 - A project keeps at most 30,000 results and 64 MiB, the least recently used dropped first, and
   none unused for 180 days; dropping happens with a write. They go with the project.
 - MCP has no tool for them.

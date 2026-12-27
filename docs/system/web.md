@@ -54,7 +54,7 @@ neither.
   newest revision), the name, a dot for a design, one status line and the progress bar. A design's
   picture, version, counts and link are of its newest named version, its head while none is named.
   It counts screens and shows the failure count from the last completed pass in this browser for that
-  version, check frame and check revision. Until then the card omits load status. Home keeps up to 200 such summaries
+  version and check revision. Until then the card omits load status. Home keeps up to 200 such summaries
   and starts no coverage pass. Screenshot cards use a lazy image for the first pictured case.
   The server picks the theme and redirects to the thumbnail blob. Screenshots count
   states. Its version and date show on hover and focus, and on touch are in the card's menu (under
@@ -537,18 +537,9 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   is `comments`, `checks`, `changes` while comparing, or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
-  combination is loaded once per version, one after another, in this browser, then checked. Loading
-  needs no frame. One on-demand worker feeds parse5 chunks of 8,192 characters and builds a
-  temporary element tree. It runs the frame's component, slot, list and fixture rules
-  (`reasonOf`, `frame/render.ts`) once per screen and profile. The worker can also index
-  stylesheet rules as they are read for Matrix. The complete source strings are still
-  supplied to the worker. It accepts a screen up to 1 Mi characters and components up to
-  2 Mi characters in total. Unsupported operations, large expansions and a three-second
-  timeout fall back to DOM expansion. Both paths index opening targets and release the tree.
-  The worker stops after five seconds idle. A failed load prevents a visual check of that
-  combination. The worker screens decoded and bound text for Formatting. A clean answer
-  skips the frame's scan for this design and combination. Possible matches, form fields,
-  foreign elements and results from storage still get the browser's visibility-aware scan.
+  combination is checked by the renderer. A successful draw also answers Coverage.
+  For missing load results, the worker expands a screen once per profile and checks each
+  state's opening target in the expanded tree. A failed load prevents visual checks.
   The pass works in short batches and publishes its answers together, at most ten
   times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
   combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
@@ -745,13 +736,13 @@ design is the head, whatever `version` says, and picks are used onto it.
 ### The frame (`web/frame`)
 
 Every page is `<iframe sandbox="allow-scripts">` (opaque origin, no cookies) on
-`/frame/index.<hash>.html` (or `/frame/check.<hash>.html`, [below](#checks)), whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
+`/frame/index.<hash>.html`, whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
 `frame/runtime.ts` into the page, so the frame requests nothing (an opaque origin sends no cookie,
 so a sign-in proxy in front would refuse any request it made). `<hash>` is 12 hex characters of
 the page's own SHA-256, compiled into the app (`features/design/frames.ts`), so the browser keeps
 the page and a new cell asks the server nothing. A tab left open across an upgrade names a page the
 server no longer has, and draws again after a reload. In development the dev server serves
-`/frame/index.html` and `/frame/check.html` as modules instead. A Compare picture, the design beside a screenshot and a preview's `bare=1` page are
+`/frame/index.html` as a module instead. A Compare picture, the design beside a screenshot and a preview's `bare=1` page are
 drawn `still`: finite animations are shown ended, endless ones held where they begin, and there are
 no transitions (`still.ts`). The check page holds them the same way before it reads the page, so
 Checks and Break UI judge the end state. Inspect's Behaviour rows name a part's motion. Review and the preview move, except for a reader who asks
@@ -817,39 +808,20 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 ### Background rendering
 
-Checks, Break UI and finding previews share up to two hidden frames
-per tab (`features/design/background.ts`). A small machine uses one. A long task lowers new
-admissions to one for two seconds where the browser reports long tasks. Visible Review uses its own frame. Waiting previews and Review checks have priority, followed by
-explicit runs. Waiting work gains priority over time. Break UI yields its
-page between fixtures. A page is reused for the same runtime, discarded after a failure or
-cancellation and released after one second idle. A new draft drops Break UI jobs whose screen inputs no longer match.
-
-In development, run `window.designBackgroundStats()` in the browser console. It returns
-aggregate counts and elapsed milliseconds, queue and slot occupancy, the peak number of
-hidden pages and the browser's JS heap estimate where available. Times can overlap and
-include waits. The heap estimate does not measure whole-process or sandbox memory.
+The [worker](services.md#comparison-worker) serialises drawing and measurement in one
+sandbox. Review keeps its interactive frame. The viewer requests missing results by
+screen, state, profile, theme and viewport. Review waits for a second of stillness when
+stepping between states. Checks groups outstanding requests by viewport.
 
 ### Checks
 
-The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
-axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. Each lane borrows a hidden
-frame for one combination (`CheckRunner.tsx`). A combination can start as
-soon as its own load succeeds and the reader has been still for 400 ms on Checks. A single
-combination in Review waits for one second so stepping through states stays responsive. Each frame draws a
-combination, waits for its width, ends its animations and answers
-`checked`: rule, severity, element (`data-id` and file, the screen and an
-[address](designs.md#addresses) for a component's element), message, measurement. Within one look the checks share
-what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
-and nothing is kept for the next look. When Break UI draws an unmodified baseline with
-a pending full check for the same design, state, profile, skin and viewport, it can claim
-the job and report both sets of findings from one measurement pass. Where that
-drawing is one Styles in use still needs, the same pass reads it. Simulated conditions,
-modified fixtures and comparison drawings stay separate. Up to two frames draw at once
-(one on a small machine, `workers.ts`, or where there is one combination, as in Review), each with its share of the jobs.
-Within groups of up to 16 combinations, Checks groups jobs by viewport dimensions
-(`checkBatches.ts`). The original plan still determines the order of findings.
-Checks and Break UI keep measurement frames clipped, transparent and inert inside the viewport
-to avoid offscreen timer throttling. A resize event wakes a waiting frame, with a timer as fallback.
+The worker bundles axe-core with its licence notice. After the comparison reads the fingerprint
+and any required pixels, Checks restores the design's transition settings and reads the same
+current page. The first theme gets full checks at each size. Other themes get colour checks
+at the widest size. The first profile at that size also supplies Styles in use. For the
+Break UI profile, a full check also supplies baseline findings and visible field geometry.
+The reports share a measurement pass (`checks/measures.ts`). A fixture or condition change
+requires another drawing.
 Before it measures, a look waits up to 3 s for the fonts the page uses. Results are
 [kept](#kept-results) on the installation. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
@@ -942,7 +914,7 @@ them. An old `?try=` link opens the screen as designed.
   the page seen to show it there, and value, caption, "from" and marks are that page's. A link to a
   finding opens it only in a browser that has the screen's result.
 - **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open, or no panel is, over a
-  page that does not run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
+  page that does not run, with **Worst case** or one finding on the board, the renderer draws the same view and
   looks at it (`useBoardLook.ts`). Every finding with one of its `ids` (`lookKey`s) there is marked, and
   no other: its parts outlined in red, amber or grey, and a number, a button that opens it, at the top
   right of the first: outside the text where the page has room, and at the page's edge for a part below
@@ -963,10 +935,9 @@ content to try, that of them all. The fields of a schema and a fixture are worke
 
 #### The run
 
-`run.ts`, one screen in one hidden check frame (`bench.ts`), in the first skin, one screen at a time.
-The next fixture asks the shared scheduler for a page again. It waits while the
-tab is hidden, **Stop** keeps what was found, a screen that fails does not stop the others, and
-leaving the design ends it.
+The renderer runs one requested screen in the first theme. It releases the frame between
+fixtures. The viewer reads progress as newline-delimited JSON. Stop cancels the request
+and retains the last progress locally. Only a completed screen is saved.
 
 1. **Places** (`places.ts`): every viewport of the design and 320 px, then every viewport again with
    text at 200 % and, for an `rtl` design, right to left (`text200@phone`). The page as designed at a
@@ -1010,16 +981,8 @@ Break UI keeps each screen's result and Checks each combination's, and whether i
 (`results.ts`; [designs](designs.md#kept-results)), so a version is checked once for everybody who
 sees the project. The name is a stamp (`stamp.ts`): the screen's page and components, states, the
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
-(`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins, the check
-page's build (`FRAMES.check`, named by what it holds) and `RUN`. So a later version has the results of
-every screen that is the same. Failed looks are not kept, nor is a frame that did not answer or
-failed by itself.
-
-A release that changes the check page or the runtime in it therefore finds everything again; any
-other release, and a browser's update, does not: each result says which browser found it, and the
-page says so. **Raise `RUN` in `frames.ts` by hand** when the same page would now be found different
-for a reason outside the check page, such as Break UI's values, places or grouping. Raising it costs
-every design one more pass.
+(`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins and `RUN`. Raise `RUN` in `frames.ts` when the worker
+or its checks change what a drawing would report. Both the viewer and renderer use it.
 
 After the first paint, a version asks once for every name of its checks and Break UI runs; Checks asks for readings. Coverage advances through
 pending combinations with a cursor and revisits skipped ones when saved results arrive.
@@ -1029,11 +992,7 @@ Coverage publishes through a stable source. Checks reads progress,
 the Matrix and screen tree watch failures, and approval watches the selected state's load result.
 Review reads findings for its current job. Component and stylesheet panels subscribe to the named
 version's component changes separately from state comparisons. Only missing results need checks.
-The check page loads only when there is work. New results wait about 5 s and go in batches. They go
-sooner when the tab is hidden or closed. A closing page sends at most 64 KiB with keepalive
-and the rest is kept in the browser. A Viewer's
-results, and any that could not be sent, stay in that browser (`localStorage`,
-`beetle-design.results.2`, at most 1.5 million characters, the least recently written dropped).
+The backend saves results received directly from the worker. The viewer cannot upload results.
 
 #### Changed since the version before
 
@@ -1081,25 +1040,6 @@ No comparison frames run in the viewer. The dependency index (`page.ts`) has an 
 A failed drawing cannot carry an approval. A later request for the version pair schedules
 missing work again. Raise `COMPARE_RUN` when a change in the runtime, fingerprint or pixel
 rule could change a verdict.
-
-#### Measured
-
-Headless Chrome on a 14-core Mac, load average about 5, two runs each, two screens at once. Memory is
-the peak resident size of all of Chrome's processes. The earlier engine tried one value at a time at
-two sizes, with no condition, cause or fix.
-
-| Break all | Earlier engine | Now |
-| --- | --- | --- |
-| Sample design, 3 screens: seconds; MB | 1.0, 1.0; 890, 950 | 3.1, 3.0; 1010, 1000 |
-| 16 screens: seconds; MB | 43, 44; 1520, 1520 | 27, 28; 1370, 1350 |
-
-A second run of the 16 screens after one was edited took 3 s.
-
-All sandboxed frames of one site share one browser process, so screens looked at side by side mostly
-take turns on one processor. Checks' pass over 16 screens and 288 combinations took 16 s with one
-page, 13 s with two and 11 s with four, at 1,200 to 1,800 MB. One list screen of 1,000 rows (5,000
-elements) drawn in the check frame at 390 px takes about 0.7 s to check, and the frame grows by about
-250 MB while checking it, against 170 MB at 500 rows.
 
 ### Break UI in the check page
 

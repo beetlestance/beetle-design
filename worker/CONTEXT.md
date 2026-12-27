@@ -1,4 +1,4 @@
-# Comparison worker
+# Rendering worker
 
 One job per Unix socket connection. The backend owns scheduling, access, version selection,
 result persistence and live events. The worker has no database credentials or IP network.
@@ -6,6 +6,11 @@ It uses the shared contracts and the public renderer entry in web.
 
 - `src/main.ts` owns the socket, project scope and lazy browser lifetime.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
+- `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
+- `src/analysis.ts` shares drawings between comparison, Checks and Styles in use.
+- `src/measurements.ts` bounds recent checks and baseline geometry by serialized size.
+- `src/sweep.ts` requests only missing results after save.
+- `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` selects saved states and scales cached PNGs without upscaling.
 - `src/chrome.ts` runs sandboxed Chromium over inherited pipes with a fresh profile.

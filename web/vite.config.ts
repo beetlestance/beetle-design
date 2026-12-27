@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -30,38 +30,20 @@ const frameCors: Plugin = {
   },
 };
 
-/** axe-core's licence notice, which its licence (MPL-2.0) keeps with every copy; minifying drops it. */
-async function axeNotice() {
-  const source = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-  const notice = /^\/\*![^]*?\*\/\n/.exec(source)?.[0];
-  if (!notice?.includes('Mozilla Public')) throw new Error('axe-core has no licence notice to keep');
-  return notice;
-}
-
 const page = (title: string, code: string) =>
   '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
   `<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${title}</title>\n` +
   `</head>\n<body><script>${code}</script></body>\n</html>\n`;
 
-/* The built frames: the live page and the check page (the same runtime with the checks and
-   axe-core), each one page with its script inline, and the Nginx headers for both. Their origin is
-   opaque, so a request they made would carry no cookie, and a sign-in proxy in front of the
-   installation would refuse it; with nothing to fetch, they work behind any proxy. The policy
-   admits exactly these scripts by their hashes (dist/frame-headers.conf, an Nginx snippet). A file's
-   name holds its hash, so the browser asks for it once and not for every cell of a Matrix. */
 async function frames() {
-  const [live, check] = await Promise.all([
-    inlineScript('frame/runtime.ts'),
-    inlineScript('frame/check.ts', await axeNotice()),
-  ]);
+  const live = await inlineScript('frame/runtime.ts');
   const file = (name: string, html: string) => {
     const hash = createHash('sha256').update(html).digest('hex').slice(0, 12);
     return { path: `/frame/${name}.${hash}.html`, html };
   };
   return {
-    scripts: [live, check],
+    scripts: [live],
     live: file('index', page('Design frame', live.code)),
-    check: file('check', page('Design check frame', check.code)),
   };
 }
 
@@ -72,13 +54,13 @@ const inlineFrame: Plugin = {
   name: 'design-frame-inline',
   apply: 'build',
   async config() {
-    const { live, check } = await builtFrames();
-    return { define: { __FRAMES__: JSON.stringify({ live: live.path, check: check.path }) } };
+    const { live } = await builtFrames();
+    return { define: { __FRAMES__: JSON.stringify({ live: live.path }) } };
   },
   async closeBundle() {
-    const { scripts, live, check } = await builtFrames();
+    const { scripts, live } = await builtFrames();
     await mkdir(resolve(outDir, 'frame'), { recursive: true });
-    for (const { path, html } of [live, check]) await writeFile(resolve(outDir, `.${path}`), html);
+    await writeFile(resolve(outDir, `.${live.path}`), live.html);
     await writeFile(
       resolve(outDir, '../frame-headers.conf'),
       '# Written by the web build (web/vite.config.ts): the design frames admit only their inline scripts.\n' +

@@ -104,6 +104,41 @@ function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: st
     return (result.result as { value: unknown }).value;
   };
 }
+import type { Driver } from '../../web/renderer.js';
+function operations(call: ReturnType<typeof driverCall>) {
+  let last: object | undefined;
+  return async function inspect<K extends keyof typeof Driver>(
+    method: K,
+    ...args: Parameters<(typeof Driver)[K]>
+  ): Promise<Awaited<ReturnType<(typeof Driver)[K]>>> {
+    if (method === 'select' && last === args[0]) return undefined as Awaited<ReturnType<(typeof Driver)[K]>>;
+    const result = await call(
+      'function(method,args){return this[method](...JSON.parse(args))}',
+      method,
+      JSON.stringify(args),
+    );
+    if (method === 'select') last = args[0] as object;
+    return result as Awaited<ReturnType<(typeof Driver)[K]>>;
+  };
+}
+async function initialise(send: ReturnType<typeof pipe>, session: string, driver: string) {
+  const evaluate = async (expression: string) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);
+    if (r.exceptionDetails) throw new Error('Incomplete drawing');
+    return (r.result as { value: unknown }).value;
+  };
+  await send('Page.navigate', { url: 'data:text/html,<!doctype html><body>' }, session);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await evaluate("location.protocol==='data:' && !!document.body")) break;
+    if (attempt === 99) throw new Error('Driver page unavailable');
+    await new Promise((done) => setTimeout(done, 10));
+  }
+  const target = await send('Runtime.evaluate', { expression: driver + '\n;beetleDesignFrame' }, session);
+  if (target.exceptionDetails) throw new Error('Driver failed to start');
+  const objectId = field((target.result as { objectId: unknown }).objectId);
+  const call = driverCall(send, session, objectId);
+  return call;
+}
 export async function chrome(driver: string, signal: AbortSignal) {
   const { child, close } = launch(signal);
   try {
@@ -111,27 +146,15 @@ export async function chrome(driver: string, signal: AbortSignal) {
     const product = field((await send('Browser.getVersion')).product);
     const targetId = field((await send('Target.createTarget', { url: 'about:blank' })).targetId);
     const session = field((await send('Target.attachToTarget', { targetId, flatten: true })).sessionId);
-    const evaluate = async (expression: string) => {
-      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);
-      if (r.exceptionDetails) throw new Error('Incomplete drawing');
-      return (r.result as { value: unknown }).value;
-    };
-    await send('Page.navigate', { url: 'data:text/html,<!doctype html><body>' }, session);
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (await evaluate("location.protocol==='data:' && !!document.body")) break;
-      if (attempt === 99) throw new Error('Driver page unavailable');
-      await new Promise((done) => setTimeout(done, 10));
-    }
-    const target = await send('Runtime.evaluate', { expression: driver + '\n;beetleDesignFrame' }, session);
-    const objectId = field((target.result as { objectId: unknown }).objectId);
-    const call = driverCall(send, session, objectId);
+    const call = await initialise(send, session, driver);
     const sent = new Map<string, unknown>();
     let size = '';
     let frames = 0;
     return {
+      inspect: operations(call),
       product,
       close,
-      async draw(side: string, payload: object, { width, height }: Size) {
+      async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
         if (width * height > 8000000) throw new Error('Viewport too large');
         if (size !== width + 'x' + height) {
           await send(
@@ -151,12 +174,16 @@ export async function chrome(driver: string, signal: AbortSignal) {
             ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
             : payload;
         const result = await call(
-          'function(side,json,size){return this.draw(side,JSON.parse(json),size)}',
+          'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}',
           side,
           JSON.stringify(args),
           { width, height },
+          loadOnly,
         );
         sent.set(side, Reflect.get(payload, 'components'));
+        if (loadOnly) {
+          return result === null ? '' : field(result);
+        }
         const hash = field(result);
         if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
         return hash;

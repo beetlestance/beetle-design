@@ -1,10 +1,9 @@
 /* Asks for what is already known of the version on screen as soon as it is read, so that a version
    looked at before shows its findings at once and nothing is checked again. */
 import { useEffect, useMemo, useState } from 'react';
-import { useReadOnly } from '../../app/account.js';
 import { recallBreaks } from './breaking/store.js';
 import { planOf, recall, useResults, type CheckJob } from './checkStore.js';
-import { keepHereOnly, retainResults, useKeptChanges } from './results.js';
+import { retainResults, useKeptChanges } from './results.js';
 import { combinationsOf } from './useCoverage.js';
 import type { Design } from './model.js';
 
@@ -35,10 +34,8 @@ export function everyJob(design: Design) {
 }
 
 export function useKeptForDesign(project: string, design: Design | undefined) {
-  const viewer = useReadOnly();
   const painted = usePainted(design);
   useEffect(() => retainResults(project), [project]);
-  useEffect(() => keepHereOnly(project, viewer), [project, viewer]);
   useEffect(() => {
     if (!design || !painted) return;
     recall(design, everyJob(design));

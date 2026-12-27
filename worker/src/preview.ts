@@ -2,14 +2,14 @@ import sharp from 'sharp';
 import { checkDesignPreviewRequest, type DesignPreviewRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf } from '../../web/renderer.js';
-import { design } from './compare.js';
+import { design } from './inputs.js';
 import { address, surface, surfaceKey, type Session } from './surface.js';
 
 type Version = ReturnType<typeof design>;
 let recent: { id: string; data: Version } | undefined;
 let release: ReturnType<typeof setTimeout> | undefined;
 
-async function version(wire: Channel, id: string) {
+export async function version(wire: Channel, id: string) {
   if (recent?.id !== id) {
     await wire.send('files');
     recent = { id, data: design(await wire.read()) };
