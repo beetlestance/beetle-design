@@ -43,7 +43,7 @@ are a good place to try it.
 - **Foot of the left panel:** previous, the place ("1 / 5") and next (`k`, `j`).
 - **Foot of the right panel:** **Approve** (`a`). The keys work with the panels closed too.
 - **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
-- **Bottom:** the view dock: the viewport, the variant if there is one, the size (fit and width
+- **Bottom:** the view dock, in the middle of the window: the viewport, the variant if there is one, the size (fit and width
   icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`) and **Compare**,
   which starts comparing with the design where there is one, else with the version before, else
   with the board or the other theme, and opens the ways to do it (swipe and difference need a

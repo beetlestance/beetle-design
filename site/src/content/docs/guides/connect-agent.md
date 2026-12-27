@@ -146,6 +146,24 @@ last saved, which is how `beetle-design design outline --project PROJECT` prints
 on a computer. On a phone it shows only the prototype. Whoever opens it signs in and must be able to see the project;
 there are no public links.
 
+Where people see different things, `flows.json` may also name up to 10 actors, and where each is taken:
+
+```json
+{
+  "flows": [],
+  "actors": [
+    { "id": "owner", "name": "Owner", "start": "inbox" },
+    { "id": "viewer", "name": "Viewer", "start": "inbox", "places": { "task-detail": "task-detail.read-only" } }
+  ]
+}
+```
+
+With two or more, **Play** has **View as** beside the flows. Choosing someone starts again at their `start`. A link or a
+flow's start that leads to a key of `places` takes them to its value instead. A place that is neither their start nor a
+value says "Not drawn for Viewer" above the page; give such a place as both key and value when the ordinary drawing is
+theirs too. The first actor is chosen to begin with, and `as=viewer` in the address chooses another, also in a flow's
+address. Changing `flows.json` asks for no approval again.
+
 ## Content that can be broken
 
 [Break UI](/guides/design-checks/#break-ui) fills a design's screens with worst-case content made from its schema. Ask

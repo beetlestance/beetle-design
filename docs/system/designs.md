@@ -24,7 +24,7 @@ and omits flows. The editor always requests the full version.
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
 | `styles/motion.css` | The design's [motions](#motions): `@keyframes`, by name |
-| `flows.json` | Optional: the [flows](#prototype), each an id, a name and where it starts (`design-flows`) |
+| `flows.json` | Optional: the [flows](#prototype), each an id, a name and where it starts, and the actors (`design-flows`) |
 | `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
 | `screens/<id>.html` | A screen |
 
@@ -289,8 +289,18 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
   gives it as `link`, with `?version=draft` to show what was last saved, and the handoff lists the
   flows that start on an included screen. Without `version` it plays the newest named version, the
   head while none is named. It needs what the project needs: there are no public links.
-- Refused on saving, with file and line: an unknown screen, state, motion or flow start, a repeated
-  flow id, `data-move` without `data-go`. Checks have no findings about links.
+- `flows.json` may also name who the design can be viewed as, at most 10:
+  `"actors": [{ "id", "name", "start", "places": { "<place>": "<place>" } }]`, a place being a screen
+  or screen.state (a screen alone is its state with no start condition, else its first). `id` and
+  `name` are as a flow's. `places` is optional, at most 300 entries: where a link or a flow's start
+  leads to the key's place, however either is written, this actor is taken to the value. A key equal
+  to its value says the ordinary drawing is this actor's too. Play shows **View as**
+  ([web](web.md#comment-inspect-and-play)) from two actors on. The outline lists the actors; the
+  handoff lists those that start on an included screen, with the places that stay within it, and
+  `preview.html` does not apply them.
+- Refused on saving, with file and line: an unknown screen, state, motion, flow start or place of an
+  actor, a repeated flow or actor id, one actor's place given twice, `data-move` without `data-go`.
+  Checks have no findings about links.
 
 A design comment may keep a move it was made about: `move` with `from` and `to`, each a screen and
 state, and the `motion`, none when the link moved by none. Saving refuses one whose screens or states
