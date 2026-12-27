@@ -1,13 +1,15 @@
 /* Where a press goes (`data-go`, `data-move`), design.json's `move` and flows.json: every screen,
-   state and motion named must be there. The files have passed the other checks. Pure. */
+   state and motion named must be there, also those the content gives (`data-attr-data-go`), in every
+   fixture a screen is designed for. The files have passed the other checks. Pure. */
 import { checkDesignFlows, type DesignFlows, type DesignStates } from '@beetle-design/contracts';
-import { PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import { fillValueProblem, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { BACK, targetOf } from '@beetle-design/contracts/links';
 import type { Element } from './design-html.js';
 import type { Reading } from './design-reading.js';
 import type { DesignProblem, DesignText } from './design.js';
-import type { Files } from './handoff-parts.js';
+import type { Files, Parts } from './handoff-parts.js';
 import { motionNames, MOTIONS_FILE } from './motions.js';
+import { valuesOf, type Content } from './row-values.js';
 
 export const FLOWS_FILE = 'flows.json';
 
@@ -17,6 +19,8 @@ type Say = (path: string, line: number | undefined, message: string) => void;
 interface Known {
   states: Map<string, string[]>;
   motions: Set<string>;
+  /** By screen, the content sets it is designed for. */
+  profiles: Map<string, string[]>;
 }
 
 function knownIn(files: Files): Known {
@@ -24,6 +28,7 @@ function knownIn(files: Files): Known {
   return {
     states: new Map(Object.entries(screens).map(([id, screen]) => [id, screen.states.map((s) => s.id)])),
     motions: new Set(motionNames(files)),
+    profiles: new Map(Object.entries(screens).map(([id, screen]) => [id, [...screen.profiles]])),
   };
 }
 
@@ -41,15 +46,55 @@ function targetProblem(written: string, { states }: Known): string | undefined {
 function valueProblem(name: string, value: string, known: Known): string | undefined {
   if (name === 'data-move')
     return known.motions.has(value) ? undefined : `but ${MOTIONS_FILE} has no motion "${value}"`;
-  return value === BACK ? undefined : targetProblem(value, known);
+  if (name === 'data-go') return value === BACK ? undefined : targetProblem(value, known);
+  const problem = fillValueProblem(name, value);
+  return problem && `which ${problem}`;
+}
+
+/** What the content gives a press or `maxlength`: none for no value or empty text. */
+function contentProblem(name: string, value: unknown, known: Known): string | undefined {
+  // A key that is not there is the drawing's to say, as for any other.
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' && typeof value !== 'number') return `which is not text`;
+  const text = String(value);
+  const problem = fillValueProblem(name, text);
+  if (problem) return `which ${problem}`;
+  return name === 'data-go' || name === 'data-move' ? valueProblem(name, text, known) : undefined;
 }
 
 const undrawn = new Set(['bd-use', 'bd-slot', 'template']);
 
+/** What one screen takes from content, in each of its content sets. */
+function fedProblems(
+  { fed }: Pick<Parts, 'fed'>,
+  contents: readonly [string, Content][],
+  { known, say, seen }: { known: Known; say: Say; seen: Set<string> },
+) {
+  for (const { file, line, name, read } of fed)
+    for (const [profile, content] of contents) {
+      const key = `${file} ${line} ${name} ${profile} ${JSON.stringify(read)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const value of valuesOf(content, read)) {
+        const problem = contentProblem(name, value, known);
+        if (!problem) continue;
+        const given = String(JSON.stringify(value)).slice(0, 80);
+        say(
+          file,
+          line,
+          `takes ${name} from "${read.key}", and fixtures/${profile}.json has ${given} there, ${problem}`,
+        );
+        break;
+      }
+    }
+}
+
+const movesNowhere = ({ attrs }: Element) =>
+  attrs.has('data-move') && !attrs.has('data-go') && !attrs.has('data-attr-data-go');
+
 /** What is written on one element, but for what its use says (`prop:`). */
 function elementProblems(path: string, el: Element, known: Known, say: Say) {
-  if (el.attrs.has('data-move') && !el.attrs.has('data-go'))
-    say(path, el.line, 'has data-move without data-go, so nothing would move');
+  if (movesNowhere(el)) say(path, el.line, 'has data-move without data-go, so nothing would move');
   for (const name of ['data-go', 'data-move']) {
     const value = el.attrs.get(name);
     if (value === undefined) continue;
@@ -75,8 +120,24 @@ function* markupProblems(
     yield;
   }
   const seen = new Set<string>();
+  const json = (path: string) => JSON.parse(files.get(path) ?? 'null') as unknown;
+  // Read once, and only when some screen takes a link from content.
+  const read = new Map<string, Content>();
+  const contentOf = (profile: string) => {
+    const found = read.get(profile) ?? {
+      fixture: json(`fixtures/${profile}.json`),
+      schema: json('content.schema.json'),
+    };
+    read.set(profile, found);
+    return found;
+  };
   for (const screen of known.states.keys()) {
-    for (const { file, line, name, value } of reading.parts(screen).links) {
+    const parts = reading.parts(screen);
+    if (parts.fed.length) {
+      const contents = (known.profiles.get(screen) ?? []).map((p): [string, Content] => [p, contentOf(p)]);
+      fedProblems(parts, contents, { known, say, seen });
+    }
+    for (const { file, line, name, value } of parts.links) {
       const key = `${file} ${line} ${name} ${value}`;
       const problem = seen.has(key) ? undefined : valueProblem(name, value, known);
       seen.add(key);

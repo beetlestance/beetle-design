@@ -20,6 +20,8 @@ interface At {
   item?: unknown;
   /** The use that placed this component, and what it gives the slots. */
   use?: Element | undefined;
+  /** The properties that use takes from content, each with where it reads. */
+  fed?: ReadonlyMap<string, { key: string; from: At }>;
   given: ReadonlyMap<string, { slot: Element; from: At }>;
   depth: number;
 }
@@ -65,15 +67,32 @@ function say(reading: Reading, kind: string, value: unknown) {
 
 const READ = ['alt', 'placeholder', 'value', 'aria-label', 'title', 'src', 'type'];
 
+/** What a `data-attr-*` comes to: content, or what the use says or takes from content. */
+function filled(reading: Reading, value: string, at: At): unknown {
+  if (!value.startsWith(PROP_PREFIX)) return valueOf(reading, value, at);
+  const prop = value.slice(PROP_PREFIX.length);
+  const fed = at.fed?.get(prop);
+  return fed ? valueOf(reading, fed.key, fed.from) : at.use?.attrs.get(prop);
+}
+
+/** The properties a use takes from content, also those handed on from the use around it. */
+function fedBy(use: Element, at: At) {
+  return new Map(
+    [...use.attrs].flatMap(([name, value]): [string, { key: string; from: At }][] => {
+      if (!name.startsWith(ATTR_PREFIX)) return [];
+      const handed = value.startsWith(PROP_PREFIX);
+      const fed = handed ? at.fed?.get(value.slice(PROP_PREFIX.length)) : { key: value, from: at };
+      return fed ? [[name.slice(ATTR_PREFIX.length), fed]] : [];
+    }),
+  );
+}
+
 function attributes(reading: Reading, el: Element, at: At) {
   for (const [name, value] of el.attrs) {
     if (READ.includes(name)) say(reading, `${name}:`, value);
     else if (name === 'data-v') say(reading, 'value:', valueOf(reading, value, at));
     else if (name.startsWith(ATTR_PREFIX)) {
-      const read = value.startsWith(PROP_PREFIX)
-        ? at.use?.attrs.get(value.slice(PROP_PREFIX.length))
-        : valueOf(reading, value, at);
-      say(reading, `${name.slice(ATTR_PREFIX.length)}:`, read);
+      say(reading, `${name.slice(ATTR_PREFIX.length)}:`, filled(reading, value, at));
     } else if (name.startsWith('data-mark-') && statesNamed(value)?.includes(reading.state))
       say(reading, 'mark:', name.slice('data-mark-'.length));
   }
@@ -93,11 +112,12 @@ function place(reading: Reading, use: Element, at: At) {
   const data = use.attrs.get('data');
   const base = data === undefined ? at.base : [...at.base, data];
   const item = data === undefined || at.item === undefined ? at.item : get(at.item, data);
-  visit(reading, root, { base, item, use, given: slotsOf(use, at), depth: at.depth + 1 });
+  visit(reading, root, { base, item, use, fed: fedBy(use, at), given: slotsOf(use, at), depth: at.depth + 1 });
 }
 
 function rows(reading: Reading, list: Element, key: string, at: At) {
-  const items = valueOf(reading, key, { ...at, item: undefined });
+  // A list in a row reads the row's own items.
+  const items = valueOf(reading, key, at);
   for (const item of Array.isArray(items) ? items.slice(0, mostRows) : [])
     for (const child of list.children) visit(reading, child, { ...at, item });
 }
@@ -116,7 +136,8 @@ function slot(reading: Reading, el: Element, at: At) {
 /** What the element itself says. */
 function own(reading: Reading, el: Element, at: At) {
   attributes(reading, el, at);
-  const key = el.attrs.get('data-k');
+  // A list's own element keeps its rows.
+  const key = el.attrs.has('data-each') ? undefined : el.attrs.get('data-k');
   say(reading, '', key === undefined ? el.text : valueOf(reading, key, at));
   if (CONTROLS.includes(el.tag)) say(reading, 'control:', el.tag);
 }

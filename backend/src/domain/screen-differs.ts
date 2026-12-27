@@ -42,7 +42,11 @@ function attributesOf(el: Element): string[] {
   return [...el.attrs.keys()].flatMap((key) => {
     if (key.startsWith('data-bind-')) return [key, `data-${key.slice('data-bind-'.length)}`];
     if (key.startsWith(MARK_PREFIX)) return [key, `data-${key.slice(MARK_PREFIX.length)}`];
-    if (key.startsWith(ATTR_PREFIX)) return [key, key.slice(ATTR_PREFIX.length)];
+    if (key.startsWith(ATTR_PREFIX)) {
+      const name = key.slice(ATTR_PREFIX.length);
+      // On a `bd-use` it fills a property, which arrives as one.
+      return el.tag === 'bd-use' ? [key, name, `data-prop-${name}`] : [key, name];
+    }
     return el.tag === 'bd-use' && key !== 'name' && key !== 'data' ? [key, `data-prop-${key}`] : [key];
   });
 }
