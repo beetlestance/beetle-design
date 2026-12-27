@@ -63,8 +63,8 @@ function useVariantPlay({ workspace, view }: Props, design: ReadyWorkspace['desi
     here: { screen: at.screen, state },
     run: view.run,
     onState: (id) => view.go(at.screen, id),
-    path: (place, flow) => {
-      const next = { state: place.state.id, comment: undefined, finding: undefined, ...(flow && { flow }) };
+    path: (place, named) => {
+      const next = { state: place.state.id, comment: undefined, finding: undefined, ...named };
       // From the address itself, as `view.go` does.
       const query = withQuery(new URLSearchParams(window.location.search), next).toString();
       return `${screenPath(workspace.project, place.screen.id)}?${query}`;

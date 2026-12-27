@@ -51,6 +51,7 @@ export const NO_COMPARE: Change = {
   one: undefined,
   way: undefined,
   run: undefined,
+  as: undefined,
   back: undefined,
   inspect: undefined,
   comment: undefined,
@@ -70,6 +71,8 @@ export const wayOf = (params: URLSearchParams) =>
 /** What a change of mode takes into the link; the panel opens on what the mode shows. */
 export const toMode = (mode: 'comment' | 'inspect' | 'play') => ({
   run: mode === 'play' ? '1' : undefined,
+  // Who Play was viewed as goes with it.
+  ...(mode === 'play' ? {} : { as: undefined }),
   inspect: mode === 'inspect' ? '1' : undefined,
   ...(mode === 'inspect' ? { panel: undefined, finding: undefined, break: undefined } : {}),
 });

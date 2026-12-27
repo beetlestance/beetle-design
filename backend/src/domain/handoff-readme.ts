@@ -93,6 +93,18 @@ function flowsPart({ flows = [] }: HandoffData): string {
   return `## Flows\n\nPresses lead from screen to screen; \`preview.html\` follows them. These are the ways through:\n\n${rows.join('\n')}\n`;
 }
 
+/** Who the design can be viewed as, and where each is taken instead. */
+function actorsPart({ actors = [] }: HandoffData): string {
+  if (actors.length === 0) return '';
+  const rows = actors.map(({ name, start, places = {} }) => {
+    const taken = Object.entries(places)
+      .filter(([from, to]) => from !== to)
+      .map(([from, to]) => `${code(from)} is ${code(to)}`);
+    return `- ${cell(name)}: starts at ${code(start)}${taken.length ? `; for them ${taken.join(', ')}` : ''}`;
+  });
+  return `## Who views it\n\nSome places differ by who is looking; \`preview.html\` does not apply this.\n\n${rows.join('\n')}\n`;
+}
+
 const filesPart = ({ skins, profiles }: HandoffData) => `## What is here
 
 | Path | Use it for |
@@ -280,6 +292,7 @@ export function readmeOf(data: HandoffData, name: string): string {
     filesPart(data),
     markup,
     flowsPart(data),
+    actorsPart(data),
     motionsPart(data),
     notesPart(data),
     limitsPart(data),

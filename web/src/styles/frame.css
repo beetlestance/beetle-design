@@ -16,7 +16,7 @@
 .rv {
   --row2: calc(var(--edge) + 60px);
   --stage-top: 80px;
-  --panel-bottom: 84px;
+  --panel-bottom: 92px;
 }
 @container screen (width < 1240px) {
   .rv > * {
@@ -137,7 +137,7 @@
    above it keeps clear of both. */
 @container screen (width < 1000px) {
   .rv > * {
-    --panel-bottom: 128px;
+    --panel-bottom: 134px;
   }
   .rv-dock {
     flex-wrap: wrap;
@@ -155,7 +155,7 @@
   }
 }
 
-/* Side panels: from under the top bar down to the bottom bar. */
+/* Side panels: as far from the bottom bar as from the top bars. */
 .rv-comments,
 .dz-rail {
   position: fixed;

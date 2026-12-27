@@ -1,9 +1,10 @@
 /* Play: a press in the frame names a place, and the address follows it, so the browser's own Back
    works too; the entry's own state counts how far this play has come and where it started. On that
-   stand the bar's Back, Restart and flows, the last move and its replay, and full screen. */
+   stand the bar's Back, Restart, flows and View as, the last move and its replay, and full screen. */
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BACK, isMotionName } from '@beetle-design/contracts/links';
+import { viewing } from './actors.js';
 import { sameSpot, type Move, type Spot } from './moves.js';
 import { placeOf, type Place } from './places-named.js';
 import type { Design } from './model.js';
@@ -22,8 +23,8 @@ export interface Playing {
   /** The screen and state on view. */
   here: Spot;
   run: boolean;
-  /** The address of a place, in the flow named or the link's. */
-  path: (place: Place, flow?: string) => string;
+  /** The address of a place, in the flow and as the actor named, or the link's. */
+  path: (place: Place, named?: { flow?: string; as?: string }) => string;
   /** Shows another state of the screen on view, with everything else as it is. */
   onState?: ((state: string) => void) | undefined;
 }
@@ -56,7 +57,7 @@ const moveOf = (from: Spot, to: Spot | undefined, motion: string | undefined): M
   return { from, to, ...(motion !== undefined && isMotionName(motion) && { motion }) };
 };
 
-/** Where play goes: by a link, back, to its start and into a flow. */
+/** Where play goes: by a link, back, to its start, into a flow and as another actor. */
 function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const { design, here, path } = playing;
   const navigate = useNavigate();
@@ -66,20 +67,24 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const next = useRef<string>(undefined);
   const flows = design.flows.filter((f) => placeOf(design, f.start));
   const flow = flows.find((f) => f.id === params.get('flow'));
-  const push = (place: Place, start: Spot, id?: string) =>
-    void navigate(path(place, id), { state: { played: played + 1, from: here, start } });
-  const startAt = flow
-    ? placeOf(design, flow.start)
-    : came.start && placeOf(design, `${came.start.screen}.${came.start.state}`);
+  const view = viewing(design, params.get('as'));
+  const push = (place: Place, start: Spot, named?: { flow: string }) =>
+    void navigate(path(place, named), { state: { played: played + 1, from: here, start } });
+  const own = view.actor?.start ?? (came.start && `${came.start.screen}.${came.start.state}`);
+  // A flow's start goes through the actor's places; an actor's own start is theirs already.
+  const startAt = flow ? view.leadsTo(flow.start) : own === undefined ? undefined : placeOf(design, own);
   const atStart = !startAt || sameSpot(spotOf(startAt), here);
   return {
     flows,
     flow,
+    actors: view.actors,
+    actor: view.actor,
+    notDrawn: playing.run ? view.notDrawn(here) : undefined,
     canBack: played > 0,
     canRestart: !atStart,
     /** A link was pressed. */
     go: (to: string, named: string | null) => {
-      const place = to === BACK ? undefined : placeOf(design, to);
+      const place = to === BACK ? undefined : view.leadsTo(to);
       if (place === undefined && (to !== BACK || played === 0)) return;
       const motion = named ?? design.file.move;
       next.current = motion;
@@ -105,10 +110,18 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
     },
     pick: (id: string) => {
       const found = flows.find((f) => f.id === id);
+      const place = found && view.leadsTo(found.start);
+      if (!place) return;
+      hold(undefined);
+      push(place, spotOf(place), { flow: id });
+    },
+    /** The play starts again at this actor's start, with nothing to go back to. */
+    viewAs: (id: string) => {
+      const found = view.actors.find((a) => a.id === id);
       const place = found && placeOf(design, found.start);
       if (!place) return;
       hold(undefined);
-      push(place, spotOf(place), id);
+      void navigate(path(place, { as: id }), { state: { played: 0, start: spotOf(place) } });
     },
   };
 }

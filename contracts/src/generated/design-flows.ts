@@ -7,7 +7,7 @@ export const designFlowsSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-flows.schema.json",
   "title": "DesignFlows",
-  "description": "A design's flows.json: the ways through its screens worth playing. A flow has a name and where it starts; the links (data-go) are its steps.",
+  "description": "A design's flows.json: the ways through its screens worth playing. A flow has a name and where it starts; the links (data-go) are its steps. Actors are the people the design can be viewed as in Play.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -39,6 +39,47 @@ export const designFlowsSchema = {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
             "description": "A screen, or screen.state."
+          }
+        }
+      }
+    },
+    "actors": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "start"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
+            "description": "A screen, or screen.state."
+          },
+          "places": {
+            "type": "object",
+            "maxProperties": 300,
+            "propertyNames": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "Where a link or a flow's start leads to the key's place, this actor is taken to the value instead."
           }
         }
       }

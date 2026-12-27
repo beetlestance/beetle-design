@@ -3,7 +3,7 @@
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
 import { textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
-import { flowsOf } from './links.js';
+import { actorsOf, flowsOf } from './links.js';
 import { motionsOf } from './motions.js';
 import { unheldStyles } from './unheld-styles.js';
 
@@ -124,6 +124,7 @@ export function outline(
     unheld: unheldStyles(files),
     // An agent's link is to look at what was just saved, which may be an unnamed draft.
     flows: flowsOf(files).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}?version=draft` })),
+    actors: actorsOf(files),
     editing,
   };
 }

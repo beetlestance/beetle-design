@@ -14,7 +14,7 @@ import {
 } from '@beetle-design/contracts';
 import { componentFile, fieldSchema, screenStandings, spotOf, stateKey, type StateDecision } from './design-review.js';
 import { notesOf } from './handoff-notes.js';
-import { flowsOf } from './links.js';
+import { actorsOf, flowsOf } from './links.js';
 import { isPerson } from './review-status.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { readVersion } from './screen-differs.js';
@@ -246,6 +246,17 @@ export interface HandoffParts {
   components: Set<string>;
 }
 
+/** The actors that start on an included screen, with the places that stay within the handoff. */
+function actorsWithin(files: Parameters<typeof actorsOf>[0], ids: ReadonlySet<string>) {
+  const has = (written: string) => ids.has(targetOf(written)?.screen ?? '');
+  return actorsOf(files)
+    .filter((actor) => has(actor.start))
+    .map(({ places = {}, ...actor }) => ({
+      ...actor,
+      places: Object.fromEntries(Object.entries(places).filter(([from, to]) => has(from) && has(to))),
+    }));
+}
+
 export function handoffOf(source: HandoffSource): HandoffParts {
   const { project, version, all } = source;
   const design = parsed<DesignFile>(source.files, 'design.json');
@@ -281,6 +292,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
       notes: notesOf(source.files, included),
       motions: motionsOf(source.files),
       flows: flowsOf(source.files).filter((flow) => ids.has(targetOf(flow.start)?.screen ?? '')),
+      actors: actorsWithin(source.files, ids),
       ...commentsOf(source, ids, components),
     },
   };

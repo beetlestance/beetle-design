@@ -66,6 +66,8 @@ export interface ColumnProps {
   run: boolean;
   /** Play is on for it, also while a comment pauses the page. */
   playing: boolean;
+  /** While it plays: that the place is not drawn for the one it is viewed as. */
+  notDrawn?: string | undefined;
   onFocus: () => void;
   onAlone: () => void;
   kept: Kept;
@@ -252,6 +254,7 @@ function Box(props: ColumnProps) {
 
 export function VariantColumn(props: ColumnProps) {
   const { id, name, mute, sentence, editing, count, actions, focus, alone, onFocus, onAlone } = props;
+  const said = [mute, props.notDrawn].filter((word) => word !== undefined).join(' · ');
   const heading = `vr-name-${id}`;
   return (
     <article className={focus && !alone ? 'vr-col is-focus' : 'vr-col'} aria-labelledby={heading}>
@@ -264,7 +267,7 @@ export function VariantColumn(props: ColumnProps) {
               {name}
             </button>
           )}
-          {mute !== undefined && <span> {mute}</span>}
+          {said !== '' && <span> {said}</span>}
         </h2>
         <div className="vr-acts">
           {!alone && (
