@@ -17,7 +17,7 @@ export function PanelButton({ shown, onToggle }: { shown: boolean | undefined; o
       onClick={onToggle}
     >
       <Icon name="panel" />
-      <ShortLabel text="Panel" />
+      <ShortLabel text="Side panel" />
     </button>
   );
 }
@@ -49,7 +49,7 @@ export function ZoomGroup(props: {
           key,
           label,
           title,
-          ...(icon ? { icon } : { short: 'Actual' }),
+          ...(icon && { icon }),
           pressed: !free && size === key,
           onPick: () => onPick(key),
         }))}

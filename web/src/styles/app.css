@@ -180,6 +180,16 @@ code {
 .banner-dot.is-info {
   background: var(--info);
 }
+/* The dot stands on the message's first line, however many lines it takes. */
+.banner-text {
+  position: relative;
+  padding-left: calc(8px + var(--space-10));
+}
+.banner-text > .banner-dot {
+  position: absolute;
+  left: 0;
+  top: calc((1lh - 8px) / 2);
+}
 .banner-text ul {
   margin: var(--space-4) 0 0;
   padding-left: var(--space-18);

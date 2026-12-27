@@ -2,6 +2,8 @@
    it is on, the way of comparing and the dock's choices for it. */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { FloatingBar } from '../../../components/FloatingBar.js';
+import { Icon } from '../../../components/Icon.js';
 import { useSides } from '../../sides/context.js';
 import { WITH_PARAM } from '../../sides/links.js';
 import type { Tray } from '../Dock.js';
@@ -71,15 +73,16 @@ export function commentOff({ against, sel, model }: ScreenState) {
   return against.on && overlaid && pictured ? { name: `Comment: ${OVERLAID}`, why: OVERLAID } : undefined;
 }
 
-/** The dock's slider: how strongly the implementation shows over the design, or, in Swipe, where the
-    line between them stands from the left. */
+/** The slider over the pressed way: how strongly the implementation shows over the design, or, in
+    Swipe, where the line between them stands from the left. */
 export function ShareRange({ against }: { against: WithDesign }) {
   const swiping = against.mode === 'swipe';
   const onChange = swiping ? against.setSwipe : against.setOpacity;
   return (
-    <label className="sd-range">
-      Design
+    <FloatingBar anchor='.cmpbar .seg [aria-pressed="true"]' label={swiping ? 'Swipe line' : 'Opacity'}>
+      <Icon name="side-design" />
       <input
+        className="sd-range"
         type="range"
         min={0}
         max={100}
@@ -87,7 +90,7 @@ export function ShareRange({ against }: { against: WithDesign }) {
         aria-label={swiping ? 'Line between the design and the implementation' : 'Implementation over the design'}
         onChange={(event) => onChange(Number(event.target.value) / 100)}
       />
-      Implementation
-    </label>
+      <Icon name="side-impl" />
+    </FloatingBar>
   );
 }

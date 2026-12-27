@@ -56,7 +56,8 @@ function offered({ sel, side, compare }: ScreenState, after: string) {
   return { off: design };
 }
 
-/** What the dock's Compare group holds: the icon, the ways of comparing and the slider of Swipe and Opacity. */
+/** What the dock's Compare group holds, the icon and the ways of comparing, and the slider of Swipe
+    and Opacity that floats above the bar. */
 export function comparingOf(state: ScreenState) {
   const { sel, side, compare, against } = state;
   if (side && against.on) {
@@ -65,7 +66,7 @@ export function comparingOf(state: ScreenState) {
       commentOff: commentOff(state),
       tray: against.tray,
       lead: <CompareWithDesign side={side} sel={sel} on />,
-      status: overlaid && <ShareRange against={against} />,
+      float: overlaid && <ShareRange against={against} />,
     };
   }
   const cmp = compare.active;

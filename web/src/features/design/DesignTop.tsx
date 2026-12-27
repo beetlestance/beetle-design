@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { MenuButton } from '../../components/Menu.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { Guide, useGuide } from '../review/Guide.js';
@@ -205,7 +204,6 @@ export function DesignTop(props: {
       <nav className="rv-path" aria-label="Path">
         <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
           <Icon name="home" />
-          <ShortLabel text="Projects" />
         </Link>
         <span className="crumb-sep" aria-hidden="true">
           /

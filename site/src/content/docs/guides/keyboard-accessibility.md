@@ -23,14 +23,14 @@ Open the menu with a click, or with `Enter` or `↓` on the button. `↑` and `�
 
 ## Show labels
 
-The icons in the top bars and the view dock have no words beside them, to keep the screenshot
-clear. Turn on **Show labels** in the Help menu to show a short name under each one: Projects,
-Compare, Theme, Help, Comments, Findings, Previous, Next, Approve, Screens, the viewport and comparison
-names, Fit, Width, Actual, Surround, Focus and Pin, and in the Matrix, Magnifier.
+The icons in the top bar and the bottom bar have no words beside them, to keep the screenshot
+clear. Turn on **Show labels** in the Help menu to show each name under its icon, on a strip below
+the bar: the side and comment buttons, Theme and Help at the top; the side panel, viewports, Fit,
+Width, Focus mode, Pin the bar, Compare and its ways, and Comment, Inspect and Play at the bottom.
 
 Use it on a touchscreen, where there is no pointer to rest on a control, or whenever the names
-help. On a narrower window the top bar and the dock take two rows. The setting is kept in this
-browser until you turn it off.
+help. On a narrower window the top bar and the bottom bar take more rows. The setting is kept in
+this browser until you turn it off.
 
 ## Keyboard shortcuts
 
