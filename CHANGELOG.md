@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.71.0
 
 - The required render worker now runs Coverage, Checks, Styles in use and Break UI.
   Checks reuse comparison drawings after the verdict. Saves fill missing results,
