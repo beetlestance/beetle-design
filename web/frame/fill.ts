@@ -4,40 +4,93 @@
 import { attributesOf } from './attrs.js';
 import {
   ATTR_PREFIX,
+  emptyRemoves,
+  fillValueProblem,
   isBooleanAttribute,
+  isFedProperty,
   isFillable,
-  isScriptUrl,
   PROP_PREFIX,
 } from '@beetle-design/contracts/attributes';
 import { DesignError } from './error.js';
+
+/** An attribute that is on by being there, set or taken off by what was given. */
+function flag(el: Element, name: string, value: unknown) {
+  if (value === false || value === 'false' || value === 0 || value === null) el.removeAttribute(name);
+  else el.setAttribute(name, '');
+}
 
 /** Writes what `data-attr-<name>` says; refused where the design's own markup would be. */
 export function setFilled(el: Element, attribute: string, value: unknown) {
   const name = attribute.slice(ATTR_PREFIX.length);
   if (!isFillable(name)) throw new DesignError(`${attribute} fills an attribute a component may not`);
-  if (isBooleanAttribute(name)) {
-    if (value === false || value === 'false' || value === 0 || value === null) el.removeAttribute(name);
-    else el.setAttribute(name, '');
-    return;
-  }
-  if (value === null) return el.removeAttribute(name);
+  if (isBooleanAttribute(name)) return flag(el, name, value);
+  if (value === null || (value === '' && emptyRemoves(name))) return el.removeAttribute(name);
   const text = String(value);
-  if (name === 'href' && isScriptUrl(text)) throw new DesignError(`${attribute} gives a script URL`);
+  const problem = fillValueProblem(name, text);
+  if (problem) throw new DesignError(`${attribute} ${problem}`);
   el.setAttribute(name, text);
+}
+
+/** The attribute that says which of an element's `data-attr-*` were written on a use around it, and
+    where each reads: there, not where the element is. */
+export const FROM = 'data-bd-from';
+
+/** A content key that a use gives one of its properties: the key, the `data` around the use and how
+    many lists' rows it is in. */
+export interface Fed {
+  key: string;
+  chain: string[];
+  rows: number;
+}
+
+/** By attribute name, without `data-attr-`: the `data` chain, space separated, and the rows. */
+export function fromOf(el: Element): Record<string, [chain: string, rows: number]> {
+  try {
+    return JSON.parse(el.getAttribute(FROM) ?? '{}') as Record<string, [string, number]>;
+  } catch {
+    // Written by a design, in a reading that does not take the runtime's stamps off first.
+    return {};
+  }
+}
+
+/** Makes `data-attr-<name>` on the element read what a use was given. */
+export function feed(el: Element, name: string, { key, chain, rows }: Fed) {
+  el.setAttribute(`${ATTR_PREFIX}${name}`, key);
+  el.setAttribute(FROM, JSON.stringify({ ...fromOf(el), [name]: [chain.join(' '), rows] }));
 }
 
 /** A link's target and motion may be the use's to say; not given, there is none. */
 const LINKS = ['data-go', 'data-move'];
 
-/** The attributes that read a property of the use; a property not given leaves what is written. */
-export function fillFromUse(el: Element, use: Element) {
-  for (const { name, value } of attributesOf(el)) {
-    const link = LINKS.includes(name);
-    if (!(link || name.startsWith(ATTR_PREFIX)) || !value.startsWith(PROP_PREFIX)) continue;
-    const given = use.getAttribute(value.slice(PROP_PREFIX.length));
-    if (link && given === null) el.removeAttribute(name);
-    else if (link) el.setAttribute(name, given as string);
-    else if (given !== null) setFilled(el, name, given);
+/** What a use itself says for one of its attributes: the property of the outer use. A `bd-use` in a
+    template hands it on as its own property. */
+function give(el: Element, attribute: string, value: string) {
+  const name = attribute.slice(ATTR_PREFIX.length);
+  if (el.localName !== 'bd-use') return setFilled(el, attribute, value);
+  if (!isFedProperty(name)) throw new DesignError(`${attribute} on a bd-use cannot be filled`);
+  if (isFillable(name)) return setFilled(el, attribute, value);
+  el.setAttribute(name, value);
+}
+
+/** One attribute that reads a property: from content where the use takes it from there. */
+function takeOne(el: Element, { name, value }: { name: string; value: string }, use: Element, fed?: Fed) {
+  const link = LINKS.includes(name);
+  if (fed) {
+    if (link) el.removeAttribute(name);
+    return feed(el, link ? name : name.slice(ATTR_PREFIX.length), fed);
+  }
+  const given = use.getAttribute(value.slice(PROP_PREFIX.length));
+  if (link && given === null) el.removeAttribute(name);
+  else if (link) el.setAttribute(name, given as string);
+  else if (given !== null) give(el, name, given);
+}
+
+/** The attributes that read a property of the use; a property not given leaves what is written.
+    `fed` holds the properties the use takes from content, which stay content keys here. */
+export function fillFromUse(el: Element, use: Element, fed?: ReadonlyMap<string, Fed>) {
+  for (const a of attributesOf(el)) {
+    if (!(LINKS.includes(a.name) || a.name.startsWith(ATTR_PREFIX)) || !a.value.startsWith(PROP_PREFIX)) continue;
+    takeOne(el, a, use, fed?.get(a.value.slice(PROP_PREFIX.length)));
   }
 }
 

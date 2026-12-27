@@ -14,7 +14,7 @@ import {
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
-import { ownIds, setFilled } from './fill.js';
+import { fromOf, ownIds, setFilled } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
@@ -49,12 +49,13 @@ interface Row {
 
 /** Uses inside a row read from the item by their `data`; what is written outside the list's `data`
     reads no row. */
-function atOf(el: Element, row?: Row): At {
-  const chain = chainOf(el);
+function atChain(chain: string[], row?: Row): At {
   const inRow = row?.chain.every((step, i) => chain[i] === step);
   const scope = row && inRow ? chain.slice(row.chain.length).reduce(get, row.item) : undefined;
   return { scope, base: chain.join('.') };
 }
+
+const atOf = (el: Element, row?: Row) => atChain(chainOf(el), row);
 
 const fullKey = (key: string, { base }: At) => (base ? `${base}.${key}` : key);
 
@@ -98,6 +99,8 @@ interface Binding {
   done: WeakSet<Element>;
   reads: Read[];
   effects: Effect[];
+  /** Rows drawn so far by lists inside lists' rows. */
+  inner: number;
   /** Something else writes where a state does, so only a new drawing gives another state. */
   unsure: boolean;
 }
@@ -121,12 +124,22 @@ function bindText(b: Binding, el: Element, key: string, at: At) {
   el.textContent = String(found(b, el, 'text', key, at));
 }
 
-/** `data-attr-<name>="key"`; one that reads the use was filled as the component was placed. */
-function bindFill(b: Binding, el: Element, { name, value: key }: Written, at: At) {
+/** `data-attr-<name>="key"`; one that reads the use was filled as the component was placed. What a
+    use takes from content reads where the use is written: `rows` are the lists' rows around. */
+function bindFill(b: Binding, el: Element, { name, value: key }: Written, rows: readonly Row[]) {
   if (key.startsWith(PROP_PREFIX)) return;
+  const target = name.slice(ATTR_PREFIX.length);
+  const from = fromOf(el)[target];
+  const at = from ? atChain(from[0].split(' ').filter(Boolean), rows[from[1] - 1]) : atOf(el, rows.at(-1));
   const value = found(b, el, 'shape', key, at);
+  // Only the runtime makes one of these: a property the use takes from content, for styles.
+  if (from && target.startsWith('data-prop-')) {
+    if (value === null) el.removeAttribute(target);
+    else el.setAttribute(target, String(value));
+    return;
+  }
   // No text is no flag; a use's `disabled=""` is one.
-  setFilled(el, name, value === '' && isBooleanAttribute(name.slice(ATTR_PREFIX.length)) ? false : value);
+  setFilled(el, name, value === '' && isBooleanAttribute(target) ? false : value);
 }
 
 /** Puts these attributes of an element back as they are now. */
@@ -159,7 +172,7 @@ function bindMark(b: Binding, el: Element, { name, value }: Written) {
   });
 }
 
-/** A list and `data-when` read no row: only the `data` around them. */
+/** A list outside a list's rows, and `data-when="empty:…"`, read no row: only the `data` around them. */
 const outOfRows = (el: Element): At => ({ scope: undefined, base: chainOf(el).join('.') });
 
 /** Shown only in the states named; the design's own `display` does not bring it back. */
@@ -181,59 +194,102 @@ function bindWhen(b: Binding, el: Element, condition: string) {
   (el as HTMLElement).hidden = Array.isArray(list) && list.length > 0;
 }
 
+/** An element being bound: where it reads, and the lists' rows around it, the outermost first. */
+interface Bind {
+  el: Element;
+  at: At;
+  rows: readonly Row[];
+}
+
 /** The attributes that say a kind of thing by the start of their name. */
-function bindNamed(b: Binding, el: Element, a: Written, at: At) {
-  if (a.name.startsWith(ATTR_PREFIX)) bindFill(b, el, a, at);
+function bindNamed(b: Binding, { el, at, rows }: Bind, a: Written) {
+  if (a.name.startsWith(ATTR_PREFIX)) bindFill(b, el, a, rows);
   else if (a.name.startsWith(MARK_PREFIX)) bindMark(b, el, a);
   else if (a.name.startsWith('data-bind-'))
     el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, at))));
 }
 
-function bindAttribute(b: Binding, el: Element, a: Written, at: At) {
-  if (a.name === 'data-k') bindText(b, el, a.value, at);
-  else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
+function bindAttribute(b: Binding, to: Bind, a: Written) {
+  const { el, at } = to;
+  if (a.name === 'data-k') {
+    if (el.hasAttribute('data-each'))
+      throw new DesignError(`data-k="${a.value}" in ${b.p.screenPath} would replace the rows of its data-each`);
+    bindText(b, el, a.value, at);
+  } else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
   else if (a.name === 'data-when') bindWhen(b, el, a.value);
-  else bindNamed(b, el, a, at);
+  else bindNamed(b, to, a);
 }
 
-function bindNode(b: Binding, root: Element, row?: Row) {
+function bindNode(b: Binding, root: Element, rows: readonly Row[]) {
   for (const el of [root, ...root.querySelectorAll('*')]) {
     if (b.done.has(el)) continue;
     b.done.add(el);
-    const at = atOf(el, row);
-    for (const a of attributesOf(el)) bindAttribute(b, el, a, at);
+    const to = { el, at: atOf(el, rows.at(-1)), rows };
+    for (const a of attributesOf(el)) bindAttribute(b, to, a);
   }
 }
 
-/** One copy of a list's markup per item; element ids get the item's index so they stay unique. */
-function bindList(b: Binding, list: Element) {
+/** The lists at and under `root` that are in no other list under it. */
+const outerLists = (root: Element): Element[] =>
+  root.hasAttribute('data-each')
+    ? [root]
+    : [...root.querySelectorAll('[data-each]')].filter((el) => !el.parentElement?.closest('[data-each]'));
+
+/** A list's items: a list in a row reads the row's own, else the fixture's, as any key there does. */
+function itemsOf(b: Binding, list: Element, rows: readonly Row[]): unknown[] {
   const key = list.getAttribute('data-each') ?? '';
-  const items = read(b, list, 'shape', key, outOfRows(list)) ?? [];
+  if (rows.length > 1)
+    throw new DesignError(`data-each="${key}": a list may hold lists, but those hold no further list`);
+  const row = rows.at(-1);
+  const items = read(b, list, 'shape', key, row ? atOf(list, row) : outOfRows(list)) ?? [];
   if (!Array.isArray(items)) throw new DesignError(`data-each="${key}": the value is not a list`);
   if (items.length > ROWS_MAX) throw new DesignError(`data-each="${key}": more than ${ROWS_MAX} items`);
+  // The rows of inner lists multiply, so they are counted together.
+  if (row && (b.inner += items.length) > ROWS_MAX)
+    throw new DesignError(`data-each="${key}": the lists inside rows have more than ${ROWS_MAX} items together`);
+  return items;
+}
+
+/** One row's copy: its number, the ids its list has given, and the rows it is in with its own. */
+interface Copy {
+  i: number;
+  ids: Set<string>;
+  rows: readonly Row[];
+}
+
+/** One row's copy of one element of a list: its ids, its inner lists, then what it binds. */
+function bindRow(b: Binding, copy: Element, { i, ids, rows }: Copy) {
+  for (const el of [copy, ...copy.querySelectorAll('[data-id]')]) {
+    const id = el.getAttribute('data-id');
+    if (id !== null) el.setAttribute('data-id', `${id}.${i}`);
+  }
+  // A component's ids in a row are each row's own; an inner list's rows take theirs as they are made.
+  const own = [copy, ...copy.querySelectorAll('*')].filter(
+    (el) => el.hasAttribute(FILE) && (el === copy || !el.parentElement?.closest('[data-each]')),
+  );
+  ownIds(own, ids);
+  for (const list of outerLists(copy)) bindList(b, list, rows, ids);
+  bindNode(b, copy, rows);
+}
+
+/** One copy of a list's markup per item; element ids get the item's index so they stay unique. The
+    list element itself is bound with what is around it, so its own attributes work too. */
+function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<string>) {
+  const items = itemsOf(b, list, rows);
   const templates = [...list.children].map((c) => c.cloneNode(true) as Element);
   list.replaceChildren();
-  const ids = new Set<string>();
   items.forEach((item: unknown, i) => {
     for (const template of templates) {
       const copy = template.cloneNode(true) as Element;
-      for (const el of [copy, ...copy.querySelectorAll('[data-id]')]) {
-        const id = el.getAttribute('data-id');
-        if (id !== null) el.setAttribute('data-id', `${id}.${i}`);
-      }
-      // A component's ids in a row are each row's own.
-      const own = [copy, ...copy.querySelectorAll('*')].filter((el) => el.hasAttribute(FILE));
-      ownIds(own, ids);
-      bindNode(b, copy, { item, chain: chainOf(list) });
+      bindRow(b, copy, { i, ids, rows: [...rows, { item, chain: chainOf(list) }] });
       list.append(copy);
     }
   });
-  b.done.add(list);
 }
 
 function bind(b: Binding, root: Element) {
-  for (const list of root.querySelectorAll('[data-each]')) bindList(b, list);
-  bindNode(b, root);
+  for (const list of outerLists(root)) bindList(b, list, [], new Set<string>());
+  bindNode(b, root, []);
 }
 
 /** Opens what the state opens, and answers how to close it again. */
@@ -298,7 +354,7 @@ export const unopened = (root: Element, screenPath: string, open: string | null)
 
 /** Why a page would not draw, tried on a copy that is never shown; null when it would. */
 export function reasonOf(p: LoadPayload, root: Element, parse: (source: string) => ParentNode): string | null {
-  const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], unsure: false };
+  const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], inner: 0, unsure: false };
   const failed = attempt(() => {
     expand({ components: p.components, screenPath: p.screenPath, parse }, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();
@@ -314,7 +370,7 @@ export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; by
   setStyles(tokensCss(p.tokens) + p.css);
   keepFor(p);
   adoptStyles(p.components);
-  const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], unsure: false };
+  const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], inner: 0, unsure: false };
   const root = parseBody(p.screen);
   unstamp(root);
   const drawn = attempt(() => {

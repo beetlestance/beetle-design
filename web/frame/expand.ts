@@ -3,10 +3,10 @@
    shared by the runtime (render.ts) and the viewer, which reads a design the same way
    (features/design/drawn.ts). */
 import { attributesOf } from './attrs.js';
-import { ATTR_PREFIX, drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, drawnForKind, isFedProperty, KIND_ATTR, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { isDataPath } from '@beetle-design/contracts/data-path';
 import { DesignError } from './error.js';
-import { fillFromUse, ownIds } from './fill.js';
+import { feed, fillFromUse, FROM, fromOf, ownIds, type Fed } from './fill.js';
 
 export { DesignError };
 
@@ -23,7 +23,7 @@ export const USE = 'data-bd-use';
 /** On a component's outermost element: the addresses of the uses it stands in place of. */
 export const ROOT = 'data-bd-root';
 
-const STAMPS = [FILE, DATA, USE, ROOT];
+const STAMPS = [FILE, DATA, USE, ROOT, FROM];
 
 export const chainOf = (el: Element): string[] => el.getAttribute(DATA)?.split(' ') ?? [];
 
@@ -114,6 +114,40 @@ function ofKind(node: Element, use: Element) {
   node.removeAttribute(KIND_ATTR);
 }
 
+/** How many lists' rows an element is in. */
+function listsAround(el: Element): number {
+  let around = 0;
+  for (let at = el.parentElement?.closest('[data-each]'); at; at = at.parentElement?.closest('[data-each]'))
+    around += 1;
+  return around;
+}
+
+/** The properties a use takes from content (`data-attr-<property>="key"`), each read where the use
+    is written, or where the use that handed it on is. */
+function fedBy(use: Element): Map<string, Fed> {
+  const fed = new Map<string, Fed>();
+  const from = fromOf(use);
+  for (const { name, value } of attributesOf(use)) {
+    if (!name.startsWith(ATTR_PREFIX) || value.startsWith(PROP_PREFIX)) continue;
+    const prop = name.slice(ATTR_PREFIX.length);
+    if (!isFedProperty(prop)) throw new DesignError(`${name} on a bd-use cannot be filled from content`);
+    const handed = from[prop];
+    const where = handed
+      ? { chain: handed[0].split(' ').filter(Boolean), rows: handed[1] }
+      : { chain: chainOf(use), rows: listsAround(use) };
+    fed.set(prop, { key: value, ...where });
+  }
+  return fed;
+}
+
+/** What the use says arrives on the component's element as `data-prop-*`. */
+function arrive(node: Element, use: Element, fed: ReadonlyMap<string, Fed>) {
+  for (const a of attributesOf(use))
+    if (isProperty(a.name) && !fed.has(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
+  // On a `bd-use` it would be read as a property of that use, which only the component itself is.
+  if (node.localName !== 'bd-use') for (const [prop, from] of fed) feed(node, `data-prop-${prop}`, from);
+}
+
 /** The element a component's template holds, with the use's attributes as `data-prop-*`, its own
     ids, and what its `data-attr-*` take from the use. */
 function component(source: Source, use: Element, ids: Set<string>): Element {
@@ -124,10 +158,11 @@ function component(source: Source, use: Element, ids: Set<string>): Element {
   // Its template as written, before anything is put into its slots.
   const own = [node, ...node.querySelectorAll('*')];
   ownIds(own, ids);
-  for (const el of own) fillFromUse(el, use);
+  const fed = fedBy(use);
+  for (const el of own) fillFromUse(el, use, fed);
   stamp(node, use, `components/${name}.html`);
   fill(node, use);
-  for (const a of attributesOf(use)) if (isProperty(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
+  arrive(node, use, fed);
   return node;
 }
 

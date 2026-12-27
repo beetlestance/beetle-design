@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.65.0
+
+- A list's rows can carry their own attributes: `data-attr-*` also fills `data-<name>`, `name`,
+  `maxlength`, `readonly`, `data-go`, `data-move` and `data-opens`, and `data-attr-<property>` on a
+  `bd-use` gives that use's property from the content, row by row. A screen, state or motion the
+  content names and the design does not have is refused on saving.
+- A row can hold one list of its own with `data-each`. Before, the inner list was not repeated: its
+  markup was drawn once from the outer row. A list inside that one is now refused.
+- `data-when`, `data-attr-*`, `data-mark-*`, `data-bind-*` and `data-v` on the `data-each` element
+  itself now work; before they were ignored. `data-k` there is now refused.
+- A design that uses either of the last two is drawn differently after the update without a new
+  version, so its approvals stay though the picture changed. Look at those screens again.
+
 ## 0.64.0
 
 - Checks finish much sooner on screens that hold many menus, sheets and states in one page: 1 to 1.5 s

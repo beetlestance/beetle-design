@@ -1,5 +1,6 @@
 /* SKILL.md (the Agent Skills format) for agents, written from the tool list, operations.json and
    the request schemas, all built into the backend; only the installation's addresses are filled in. */
+import { rowsGuide } from './skill-rows.js';
 import { contentKinds, designOperationsRequestSchema, type DesignOperationsRequest } from '@beetle-design/contracts';
 import { accessOf, agentTools, routeOf, type AgentTool } from './tools.js';
 import { permissionWords } from '../../../domain/tokens.js';
@@ -115,12 +116,7 @@ Checks warns of a control written by hand, rows written out one by one and a blo
   inside the use: \`<bd-use name="dialog"><bd-slot name="body">…</bd-slot></bd-use>\`. What fills it reads and is styled
   as where it is written. Unfilled, the slot shows its own content.
 - Other attributes of \`bd-use\` arrive on the component's element as \`data-prop-…\`, for variants.
-- \`data-attr-aria-label="close"\` in a component fills that attribute from the content key, like \`data-k\`;
-  \`data-attr-aria-label="prop:label"\` from \`<bd-use label="…">\`, keeping what is written when the use gives none. Only
-  \`aria-*\`, \`role\`, \`title\`, \`alt\`, \`placeholder\`, \`value\`, \`type\`, \`disabled\`, \`checked\`, \`selected\`, \`open\`,
-  \`tabindex\`, \`for\` and \`href\`. Text people read belongs in the content, so prefer a key to \`prop:\`. So one icon button
-  or menu row is enough; do not make a file for each label.
-- Inside a component, write \`id\` and \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`for\` as usual: each
+${rowsGuide}- Inside a component, write \`id\` and \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`for\` as usual: each
   further use gets ids of its own. Style by class, not by \`#id\`.
 - \`data-mark-busy="state:loading failed"\` sets \`data-busy="true"\` in those states only; style \`[data-busy]\`.
 - On a screen, a part's element is addressed by its use's \`data-id\` and its own: \`m1/title\` (nested: \`panel/menu/row\`), in
@@ -158,7 +154,8 @@ A design can be used like the product: in Play a press goes to another screen.
   \`motion.move\` (else 240 ms) and \`motion.ease\`. \`"move": "slide-in"\` in \`design.json\` is the default; without
   either the screen just changes.
 - In a component write it on the component's element, or take it from the use: \`data-go="prop:to"\` with
-  \`<bd-use name="row" to="task-detail">\`. Never on \`bd-use\` or \`bd-slot\`. Every row of one list goes to the same place.
+  \`<bd-use name="row" to="task-detail">\`. Never on \`bd-use\` or \`bd-slot\`. For rows that go to different places, take
+  the target from the row: \`data-attr-data-go="page"\`.
 - \`flows.json\` names where to start: \`{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }\`.
   A flow's address is \`/projects/PROJECT/design/flows/ID\` (\`read_outline\` gives each in full). Give it to the person:
   it opens Play there, and on a phone shows only the prototype. They sign in, and must see the project.

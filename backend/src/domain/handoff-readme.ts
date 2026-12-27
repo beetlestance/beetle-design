@@ -117,11 +117,13 @@ const markup = `## Read the markup
 | \`<bd-slot name="body">\` | In a component, a place for markup; directly inside a \`bd-use\`, what goes there. Unfilled, it shows its own content |
 | \`<style>\` in a component | Styles that component's elements only, not the components it places or what fills its slots |
 | \`data-k="inbox.title"\` | Show this field of the content; without a value, its \`default\` in the schema |
-| \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field |
+| \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field. A row may hold one more such list, whose keys read its own rows |
 | \`data-when="empty:tasks"\` | Show only while that list is empty |
 | \`data-when="state:loading failed"\` | Show only in those states of the screen |
 | \`data-attr-title="inbox.help"\` | Set \`title\` (or the attribute named) from this field |
 | \`data-attr-title="prop:help"\` | Set it from the \`help\` attribute of the \`bd-use\`; without one, what is written stays |
+| \`data-attr-help="hint"\` on a \`bd-use\` | Give the component's \`help\` from this field, read where the use is written |
+| \`data-attr-data-go="page"\`, \`-data-move\`, \`-data-opens\` | As \`data-go\`, \`data-move\` and \`data-opens\` below, taken from this field; empty text means none |
 | \`data-mark-busy="state:loading"\` | In those states, set \`data-busy="true"\` |
 | \`data-v="profile.name"\` | Fill an input with this field |
 | \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
