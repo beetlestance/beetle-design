@@ -15,7 +15,7 @@ import {
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
-const ANSWER_MS = 30_000;
+export const ANSWER_MS = 30_000;
 
 export interface Size {
   width: number;
@@ -86,14 +86,14 @@ export class Eyes {
   }
 
   /** Draws a page; the reason it does not load, or null. */
-  async load(payload: Omit<LoadPayload, 'key'>, size: Size): Promise<string | null> {
+  async load(payload: Omit<LoadPayload, 'key'>, size: Size) {
     await this.ready;
     this.size(size);
     this.key += 1;
     const drawn = this.answer('result', ANSWER_MS);
     this.loads.load({ ...payload, key: this.key, still: true });
-    const { ok, reason } = await drawn;
-    return ok ? null : (reason ?? 'no reason given');
+    const { ok, reason, took = {} } = await drawn;
+    return { reason: ok ? null : (reason ?? 'no reason given'), took };
   }
 
   /** What a reader gets of the page drawn, at a size. */

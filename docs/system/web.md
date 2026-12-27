@@ -893,9 +893,31 @@ stepping between states. Checks groups outstanding requests by viewport.
 
 ### Checks
 
-The worker bundles axe-core with its licence notice. After the comparison reads the fingerprint
-and any required pixels, Checks restores the design's transition settings and reads the same
-current page. The first theme gets full checks at each size. Other themes get colour checks
+For comparisons and Checks the worker binds the whole inert template, then reduces inactive
+`data-when` branches before inserting them in the live document (`frame/state-page.ts`).
+It compiles dependencies from all themes and media rules for the version. A branch keeps
+the paths to possible `:has()` matches and the opening target. ID targets, form controls
+and resources stay intact. Unsupported dependencies, embedded styles and special viewing
+conditions keep the full drawing. The worker never patches another state onto a reduced
+drawing. Live Review, separate preview requests and Break UI fixtures use full pages.
+
+The worker indexes the first expanded page while counting its size. It keeps outer list
+templates separately from the page it clones, so an empty list needs no temporary row copies.
+The row binder fills nested lists and assigns IDs on each drawing. The index covers only
+elements outside those rows, including the list containers themselves.
+
+Visibility checks walk past branches whose root has both `hidden` and inline
+`display: none !important`. This keeps the full tree available for selectors, references
+and validation. Layout checks omit SVG descendants while the motion check includes them.
+
+The worker keeps at most two live drawings for comparison, one per version. Each
+frame can reuse its immutable component dictionary’s ordered component sheets (`frame/scoped.ts`). Their weak
+keys allow the sheets to be released with the dictionary. A cloned template and a new list
+row use the same binding attribute filter. The worker returns [page load timings](services.md#where-a-job-spends-its-time)
+alongside the drawing result. The viewer does not collect them.
+
+The worker bundles axe-core with its licence notice. Checks draws its own page after comparison or
+on request. Checks and Styles in use share this drawing. The first theme gets full checks at each size. Other themes get colour checks
 at the widest size. The first profile at that size also supplies Styles in use. For the
 Break UI profile, a full check also supplies baseline findings and visible field geometry.
 The reports share a measurement pass (`checks/measures.ts`). A fixture or condition change
@@ -906,10 +928,24 @@ a decision. The browser and system are named beside the results (`app/browser.ts
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
 
+Checks collects selectors inside `:has()` while reading the same CSS rules for the comparison
+box test. It uses that test before temporarily removing hidden content to avoid resolving styles for known
+hidden elements. It reads computed display for uncertain cases such as possible `display: contents`
+wrappers, and checks each hidden root directly after removing descendants.
+
 axe reads every element, those in a `display: none` part too, so what is in those parts is taken out
-while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). What a `:has()` rule
-of the page looks for stays, as does what is named from outside, a label of a shown control, a
-repeated id, media, styles and a drawing's definitions. What is shown is read before and after; where
+while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). Hidden roots
+stay. For `:has(> ul)` only lists directly under a hidden root need to stay for that selector.
+Simple sibling selectors cannot reach into a hidden root. A sibling's direct child can, so
+the worker keeps matching children. More complex relationships keep matches throughout the
+tree. Parsed relative selectors are reused while the CSS rule and its selector text stay the
+same. Each drawing resolves its own elements and runs axe again. The worker plans
+hidden edits before taking layout snapshots. When there are no edits it audits the
+intact page directly. It uses axe's element references for findings and nearby
+targets while the audit layout is still in place.
+
+The worker also keeps what is named from outside, a label of a shown control, a
+repeated id, media, styles and a drawing's definitions. What is shown is read before and after. Where
 a box or a style differs, a hidden part comes to show or a transition starts, axe reads the whole page.
 
 | Check | Finds |
@@ -1063,6 +1099,7 @@ sees the project. The name is a stamp (`stamp.ts`): the screen's page and compon
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
 (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins and `RUN`. Raise `RUN` in `frames.ts` when the worker
 or its checks change what a drawing would report. Both the viewer and renderer use it.
+Headless Shell uses generation 10 so results from generation 9 are recalculated on demand.
 
 After the first paint, a version asks once for every name of its checks and Break UI runs; Checks asks for readings. Coverage advances through
 pending combinations with a cursor and revisits skipped ones when saved results arrive.

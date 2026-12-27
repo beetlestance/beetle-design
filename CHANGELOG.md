@@ -3,6 +3,38 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.81.0
+
+- Break UI can work alongside Checks for the same project. Checks uses the elements
+  returned by axe and avoids measuring the page twice when no hidden content can be removed.
+  The worker now allows Checks the full 30 seconds the frame permits.
+
+- The worker draws both versions side by side in sandboxed Chromium Headless Shell.
+  It captures PNGs only for pixel comparisons and previews. Compose now allows two CPUs
+  and 1 GiB of memory. Update the renderer seccomp profile alongside the image.
+  After upgrading, comparisons, Checks, Styles in use and Break UI use fresh results.
+
+- Accessibility checks spend less time scanning hidden menus and lists. The worker reuses
+  parsed CSS selectors across drawings and keeps fewer hidden elements for axe to inspect.
+
+- Saved versions finish comparison before the worker runs missing Checks and Styles in use.
+  Those reports can arrive later because they now draw their own pages. Checks use the
+  same smaller inactive branches as comparison and read visibility and CSS dependencies together.
+
+- Comparison sends fewer elements to browser layout on screens with many inactive states.
+  The worker keeps content that selectors, controls and accessible names can reference.
+
+- The worker copies list markup only for rows it fills. Layout and reduced motion checks
+  skip measuring descendants of inactive states while keeping them available to CSS and
+  accessible names.
+
+- The worker reuses component styles when switching between the two versions under comparison.
+  List rows skip unrelated attributes during binding. Worker logs break page load time down
+  into steps, including the first animation query that can trigger layout.
+
+- Accessibility checks spend less time reading styles on screens with many hidden states.
+  Worker logs separate page preparation, rule execution and restoration.
+
 ## 0.80.0
 
 - An approval of screenshots now ends when a newer revision looks different: a screenshot that

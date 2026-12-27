@@ -99,12 +99,35 @@ function sheetOf(name: string, source: string) {
   return sheet;
 }
 
-/** Attaches the styles of these components, after the design's shared styles, in name order. */
-export function adoptStyles(components: Record<string, string>) {
+// Each immutable dictionary lives as long as its slot in the worker frame.
+const versions = new WeakMap<Record<string, string>, CSSStyleSheet[]>();
+
+function sheetsFor(components: Record<string, string>) {
   for (const name of made.keys()) if (!Object.hasOwn(components, name)) made.delete(name);
-  const next = Object.keys(components)
+  return Object.keys(components)
     .sort()
     .flatMap((name) => sheetOf(name, components[name] ?? '') ?? []);
+}
+
+/** Attaches the styles of these components, after the design's shared styles, in name order. */
+export function adoptStyles(components: Record<string, string>, reuse: boolean) {
+  const next = versions.get(components) ?? sheetsFor(components);
+  if (reuse) versions.set(components, next);
   const now = document.adoptedStyleSheets;
   if (next.length !== now.length || next.some((sheet, i) => now[i] !== sheet)) document.adoptedStyleSheets = next;
+}
+
+function styleSheet(): HTMLStyleElement {
+  const existing = document.getElementById('bd-css');
+  if (existing) return existing as HTMLStyleElement;
+  const style = document.createElement('style');
+  style.id = 'bd-css';
+  document.head.append(style);
+  return style;
+}
+
+/** Styles that are the same as before are left alone, so they are not parsed again. */
+export function setStyles(css: string) {
+  const style = styleSheet();
+  if (style.textContent !== css) style.textContent = css;
 }

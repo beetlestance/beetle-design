@@ -2,7 +2,7 @@
    (expand.ts), the components' own styles (scoped.ts), content keys bound from the fixture, the
    state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
-import { attributesOf, type Written } from './attrs.js';
+import { binds, type Written } from './attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
 import {
   ATTR_PREFIX,
@@ -17,7 +17,7 @@ import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
 import { fromOf, ownIds, setFilled } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
-import { adoptStyles } from './scoped.js';
+import { adoptStyles, setStyles } from './scoped.js';
 import type { Templates, Targets } from './versions.js';
 import { showCells } from './shown.js';
 
@@ -225,8 +225,11 @@ function bindNode(b: Binding, root: Element, rows: readonly Row[], bindings?: El
   for (const el of bindings ?? [root, ...root.querySelectorAll('*')]) {
     if (b.done.has(el)) continue;
     b.done.add(el);
+    const names = el.getAttributeNames().filter(binds);
+    if (!names.length) continue;
     const to = { el, at: atOf(el, rows.at(-1)), rows };
-    for (const a of attributesOf(el)) bindAttribute(b, to, a);
+    const attributes = names.map((name) => ({ name, value: el.getAttribute(name) ?? '' }));
+    for (const a of attributes) bindAttribute(b, to, a);
   }
 }
 
@@ -265,7 +268,7 @@ function bindRow(b: Binding, copy: Element, { i, ids, rows }: Copy) {
     if (id !== null) el.setAttribute('data-id', `${id}.${i}`);
   }
   // A component's ids in a row are each row's own; an inner list's rows take theirs as they are made.
-  const own = [copy, ...copy.querySelectorAll('*')].filter(
+  const own = [copy, ...copy.querySelectorAll('[' + FILE + ']')].filter(
     (el) => el.hasAttribute(FILE) && (el === copy || !el.parentElement?.closest('[data-each]')),
   );
   ownIds(own, ids);
@@ -275,21 +278,22 @@ function bindRow(b: Binding, copy: Element, { i, ids, rows }: Copy) {
 
 /** One copy of a list's markup per item; element ids get the item's index so they stay unique. The
     list element itself is bound with what is around it, so its own attributes work too. */
-function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<string>) {
+function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<string>, templates = [...list.children]) {
   const items = itemsOf(b, list, rows);
-  const templates = [...list.children].map((c) => c.cloneNode(true) as Element);
-  list.replaceChildren();
+  const chain = chainOf(list);
+  if (list.hasChildNodes()) list.replaceChildren();
   items.forEach((item: unknown, i) => {
     for (const template of templates) {
       const copy = template.cloneNode(true) as Element;
-      bindRow(b, copy, { i, ids, rows: [...rows, { item, chain: chainOf(list) }] });
+      bindRow(b, copy, { i, ids, rows: [...rows, { item, chain }] });
       list.append(copy);
     }
   });
 }
 
 function bind(b: Binding, root: Element, targets?: Targets) {
-  for (const list of targets?.lists ?? outerLists(root)) bindList(b, list, [], new Set<string>());
+  const lists = targets?.lists ?? outerLists(root);
+  lists.forEach((list, i) => bindList(b, list, [], new Set<string>(), targets?.rows[i]));
   bindNode(b, root, [], targets?.bindings);
 }
 
@@ -323,21 +327,6 @@ function attempt(step: () => void): string | null {
   }
 }
 
-function styleSheet(): HTMLStyleElement {
-  const existing = document.getElementById('bd-css');
-  if (existing) return existing as HTMLStyleElement;
-  const style = document.createElement('style');
-  style.id = 'bd-css';
-  document.head.append(style);
-  return style;
-}
-
-/** Styles that are the same as before are left alone, so they are not parsed again. */
-function setStyles(css: string) {
-  const style = styleSheet();
-  if (style.textContent !== css) style.textContent = css;
-}
-
 /** Puts the new page in place of the old. A thumbnail's old page is then taken apart: whatever in
     the browser still holds one of its elements holds that element alone, not the whole page. */
 function replacePage(nodes: NodeListOf<ChildNode>, still: boolean) {
@@ -369,30 +358,39 @@ export function reasonOf(p: LoadPayload, root: Element, parse: (source: string) 
 export function draw(
   p: LoadPayload,
   templates?: Templates,
-): { reason: string | null; reads: Read[]; byState: ByState | null } {
+  lap: (name: string) => void = () => undefined,
+): { reason: string | null; reads: Read[]; byState: ByState | null; partial: boolean } {
   document.documentElement.setAttribute('data-skin', p.skin);
   setStyles(tokensCss(p.tokens) + p.css);
   keepFor(p);
-  adoptStyles(p.components);
+  adoptStyles(p.components, !!templates);
   const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], inner: 0, unsure: false };
-  const cached = templates?.clone(p);
+  lap('styles');
+  let cached = templates?.clone(p);
   const root = cached?.root ?? parseBody(p.screen);
+  lap(cached ? 'clone' : 'parse');
   const drawn = attempt(() => {
     if (!cached) {
       unstamp(root);
       expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
       for (const el of root.querySelectorAll(BANNED)) el.remove();
-      templates?.remember(p, root);
+      lap('expand');
+      cached = templates?.remember(p, root);
+      lap('remember');
     }
     bind(b, root, cached);
   });
+  lap('bind');
+  const partial = drawn === null && templates?.compact(root, p, lap) === true;
   replacePage(root.childNodes, p.still === true);
+  lap('replace');
   showCells(document.body);
   let close: () => void = () => undefined;
   const reason = drawn ?? attempt(() => (close = start(p)));
   // What a list's own markup was bound to is not on the page.
   const effects = b.effects.filter((effect) => effect.el.isConnected);
-  return { reason, reads: b.reads, byState: b.unsure ? null : { effects, close } };
+  lap('open');
+  return { reason, partial, reads: b.reads, byState: b.unsure ? null : { effects, close } };
 }
 
 export const render = (p: LoadPayload): string | null => draw(p).reason;

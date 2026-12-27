@@ -1,6 +1,7 @@
 /* A problem as a check meets it, and how problems become the findings the viewer is told. */
 import { FINDINGS_MAX, SEVERITIES, TEXT_MAX, type CheckName, type FrameFinding, type Severity } from '../protocol.js';
 import { anchorFor, baseId } from '../address.js';
+import { inactive } from '../seen-boxes.js';
 import { kept, rectOf, styleOf } from './measures.js';
 
 export interface Problem {
@@ -20,9 +21,26 @@ export const isShown = (el: Element): boolean =>
     return r.width > 0 && r.height > 0 && styleOf(el).visibility === 'visible';
   });
 
+// Keep the full tree for selectors and accessible names. Skip a whole
+// branch only when its root is explicitly suppressed by the state binder.
+export function visibleBody(insideSvg: boolean): Element[] {
+  const elements: Element[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
+    acceptNode(node) {
+      if (node instanceof HTMLElement && inactive(node)) return NodeFilter.FILTER_REJECT;
+      if (!insideSvg && node.parentElement?.localName === 'svg') return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node as Element;
+    if (isShown(el)) elements.push(el);
+  }
+  return elements;
+}
+
 /** Every element a reader can see, but the insides of a drawing. */
-export const shownElements = (): Element[] =>
-  kept('all', document.body, () => [...document.body.querySelectorAll('*:not(svg *)')].filter(isShown));
+export const shownElements = (): Element[] => kept('all', document.body, () => visibleBody(false));
 
 const cut = (text: string) => (text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX - 1)}…` : text);
 

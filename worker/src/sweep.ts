@@ -1,4 +1,4 @@
-/** Fill gaps left by early comparison exits, new screens and first saves. */
+/** Run missing Checks and Styles in use after comparisons finish. */
 import type { Channel } from '@beetle-design/contracts/render';
 import type { DesignAnalysisRequest, DesignResults } from '@beetle-design/contracts';
 import type { Unit } from '../../web/renderer.js';

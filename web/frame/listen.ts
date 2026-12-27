@@ -22,7 +22,8 @@ import { VIEWER_KEYS } from './play-protocol.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
 import { version, type Templates } from './versions.js';
-import { calm, fontsReady, hold, settle, still } from './still.js';
+import { laps } from './laps.js';
+import { calm, fontsReady, hold, settle, sized, still } from './still.js';
 import { moveIn } from './transition.js';
 
 let shown: LoadPayload | undefined;
@@ -138,10 +139,21 @@ function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
 
 function show(payload: LoadPayload, shared: number) {
   const began = performance.now();
-  const reason = changed(payload, shared) ? null : redrawn(payload, shared);
+  const timing = templates ? laps() : undefined;
+  const reused = changed(payload, shared);
+  timing?.lap(reused ? 'reuse' : 'prepare');
+  const reason = reused ? null : redrawn(payload, shared, timing?.lap);
   shown = payload;
   const ms = Math.round(performance.now() - began);
-  say({ bd: 1, type: 'result', key: payload.key, ok: reason === null, reason, ms });
+  say({
+    bd: 1,
+    type: 'result',
+    key: payload.key,
+    ok: reason === null,
+    reason,
+    ms,
+    ...(timing && { took: timing.took }),
+  });
 }
 
 /** Nothing of an earlier page may stand in for the one asked for. */
@@ -159,19 +171,27 @@ function changed(payload: LoadPayload, shared: number): boolean {
   return patch(shown, payload, drawn.reads) || rebind(shown, payload, drawn);
 }
 
-function redrawn(payload: LoadPayload, shared: number): string | null {
+function cursor(payload: LoadPayload) {
+  return payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';
+}
+
+function redrawn(payload: LoadPayload, shared: number, lap?: (name: string) => void): string | null {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
   const motion = still(payload.still === true);
-  // Before the page is drawn again: the body outlives a drawing.
   clearConditions();
-  const { reason, reads, byState } = draw(payload, templates);
+  lap?.('reset');
+  const { reason, reads, byState, partial } = draw(payload, templates, lap);
   applyConditions(payload.conditions);
-  motion.held();
+  lap?.('conditions');
+  motion.held(lap);
+  lap?.('hold');
   drawnAnew();
-  drawn = reason === null ? { shared, reads, byState } : undefined;
+  // Never reuse a reduced drawing or retain detached nodes through its bindings.
+  drawn = reason === null && !partial ? { shared, reads, byState } : undefined;
   window.scrollTo(0, scroll);
   over = '';
-  document.documentElement.style.cursor = payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';
+  document.documentElement.style.cursor = cursor(payload);
+  lap?.('finish');
   return reason;
 }
 
@@ -180,27 +200,6 @@ export interface CheckPage {
   check: (payload: LoadPayload, wanted: CheckWanted) => Promise<Checked>;
   looked: (screenPath: string) => { findings: LookFinding[]; dropped: number };
   explain: (screenPath: string, wanted: Wanted[]) => Explained[];
-}
-
-/** The viewer resizes the frame and asks at once; the new size arrives here a moment later. */
-async function sized(width: number) {
-  // Browser zoom may round it a pixel off.
-  const deadline = performance.now() + 1000;
-  while (Math.abs(window.innerWidth - width) > 1) {
-    if (performance.now() >= deadline)
-      throw new Error(`the check frame is ${window.innerWidth} px wide, not ${width} px`);
-    // Usually the next layout delivers the resize before the polling interval.
-    // Keep the timer for browsers that suppress resize events in a hidden frame.
-    await new Promise<void>((done) => {
-      const finish = () => {
-        clearTimeout(timer);
-        window.removeEventListener('resize', finish);
-        done();
-      };
-      const timer = setTimeout(finish, 25);
-      window.addEventListener('resize', finish);
-    });
-  }
 }
 
 /** The page on screen at the width asked for, with its fonts and with nothing still moving in. */

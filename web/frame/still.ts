@@ -4,16 +4,23 @@
 const endless = (animation: Animation) => animation.effect?.getComputedTiming().endTime === Infinity;
 
 /** A reader sees a page once its entrances have played; an off-screen frame may never play them. */
-export function settle() {
-  for (const animation of document.getAnimations()) if (!endless(animation)) animation.finish();
+export function settle(animations = document.getAnimations()) {
+  for (const animation of animations) if (!endless(animation)) animation.finish();
 }
 
-export function hold() {
-  settle();
-  for (const animation of document.getAnimations()) {
-    if (!endless(animation)) continue;
-    animation.pause();
-    animation.currentTime = 0;
+type Lap = (name: string) => void;
+export function hold(lap?: Lap) {
+  // This first query can force style and layout. Only finishing an animation
+  // can change the list before the second query.
+  const animations = document.getAnimations();
+  lap?.('animationQuery');
+  if (animations.length) {
+    settle(animations);
+    for (const animation of document.getAnimations()) {
+      if (!endless(animation)) continue;
+      animation.pause();
+      animation.currentTime = 0;
+    }
   }
   // SVG's own animations are not among the document's.
   for (const svg of document.querySelectorAll('svg')) svg.pauseAnimations();
@@ -54,7 +61,7 @@ export function calm() {
 
 /** Stops transitions before a still page is drawn; `held`, called once it is, stops its animations,
     and those that start later. With reduced motion every page is held. */
-export function still(on: boolean): { held: () => void } {
+export function still(on: boolean): { held: (lap?: Lap) => void } {
   document.getElementById('bd-still')?.remove();
   document.removeEventListener('animationstart', started, true);
   const none = () => undefined;
@@ -79,4 +86,25 @@ export async function fontsReady(): Promise<void> {
     timer = setTimeout(done, FONTS_MS);
   });
   await Promise.race([document.fonts.ready, late]).finally(() => clearTimeout(timer));
+}
+
+/** The viewer resizes the frame and asks at once; the new size arrives here a moment later. */
+export async function sized(width: number) {
+  // Browser zoom may round it a pixel off.
+  const deadline = performance.now() + 1000;
+  while (Math.abs(window.innerWidth - width) > 1) {
+    if (performance.now() >= deadline)
+      throw new Error(`the check frame is ${window.innerWidth} px wide, not ${width} px`);
+    // Usually the next layout delivers the resize before the polling interval.
+    // Keep the timer for browsers that suppress resize events in a hidden frame.
+    await new Promise<void>((done) => {
+      const finish = () => {
+        clearTimeout(timer);
+        window.removeEventListener('resize', finish);
+        done();
+      };
+      const timer = setTimeout(finish, 25);
+      window.addEventListener('resize', finish);
+    });
+  }
 }

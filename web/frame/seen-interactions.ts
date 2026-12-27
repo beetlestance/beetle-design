@@ -114,7 +114,7 @@ function reachOf(list: string): Reach[] {
   return found;
 }
 
-const splitSelectors = (list: string) => split(list, ',');
+export const splitSelectors = (list: string) => split(list, ',');
 function read(rules: CSSRuleList, parent: string, out: Answering[], boxes: Boxes) {
   for (const rule of rules) {
     if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) continue;

@@ -2,7 +2,6 @@ import { design } from './inputs.js';
 import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
-import { together } from './analysis.js';
 import { DrawingFailed } from './chrome.js';
 import { clocked, count, timed } from './meter.js';
 import { digest, equivalent } from './images.js';
@@ -41,12 +40,12 @@ function* batches(value: unknown) {
   if (steps.length) yield steps;
 }
 
-async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
+async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to') {
   session.signal.throwIfAborted();
   const { design, screen, state } = unit[side];
   const page = clocked('payload', () => drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }));
   if (!page.ok) throw new Error('Invalid page');
-  const image = await surface(session, page.payload, drawing.viewport, side, previous);
+  const image = await surface(session, page.payload, drawing.viewport, side);
   const key = address(session, design.versionId, {
     screen: screen.id,
     state: state.id,
@@ -78,30 +77,20 @@ function reader() {
   let failures = 0;
   return async (session: Session, step: Step) => {
     try {
-      const before = await image(session, step, 'from');
-      const after = await image(session, step, 'to', before.hash);
-      const oldWasFresh = before.fresh;
-      const same = await equivalent(before, after);
-      // Hydrating an old hash-only hit can put the old version back on screen.
-      const current = after.fresh && (oldWasFresh || !before.fresh);
-      const checks = current
-        ? await together(session, step.unit, step.drawing).catch(() => {
-            session.signal.throwIfAborted();
-            console.warn('Check deferred until the missing results pass');
-            count('checksDeferred');
-            return undefined;
-          })
-        : undefined;
+      // Both pages must finish before the exclusive turn ends, even on failure.
+      const [before, after] = await Promise.allSettled([image(session, step, 'from'), image(session, step, 'to')]);
+      if (before.status === 'rejected') throw before.reason;
+      if (after.status === 'rejected') throw after.reason;
+      const same = await equivalent(before.value, after.value);
       failures = 0;
       count(same ? 'same' : 'different');
-      if (checks) count('checked');
-      return { same, checks };
+      return { same };
     } catch (error) {
       session.signal.throwIfAborted();
       // No result for a state that does not load. Its other drawings would fail too, one browser
       // each, so they are left out; every other state can still finish.
       count(error instanceof DrawingFailed ? 'notLoading' : 'failed');
-      if (error instanceof DrawingFailed) return { same: undefined, checks: undefined };
+      if (error instanceof DrawingFailed) return { same: undefined };
       if (++failures >= 3) throw error;
       return undefined;
     }
@@ -113,15 +102,10 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
   const settled = new Set<Unit[]>();
   let session: Session | undefined;
   let results: Answers = [];
-  let analyses: Answers = [];
   const flush = async () => {
     if (!results.length) return;
     await timed('backend', () => wire.send({ results }));
     results = [];
-    if (analyses.length) {
-      await timed('backend', () => wire.send({ analysis: { results: analyses } }));
-      analyses = [];
-    }
   };
   const drawn = new Set<string>();
   const drawing = ({ place }: Unit) => {
@@ -149,8 +133,7 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
       drawing(step.unit);
       const answer = await current.exclusive(() => read(current, step));
       if (!answer) continue;
-      const { same, checks } = answer;
-      if (checks) analyses.push(...checks.results);
+      const { same } = answer;
       if (!same) settled.add(group);
       if (same === undefined) continue;
       results.push({ name, browser, result: { same } });

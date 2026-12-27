@@ -1,4 +1,5 @@
-/* The worker reads the rendered DOM and computed styles after comparison. */
+/* The worker reads the rendered DOM and computed styles for Checks and Styles in use. */
+import { laps } from './laps.js';
 import { accessibility } from './checks/accessibility.js';
 import { commonProblems, looked } from './checks/look.js';
 import { once } from './checks/measures.js';
@@ -12,21 +13,9 @@ import { explain } from './fix/explain.js';
 
 import type { Checked, CheckWanted, LoadPayload } from './protocol.js';
 
-/** Time since the last lap, put on a name. */
-function laps() {
-  const took: Record<string, number> = {};
-  let last = performance.now();
-  const lap = (name: string) => {
-    const now = performance.now();
-    took[name] = (took[name] ?? 0) + now - last;
-    last = now;
-  };
-  return { took, lap };
-}
-
 async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, styles }: CheckWanted): Promise<Checked> {
   const { took, lap } = laps();
-  const problems: Problem[] = await accessibility(colourOnly);
+  const problems: Problem[] = await accessibility(colourOnly, took);
   lap('accessibility');
   // It puts an element on the page for a moment, so it comes before anything is measured.
   const tokens = computedTokens(payload);

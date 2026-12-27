@@ -4,16 +4,16 @@ One job per Unix socket connection. The backend owns scheduling, access, version
 result persistence and live events. The worker has no database credentials or IP network.
 It uses the shared contracts and the public renderer entry in web.
 
-- `src/main.ts` owns the socket, project scope and lazy browser lifetime.
+- `src/main.ts` owns the socket, project scope, page scheduling and lazy browser lifetime. Checks and Break UI may overlap within a project. A comparison reserves both pages.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
-- `src/analysis.ts` shares drawings between comparison, Checks and Styles in use.
+- `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
 - `src/measurements.ts` bounds recent checks and baseline geometry by serialized size.
 - `src/sweep.ts` requests only missing results after save.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` selects saved states and scales cached PNGs without upscaling.
-- `src/chrome.ts` runs sandboxed Chromium over inherited pipes with a fresh profile.
+- `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a separate page and browser context for each side of a comparison.
 - `src/meter.ts` times the parts of each job and logs them ([what they mean](../docs/system/services.md#where-a-job-spends-its-time)).
 - `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.
 - `../tools/build-worker.ts` bundles the Node entry and the offline driver into dist/worker.
@@ -23,9 +23,11 @@ Use the worker image with Compose. Keep the browser sandbox enabled. The contain
 private cache volume and shares only the socket directory with the backend. To develop on
 Linux, build with `npm run build:worker`, set `BEETLE_DESIGN_RENDER_SOCKET` to the same
 private path in both processes and set `RENDER_CACHE` to a writable SQLite path. Set
-`CHROME` to the Chromium binary and `FONT_MANIFEST` to a sorted SHA-256 listing of the
+`CHROME` to the Headless Shell binary and `FONT_MANIFEST` to a sorted SHA-256 listing of the
 installed fonts. Run `node dist/worker/main.js` as an unprivileged user in isolation.
 
 The root renderer-seccomp.json comes from [Playwright](https://github.com/microsoft/playwright/blob/ae935a43d9e376e4759548f6b3c6905c7b282333/utils/docker/seccomp_profile.json)
 with formatting adjusted and `chroot` allowed: the sandbox calls it inside its own user namespace,
-and the container keeps no capability that would allow it. See LICENSE.playwright for Apache 2.0 terms.
+and the container keeps no capability that would allow it. The profile also
+returns ENOSYS for denied `clone3` calls so glibc can use `clone`.
+See LICENSE.playwright for Apache 2.0 terms.

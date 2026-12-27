@@ -4,7 +4,7 @@
    scrolls is said. */
 import { once, styleOf } from './measures.js';
 import { hold } from '../still.js';
-import { isShown, type Problem } from './problem.js';
+import { isShown, visibleBody, type Problem } from './problem.js';
 
 const QUERY = /prefers-reduced-motion/i;
 const ALWAYS = '(min-width: 0px)';
@@ -138,9 +138,8 @@ export function stillMoving(): Problem[] {
   const undo = ask();
   try {
     const frames = keyframes();
-    const elements = [document.documentElement, document.body, ...document.body.querySelectorAll('*')];
     return once(() =>
-      elements.filter(isShown).flatMap((element) =>
+      [...[document.documentElement, document.body].filter(isShown), ...visibleBody(true)].flatMap((element) =>
         stylesOf(element)
           .flatMap((s) => [...animations(s, frames), ...transitions(s), ...scrolls(s)])
           .map((said) => ({ check: 'Reduced motion' as const, severity: 'warning' as const, element, ...said })),
