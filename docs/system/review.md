@@ -146,7 +146,7 @@ An earlier release does not know `history`: its page refuses a review that has o
   ([the Screens line](web.md#the-screens-line)). When every case is approved or has
   changes requested: "All N cases reviewed".
 - **Undo** beside an approval writes the case without its decision.
-- The right panel has [the tabs **Screen** and **State**](web.md#review-featuresreview)
+- The right panel has [the switch **Screen** or **State**](web.md#review-featuresreview)
   (`scope=screen`). On Screen, **Approve N states** (`approveScreen` in `reviewEdits.ts`,
   `useScreenScope.tsx`) approves, in one write of the file, every state of the screen that is not
   approved and has a screenshot on the revision on screen, each on that revision. It always
