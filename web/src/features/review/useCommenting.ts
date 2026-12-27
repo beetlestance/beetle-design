@@ -17,15 +17,7 @@ import {
   rewriteComment,
   undoApproval,
 } from './reviewEdits.js';
-import {
-  caseOf,
-  changedSinceApproval,
-  isOpen,
-  standsAt,
-  STATUS_LABEL,
-  type ReviewComment,
-  type ReviewFile,
-} from './reviewState.js';
+import { caseOf, isOpen, STATUS_LABEL, statusOf, type ReviewComment } from './reviewState.js';
 import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
 import { usePinPlacing } from './usePinPlacing.js';
 
@@ -114,12 +106,6 @@ function useDraft(shot: Shot | undefined, ready: boolean) {
   };
 }
 
-/** Where the case on view stands, and whether an approval of it was of other screenshots. */
-function standingOf(model: ReviewModel, file: ReviewFile | undefined, item: Case | undefined) {
-  const id = item?.id ?? '';
-  return { status: standsAt(model, file, id), changedSince: changedSinceApproval(model, id, caseOf(file, id)) };
-}
-
 /** The review file for the case on screen, and the reviewer's actions on it: comment, resolve or
     reopen, edit, delete, approve. Nothing is written before the review has loaded. */
 function useReviewActions(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
@@ -156,7 +142,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
       done: `Approved ${item.title}.`,
       quiet: true,
       what: 'Approve',
-      after: `The case is still ${STATUS_LABEL[standsAt(model, file, item.id)]}.`,
+      after: `The case is still ${STATUS_LABEL[statusOf(file, item.id)]}.`,
       retry: true,
     });
     void saved.then((ok) => ok && goOn());
@@ -166,7 +152,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
     file,
     newer,
     entry,
-    ...standingOf(model, file, item),
+    status: statusOf(file, item?.id ?? ''),
     you: file?.you,
     people: file?.people,
     open,

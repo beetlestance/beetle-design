@@ -3,7 +3,7 @@
    why it no longer fits. The installation checks the same rules (docs/system/review.md). */
 import { repliesNamed, withWords, type ReplyRef, type ReviewFile } from '@beetle-design/contracts';
 import type { ReviewModel, Shot } from './model.js';
-import { caseOf, isOpen, standsAt, statusOf, type ReviewCase, type ReviewComment } from './reviewState.js';
+import { caseOf, isOpen, statusOf, type ReviewCase, type ReviewComment } from './reviewState.js';
 
 /** The changed file, or a sentence saying why the edit no longer applies. */
 export type EditResult = { ok: true; file: ReviewFile } | { ok: false; reason: string };
@@ -161,12 +161,12 @@ function movedSince(entry: ReviewCase, asked: AskedCase): string | undefined {
 }
 
 /** Approve several states in one write, each on the revision on screen and none other. One that is
-    approved meanwhile and holds there is left as it is; anything else saved since refuses them all. */
+    approved meanwhile is left as it is; anything else saved since refuses them all. */
 export function approveScreen(model: ReviewModel, asked: AskedCase[]): ReviewEdit {
   return (file) => {
     let next = file;
     for (const state of asked) {
-      if (standsAt(model, file, state.caseId) === 'approved') continue;
+      if (statusOf(file, state.caseId) === 'approved') continue;
       const reason = movedSince(caseOf(file, state.caseId), state);
       if (reason) return { ok: false, reason };
       next = withCase(next, state.caseId, ({ comments }) => ({

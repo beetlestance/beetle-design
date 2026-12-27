@@ -163,8 +163,8 @@ export function FindingsPanel(
   const findings = model.problemsOf(item.id).findings.length;
   return (
     <section className="rv-comments dz-checks" aria-label={`Findings of ${item.title}`}>
-      {scope}
       <FindingsHead {...{ comments, findings, onComments, onClose }} />
+      {scope}
       <div className="pn-case">
         <h2>{title}</h2>
       </div>
@@ -191,8 +191,8 @@ export function ScreenFindingsPanel(
   const { model, whole, comments, onComments, onClose, scope, selected, onShow } = props;
   return (
     <section className="rv-comments dz-checks" aria-label={`Findings of ${whole.title}`}>
-      {scope}
       <FindingsHead {...{ comments, onComments, onClose }} findings={whole.counts.findings} />
+      {scope}
       <div className="pn-case">
         <h2>{whole.title}</h2>
       </div>

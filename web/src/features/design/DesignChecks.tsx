@@ -108,7 +108,7 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
 
 interface Frame {
   tabs: ReactNode;
-  /** Over the tabs: whether the panel is about the screen or the state. */
+  /** Under the tabs: whether the panel is about the screen or the state. */
   scope?: ReactNode;
   onHide: () => void;
 }
@@ -117,7 +117,6 @@ interface Frame {
 export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { children: ReactNode }) {
   return (
     <section className="rv-comments dz-comments dz-checks" aria-label="Findings">
-      {scope}
       <div className="thread-head">
         {tabs}
         <button
@@ -130,6 +129,7 @@ export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { child
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {scope}
       {children}
       <ApproveFoot />
     </section>

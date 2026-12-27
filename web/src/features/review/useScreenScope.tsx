@@ -6,12 +6,11 @@ import { useSearchParams } from 'react-router-dom';
 import type { Approving } from '../../components/ApproveFoot.js';
 import { ScopeTabs } from '../../components/ScopeTabs.js';
 import { screenFoot, statesSaid, useGoingOnAfter } from '../../components/screenApproval.js';
-import { standingSaid } from '../../components/words.js';
 import { titleOf } from '../design/model.js';
 import type { Group } from '../sides/pairing.js';
 import type { Case, ReviewModel } from './model.js';
 import { approveScreen } from './reviewEdits.js';
-import { caseOf, isOpen, standsAt, type ReviewComment, type ReviewFile, type Status } from './reviewState.js';
+import { caseOf, isOpen, statusOf, type ReviewComment, type ReviewFile, type Status } from './reviewState.js';
 import { withChange } from './ScreenTabs.js';
 import type { Commenting } from './useCommenting.js';
 
@@ -39,7 +38,8 @@ export interface WholeScreen {
   states: ScreenState[];
   comments: ScreenComment[];
   status: Status;
-  said: string;
+  /** The comments the status line counts: open ones, or fixed ones once they are to be checked. */
+  waits: number;
   /** What the tabs and the buttons on top count. */
   counts: { comments: number; open: number; findings: number };
 }
@@ -53,7 +53,7 @@ function wholeOf(model: ReviewModel, file: ReviewFile | undefined, group: Group)
   const states = group.units.map(({ title, item }) => ({
     title: titleOf(title),
     item,
-    status: item ? standsAt(model, file, item.id) : ('undecided' as const),
+    status: item ? statusOf(file, item.id) : ('undecided' as const),
   }));
   const comments = states.flatMap(({ title, item }) =>
     item
@@ -67,7 +67,7 @@ function wholeOf(model: ReviewModel, file: ReviewFile | undefined, group: Group)
     states,
     comments,
     status,
-    said: status === 'approved' ? '' : standingSaid(status, waits.length),
+    waits: waits.length,
     counts: {
       comments: comments.filter(({ comment }) => comment.status !== 'resolved').length,
       open: comments.filter(({ comment }) => isOpen(comment)).length,

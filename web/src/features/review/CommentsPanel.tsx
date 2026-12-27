@@ -9,21 +9,21 @@ import { Icon } from '../../components/Icon.js';
 import { PressToComment } from '../../components/PressToComment.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import type { DesignCount } from './against/useDesignCounts.js';
-import { at, CommentItem, type Actions } from './CommentItem.js';
+import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import { isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
+import { decisionNote, isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
 import type { ScreenComment, WholeScreen } from './useScreenScope.js';
 import { Message } from '../../components/Message.js';
-import { StandingLine } from '../../components/StandingLine.js';
-import { standingSaid } from '../../components/words.js';
+import { Standing, StandingLine } from '../../components/StandingLine.js';
 
 /** "Changes requested · 2 open comments", "Approved · Owner · 3 May", and so on. */
-function said({ entry, status, people }: StatusProps): string {
+function said({ entry, status, people }: StatusProps): ReactNode {
   if (status === 'approved') {
     const by = entry.decidedBy && personOf(people, entry.decidedBy).name;
     return ['Approved', by, at(entry.decidedAt)].filter(Boolean).join(' · ');
   }
-  return standingSaid(status, entry.comments.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isOpen).length);
+  const waits = entry.comments.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isOpen).length;
+  return <Standing status={status} n={waits} />;
 }
 
 /** The approval that a comment has ended since. */
@@ -40,16 +40,21 @@ interface StatusProps {
 }
 
 /** The case's status. */
-function StatusLine(props: StatusProps & { readOnly: boolean }) {
-  const { status, readOnly } = props;
+function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readOnly: boolean }) {
+  const { model, item, entry, status, readOnly } = props;
+  const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
   // Who approved and when is at the panel's foot, which a Viewer does not have.
-  if (status === 'approved' && !readOnly) return null;
+  const atFoot = status === 'approved' && !readOnly;
+  if (atFoot && !note) return null;
   return (
     <StandingLine status={status}>
-      <span>
-        {said(props)}
-        {readOnly && earlier(props) && `.${earlier(props)}`}
-      </span>
+      {!atFoot && (
+        <span>
+          {said(props)}
+          {readOnly && earlier(props) && `.${earlier(props)}`}
+        </span>
+      )}
+      {note && <span className="cm-check"> {note}</span>}
     </StandingLine>
   );
 }
@@ -173,8 +178,8 @@ export function NoCommentsPanel(
   const { title, design, scope, ...head } = props;
   return (
     <section className="rv-comments" aria-label={`Comments on ${title}`}>
-      {scope}
       <PanelHead {...head} comments={design?.count.left ?? 0} findings={0} onFindings={() => undefined} />
+      {scope}
       <DesignSlot design={design} />
       {!design?.count.all && (
         <Message small>
@@ -237,7 +242,7 @@ export function CommentsPanel(
     people?: People | undefined;
     shot: Shot | undefined;
     design: DesignBeside | undefined;
-    /** Screen or State, over the tabs. */
+    /** Screen or State, under the tabs. */
     scope: ReactNode;
     /** Reads the review again; set while it could not be read. */
     onRetry: (() => void) | undefined;
@@ -250,12 +255,12 @@ export function CommentsPanel(
   const each = { model, current: shot, people, caseId: item.id, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
-      {scope}
       <PanelHead
         comments={entry.comments.filter((c) => c.status !== 'resolved').length + (design?.count.left ?? 0)}
         findings={model.problemsOf(item.id).findings.length}
         {...{ onFindings, onExport, onClose }}
       />
+      {scope}
       <DesignSlot design={design} />
       {onRetry ? (
         <Unread onRetry={onRetry} />
@@ -263,7 +268,7 @@ export function CommentsPanel(
         <Own
           design={design}
           numbered={numbered}
-          status={<StatusLine {...{ entry, status, people }} readOnly={actions.readOnly} />}
+          status={<StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />}
         >
           <KeepPictures>
             {numbered.length === 0 ? <None readOnly={actions.readOnly} /> : <List {...each} numbered={numbered} />}
@@ -301,12 +306,12 @@ export function ScreenCommentsPanel(
   const each = { model, current: shot, people, caseId, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${whole.title}`}>
-      {scope}
       <PanelHead
         comments={whole.counts.comments + (design?.count.left ?? 0)}
         findings={whole.counts.findings}
         {...head}
       />
+      {scope}
       <DesignSlot design={design} />
       {onRetry ? (
         <Unread onRetry={onRetry} />
@@ -314,7 +319,13 @@ export function ScreenCommentsPanel(
         <Own
           design={design}
           numbered={numbered}
-          status={whole.status !== 'approved' && <StandingLine status={whole.status}>{whole.said}</StandingLine>}
+          status={
+            whole.status !== 'approved' && (
+              <StandingLine status={whole.status}>
+                <Standing status={whole.status} n={whole.waits} />
+              </StandingLine>
+            )
+          }
         >
           <KeepPictures>
             {numbered.length === 0 ? <None readOnly={actions.readOnly} /> : <List {...each} numbered={numbered} />}

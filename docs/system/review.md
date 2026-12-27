@@ -138,12 +138,8 @@ An earlier release does not know `history`: its page refuses a review that has o
 - The review is reread on window focus and every 30 s while visible (`useReviewChanged`); a
   newer version shows a banner with **Reload** and the count of newly fixed comments.
 - `reviewState.ts` checks hashes: an open comment whose shot changed says so; a fixed comment
-  is compared with the same shot in the resolution's revision. An approval given before the
-  revision on screen was uploaded, whose shots differ there, does not stand on it: the panel,
-  the lists, Matrix and the finished card read the case as not approved, or as its comments say,
-  and above Approve it says "Approved by <name>, <date> at <time>, before this change" ("before a
-  later comment" where a comment ended it). The stored decision and the installation's own
-  [status](#status) are unchanged: Home and the handoff still count it approved.
+  is compared with the same shot in the resolution's revision; an approval whose shots changed
+  says "The screenshot changed since you approved" and lists them.
 - The loop ends in **Approve**, which asks first when comments are open. The reader's own open
   comment has Edit, Delete and Resolve.
 - The side panel lists screens and states, each with why it waits, and filters them by that
@@ -153,7 +149,7 @@ An earlier release does not know `history`: its page refuses a review that has o
 - The right panel has [the tabs **Screen** and **State**](web.md#review-featuresreview)
   (`scope=screen`). On Screen, **Approve N states** (`approveScreen` in `reviewEdits.ts`,
   `useScreenScope.tsx`) approves, in one write of the file, every state of the screen that is not
-  approved on the revision on screen and has a screenshot there, each on that revision. It always
+  approved and has a screenshot on the revision on screen, each on that revision. It always
   asks first, saying how many comments are open. It is off where Approve is off for one state
   (an older version, cleared pictures), and a Viewer has none. If, when the file is written,
   another decision was saved for one of those states or a comment was opened on one that the
