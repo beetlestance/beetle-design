@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.68.0
 
 - Play has **View as**: a design may name up to 10 people in `flows.json`, each with a start and the places that
   differ for them. The page says "Not drawn for <name>" where nothing is drawn for that person.
