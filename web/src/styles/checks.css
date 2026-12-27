@@ -280,6 +280,7 @@
 }
 .ck-go > .btn {
   flex: none;
+  align-self: center;
   margin-left: auto;
 }
 .ck-go .st-steps {
