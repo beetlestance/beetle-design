@@ -15,7 +15,7 @@ export class Eyes {
   private readonly frame = document.createElement('iframe');
   private readonly ready: Promise<unknown>;
   private key = 0;
-  private readonly loads = sharing((message) => this.post(message));
+  private readonly loads = sharing((message) => this.post(message), 2);
   private cancel: (() => void) | undefined;
   private waiting: ((message: FromFrame) => void) | undefined;
 

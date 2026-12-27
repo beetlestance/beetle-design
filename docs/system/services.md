@@ -272,9 +272,15 @@ The queue persists IDs. The design and its saved results remain authoritative af
 The worker receives the two versions and candidate screens over a private Unix socket.
 It looks up batches of 128 drawing names, starts Chromium only on a miss, and stops at the
 first difference for each candidate. Only identical drawing inputs reuse a cached side.
-Each version sends components, CSS, tokens and schema to the driver once. Subsequent draws
-pass data to a fixed browser function. The isolated renderer requests collection every
-12 draws and sets V8 old space to 96 MiB. Neither setting caps total process memory.
+The socket reader scans each incoming chunk once and joins a message at its newline.
+Each version sends components, CSS, tokens and schema to the driver once. The comparison
+frame keeps both sets for this pair. Per component dictionary it can clone the last
+screen's expanded, sanitized DOM when both source and path match. The clone precedes
+content and state binding, so every drawing still uses its own inputs. A screen over
+1 Mi characters, an expanded tree over 25,000 descendant nodes or 6 Mi characters of
+names and values, or a tree containing an HTML template bypasses this cache.
+Subsequent draws pass data to a fixed browser function. The isolated renderer requests
+collection every 12 draws and sets V8 old space to 96 MiB. Neither setting caps total process memory.
 The worker keeps up to 256 MiB of PNGs and fingerprints on its own volume, scoped by project,
 Chromium version, architecture, font manifest and driver. This cache contains private images.
 It is disposable and excluded from backups. Eviction is by recency, independent of project

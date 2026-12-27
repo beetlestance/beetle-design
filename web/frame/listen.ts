@@ -16,18 +16,17 @@ import {
   type LoadPayload,
   type LookFinding,
   type ToFrame,
-  type Shared,
   type Wanted,
 } from './protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
+import { version, type Templates } from './versions.js';
 import { calm, fontsReady, hold, settle, still } from './still.js';
 import { moveIn } from './transition.js';
 
 let shown: LoadPayload | undefined;
-/** The shared content this frame holds (protocol.ts). */
-let held: { id: number; content: Shared } | undefined;
+let templates: Templates | undefined;
 /** The page on screen, when it was drawn whole: from which shared content, what it read and what it
     did for its state. */
 let drawn: { shared: number; reads: Read[]; byState: ByState | null } | undefined;
@@ -130,9 +129,9 @@ const movesTo = (next: LoadPayload) =>
     : undefined;
 
 function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
-  if (shared.content) held = { id: shared.id, content: shared.content };
-  if (held?.id !== shared.id) return unheld(page.key);
-  const payload: LoadPayload = { ...held.content, ...page };
+  const content = version(shared, templates ? 2 : 1);
+  if (!content) return unheld(page.key);
+  const payload: LoadPayload = { ...content, ...page };
   wanted = payload.key;
   moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id), payload.pace);
 }
@@ -165,7 +164,7 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
   const motion = still(payload.still === true);
   // Before the page is drawn again: the body outlives a drawing.
   clearConditions();
-  const { reason, reads, byState } = draw(payload);
+  const { reason, reads, byState } = draw(payload, templates);
   applyConditions(payload.conditions);
   motion.held();
   drawnAnew();
@@ -364,7 +363,8 @@ function passesKeys() {
 }
 
 /** Starts the runtime; `page` is what the check page adds to it. */
-export function listen(page?: CheckPage, target = window.location.origin) {
+export function listen(page?: CheckPage, target = window.location.origin, cache?: Templates) {
+  templates = cache;
   recipient = target;
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;

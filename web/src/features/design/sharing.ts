@@ -21,23 +21,26 @@ export const sameDrawing = (a: Drawn, b: Drawn) =>
   PLAIN.every((k) => a[k] === b[k]) && DEEP.every((k) => equal(a[k], b[k]));
 
 /** The loads of one frame element. */
-export function sharing(post: (message: ToFrame) => void) {
-  let held: { id: number; content: Shared } | undefined;
+export function sharing(post: (message: ToFrame) => void, capacity: 1 | 2 = 1) {
+  const held: { id: number; content: Shared }[] = [];
   let last: LoadPayload | undefined;
 
   const load = (payload: LoadPayload) => {
     const { tokens, css, schema, components, ...page } = payload;
     const content: Shared = { tokens, css, schema, components };
-    const known = held && same(held.content, content) ? held : undefined;
-    held = known ?? { id: (ids += 1), content };
+    const known = held.find((entry) => same(entry.content, content));
+    const id = known?.id ?? ++ids;
+    if (!known) {
+      held.push({ id, content });
+      if (held.length > capacity) held.shift();
+    }
     last = payload;
-    const { id } = held;
     post({ bd: 1, type: 'load', payload: page, shared: known ? { id } : { id, content } });
   };
 
   /** The frame's page is new, so it holds nothing. */
   const forget = () => {
-    held = undefined;
+    held.length = 0;
   };
 
   /** The frame lacked what the load with this key named. */

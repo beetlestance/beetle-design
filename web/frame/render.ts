@@ -18,6 +18,7 @@ import { fromOf, ownIds, setFilled } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
+import type { Templates } from './versions.js';
 import { showCells } from './shown.js';
 
 export { DesignError, FILE } from './expand.js';
@@ -365,17 +366,24 @@ export function reasonOf(p: LoadPayload, root: Element, parse: (source: string) 
 
 /** Draws the screen in place; answers the reason it failed, or null, what it read of the content
     and what it did for its state. What could be drawn before a failure stays on screen. */
-export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; byState: ByState | null } {
+export function draw(
+  p: LoadPayload,
+  templates?: Templates,
+): { reason: string | null; reads: Read[]; byState: ByState | null } {
   document.documentElement.setAttribute('data-skin', p.skin);
   setStyles(tokensCss(p.tokens) + p.css);
   keepFor(p);
   adoptStyles(p.components);
   const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], inner: 0, unsure: false };
-  const root = parseBody(p.screen);
-  unstamp(root);
+  const cached = templates?.clone(p);
+  const root = cached ?? parseBody(p.screen);
   const drawn = attempt(() => {
-    expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
-    for (const el of root.querySelectorAll(BANNED)) el.remove();
+    if (!cached) {
+      unstamp(root);
+      expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
+      for (const el of root.querySelectorAll(BANNED)) el.remove();
+      templates?.remember(p, root);
+    }
     bind(b, root);
   });
   replacePage(root.childNodes, p.still === true);

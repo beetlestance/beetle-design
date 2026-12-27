@@ -5,15 +5,23 @@ export function channel(socket: Socket) {
   socket.setTimeout(90000, () => socket.destroy());
   socket.on('error', () => socket.destroy());
   async function* lines() {
-    let data = '';
+    let parts: string[] = [];
+    let length = 0;
     socket.setEncoding('utf8');
     for await (const part of socket) {
-      data += part;
-      if (data.length > 32 * 1024 * 1024) throw new Error('Oversize renderer message');
-      let end;
-      while ((end = data.indexOf('\n')) >= 0) {
-        const line = data.slice(0, end);
-        data = data.slice(end + 1);
+      // A version pair spans hundreds of chunks. Only scan incoming text.
+      let start = 0;
+      while (start < part.length) {
+        const end = part.indexOf('\n', start);
+        const chunk = part.slice(start, end < 0 ? undefined : end);
+        length += chunk.length;
+        if (length > 32 * 1024 * 1024) throw new Error('Oversize renderer message');
+        parts.push(chunk);
+        if (end < 0) break;
+        const line = parts.join('');
+        parts = [];
+        length = 0;
+        start = end + 1;
         yield JSON.parse(line) as unknown;
       }
     }
