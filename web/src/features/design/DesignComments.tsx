@@ -18,7 +18,8 @@ import { useQueryChange } from './view.js';
 import type { Whole } from './useScope.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
-import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
+import { PressToComment } from '../../components/PressToComment.js';
+import { standingSaid } from '../../components/words.js';
 import { StandingLine } from '../../components/StandingLine.js';
 
 interface PanelProps {
@@ -80,8 +81,8 @@ function StateStatus(props: PanelProps) {
   const { reviewing } = props;
   const { status, said, decision, place } = reviewing;
   const { approvals } = useChangedHere();
-  // Approved at the version on view is said at the panel's foot; an earlier approval stays here.
-  if (status === 'approved') return reviewing.approved ? null : <Approval {...props} holds />;
+  // Said at the panel's foot, which a Viewer does not have.
+  if (status === 'approved') return reviewing.readOnly ? <Approval {...props} holds /> : null;
   const here = said.map((p) => p.comment);
   const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
   const line = <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
@@ -191,7 +192,7 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   // Where the panel says it under the list, it is not said twice.
   if (said && !looking) return null;
   // How to start one stands where the first would.
-  if (!looking) return <p className="quiet">{PRESS_TO_COMMENT}</p>;
+  if (!looking) return <PressToComment />;
   return (
     <Message small>
       <p>{`No comments on this ${typeof on === 'string' ? CALLED[on] : on ? 'component' : 'state'}.`}</p>
@@ -230,10 +231,36 @@ function List(props: PanelProps & { said: boolean; component: Alone; whole: Whol
   );
 }
 
+/** The design's part of Review's Comments tab while the two are compared: the comments of the state on
+    view under their heading, and nothing where it has none. */
+export function DesignPart({ workspace, reviewing }: PanelProps) {
+  const { open, earlier, resolved } = parted(reviewing, undefined);
+  const { writes, writing, failed } = reviewing;
+  if (!failed && open.length + earlier.length + resolved.length === 0) return null;
+  return (
+    <>
+      <h3>Design</h3>
+      {writes.error && !writing.draft && (
+        <p className="cm-check" role="alert">
+          {writes.error.message}
+        </p>
+      )}
+      <KeepPictures>
+        <List {...{ workspace, reviewing }} whole={undefined} said={false} component={false} />
+      </KeepPictures>
+    </>
+  );
+}
+
 /** How a comment is started while variants are compared. */
-const HowTo = ({ name, alone }: { name: string; alone: boolean }) => (
-  <p className="quiet">{alone ? PRESS_TO_COMMENT : `Open ${name} to comment, or press c.`}</p>
-);
+const HowTo = ({ name, alone }: { name: string; alone: boolean }) =>
+  alone ? (
+    <PressToComment />
+  ) : (
+    <Message small>
+      <p>{`Open ${name} to comment, or press c.`}</p>
+    </Message>
+  );
 
 export function DesignComments(
   props: PanelProps & {

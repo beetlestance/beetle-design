@@ -139,9 +139,6 @@ function Body({ choice, version, onChange }: { choice: Choice; version: string; 
     return (
       <div role="alert" className="ho-body">
         <p className="ho-p">The handoff could not be read. {query.error.message}</p>
-        <button type="button" className="btn ghost" onClick={() => void query.refetch()}>
-          Try again
-        </button>
       </div>
     );
   if (!handoff)
@@ -179,13 +176,32 @@ function footLine(choice: Choice, download: ReturnType<typeof useDownload>, vers
   return all ? `${of}, approved or not.` : `${of} ${chosen.length === 1 ? 'is' : 'are'} approved at ${version}.`;
 }
 
+/** The foot's one button: the download, or reading the handoff again where that failed. */
+function FootButton(props: { choice: Choice; download: ReturnType<typeof useDownload>; describedBy: string }) {
+  const { choice, download, describedBy } = props;
+  const { query } = choice;
+  const failed = query.isError;
+  const blocked = failed ? query.isFetching : choice.chosen.length === 0 || download.isPending;
+  const act = () => (failed ? void query.refetch() : download.mutate(choice.all));
+  return (
+    <button
+      type="button"
+      className="btn is-main"
+      aria-disabled={blocked}
+      aria-describedby={describedBy}
+      onClick={() => !blocked && act()}
+    >
+      {failed ? 'Try again' : 'Download .zip'}
+    </button>
+  );
+}
+
 export function HandoffDialog({ project, version, onClose, returnFocus }: HandoffDialogProps) {
   const titleId = useId();
   const footId = useId();
   const close = useRef<HTMLButtonElement>(null);
   const choice = useChoice(project.id, version.id);
   const download = useDownload(project.id, version.id);
-  const blocked = choice.chosen.length === 0 || download.isPending;
   return (
     <Dialog
       labelledBy={titleId}
@@ -216,15 +232,7 @@ export function HandoffDialog({ project, version, onClose, returnFocus }: Handof
         <span className="ex-dim" role="status" id={footId}>
           {footLine(choice, download, version.name)}
         </span>
-        <button
-          type="button"
-          className="btn is-main"
-          aria-disabled={blocked}
-          aria-describedby={footId}
-          onClick={() => !blocked && download.mutate(choice.all)}
-        >
-          Download .zip
-        </button>
+        <FootButton choice={choice} download={download} describedBy={footId} />
       </div>
     </Dialog>
   );

@@ -3,6 +3,31 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.77.0
+
+- **Compare with design** lists the comments of both sides in the Comments tab, under **Design** and
+  **Implementation**, and counts both there, on the top button, in the left panel and in its
+  open-comments filter. A design comment shows as soon as it is saved, and a design pin opens it in the
+  same list. Elsewhere each side has only its own.
+- Swipe in Compare with design has the slider in the bar that Opacity has. It moves the same line.
+- Pictures being compared stand in the middle of the stage's height.
+- **Export comments** is an icon in the Comments tab, no longer at the foot of the left panel.
+- An approval carried from an earlier design version shows at the foot as approved, with its version
+  and **Undo**. It used to ask for approval again.
+- `BEETLE_DESIGN_OIDC_NAME` (optional, up to 40 characters) names the provider on the sign-in button. Without
+  it the button names the issuer's host as before.
+- **Show labels**: icons and names stand in tiles of one height, the selected background holds
+  both, and nothing is cut off.
+- A review, design or variant that cannot be loaded says so in the middle of its place, with **Retry**.
+  Empty hints are centred too, and a state without a screenshot has the drawn empty state.
+- Every short message in a bar has a coloured dot: red for a failure, yellow for a warning, blue for
+  information.
+- Break UI's results are one line each, with the action at the right.
+- The handoff dialog offers **Try again** in the place of Download when it could not be read.
+- A finding's details stay within the stage and no longer open under the right panel.
+- Fewer words in the Help menu, in **Service accounts** while there are none, and in a comparison that
+  could not be loaded.
+
 ## 0.76.0
 
 - A comment can be added on any element of a large screen. On a screen that places more than 2,000

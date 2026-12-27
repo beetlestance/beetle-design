@@ -3,6 +3,7 @@
 import type { Unit } from '../sides/pairing.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
 import { caseNews, useCaseNews } from './caseNews.js';
+import type { DesignBeside } from './CommentsPanel.js';
 import type { ReviewModel } from './model.js';
 import type { Commenting } from './useCommenting.js';
 import type { useLayers } from './useLayers.js';
@@ -16,10 +17,12 @@ export function ReviewTalk(props: {
   /** The state on view, and the case on view in it. */
   current: string | undefined;
   shown: string | undefined;
+  /** While comparing with the design: its comments on the state count too. */
+  design: DesignBeside | undefined;
   /** Why a removed capture takes no comments. */
   removed: string | undefined;
 }) {
-  const { model, work, layers, units, current, shown, removed } = props;
+  const { model, work, layers, units, current, shown, design, removed } = props;
   const index = units.findIndex((u) => u.key === current);
   const title = units[index]?.name;
   const news = useCaseNews(current ?? '', title ? caseNews(index + 1, units.length, title) : '');
@@ -27,7 +30,7 @@ export function ReviewTalk(props: {
   return (
     <TalkButtons
       comments={{
-        count: work.open,
+        count: work.open + (design?.count.open ?? 0),
         expanded: layers.panel === 'comments',
         lit: layers.panel === 'gone',
         why: removed,

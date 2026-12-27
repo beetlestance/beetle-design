@@ -53,17 +53,12 @@ function ClearedCard({ cmp, recover }: { cmp: Comparing; recover: ReactNode }) {
   );
 }
 
-/** The comparison could not be fetched: why, Retry, and the way out. */
+/** The comparison could not be fetched: why, and Retry. The dock's Compare stops it. */
 function Failed({ cmp }: { cmp: Comparing }) {
   const actions = (
-    <>
-      <button type="button" className="btn" onClick={() => void cmp.query.refetch()}>
-        Retry
-      </button>
-      <button type="button" className="btn ghost" onClick={cmp.stop}>
-        Stop comparing
-      </button>
-    </>
+    <button type="button" className="btn" onClick={() => void cmp.query.refetch()}>
+      Retry
+    </button>
   );
   return (
     <Card title="The comparison could not be loaded" actions={actions}>

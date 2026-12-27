@@ -90,7 +90,7 @@ export function fromText({ from, fits }: Finding): string {
 export function foundLine({ state, fields, done, findings }: ScreenResult, sorted: number): string {
   const also = sorted > 0 ? `, ${sorted} sorted` : '';
   const found = findings.length === 0 ? 'Nothing broke' : plural(findings.length, 'finding');
-  if (state === 'stopped') return `Stopped after ${done} of ${fields} fields. ${found} so far${also}.`;
+  if (state === 'stopped') return `Stopped after ${done} of ${fields} fields · ${found.toLowerCase()} so far${also}`;
   const order = findings.length > 1 ? ', worst first' : '';
   return `${found} in ${plural(fields, 'field')}${also}${order}.`;
 }

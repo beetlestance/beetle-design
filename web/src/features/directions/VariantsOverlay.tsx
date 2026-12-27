@@ -1,6 +1,8 @@
 /* Swipe and Difference in Compare on variants: the variant in focus over today's design, at the
    screen and state on view, in one page area. */
+import type { ReactNode } from 'react';
 import type { People } from '../../app/people.js';
+import { Message } from '../../components/Message.js';
 import { LiveOverlay, type OverlayProps } from '../design/LiveOverlay.js';
 import { stateName, type Design } from '../design/model.js';
 import type { BoardZoom } from '../design/useBoardZoom.js';
@@ -27,24 +29,28 @@ function sideOf(design: Design, name: string, at: Shown) {
 }
 
 /** In the page area's place: the variant is on its way, or one of the two lacks the state. */
-function Said({ children }: { children: React.ReactNode }) {
+function Said(props: { children: ReactNode; role?: 'alert' | 'status'; actions?: ReactNode }) {
+  const { children, role = 'status', actions } = props;
   return (
-    <p className="vr-none" role="status">
-      {children}
-    </p>
+    <div className="stage-note">
+      <Message small role={role} actions={actions}>
+        <p>{children}</p>
+      </Message>
+    </div>
   );
 }
 
 export function VariantsOverlay({ workspace, way, direction, at, people, zoom, same }: Props) {
   const variant = useVariant(workspace, direction, people);
   if (!variant.workspace) {
-    if (!variant.failed) return <Said>Opening…</Said>;
+    const again = variant.failed && (
+      <button type="button" className="btn ghost" onClick={variant.retry}>
+        Retry
+      </button>
+    );
     return (
-      <Said>
-        {direction.name} could not be opened.{' '}
-        <button type="button" className="btn ghost" onClick={variant.retry}>
-          Retry
-        </button>
+      <Said role={variant.failed ? 'alert' : 'status'} actions={again}>
+        {variant.failed ? `${direction.name} could not be opened.` : 'Opening…'}
       </Said>
     );
   }

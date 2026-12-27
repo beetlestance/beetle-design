@@ -43,6 +43,7 @@ export function useWithDesign() {
   const [params, setParams] = useSearchParams();
   const sides = useSides();
   const [opacity, setOpacity] = useState(0.5);
+  const [swipe, setSwipe] = useState(0.5);
   const value = params.get(WITH_PARAM);
   const mode = ON.find((id) => id === value) ?? 'beside';
   const pick = (next: AgainstMode | undefined) =>
@@ -55,7 +56,7 @@ export function useWithDesign() {
   };
   // A project with one side has nothing to compare with, whatever the link says.
   const on = value !== null && sides.both;
-  return { on, mode, pick, next: ON[(ON.indexOf(mode) + 1) % ON.length], tray, opacity, setOpacity };
+  return { on, mode, pick, next: ON[(ON.indexOf(mode) + 1) % ON.length], tray, opacity, setOpacity, swipe, setSwipe };
 }
 
 export type WithDesign = ReturnType<typeof useWithDesign>;
@@ -70,8 +71,11 @@ export function commentOff({ against, sel, model }: ScreenState) {
   return against.on && overlaid && pictured ? { name: `Comment: ${OVERLAID}`, why: OVERLAID } : undefined;
 }
 
-/** How strongly the implementation shows over the design. */
-export function OpacityRange({ value, onChange }: { value: number; onChange: (share: number) => void }) {
+/** The dock's slider: how strongly the implementation shows over the design, or, in Swipe, where the
+    line between them stands from the left. */
+export function ShareRange({ against }: { against: WithDesign }) {
+  const swiping = against.mode === 'swipe';
+  const onChange = swiping ? against.setSwipe : against.setOpacity;
   return (
     <label className="sd-range">
       Design
@@ -79,8 +83,8 @@ export function OpacityRange({ value, onChange }: { value: number; onChange: (sh
         type="range"
         min={0}
         max={100}
-        value={Math.round(value * 100)}
-        aria-label="Implementation over the design"
+        value={Math.round((swiping ? against.swipe : against.opacity) * 100)}
+        aria-label={swiping ? 'Line between the design and the implementation' : 'Implementation over the design'}
         onChange={(event) => onChange(Number(event.target.value) / 100)}
       />
       Implementation

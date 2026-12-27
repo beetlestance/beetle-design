@@ -109,6 +109,11 @@
   flex: 0 0 auto;
   margin-block: 0;
 }
+/* With only the panel's foot after it, it takes the middle of what is left. */
+.msg.is-small:has(+ .ap-foot:last-child) {
+  flex: 1 0 auto;
+  margin-block: auto;
+}
 .msg.is-small {
   gap: var(--space-6);
   padding: var(--space-16);

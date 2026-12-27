@@ -25,6 +25,7 @@ import { SidesProvider, useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 import { Message } from '../../components/Message.js';
+import { NotLoaded } from '../../components/NotLoaded.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -42,7 +43,6 @@ function useKnown(project: string, latest: boolean): { name: string; cases?: num
 function Waiting(props: { project: string; latest: boolean; review: boolean; query: ReturnType<typeof useRevision> }) {
   const { project, query, review } = props;
   const slow = useDelayed(query.isPending);
-  const code = query.isError ? codeOf(query.error) : undefined;
   const known = useKnown(project, props.latest);
   const [prefs] = useViewPrefs();
   return (
@@ -59,12 +59,19 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
               <p>{known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}</p>
             </Message>
           )}
-          {code === 'revision_not_found' && <NotFound project={project} />}
+          <Unopened project={project} query={query} />
         </StageNote>
         {review && <IdleDock prefs={prefs} />}
       </main>
     </div>
   );
+}
+
+/** Why there is no revision to open. */
+function Unopened({ project, query }: { project: string; query: ReturnType<typeof useRevision> }) {
+  if (!query.isError) return null;
+  if (SAID_ON_STAGE.has(codeOf(query.error))) return <NotFound project={project} />;
+  return <NotLoaded what="review" error={query.error} busy={query.isFetching} onRetry={() => void query.refetch()} />;
 }
 
 function NotFound({ project }: { project: string }) {
@@ -86,7 +93,7 @@ function NotFound({ project }: { project: string }) {
   );
 }
 
-/** Errors the stage explains itself; anything else is the banner with Retry. */
+/** Answers that there is no such review, not that it failed to load. */
 const SAID_ON_STAGE = new Set(['revision_not_found']);
 
 const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, checks: ChecksScreen };
@@ -120,7 +127,8 @@ function Loaded({ project, params }: { project: string; params: URLSearchParams 
   const query = useRevision(project, revision);
   const { screen, Screen, waiting } = useOpen(params);
   const code = query.isError ? codeOf(query.error) : undefined;
-  const banner = code !== undefined && !SAID_ON_STAGE.has(code);
+  // With nothing read at all, the page itself says so.
+  const banner = code !== undefined && query.data !== undefined;
   // Signed out on a link, such as one from an exported comment report: sign-in comes back to it.
   const signIn = signInCode(query.error);
   if (signIn)

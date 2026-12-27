@@ -75,6 +75,9 @@
   transform: translate(calc(-100% - 22px), calc(-100% - 18px));
 }
 .pin-hint b {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
   color: var(--ink);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);

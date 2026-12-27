@@ -76,9 +76,18 @@
   font-size: var(--font-size-13);
 }
 .bk-line {
+  flex-wrap: nowrap;
   padding: 0 var(--space-4);
   color: var(--body);
   font-size: var(--font-size-13);
+}
+.bk-line > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bk-line > .btn {
+  flex: none;
 }
 .bk-say {
   margin: 0;

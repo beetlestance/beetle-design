@@ -34,12 +34,16 @@ function chosenNow(view: Size) {
   return { target, point: { x: r.left + fx * r.width, y: r.top + fy * r.height } };
 }
 
-/** The band less the open side panels. */
-function clearOfPanels(band: Edges, view: Size): Edges {
+/** The band less the open side panels: at its side, or under the picture on a narrow window. */
+export function clearOfPanels(band: Edges, view: Size): Edges {
   const free = { ...band };
   for (const panel of document.querySelectorAll('.rv-comments, .dz-rail')) {
     const r = panel.getBoundingClientRect();
     if (r.width === 0) continue;
+    if (r.width > view.width / 2) {
+      free.bottom = Math.min(free.bottom, r.top - GAP);
+      continue;
+    }
     if (r.left + r.width / 2 < view.width / 2) free.left = Math.max(free.left, r.right + GAP);
     else free.right = Math.min(free.right, r.left - GAP);
   }

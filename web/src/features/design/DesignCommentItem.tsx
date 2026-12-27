@@ -187,7 +187,7 @@ function Own(props: ItemProps & { onEdit: () => void }) {
         resolving(c.id);
         move.mutate({ id: c.id, step: 'resolve' });
       }}
-      fallback=".dz-comments h2"
+      fallback=".rv-comments h2"
     />
   );
 }

@@ -7,6 +7,7 @@ import { GonePanel } from './GonePanel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
 import { SaveStatus } from './ReviewWork.js';
+import type { DesignBeside } from './CommentsPanel.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import type { Panel } from './useLayers.js';
@@ -68,20 +69,26 @@ interface PanelProps {
   onFinding: (shot: Shot, key: string) => void;
   /** While comparing with the design: the text a comment takes to the other picture. */
   unsent?: Unsent | undefined;
+  /** While comparing with the design: its comments on the state. */
+  design: DesignBeside | undefined;
+  onExport: () => void;
 }
+
+/** The review could not be read, and there is none from before. */
+const isUnread = ({ review }: Commenting) => review.isError && !review.data;
 
 /** The right panel: the case's comments or findings, or the comments on screens that are gone. */
 function RightPanel(props: PanelProps) {
-  const { model, work, links, item, title, shot, panel, onPanel, onShot, finding, onFinding } = props;
+  const { model, work, links, item, title, shot, panel, onPanel, onShot, finding, onFinding, onExport, design } = props;
   const onClose = () => onPanel(undefined);
   if (panel === 'gone') return <GonePanel {...{ model, work, links, onClose }} />;
-  if (panel === 'comments' && props.absent) return <NoCommentsPanel title={title} onClose={onClose} />;
+  if (panel === 'comments' && props.absent) return <NoCommentsPanel {...{ title, design, onExport, onClose }} />;
   if (!panel || !item) return null;
   if (panel === 'findings')
     return (
       <FindingsPanel
         {...{ model, item, title, onClose }}
-        comments={work.entry.comments.length}
+        comments={work.entry.comments.filter((c) => c.status !== 'resolved').length + (design?.count.left ?? 0)}
         selected={finding}
         onComments={() => onPanel('comments')}
         onShow={onFinding}
@@ -98,7 +105,10 @@ function RightPanel(props: PanelProps) {
       shot={shot}
       saving={work.saver.saving}
       readOnly={work.readOnly}
+      design={design}
+      onRetry={isUnread(work) ? () => void work.review.refetch() : undefined}
       onFindings={() => onPanel('findings')}
+      onExport={onExport}
       onClose={onClose}
       onMove={work.move}
       onReply={work.reply}
@@ -138,7 +148,11 @@ export function ReviewOverlays(props: PanelProps) {
           returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
         />
       )}
-      <SaveStatus work={work} links={links} />
+      <SaveStatus
+        work={work}
+        links={links}
+        unread={props.panel === 'comments' && props.item !== undefined && isUnread(work)}
+      />
     </>
   );
 }

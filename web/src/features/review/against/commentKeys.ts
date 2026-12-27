@@ -16,11 +16,9 @@ export function commentKeys(state: ScreenState, closeAll: () => void) {
   // design's comment box closes by its own Escape, so its text is never dropped from outside it.
   const escape = () => {
     const design = designHand.current;
-    const open = layers.panel || layers.focus || work.composer || design?.busy();
-    if (!against.on || open) {
-      design?.closeCard();
-      closeAll();
-    } else against.pick(undefined);
+    const open = layers.panel || layers.focus || work.composer || design?.composing();
+    if (!against.on || open) closeAll();
+    else against.pick(undefined);
   };
   return { comment, escape };
 }

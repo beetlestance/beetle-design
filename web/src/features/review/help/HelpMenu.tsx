@@ -27,9 +27,8 @@ export function HelpMenu({ onGuide }: { onGuide?: (() => void) | undefined }) {
   const [shortcuts, setShortcuts] = useState<HTMLButtonElement>();
   useLabelsOnPage(labels);
   const entries: MenuEntry[] = [
-    { id: 'guide', name: 'Guide', keys: '?', onPick: () => onGuide?.() },
+    { id: 'guide', name: 'Guide', onPick: () => onGuide?.() },
     { id: 'keys', name: 'Keyboard shortcuts', onPick: setShortcuts },
-    'line',
     {
       id: 'labels',
       name: 'Show labels',
@@ -47,7 +46,7 @@ export function HelpMenu({ onGuide }: { onGuide?: (() => void) | undefined }) {
         aria-label="Help"
         disabled={!onGuide}
         hover="Help: the guide, keyboard shortcuts and Show labels"
-        menu={{ heading: 'Help', entries }}
+        menu={{ heading: '', label: 'Help', entries }}
       >
         <Icon name="help" />
         <ShortLabel text="Help" />

@@ -107,6 +107,15 @@
   gap: var(--space-24);
   min-width: min-content;
 }
+/* Two pictures stand in the middle of the stage; from its top once they are taller. */
+.rv-stage:has(> .rv-pair) {
+  display: flex;
+  flex-direction: column;
+}
+.rv-stage > .rv-pair {
+  flex: none;
+  margin-block: auto;
+}
 /* --cw and --ch are the size both images of a comparison are scaled by (one scale); alone, a
    figure's own size. */
 .rv-fig {
