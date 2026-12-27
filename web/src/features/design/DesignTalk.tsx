@@ -1,31 +1,28 @@
 /* A design's comments and findings at the top right. */
 import { TalkButtons } from '../sides/TalkButtons.js';
 import type { CheckedHere } from './useChecks.js';
-import { isUnfixed } from './places.js';
 import type { Reviewing } from './useReviewing.js';
 
 export function DesignTalk(props: {
   reviewing: Reviewing;
   checked: CheckedHere;
-  /** Break UI's findings on the screen. */
-  broke: number;
+  /** Open comments and findings, on what the panel is about. */
+  counts: { open: number; findings: number | undefined };
 }) {
-  const { reviewing, checked, broke } = props;
+  const { reviewing, checked, counts } = props;
   const { panel, toggle, inspecting } = reviewing;
   const shows = inspecting ? undefined : panel;
-  const open = [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length;
-  const { result, findings } = checked;
-  const found = findings.length + broke;
+  const { result } = checked;
   return (
     <TalkButtons
       comments={{
-        count: open,
+        count: counts.open,
         expanded: shows === 'comments',
         lit: shows === 'gone',
         onToggle: () => toggle('comments'),
       }}
       findings={{
-        count: found,
+        count: counts.findings ?? 0,
         said: !result ? 'checking' : result.reason === null ? undefined : 'not checked',
         expanded: shows === 'checks',
         onToggle: () => toggle('checks'),

@@ -11,7 +11,8 @@ import { PanelTabs } from './PanelTabs.js';
 import type { Changes } from './useChanges.js';
 import { findingsCount, useCheckHere } from './useChecks.js';
 import { useInspect } from './useInspect.js';
-import { unresolvedHere, useReviewing, type Panel } from './useReviewing.js';
+import { useReviewing, type Panel } from './useReviewing.js';
+import { countsOf, useScoped } from './useScope.js';
 import { lookOf, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -24,10 +25,11 @@ export function useCompareSide(workspace: ReadyWorkspace, screen: ScreenDef, cha
   const look = lookOf(workspace.design, params, useTheme());
   const { state } = changes;
   const reviewing = useReviewing(workspace, { screen, state, run: false, look });
+  const scoped = useScoped(workspace, { screen, look }, reviewing);
   useReviewKeys({
     t: () => reviewing.toggle('comments'),
     h: () => reviewing.toggle('checks'),
-    a: reviewing.approve,
+    a: scoped.approve,
   });
   // Nothing is inspected while comparing.
   const inspect = useInspect({ place: `${screen.id}/${state.id}`, on: false, leave: () => undefined });
@@ -37,13 +39,13 @@ export function useCompareSide(workspace: ReadyWorkspace, screen: ScreenDef, cha
     { screen, state, profile: look.profile.id, skin: look.skin.id },
     look.viewport,
   );
-  const counted = findingsCount(checked, breaks.left.length);
+  const counts = countsOf(scoped, reviewing, findingsCount(checked), breaks.left.length);
   const { files, list, looks } = changes;
   const tabs = (
     <PanelTabs
       tab={tabOf(reviewing.panel)}
-      comments={unresolvedHere(reviewing)}
-      findings={counted.tab}
+      comments={counts.comments}
+      findings={counts.findings}
       changes={files ? list.here + (looks.items?.length ?? 0) : 0}
       onTab={(tab) => reviewing.setPanel(PANEL_OF[tab])}
     />
@@ -53,10 +55,10 @@ export function useCompareSide(workspace: ReadyWorkspace, screen: ScreenDef, cha
     open: reviewing.panel !== 'none',
     goneOpen,
     onGone: () => reviewing.setPanel(goneOpen ? 'comments' : 'gone'),
-    talk: <DesignTalk {...{ reviewing, checked }} broke={counted.broke} />,
+    talk: <DesignTalk {...{ reviewing, checked, counts }} />,
     panels: (
       <DesignPanels
-        {...{ workspace, screen, checked, breaks, reviewing, inspect, tabs }}
+        {...{ workspace, screen, checked, breaks, reviewing, scoped, inspect, tabs }}
         elements={[]}
         view={{ look, state, change, visit: () => undefined }}
         changes={

@@ -475,9 +475,13 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
-  button counts the open ones) has the tabs Comments and Findings. Comments lists those of
-  the state on view, made there or answered there by a fix, numbered as their pins are; one on a state the
-  screen has no more is on its default state. The selected one (`?comment=`) shows its element and tag, offset,
+  button counts the open ones) is about the whole screen or the state on view, by its tabs **Screen** and
+  **State** (`scope=screen`; `useScope.tsx`), and under them has Comments and Findings. The counts, the
+  lists and Approve follow the tab. State lists the comments made on the state on view or answered there by a
+  fix, numbered as their pins are; one on a state the screen has no more is on its default state. Screen lists
+  those of every state, each naming its state, with that state's numbers; its findings are Break UI's
+  and how many the checks found on each state. The page shows the pins of its own state on both. A component, a
+  Stylesheet page and a variant have no such tabs. The selected one (`?comment=`) shows its element and tag, offset,
   screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
   its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
   A press on the live page pins the element under it (`c` offers the elements on
@@ -494,7 +498,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   and fixtures and are not stored; a comment whose part is gone is named from the version it was made
   on. A part with nothing to say keeps its id. Screenshots have no parts to name.
 - **Status and Approve**: the panel says the status of the state on view ([status](review.md#status)). **Approve** (`a`), at the panel's foot, approves that state on the version on screen, asking first ("Approve with 2 open comments?") when the state has comments
-  open; **Undo** beside who and when, or `a` again, removes it. No message pops up: the button says it,
+  open; **Undo** beside who and when, or `a` again, removes it. On the Screen tab it approves every state that still
+  waits and loads, in one action, and always asks first (`useScreenApproval.ts`); it is undone state by state. No message pops up: the button says it,
   and a screen reader hears it. On a draft, an older version or a state that does not load it is
   disabled and says why. A draft or an older version is also said over the comments. A state that does
   not load says why in the page's place, with **Retry** when the page was drawn and failed.

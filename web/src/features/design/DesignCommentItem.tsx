@@ -38,6 +38,8 @@ interface ItemProps {
   reviewing: Reviewing;
   /** Its pin's number; none for a comment with no pin. */
   n?: number;
+  /** The state it is on, said in a whole screen's list. */
+  state?: string;
 }
 
 /** On a version from before the fix, which does not show it yet: the way to one that does, at this comment. */
@@ -131,15 +133,17 @@ function Where({ workspace, placed: { spot, comment } }: ItemProps) {
 const fromElsewhere = ({ workspace, placed: { comment, moved } }: ItemProps) =>
   !workspace.direction && (comment.version !== workspace.design.versionId || moved === true);
 
-/** "from Notes, v1". */
+/** "from Notes, v1", after its state where that is said. */
 function From(props: ItemProps) {
   const {
     workspace,
     placed: { comment: c, moved, lacks },
   } = props;
-  if (!fromElsewhere(props)) return null;
+  const on = props.state === undefined ? undefined : titleOf(props.state);
+  if (!fromElsewhere(props)) return on === undefined ? null : <span className="cm-from">{on}</span>;
   const elsewhere = (moved || lacks) && onAScreen(c) ? `${titleOf(c.screen)}, ` : '';
-  const said = `from ${elsewhere}${labelOfId(workspace.answer.versions, c.version)}`;
+  const from = `from ${elsewhere}${labelOfId(workspace.answer.versions, c.version)}`;
+  const said = on === undefined ? from : `${on}, ${from}`;
   return (
     <span className="cm-from" {...cutTip(said)}>
       {said}
