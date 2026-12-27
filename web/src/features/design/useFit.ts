@@ -3,19 +3,28 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const CAPTION = 30;
+/** Between two sides (`.dz-sides`). */
+const GAP = 16;
 
-export function useFit(width: number, height: number) {
+/** `across`: how many sides share the stage, for one that can grow past its share; the room is then
+    the stage's, whatever the sides hold. */
+export function useFit(width: number, height: number, across?: number) {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [space, setSpace] = useState({ width: 0, height: 0 });
   const ref = useCallback((el: HTMLElement | null) => setElement(el), []);
   useEffect(() => {
     if (!element) return undefined;
     // The stage's room, not the element's: a zoomed board makes the element larger than it.
-    const stage = element.parentElement ?? element;
-    const watch = new ResizeObserver(([entry]) => entry && setSpace(entry.contentRect));
+    const stage = (across === undefined ? null : element.closest('.dz-stage')) ?? element.parentElement ?? element;
+    const n = across ?? 1;
+    const watch = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const { width: all, height: high } = entry.contentRect;
+      setSpace({ width: (all - GAP * (n - 1)) / n, height: high });
+    });
     watch.observe(stage);
     return () => watch.disconnect();
-  }, [element]);
+  }, [element, across]);
   const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
   /** As large as fits with nothing else there, however much that is. */
   const filled = Math.min(space.width / width, space.height / height);

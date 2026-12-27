@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.68.1
+
+- A page of components scrolls while two versions are compared, and zoomed in, its two sides no longer cover each
+  other.
+
 ## 0.68.0
 
 - Play has **View as**: a design may name up to 10 people in `flows.json`, each with a start and the places that
