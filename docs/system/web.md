@@ -210,8 +210,9 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (the comment on that version's review; left out once its pictures are cleared) and a small picture
   of the screenshot as it was, then who and when. A line is added only when the screenshot is gone,
   or a fix did not change it.
-- **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the
-  design): **Comments** (status line,
+- **Right panel** (`t`, `h`; open until closed, also while comparing with a revision or the design,
+  where the pictures take the width it leaves, and Comments and Approve act on the newer version or
+  the implementation; a design pin's comment shows in its place until closed): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with a small picture) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
   screenshot" shows one). Gone screens' comments have their own view of it.

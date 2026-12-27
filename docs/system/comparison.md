@@ -55,8 +55,8 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
 - **Compare with**: **Compare v2 with v1** in the version menu (`VersionPicker.tsx`). While
   comparing, "vs v1" (`ComparePicker.tsx`) stands after it: earlier revisions newest first, the first
   marked previous, **More revisions**, **Stop comparing**. Keyboard: Enter, Space, ↓ open;
-  arrows, Home, End; Escape returns. The comments panel closes, and below 1240 px Before stands
-  above After.
+  arrows, Home, End; Escape returns. The right panel stays open, so comments and Approve (both on
+  After) are at hand, and below 1240 px Before stands above After.
 - **Region numbers** (`Regions.tsx`) stand left of their box, level with its middle.
 - **Review** (`useComparing.ts`, `CompareBody.tsx`): a chip at the end of the dock
   (`CompareStatus.tsx`) with the kind and one fact (region count, "most of the image differs", "no

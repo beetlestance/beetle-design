@@ -21,7 +21,6 @@ import { useCommentLinks } from './useCommentLinks.js';
 import { useScreenKeys } from './useScreenKeys.js';
 import { useViewPrefs } from './useViewPrefs.js';
 import { useComparing } from './compare/useComparing.js';
-import { useCompareLink } from './compare/link.js';
 import { Dock, IdleDock } from './Dock.js';
 import { useDockWake } from './useDockWake.js';
 import { useWithDesign } from './against/useWithDesign.js';
@@ -122,7 +121,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const side = useCaseSide(model, sel);
   const steps = useSteps(model, sel, order);
   const against = useWithDesign();
-  const layers = useLayers(useCompareLink().before !== undefined || against.on);
+  const layers = useLayers();
   const guide = useGuide(sel.item !== undefined);
   const enabled = guide.step === undefined && !layers.exportOpen;
   const zoom = useStageZoom(sel.item?.id, enabled, against.on ? PAGES : undefined);

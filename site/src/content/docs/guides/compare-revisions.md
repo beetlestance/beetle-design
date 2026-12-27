@@ -27,7 +27,8 @@ compared; the page says when they were cleared.
 
 ## In Review
 
-The comments panel closes; the dock and `t` open it again. The stage shows Before and After at one
+The comments panel stays open, so you can read, comment and **Approve** After while comparing; its
+close button or `t` closes it. The stage shows Before and After at one
 scale, side by side on a desktop and one above the other in a narrower window, captioned "Before" and "After"
 with their revisions, and with their sizes when the two differ. The path names Before
 ("vs …") and the dock the viewport, so nothing repeats them. The pressed icon in the dock stops

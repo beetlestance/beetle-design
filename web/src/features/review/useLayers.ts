@@ -26,25 +26,22 @@ function firstPanel(): Panel | undefined {
   return findingLinked() ? 'findings' : 'comments';
 }
 
-/** The right panel. While comparing it starts closed, so that both pictures are large; each way of
-    looking keeps its own. Closing it gives focus back to what opened it. */
-function useRightPanel(comparing: boolean) {
-  const [alone, setAlone] = useState(firstPanel);
-  const [beside, setBeside] = useState<Panel | undefined>(() => (findingLinked() ? 'findings' : undefined));
-  const panel = comparing ? beside : alone;
+/** The right panel, the same while comparing. Closing it gives focus back to what opened it. */
+function useRightPanel() {
+  const [panel, show] = useState(firstPanel);
   const back = useRef<HTMLElement | null>(null);
   useFocusBack(panel, back);
   const setPanel = (next: Panel | undefined) => {
     if (next !== undefined && panel === undefined) back.current = focused();
-    (comparing ? setBeside : setAlone)(next);
+    show(next);
   };
   const togglePanel = (which: Panel) => setPanel(panel === which ? undefined : which);
   return { panel, setPanel, togglePanel };
 }
 
 /** The side panel, the right panel and focus mode; Export comments is a dialog over them. */
-export function useLayers(comparing: boolean) {
-  const right = useRightPanel(comparing);
+export function useLayers() {
+  const right = useRightPanel();
   const [side, setSide] = useState(true);
   const [filter, setFilter] = useState<Choice>('all');
   const [focus, setFocus] = useState(false);

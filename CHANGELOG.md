@@ -8,6 +8,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The design's Review, Checks and Matrix match their drawing in more places. Empty and error
   messages stand on the chosen surround with their picture; a case the design lacks keeps its
   comments; comparing variants with nothing to draw keeps the screens and the bar.
+- Comparing screenshots, with an earlier version or with the design, keeps the comments and Approve
+  panel open beside the pictures.
 - On a design's comment from an earlier version the picture of the part is folded behind **As it was**.
 - A comment card's first line is one row. Copy link says so above the bottom bar, and a refused copy
   offers the link at the top right.
