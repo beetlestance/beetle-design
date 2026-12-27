@@ -10,6 +10,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   case expects, shared by the installation's counts and the page).
 - `src/content-*.ts`: what a design's content fields are (`x-kind`, else guessed), which are
   optional or count a list, and the notes for the builder. Pure; the page and the server share it.
+- `src/leads.ts` (subpath `leads`): what of a design's markup only says where a press leads, left out
+  by the installation and the page before versions are compared.
 - `src/tokens-css.ts` (subpath `tokens-css`) writes a design's tokens as CSS, for the frame and the handoff alike;
   `src/fingerprint.ts` is a content field's schema without its prose.
 - One schema holds another with `{ "$ref": "<name>.schema.json" }` and nothing beside it: the generator writes the

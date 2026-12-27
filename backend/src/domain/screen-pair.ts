@@ -64,7 +64,7 @@ function isListed(pair: Pair, { before, after, had }: Sides, screen: string, see
   if (before.has(screen) !== after.has(screen)) return true;
   if (!before.has(screen)) return false;
   // What looks different is made of something else, where both leave out the same from the look.
-  if (seen !== undefined && had.has(screen) && then.styled() === now.styled()) return true;
+  if (seen !== undefined && had.has(screen) && then.leads().rule === now.leads().rule) return true;
   return madeOf(then, screen) !== madeOf(now, screen);
 }
 
@@ -88,7 +88,7 @@ export function comparing(start: Files, latest: Files) {
   const pair: Pair = {
     then,
     now,
-    shared: () => (shared ??= identical(sharedOf(start), sharedOf(latest)) && then.styled() === now.styled()),
+    shared: () => (shared ??= identical(sharedOf(start), sharedOf(latest)) && then.leads().rule === now.leads().rule),
   };
   const sides: Sides = {
     before: filed(start),

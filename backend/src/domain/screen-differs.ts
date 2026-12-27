@@ -4,9 +4,11 @@
    screen's. A missed difference is worse than an extra one, so what cannot be judged counts. */
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
+import { leadsOf, markupTags, type Leads } from '@beetle-design/contracts/leads';
 import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import { drawnEntry, drawnText, partsOf, type Files, type Parts } from './handoff-parts.js';
+import { valuesOf } from './row-values.js';
 
 type Json = Record<string, unknown>;
 
@@ -137,6 +139,7 @@ export const newMemo = () => ({
   /** Never changed by who reads it. */
   json: once((text) => ({ value: parsed(text) })),
   sheet: once(sheetOf),
+  tags: once(markupTags),
 });
 
 export type Memo = ReturnType<typeof newMemo>;
@@ -171,18 +174,6 @@ function tokensOf(file: unknown): Map<string, string> {
   return out;
 }
 
-/** Where a press leads (`data-go`, `data-move`): nothing of it is drawn unless a style selects it. */
-const LEADS = /\s+data-(?:go|move)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?(?=[\s/>])/g;
-const STYLED = /\[\s*data-(?:go|move)/;
-
-const withoutLeads = (files: Files): Files =>
-  new Map(
-    [...files].map(([path, text]): [string, string] => [
-      path,
-      /^(screens|components)\//.test(path) ? text.replace(LEADS, '') : text,
-    ]),
-  );
-
 /** A version's files with what every screen of it is judged by, each made when first asked for. */
 export interface Version {
   files: Files;
@@ -191,27 +182,61 @@ export interface Version {
   tokens: () => Map<string, string>;
   /** Every fixture and the schema, parsed. */
   content: () => (readonly [string, unknown])[];
-  /** A style selects where a press leads. */
-  styled: () => boolean;
-  /** The version as a reader sees it: without where presses lead, unless a style selects that. */
+  /** What is left out of its markup as saying only where a press leads (contracts/src/leads.ts). */
+  leads: () => Leads;
+  /** The version as a reader sees it: without that. */
   seen: () => Version;
 }
 
+const isMarkup = (path: string) => /^(screens|components)\//.test(path);
+
+function leadsIn(files: Files, memo: Memo): Leads {
+  const under = (folder: string) => [...files].filter(([path]) => path.startsWith(folder));
+  const components = under('components/').map(([path, text]) => [path.slice(11, -5), text] as const);
+  const screens = under('screens/').map(([, text]) => text);
+  return leadsOf({ components, screens, css: cssOf(files) }, memo.tags);
+}
+
 export function readVersion(files: Files, memo: Memo = newMemo()): Version {
-  const styled = lazy(() => [...files.values()].some((text) => STYLED.test(text)));
   const version: Version = {
     files,
     memo,
-    styled,
     sheet: lazy(() => memo.sheet(cssOf(files))),
     tokens: lazy(() => tokensOf(jsonOf(memo, files.get('tokens.json')))),
     content: lazy(() => {
       const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).sort();
       return [...fixtures, 'content.schema.json'].map((p) => [p, jsonOf(memo, files.get(p))] as const);
     }),
-    seen: lazy(() => (styled() ? version : readVersion(withoutLeads(files), memo))),
+    leads: lazy(() => leadsIn(files, memo)),
+    seen: lazy(() => {
+      const { strip } = version.leads();
+      let same = true;
+      const seen = new Map(
+        [...files].map(([path, text]): [string, string] => {
+          const left = isMarkup(path) ? strip(text) : text;
+          same &&= left === text;
+          return [path, left];
+        }),
+      );
+      return same ? version : readVersion(seen, memo);
+    }),
   };
   return version;
+}
+
+/** The content keys a screen takes a link or motion from that some content set does not have: the
+    screen is then not drawn. Those keys are otherwise not compared once links are left out. */
+function lackedLinks(version: Version, screen: string): string[] {
+  const fed = placedBy(version, screen).fed.filter(({ name }) => name === 'data-go' || name === 'data-move');
+  if (fed.length === 0) return [];
+  const entry = stateEntry(version, screen) as { profiles?: string[] } | undefined;
+  const schema = jsonOf(version.memo, version.files.get('content.schema.json'));
+  const contents = (entry?.profiles ?? []).map((profile) => ({
+    fixture: jsonOf(version.memo, version.files.get(`fixtures/${profile}.json`)),
+    schema,
+  }));
+  const lacked = fed.filter(({ read }) => contents.some((c) => valuesOf(c, read).includes(undefined)));
+  return [...new Set(lacked.map(({ read }) => [...read.chain, read.key].join('.')))].sort();
 }
 
 /** What each content key the screen binds holds, in every fixture and in the schema. */
@@ -295,4 +320,9 @@ export function madeOf(version: Version, screen: string): string {
 }
 
 /** What a reader sees of `madeOf`: where presses lead is left out, and flows.json is never in it. */
-export const looksOf = (version: Version, screen: string): string => madeOf(version.seen(), screen);
+export function looksOf(version: Version, screen: string): string {
+  const seen = version.seen();
+  const made = madeOf(seen, screen);
+  const lacked = seen === version ? [] : lackedLinks(version, screen);
+  return lacked.length === 0 ? made : JSON.stringify([made, lacked]);
+}

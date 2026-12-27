@@ -10,6 +10,7 @@
     "./address": "./src/address.ts",
     "./attributes": "./src/attributes.ts",
     "./links": "./src/links.ts",
+    "./leads": "./src/leads.ts",
     "./data-path": "./src/data-path.ts",
     "./preview": "./src/preview.ts",
     "./tokens-css": "./src/tokens-css.ts"
