@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { useReadOnly } from '../../app/account.js';
 import { personOf } from '../../app/people.js';
 import { ApproveDialog } from '../../components/ApproveDialog.js';
+import { goingOn } from '../../components/approveNext.js';
 import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
 import { when } from '../home/when.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -90,7 +91,8 @@ function usePartWrites(
   const send = (version: string | null, alone = false) => {
     const taken = version === null || alone ? [] : drawnWith(review, stands);
     const states = taken.map(({ screen, states }) => ({ screen, states }));
-    write.mutate({ ...namesOf(stands), version, alone, states });
+    const then = version === null ? undefined : goingOn();
+    write.mutate({ ...namesOf(stands), version, alone, states, then });
   };
   return {
     saving: write.isPending,

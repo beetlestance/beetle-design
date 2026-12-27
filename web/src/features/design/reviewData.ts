@@ -74,6 +74,8 @@ export interface Decide {
   state: string;
   /** Null removes the state's decision. */
   request: DesignDecisionRequest | null;
+  /** Called once it is saved, before the review is read again. */
+  then?: () => void;
 }
 
 export interface ApproveParts {
@@ -85,6 +87,8 @@ export interface ApproveParts {
   alone?: boolean;
   /** States approved in the same action. */
   states?: { screen: string; states: string[] }[];
+  /** Called once it is saved, before the review is read again. */
+  then?: (() => void) | undefined;
 }
 
 async function writeParts(project: string, { components, pages, version, alone, states }: ApproveParts) {
@@ -104,6 +108,7 @@ export function useApproveParts(project: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (asked: ApproveParts) => writeParts(project, asked),
+    onSuccess: (_, { then }) => then?.(),
     onSettled: () => client.invalidateQueries({ queryKey: ['design-review', project] }),
   });
 }
@@ -146,6 +151,7 @@ export function useReviewWrites(project: string, direction?: string) {
       if (request === null) await deletePath(`${path}?state=${state}`);
       else await write(path, await json('PUT', request), checkDesignDecision);
     },
+    onSuccess: (_, { then }) => then?.(),
     onSettled,
   });
   // Shown at once, so what is left to sort is right before the review is read again.

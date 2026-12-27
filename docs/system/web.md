@@ -199,7 +199,11 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
-  newest revision can be approved. A state whose approval holds although components or Stylesheet
+  newest revision can be approved. Once an approval is saved, the view goes to the next row of the
+  panel's list that still waits for one, as its filter and search leave it and round from the end
+  (`components/approveNext.ts`): the next state on a screen, component or Stylesheet page on those.
+  A state that cannot be approved, or is looked at on the parts that changed it, is passed over. With none left, or when the save
+  fails, it stays. A held `a` or a double press approves once. A state whose approval holds although components or Stylesheet
   pages changed it says "Approved, changed by Button.", and its row "changed by Button". The keys work with both panels closed.
 - **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), the [Screens line and its filter](#the-screens-line) (`l`: all, or else the open comments, or the fixes to check), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
