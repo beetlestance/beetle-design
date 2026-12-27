@@ -1,7 +1,6 @@
 /* A Stylesheet page in Review: it stands on the stage in place of a screen, with its comments. It is
-   approved as a state is, and has neither Inspect nor Play. */
+   approved as a state is, is inspected as a screen is, and has no Play. */
 import { useState } from 'react';
-import type { Mode, Off } from '../../../components/Modes.js';
 import type { Hit } from '../../../../frame/protocol.js';
 import { useReviewKeys } from '../../review/useReviewKeys.js';
 import { TalkButtons } from '../../sides/TalkButtons.js';
@@ -14,6 +13,8 @@ import type { Marks } from '../FrameMarks.js';
 import { GoneComments } from '../GoneComments.js';
 import type { ScreenDef } from '../model.js';
 import { PartApproving } from '../partApproval.js';
+import { PartSide } from '../PartSide.js';
+import { partModes } from '../usePartInspect.js';
 import { isUnfixed } from '../places.js';
 import { StageBar } from '../StageBar.js';
 import { useBoardZoom } from '../useBoardZoom.js';
@@ -25,15 +26,11 @@ import { useQueryChange } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { PAGE_ID, PLAY_ID } from './board.js';
 import { anchorOn, choicesOn, namedOn, pageOfComment, saidOn, subjectOn } from './comments.js';
+import { usePageInspect } from './pageInspect.js';
 import { changedIn, pageOfComponent, type Page, type PageId } from './pages.js';
 import { toPage } from './section.js';
 import { StylesheetStage } from './StylesheetStage.js';
 import { usePages } from './usePages.js';
-
-const OFF: Partial<Record<Mode, Off>> = {
-  inspect: { name: 'Inspect: open a screen', why: 'Open a screen to inspect it' },
-  play: { name: 'Play: open a screen', why: 'Open a screen to play it' },
-};
 
 /** The page's comments: they are its own, and the screen says only where one was made from. */
 export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
@@ -47,6 +44,7 @@ export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, v
       said: (hit) => saidOn(design, page, hit),
     },
     run: false,
+    inspect: view.inspect,
     look: view.look,
   });
 }
@@ -137,7 +135,7 @@ function Top(props: {
       <TalkButtons
         comments={{
           count: [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length,
-          expanded: reviewing.panel === 'comments',
+          expanded: !reviewing.inspecting && reviewing.panel === 'comments',
           onToggle: () => reviewing.toggle('comments'),
         }}
         findings={{ expanded: false, why: 'open a screen to check it', onToggle: () => undefined }}
@@ -166,6 +164,7 @@ export function StylesheetReview(props: Props) {
   const list = useList(props, view);
   const reviewing = usePageReviewing(workspace, screen, view, page);
   useReviewKeys({ t: () => reviewing.toggle('comments'), c: reviewing.newComment });
+  const inspected = usePageInspect(workspace.design, view, page, reviewing);
   return (
     <>
       <Top {...{ workspace, screen, view, page, pages, reviewing }} />
@@ -177,7 +176,7 @@ export function StylesheetReview(props: Props) {
         <h1 className="sr-only">{`${workspace.answer.project.name}: ${page.title}`}</h1>
         <StylesheetStage
           key={`${page.id} ${workspace.design.versionId}`}
-          {...{ workspace, screen, page, changed, look, zoom }}
+          {...{ workspace, screen, page, changed, look, zoom, inspected }}
           marks={marksOn(workspace, page, reviewing)}
           pin={reviewing.pin}
           onPick={(hit) => picked(page, reviewing, hit)}
@@ -197,7 +196,9 @@ export function StylesheetReview(props: Props) {
         />
       )}
       <PartApproving workspace={workspace} {...approvalOf(workspace, page)}>
-        <Panel {...{ workspace, page, reviewing }} />
+        <PartSide {...{ inspected, reviewing, view }}>
+          <Panel {...{ workspace, page, reviewing }} />
+        </PartSide>
       </PartApproving>
       <StageBar
         workspace={workspace}
@@ -205,7 +206,7 @@ export function StylesheetReview(props: Props) {
         size={{ current: look.viewport.id }}
         zoom={{ zoom, scale: percent / 100 }}
         compare={<ComparePart workspace={workspace} />}
-        play={{ mode: 'comment', onMode: () => undefined, off: OFF }}
+        play={partModes(view)}
         playing={undefined}
       />
     </>

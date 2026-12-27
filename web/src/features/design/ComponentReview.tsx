@@ -1,8 +1,7 @@
 /* A component in Review: it stands alone on the stage in place of a screen, or with the others of its
-   sheet, with their comments. It is approved as a state is, a sheet in one go, and has neither
-   Inspect nor Play. */
+   sheet, with their comments. It is approved as a state is, a sheet in one go, is inspected as a
+   screen is, and has no Play. */
 import { useMemo, useState } from 'react';
-import type { Off, Mode } from '../../components/Modes.js';
 import { Message } from '../../components/Message.js';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -12,6 +11,9 @@ import { useBreakLook } from './breakUi/useBreakLook.js';
 import { toComponent } from './componentSection.js';
 import { ComponentPanel } from './ComponentPanel.js';
 import { ComponentStage } from './ComponentStage.js';
+import { useComponentInspect } from './componentInspect.js';
+import { PartSide } from './PartSide.js';
+import { partModes } from './usePartInspect.js';
 import { hitInFile, inFile, onPage, stageOf, type Staged } from './componentBoard.js';
 import { componentPages, pageOf, type ComponentPage } from './componentSheets.js';
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
@@ -30,11 +32,6 @@ import { defaultState } from './usePlay.js';
 import { useStageChrome } from './useStageChrome.js';
 import { useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-const OFF: Partial<Record<Mode, Off>> = {
-  inspect: { name: 'Inspect: open a screen', why: 'Open a screen to inspect it' },
-  play: { name: 'Play: open a screen', why: 'Open a screen to play it' },
-};
 
 interface Props {
   workspace: ReadyWorkspace;
@@ -86,6 +83,7 @@ export function lookedAt(
       sheet: page.sheet ? page : undefined,
     },
     run: false,
+    inspect: view.inspect,
     look: view.look,
   };
 }
@@ -182,9 +180,34 @@ export function presses(at: {
   };
 }
 
+/** The pages of components in the top bar's menu, and the comments button. */
+function Top(
+  props: Pick<Props, 'workspace' | 'screen'> & { page: ComponentPage; view: ReviewView; reviewing: Reviewing },
+) {
+  const { workspace, screen, page, view, reviewing } = props;
+  const [, change] = useQueryChange();
+  const { look, state } = view;
+  return (
+    <DesignTop
+      workspace={workspace}
+      view="review"
+      screens={choicesOf(workspace, page, screen.id, (to) => change(toComponent(to)))}
+      at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
+    >
+      <TalkButtons
+        comments={{
+          count: reviewing.mine.filter((p) => isUnfixed(p.comment)).length,
+          expanded: !reviewing.inspecting && reviewing.panel === 'comments',
+          onToggle: () => reviewing.toggle('comments'),
+        }}
+        findings={{ expanded: false, why: 'open a screen to check it', onToggle: () => undefined }}
+      />
+    </DesignTop>
+  );
+}
+
 function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
   const { workspace, screen, name, page, index } = props;
-  const [, change] = useQueryChange();
   const view = useReviewView(workspace, screen, false);
   const { look, state } = view;
   const breaks = useBreakLook(workspace, screen, { ...look, state, marked: false });
@@ -199,33 +222,26 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
   const chrome = useStageChrome();
   const [percent, setPercent] = useState(100);
   const list = useList(props, view);
-  const open = reviewing.mine.filter((p) => isUnfixed(p.comment)).length;
+  const inspected = useComponentInspect({
+    design: workspace.design,
+    view,
+    staged,
+    page,
+    reviewing,
+    press,
+  });
   const talking = reviewing.panel !== 'none';
   const said = `${page.title} ${page.sheet ? 'components' : 'component'}`;
   // A sheet is as long as it is, and scrolls.
   const scrolls = zoom.panned || page.sheet;
   return (
     <>
-      <DesignTop
-        workspace={workspace}
-        view="review"
-        screens={choicesOf(workspace, page, screen.id, (to) => change(toComponent(to)))}
-        at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
-      >
-        <TalkButtons
-          comments={{
-            count: open,
-            expanded: reviewing.panel === 'comments',
-            onToggle: () => reviewing.toggle('comments'),
-          }}
-          findings={{ expanded: false, why: 'open a screen to check it', onToggle: () => undefined }}
-        />
-      </DesignTop>
+      <Top {...{ workspace, screen, page, view, reviewing }} />
       <main id="design-main" ref={zoom.rootRef} className={`rv-main dz-stage ${chrome.classOf(talking, scrolls)}`}>
         <h1 className="sr-only">{`${workspace.answer.project.name}: ${said}`}</h1>
         <ComponentStage
           key={page.key}
-          {...{ workspace, staged, name, look, zoom }}
+          {...{ workspace, staged, name, look, zoom, inspected }}
           viewport={breaks.viewport}
           conditions={breaks.conditions}
           marks={marksOn(staged, reviewing, kind)}
@@ -242,7 +258,9 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
         />
       )}
       <PartApproving workspace={workspace} {...approval}>
-        <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} />
+        <PartSide {...{ inspected, reviewing, view }}>
+          <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} />
+        </PartSide>
       </PartApproving>
       <StageBar
         workspace={workspace}
@@ -250,7 +268,7 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
         size={{ current: breaks.viewport.id }}
         zoom={{ zoom, scale: percent / 100 }}
         compare={<ComparePart workspace={workspace} />}
-        play={{ mode: 'comment', onMode: () => undefined, off: OFF }}
+        play={partModes(view)}
         playing={undefined}
       />
     </>

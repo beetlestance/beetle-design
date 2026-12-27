@@ -119,11 +119,11 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
       plain: true,
     });
   };
-  const approveCase = (confirmed = false) => {
+  /** `goOn`: where to go once saved, when the press was taken earlier. */
+  const approveCase = (confirmed = false, goOn = goingOn()) => {
     if (!ready || !item) return;
     if (open > 0 && !confirmed) return setConfirmFor(item.id);
     setConfirmFor(undefined);
-    const goOn = goingOn();
     const saved = saver.save({
       edit: approve(item.id, model.revision.id),
       done: `Approved ${item.title}.`,

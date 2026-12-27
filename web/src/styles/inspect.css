@@ -208,6 +208,14 @@ button.ins-row:hover {
   height: 14px;
   color: var(--body);
 }
+/* The component on the stage is named, with nothing to open. */
+p.ins-line {
+  margin: 0;
+  cursor: default;
+}
+p.ins-line:hover {
+  background: none;
+}
 /* A chevron that leads or ends its row points aside while the row is folded. */
 .ins-line[aria-expanded='false'] .ico:first-child,
 .ins-line[aria-expanded='false'] .ico:last-child {

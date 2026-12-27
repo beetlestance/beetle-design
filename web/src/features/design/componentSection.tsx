@@ -19,7 +19,7 @@ import { titleOf } from './model.js';
 import { lookOf, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-/** What choosing a component changes in the link. */
+/** What choosing a component changes in the link; Inspect goes along. */
 export const toComponent = (name: string): Change => ({
   component: name,
   list: 'components',
@@ -30,7 +30,6 @@ export const toComponent = (name: string): Change => ({
   break: undefined,
   run: undefined,
   as: undefined,
-  inspect: undefined,
 });
 
 /* A screen and a component are different pages, so the panel is made anew between them: the chosen

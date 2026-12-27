@@ -200,7 +200,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo** (an approval carried from an earlier design version
   adds that version, `v1 · unchanged`); only the
-  newest revision can be approved. Once an approval is saved, the view goes to the next row of the
+  newest revision can be approved. Where it is off, the reason stands above the button. Once an approval is saved, the view goes to the next row of the
   panel's list that still waits for one, as its filter and search leave it and round from the end
   (`components/approveNext.ts`): the next state on a screen, component or Stylesheet page on those.
   A state that cannot be approved, or is looked at on the parts that changed it, is passed over. With none left, or when the save
@@ -410,6 +410,14 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   off in the dock with the reason, and `c` says it. `c` comments on the screenshot, else on the design.
   Escape closes what is open over the comparison before it stops comparing; the design's comment box
   closes by its own Escape or Cancel.
+- **Approve** (`against/useApproveBoth.ts`; the button and `a`) reads **Approve both** and approves the
+  screenshots and the state of the design at the version on view. Where one side is approved already, or takes
+  no approval (a draft or older design version, an older implementation), the button names the side it
+  approves, "Approve design v24" or "Approve implementation", and the line above says how the other
+  stands. It asks once about the open comments of the sides it covers. The design is saved first: when that is
+  refused nothing is approved and the view stays. Once both are, the foot says "design v24 too" and **Undo**
+  takes both back; an approval that could only be the implementation's says "implementation only".
+  Outside this comparison Approve is that side's own.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
   viewport, and writes nothing; one with no screenshot says "no screenshot". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the
@@ -596,7 +604,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
 
 The bar's last group says what a press on the page does (`components/Modes.tsx`), on a design's
 Review and on screenshots, where Inspect and Play are off and say why. Comparing versions, all three
-are off; a variant alone has no Inspect.
+are off; a variant alone has no Inspect. With a [component](#components-in-review) or a
+[Stylesheet page](#stylesheet) on the stage, Play is off and Inspect works.
 
 - **Comment** (`c`, the default): a press pins a comment.
 - **Inspect** (`d`, `?inspect=1`): the frame tells the part under the pointer and the one pressed,
@@ -605,7 +614,8 @@ are off; a variant alone has no Inspect.
   for a component, where it is used; values are named by the tokens that give them in the skin, and
   one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
-  back to Comment. Nothing of it is stored.
+  back to Comment. Nothing of it is stored. Inspect goes along to another screen, component or
+  Stylesheet page, and the panel keeps its Approve.
 - **Play** (`r`, `?run=1`): the page works like the product. A press on a
   [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
   state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
@@ -1209,8 +1219,15 @@ component's ([designs](designs.md#comments-on-a-component)). **Approve** and Und
 foot of the right panel, under both tabs (`partApproval.tsx`; [designs](designs.md#approving-components-and-pages)),
 also with `a`: after a change it says who approved before and which files differ, and where approving
 would settle states it [asks what to approve](#changed-by-parts-only). On a component with a `data-sheet` it covers the whole sheet and says so
-("Approve Controls · 4"). It has no findings, Inspect or Play; for Compare see
+("Approve Controls · 4"). It has no findings or Play; for Compare see
 [changed by parts only](#changed-by-parts-only).
+
+[Inspect](#comment-inspect-and-play) works as on a screen (`componentInspect.tsx`), on the elements
+the components draw, not on the cells and headings the page holds them in. The crumbs start with the
+component's or sheet's title, the **Part** list says each element's kind, and a component on the
+stage is named with its **Used on N screens** and nothing to open. **Comment on this** pins the
+comment to the element in the component's file, on the kind it was chosen in, as a press does. Its
+other uses are not outlined.
 
 Its right panel has two tabs (`ComponentPanel.tsx`): **Uses** and **Comments**. Uses is open when a
 component is opened, unless the link names a comment or another panel; a closed panel stays closed
@@ -1273,7 +1290,7 @@ of every drawing, one larger than its cell scaled down, what the design's styles
 place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a drawing
 with a `viewBox` and no width taken from that, and one that still takes no room said to draw nothing;
 each is laid out and painted only when near the view (`content-visibility`). There is nothing to edit
-or inspect on these pages. A link to an icon's or an artwork's component, or to a comment on one,
+on these pages, and no Play. A link to an icon's or an artwork's component, or to a comment on one,
 opens its page. The page's **Approve** stands at the foot of the comments panel (`partApproval.tsx`,
 also `a`; [designs](designs.md#approving-components-and-pages)).
 
@@ -1282,6 +1299,14 @@ panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comm
 an item comments on it, a press beside them on the page; on Icons and Artwork only items take
 comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
 gone comments.
+
+[Inspect](#comment-inspect-and-play) works here too (`stylesheet/pageInspect.tsx`), on the items
+and, on Icons and Artwork, on the elements of their drawings. A token says its name, value and how
+often it is used, and a motion its name and `animation` value, from the design's files: the cards
+drawn around them are the viewer's own and are not measured, but for the size shown. An element of a
+drawing says what a screen's part does. An icon says the screens that use that kind, an artwork
+those that use it. A motion does not play while inspecting. **Comment on this** comments as a press
+on that place does.
 
 The screens list may have named groups ([designs](designs.md#groups-of-screens),
 `components/ScreenGroups.tsx`): a heading that folds, with a rule around it, saying while folded the

@@ -2,8 +2,7 @@
    dashed, and the distance between the two. */
 import { anchorKey, type Rect } from '../../../frame/protocol.js';
 import type { PartRef } from '../../../frame/parts-protocol.js';
-import { onPart, partName } from './partName.js';
-import type { Design } from './model.js';
+import { shownId } from './inspectSubject.js';
 import { otherRects, type OtherUses } from './otherUses.js';
 import { samePart, type Inspecting } from './useInspect.js';
 
@@ -33,10 +32,8 @@ const styleOf = (r: Rect, scale: number) => ({
   height: r.h * scale,
 });
 
-function tagOf({ design, profile, screen }: Pick<Props, 'design' | 'profile' | 'screen'>, part: PartRef, rect: Rect) {
-  const name = partName(design, part, profile, screen) ?? onPart(undefined, part.id).slice(3);
-  return `${name} · ${Math.round(rect.w)} × ${Math.round(rect.h)}`;
-}
+const tagOf = (name: Props['name'], part: PartRef, rect: Rect) =>
+  `${name(part) ?? `el:${shownId(part.id)}`} · ${Math.round(rect.w)} × ${Math.round(rect.h)}`;
 
 function Gaps({ from, to, scale }: { from: Rect; to: Rect; scale: number }) {
   return gaps(from, to).map(({ box, px }) => (
@@ -47,9 +44,7 @@ function Gaps({ from, to, scale }: { from: Rect; to: Rect; scale: number }) {
 }
 
 interface Props {
-  design: Design;
-  profile: string;
-  screen: string;
+  name: (part: PartRef) => string | undefined;
   inspect: Inspecting;
   rects: Record<string, Rect[]>;
   scale: number;
@@ -61,9 +56,7 @@ interface Props {
 
 /** The name and size, on the chosen part, else on the one under the pointer. */
 function Tag({
-  design,
-  profile,
-  screen,
+  name,
   part,
   rect,
   scale,
@@ -74,7 +67,7 @@ function Tag({
   const end = rect.x + rect.w / 2 > width / 2 ? ' is-end' : '';
   return (
     <span className="ins-hl is-tag" style={styleOf(rect, scale)}>
-      <span className={`ins-tag${below}${end}`}>{said ?? tagOf({ design, profile, screen }, part, rect)}</span>
+      <span className={`ins-tag${below}${end}`}>{said ?? tagOf(name, part, rect)}</span>
     </span>
   );
 }

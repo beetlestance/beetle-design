@@ -8,7 +8,10 @@ import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type R
 import { useSides } from '../sides/context.js';
 import { boardOf, cellOf, EDGE, partsOf, rootOfKind, sectionOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
+import { InspectOverlay } from './InspectOverlay.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
+import { whileOn, type PartInspecting } from './PartSide.js';
+import { chosenAnchors, frameLinks } from './useInspect.js';
 import { drawingOf, titleOf, type Design, type Drawing } from './model.js';
 import { liveWords, NotLoading } from './ReviewStage.js';
 import type { BoardZoom } from './useBoardZoom.js';
@@ -31,6 +34,8 @@ export interface ComponentStageProps {
   onPick: (hit: Hit | null) => void;
   onSelect: (comment: string) => void;
   onElements: ((anchors: Anchor[]) => void) | undefined;
+  /** Inspect, while it is on. */
+  inspected?: PartInspecting | undefined;
   /** Where the component is compared with itself at another version. */
   compared?: Compared | undefined;
 }
@@ -117,7 +122,8 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)
     setFrame({ width: viewport.width, height: at.frame });
   const roots = staged.sheet === undefined ? [] : staged.kinds.map((_, k) => rootOfKind(k));
-  const anchors = [...(anchorsOf(marks) ?? []), ...cells, ...roots, ...parts];
+  const chosen = chosenAnchors(whileOn(props.inspected));
+  const anchors = [...(anchorsOf(marks) ?? []), ...chosen, ...cells, ...roots, ...parts];
   const drawn = drawing !== undefined;
   return { ref, scale, at, anchors, drawn, notes, design: withBoard(staged.design, html) };
 }
@@ -140,8 +146,21 @@ function saidOf(props: ComponentStageProps, live: ReturnType<typeof liveWords>) 
   return { what: compared.what, from: compared.note, onMeasured: compared.onLook, look: compared.combo };
 }
 
+/** Inspect's outlines, while it is on. */
+function Outlines(props: {
+  inspected: PartInspecting | undefined;
+  rects: Record<string, Rect[]>;
+  scale: number;
+  width: number;
+}) {
+  const { inspected, ...at } = props;
+  const inspect = whileOn(inspected);
+  return inspect && inspected && <InspectOverlay {...at} inspect={inspect} name={inspected.subject.name} />;
+}
+
 export function ComponentStage(props: ComponentStageProps) {
   const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale } = props;
+  const inspect = whileOn(props.inspected);
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const { ref, scale, at, anchors, drawn, notes, design } = useBoard(props, rects);
@@ -154,7 +173,8 @@ export function ComponentStage(props: ComponentStageProps) {
     state: staged.state,
     profile: look.profile.id,
     skin: look.skin.id,
-    pin: true,
+    pin: !inspect,
+    inspect: inspect !== undefined,
     fixture: staged.fixture,
     conditions: props.conditions,
   });
@@ -184,12 +204,14 @@ export function ComponentStage(props: ComponentStageProps) {
                 onElements={onElements}
                 onMeasured={said.onMeasured}
                 look={said.look}
+                {...frameLinks(inspect)}
               />
             )}
             {drawing.ok && <SheetHeads ref={heads} {...{ staged, rects, notes, scale }} />}
             {drawing.ok && (
               <FrameMarks {...{ marks, rects, scale, onSelect }} width={viewport.width} height={at.frame} />
             )}
+            {drawing.ok && <Outlines inspected={props.inspected} {...{ rects, scale }} width={viewport.width} />}
           </div>
           {failed !== undefined && <NotLoading reason={failed} onRetry={undefined} />}
         </div>

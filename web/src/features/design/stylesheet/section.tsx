@@ -17,9 +17,11 @@ import type { ReadyWorkspace } from '../workspace.js';
 import { pageChanged, type Page, type PageId } from './pages.js';
 import { usePages } from './usePages.js';
 
-/** What choosing a page changes in the link. */
+const LEFT = Object.fromEntries(Object.entries(NO_COMPARE).filter(([key]) => key !== 'inspect'));
+
+/** What choosing a page changes in the link; Inspect goes along. */
 export const toPage = (page: PageId): Change => ({
-  ...NO_COMPARE,
+  ...LEFT,
   style: page,
   list: 'stylesheet',
   comment: undefined,
