@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design's comments and approvals are answered much faster once they have been read once.
+- The first such answer after a restart takes much less memory, so it is less held up by clearing memory, also
+  when two are asked at once. It is only a little faster by itself.
+
 ## 0.66.0
 
 - A design opens at its newest named version, in every view and on Home, instead of at an unnamed

@@ -175,9 +175,14 @@ sign-in start. API clients, and `POST /api/v1/session`, keep the JSON 503.
 The backend is run with 512 MB, of which Node takes about half for its heap. What it keeps to
 answer faster is bounded so that all of it together stays under about 80 MB. The caches of design
 review are bounded by the estimated bytes of what they hold, and keep only what was concluded from
-a version (hashes, verdicts, names, what a file breaks), never a version that was read: that holds every element and
-JSON value parsed from its files, about 10 MB for a design of 360 files. One answer, or one save of
-such a design, needs up to about 100 MB while it is made.
+a version (hashes, verdicts, names, what a screen draws by address, what a file breaks), never a version that was
+read: that holds every element and JSON value parsed from its files. So a parsed file keeps no more than is asked
+of it, and versions that leave out the same links hold one copy of each text. One answer, or one save of a design
+of 360 files, needs up to about 100 MB while it is made; the first review answer after a start reads several
+versions, and two may be under way at once.
+
+The first review answer after a start is the slow one: it parses every version an approval was made at. Later
+ones answer from what was concluded.
 
 ## Live updates
 
