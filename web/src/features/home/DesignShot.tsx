@@ -7,7 +7,7 @@ import { checkDesignFilesResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
 import { pathOf, useDesign } from '../design/data.js';
 import { LiveFrame } from '../design/LiveFrame.js';
-import { versionLabel } from '../design/versions.js';
+import { askedId, openedAt, versionLabel } from '../design/versions.js';
 import { drawingOf, parseDesign, type Design } from '../design/model.js';
 import { knownFailures } from '../design/coverageSummary.js';
 
@@ -55,9 +55,9 @@ function Screen({ design, width }: { design: Design; width: number }) {
 }
 
 /** A separate cache keeps partial previews out of the editor. */
-function useHead(project: string, listed: string | undefined) {
+function useOpened(project: string, listed: string | undefined) {
   const head = useDesign(project, listed ? 'off' : false);
-  const version = listed ?? head.data?.head.id;
+  const version = listed ?? askedId(head.data, null);
   const files = useQuery({
     queryKey: ['design-preview', project, version],
     enabled: version !== undefined,
@@ -95,16 +95,16 @@ export function DesignShot({
   listed: string | undefined;
   onHead: (head: CardHead) => void;
 }) {
-  const { answer, design, failed } = useHead(project, listed);
+  const { answer, design, failed } = useOpened(project, listed);
   const { ref, width } = useWidth();
   useEffect(() => {
     if (!answer) return;
-    const { head, versions } = answer;
+    const opened = openedAt(answer);
     onHead({
-      version: head.id,
-      label: versionLabel(versions, head),
-      createdAt: head.createdAt,
-      broken: knownFailures(head.id),
+      version: opened.id,
+      label: versionLabel(answer.versions, opened),
+      createdAt: opened.createdAt,
+      broken: knownFailures(opened.id),
     });
   }, [answer, onHead]);
   return (

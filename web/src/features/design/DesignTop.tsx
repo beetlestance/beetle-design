@@ -19,7 +19,7 @@ import { AgainstPick } from './AgainstPick.js';
 import { titleOf } from './model.js';
 import { keyOf, VIEWS, type View } from './views.js';
 import { carried, checksPath, designPath, screenPath, useQueryChange } from './view.js';
-import { versionLabel, type NamedVersion, type Version } from './versions.js';
+import { inAddress, versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, checks: checksPath };
@@ -40,12 +40,12 @@ function useGo(workspace: Workspace, screen: string | undefined, state: string |
   };
 }
 
-/** Choosing the head follows it; any other version stays where it is. Variants are held against
-    the newest version, so choosing one leaves them. */
+/** Choosing the draft follows the head, and the newest named version the newest one named; any other
+    stays where it is. Variants are held against the head, so choosing one leaves them. */
 function useVersionPick(workspace: Workspace) {
   const [, change] = useQueryChange();
   return (version: Version) => {
-    const chosen = version.id === workspace.answer.head.id ? undefined : version.id;
+    const chosen = inAddress(workspace.answer, version);
     change({ version: chosen, compare: undefined, direction: undefined, one: undefined }, false);
   };
 }
@@ -58,7 +58,7 @@ function useCompare(workspace: Workspace, screen: string | undefined) {
   return (version: Version, against: Version) => {
     const to = screen ?? entryOf(design);
     if (!to) return;
-    const next = { version: version.id === answer.head.id ? undefined : version.id, against: against.id };
+    const next = { version: inAddress(answer, version), against: against.id };
     void navigate(screenPath(project, to) + carried(params, next));
   };
 }

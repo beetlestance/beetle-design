@@ -11,29 +11,44 @@ import {
   checkDesignSorted,
   type DesignCommentRequest,
   type DesignDecisionRequest,
+  type DesignResponse,
   type DesignReviewResponse,
   type DesignSortRequest,
 } from '@beetle-design/contracts';
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
 import { useLive } from '../live/useLive.js';
-import { pathOf } from './data.js';
+import { pathOf, useKnownDesign } from './data.js';
+import { newestNamed } from './versions.js';
+import { askedVersion } from './view.js';
 
 /** Sends a request about the design, or about the direction of it named. */
 const inDirection = (path: string, direction: string | undefined) =>
   direction === undefined ? path : `${path}?direction=${direction}`;
 
+/** The version whose standings are those of the one on screen; none is the head's. The newest named
+    one is asked for by its id, so the answer stays the same one while a draft is saved. */
+function standingsOf(asked: string | null, answer: DesignResponse | undefined): string | undefined {
+  if (asked === null) return answer && newestNamed(answer.versions)?.id;
+  return /^[0-9a-f]{32}$/.test(asked) ? asked : undefined;
+}
+
 export function useDesignReview(project: string, direction?: string, enabled = true) {
   const [params] = useSearchParams();
-  // Approvals stand differently on an older version; a direction has none.
-  const named = params.get('version');
-  const version = direction === undefined && named !== null && /^[0-9a-f]{32}$/.test(named) ? named : undefined;
+  const asked = askedVersion(params);
+  const answer = useKnownDesign(project);
+  // Approvals stand differently on another version than the head; a direction has none.
+  const version = direction === undefined ? standingsOf(asked, answer) : undefined;
   const path = inDirection(`${pathOf(project)}/review`, direction);
   const heard = useLive(project, enabled);
   return useQuery({
     queryKey: ['design-review', project, direction ?? '', version ?? ''],
     queryFn: ({ signal }) => getJson(version ? `${path}?version=${version}` : path, checkDesignReviewResponse, signal),
     refetchInterval: heard ? false : 5000,
-    enabled,
+    // Asked once: not before it is known which version the address means.
+    enabled: enabled && (direction !== undefined || asked !== null || answer !== undefined),
+    // The same comments stay while the version on screen moves.
+    placeholderData: (before, query) =>
+      query?.queryKey[1] === project && query.queryKey[2] === (direction ?? '') ? before : undefined,
   });
 }
 

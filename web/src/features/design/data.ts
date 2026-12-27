@@ -11,12 +11,20 @@ import { parseDesign } from './model.js';
 
 export const pathOf = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 
+const designQuery = (project: string | undefined, path: string) => ({
+  queryKey: ['design', project],
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson(path, checkDesignResponse, signal),
+});
+
+/** The design's versions as far as the page's own `useDesign` has them; never asks. */
+export const useKnownDesign = (project: string) =>
+  useQuery({ ...designQuery(project, pathOf(project)), enabled: false }).data;
+
 /** `live` polls for a new head; a Home row asks once, and `off` not at all. */
 export function useDesign(project: string, live: boolean | 'off' = true) {
   const heard = useLive(project, live === true);
   return useQuery({
-    queryKey: ['design', live === 'off' ? undefined : project],
-    queryFn: ({ signal }) => getJson(pathOf(project), checkDesignResponse, signal),
+    ...designQuery(live === 'off' ? undefined : project, pathOf(project)),
     enabled: live !== 'off',
     refetchInterval: live === true && !heard ? 2000 : false,
     staleTime: live === true ? 0 : 5000,

@@ -16,6 +16,7 @@ import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
 import { drawingOf, type Design, type Flow, type ParsedDesign } from '../design/model.js';
 import { defaultState, placeOf, usePlay, type Place } from '../design/usePlay.js';
 import { carried, lookOf, screenPath, useQueryChange } from '../design/view.js';
+import { askedId } from '../design/versions.js';
 
 const subscribe = (changed: () => void) => {
   window.addEventListener('resize', changed);
@@ -107,11 +108,11 @@ function Loaded({ project, id, design }: { project: string; id: string; design: 
 
 const drawnOf = (parsed: ParsedDesign | undefined) => (parsed?.ok ? parsed.design : undefined);
 
-/** The version the link names, else the head, as far as it has arrived. */
+/** The version the link asks for, else the newest named one, as far as it has arrived. */
 function useFlowDesign(project: string) {
   const [params] = useQueryChange();
   const { data, error: unread } = useDesign(project);
-  const files = useDesignFiles(project, params.get('version') ?? data?.head?.id);
+  const files = useDesignFiles(project, askedId(data, params.get('version')));
   const parsed = files.data?.parsed;
   const error = unread ?? files.error;
   // No head is a project without a design.
