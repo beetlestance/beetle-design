@@ -7,11 +7,19 @@ import type { ReviewEdit } from './reviewEdits.js';
 /** One review per project (decision 016), read and written through the revision on screen. */
 const reviewPath = (project: string, revision: string) =>
   `/projects/${encodeURIComponent(project)}/revisions/${encodeURIComponent(revision)}/review.json`;
-const reviewKey = (project: string) => ['review', project] as const;
+/* What holds depends on the revision asked through, so each revision has its own copy. */
+const reviewKey = (project: string, revision: string) => ['review', project, revision] as const;
+
+/** How often a copy with an approval still being compared is read again. */
+const COMPARING_MS = 5_000;
+const comparing = (file: ReviewFile | undefined) =>
+  Object.values(file?.lapsed ?? {}).some((lapse) => lapse.reason === 'comparing');
 
 export function useReviewFile(project: string, revision: string) {
   return useQuery({
-    queryKey: reviewKey(project),
+    queryKey: reviewKey(project, revision),
+    // The review's version does not move when a comparison ends, so the copy is read whole.
+    refetchInterval: (query) => (comparing(query.state.data?.value) ? COMPARING_MS : false),
     queryFn: () => getTagged(reviewPath(project, revision), checkReviewFile),
     staleTime: 5_000,
     // An agent may change the review at any time. Review watches for that and says so
@@ -133,7 +141,7 @@ async function commit(
 ): Promise<Tagged<ReviewFile>> {
   const path = reviewPath(project, revision);
   const load = () => getTagged(path, checkReviewFile);
-  let base = client.getQueryData<Tagged<ReviewFile>>(reviewKey(project)) ?? (await load());
+  let base = client.getQueryData<Tagged<ReviewFile>>(reviewKey(project, revision)) ?? (await load());
   for (let attempt = 0; ; attempt++) {
     const next = edit(base.value);
     if (!next.ok) throw new ApiError('edit_stale', next.reason);
@@ -142,7 +150,7 @@ async function commit(
     } catch (error) {
       if (attempt > 0 || !(error instanceof ApiError) || error.code !== 'review_changed') throw error;
       base = await load();
-      client.setQueryData(reviewKey(project), base);
+      client.setQueryData(reviewKey(project, revision), base);
     }
   }
 }
@@ -163,7 +171,7 @@ export function useSaveReview(project: string, revision: string) {
     mutationFn: (job: SaveJob) => commit(client, project, revision, job.edit),
     onMutate: () => setNote(undefined),
     onSuccess: (saved, { done, quiet }) => {
-      client.setQueryData(reviewKey(project), saved);
+      client.setQueryData(reviewKey(project, revision), saved);
       setNote({ tone: 'ok', text: done, quiet });
     },
     onError: (error, job) => setNote(noteOf(error, job)),

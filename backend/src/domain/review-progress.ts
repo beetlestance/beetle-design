@@ -1,8 +1,9 @@
 /* Home's review progress: the project's review read against one revision's cases. A decision is
-   the case's, whatever revision it was made on (decision 016); a case the revision does not
+   the case's (decision 016), and an approval counts while the revision looks as approved; a case the revision does not
    have is left out, so the counts never exceed the revision's own. */
+import type { CaseLapse } from './look-approvals.js';
 import type { ReviewFile } from './review.js';
-import { reviewStatus } from './review-status.js';
+import { caseStatus } from './review-status.js';
 
 export interface ReviewProgress {
   approved: number;
@@ -13,9 +14,18 @@ export interface ReviewProgress {
   openComments: number;
   /** Fixed comments on them, waiting to be checked. */
   fixedComments: number;
+  /** Undecided cases approved earlier whose newer screenshots are not yet compared. */
+  comparing: number;
 }
 
-export const noProgress: ReviewProgress = { approved: 0, changes: 0, fixed: 0, openComments: 0, fixedComments: 0 };
+export const noProgress: ReviewProgress = {
+  approved: 0,
+  changes: 0,
+  fixed: 0,
+  openComments: 0,
+  fixedComments: 0,
+  comparing: 0,
+};
 
 /** Counts the comments that still wait for someone. */
 export function countComments(progress: ReviewProgress, comments: readonly { status: string }[]): void {
@@ -25,12 +35,17 @@ export function countComments(progress: ReviewProgress, comments: readonly { sta
   }
 }
 
-export function reviewProgress(review: ReviewFile['cases'], cases: ReadonlySet<string>): ReviewProgress {
+export function reviewProgress(
+  review: ReviewFile['cases'],
+  cases: ReadonlySet<string>,
+  lapsed: ReadonlyMap<string, CaseLapse> = new Map(),
+): ReviewProgress {
   const progress = { ...noProgress };
   for (const [caseId, entry] of Object.entries(review)) {
     if (!cases.has(caseId)) continue;
-    const status = reviewStatus(entry, entry.comments);
+    const status = caseStatus(entry, lapsed.has(caseId));
     if (status !== 'undecided') progress[status]++;
+    else if (lapsed.get(caseId)?.reason === 'comparing') progress.comparing++;
     countComments(progress, entry.comments);
   }
   return progress;

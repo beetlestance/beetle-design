@@ -16,10 +16,16 @@ import type { TransientState } from '../ports/transient-state.js';
 import type { Images, Rasters } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
+import type { SealJob } from '../application/deps.js';
+import { regionService, type RegionService } from '../application/changed-regions.js';
+import { lookApprovals, type Looks } from '../application/look-approvals.js';
+import { lookQueue } from '../application/look-queue.js';
 import { screenshotClearing, type Clearing } from '../application/clear-screenshots.js';
 import { sqliteStores, type DataStores } from './stores.js';
 import { announcedDesigns, announcedDirections, announcedResults, announcedReviews } from '../application/announced.js';
 import { liveFeed, type LiveFeed } from '../application/live-feed.js';
+
+type Jobs = Map<string, SealJob>;
 
 interface WiringOptions {
   dataDir: string;
@@ -115,6 +121,28 @@ export const clearingOf = (stores: DataStores, blobs: BlobStore, runtime: Runtim
     report: (context, error) => runtime.report(context, error),
   });
 
+/** Which approvals newer screenshots have ended, compared in the background with `regions`; it
+    waits while an upload is being checked. */
+function looksOf(
+  stores: DataStores,
+  { blobs, runtime, regions, jobs }: { blobs: BlobStore; runtime: Runtime; regions: RegionService; jobs: Jobs },
+) {
+  const report = (context: string, error: unknown) => runtime.report(context, error);
+  const busy = () => [...jobs.values()].some((job) => !job.failed);
+  const queue = lookQueue({ verdicts: stores.verdicts, regions, busy, now: () => runtime.now(), report });
+  return lookApprovals({ projects: stores.projects, reviews: stores.reviews, blobs, queue, report });
+}
+
+/** Screenshots never compared, such as after a restart or an upgrade, are looked for once
+    listening; closing stops that and the renders. */
+function inBackground(server: ReturnType<typeof buildServer>, renders: { close(): void }, looks: Looks) {
+  server.addHook('onReady', async () => void looks.lookAll());
+  server.addHook('onClose', async () => {
+    renders.close();
+    await looks.stop();
+  });
+}
+
 /** The web origin people open, and the address programs use. */
 function originsOf(options: Wiring) {
   const origin = options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`);
@@ -143,8 +171,13 @@ export function wire(options: Wiring) {
     return result;
   };
   const clearing = options.clearing ?? clearingOf(stores, blobs, runtime);
+  const jobs: Jobs = new Map();
+  const regions = regionService({ blobs, rasters: options.rasters ?? sharp });
+  const looks = looksOf(stores, { blobs, runtime, regions, jobs });
   const server = buildServer({
     clearing,
+    regions,
+    looks,
     session: {
       store: stores.sessions,
       ...originsOf(options),
@@ -177,18 +210,20 @@ export function wire(options: Wiring) {
     reviews: stores.reviews,
     removal: stores.removal,
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
-    rasters: options.rasters ?? sharp,
     ...(oidc && options.oidc && { provider: { issuer: options.oidc.issuer, clientId: options.oidc.clientId } }),
     uploads: {
       uploads: stores.uploads,
       designs: stores.designs,
       blobs,
-      published: () => void clearing.run(),
+      published: (project) => {
+        void clearing.run();
+        void looks.look(project);
+      },
       images: options.images ?? sharp,
       runtime,
-      jobs: new Map(),
+      jobs,
     },
   });
-  server.addHook('onClose', async () => queue.close());
+  inBackground(server, queue, looks);
   return server;
 }

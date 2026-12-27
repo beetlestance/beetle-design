@@ -112,8 +112,13 @@
                     "description": "The project's review read against this revision: its cases by status (approved, changes requested, fixed and to be checked), and the open or reopened comments and the fixed ones on its cases. The rest of summary.cases is undecided.",
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["approved", "changes", "fixed", "openComments", "fixedComments"],
+                    "required": ["approved", "changes", "fixed", "openComments", "fixedComments", "comparing"],
                     "properties": {
+                      "comparing": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Undecided cases approved earlier whose newer screenshots are not yet compared."
+                      },
                       "approved": {
                         "type": "integer",
                         "minimum": 0

@@ -9,9 +9,11 @@ import { Icon } from '../../components/Icon.js';
 import { PressToComment } from '../../components/PressToComment.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import type { DesignCount } from './against/useDesignCounts.js';
-import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
+import { at, CommentItem, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import { decisionNote, isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
+import { lapseOf, lapseSaid } from './lapse.js';
+import { isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
+import { useReviewFile } from './useReview.js';
 import type { ScreenComment, WholeScreen } from './useScreenScope.js';
 import { Message } from '../../components/Message.js';
 import { Standing, StandingLine } from '../../components/StandingLine.js';
@@ -29,6 +31,8 @@ function said({ entry, status, people }: StatusProps): ReactNode {
 /** The approval that a comment has ended since. */
 function earlier({ entry, status, people }: StatusProps): string {
   if (status === 'approved' || entry.decision !== 'approved') return '';
+  const since = Date.parse(entry.decidedAt ?? '');
+  if (!entry.comments.some((c) => Date.parse(c.reopenedAt ?? c.at ?? '') > since)) return '';
   const by = entry.decidedBy ? ` by ${personOf(people, entry.decidedBy).name}` : '';
   return ` Approved${by}${entry.decidedAt ? `, ${at(entry.decidedAt)}` : ''}, before that.`;
 }
@@ -41,20 +45,23 @@ interface StatusProps {
 
 /** The case's status. */
 function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readOnly: boolean }) {
-  const { model, item, entry, status, readOnly } = props;
-  const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
+  const { model, item, entry, status, people, readOnly } = props;
+  // A Viewer has no foot, so what ended the approval is said here; others read it above Approve.
+  const file = useReviewFile(model.project.id, model.revision.id).data?.value;
+  const lapse = readOnly ? lapseOf(file, item.id) : undefined;
+  const { what, before: approval } = lapseSaid(model, { lapse, entry, people });
+  const note = [what, approval].filter(Boolean).join('. ');
+  const before = readOnly && earlier(props);
   // Who approved and when is at the panel's foot, which a Viewer does not have.
   const atFoot = status === 'approved' && !readOnly;
-  if (atFoot && !note) return null;
+  if (atFoot) return null;
   return (
     <StandingLine status={status}>
-      {!atFoot && (
-        <span>
-          {said(props)}
-          {readOnly && earlier(props) && `.${earlier(props)}`}
-        </span>
-      )}
-      {note && <span className="cm-check"> {note}</span>}
+      <span>
+        {said(props)}
+        {before && `.${before}`}
+      </span>
+      {note && <span className="cm-check"> {note}.</span>}
     </StandingLine>
   );
 }

@@ -6,6 +6,7 @@ design [direction](designs.md#directions)'s are apart from the design's), stored
 updated at) and exchanged as `review.json` version 2
 (`contracts/schemas/review-file.schema.json`). Code: `domain/review.ts`, `review-merge.ts`,
 `review-decision.ts`, `review-status.ts`, `review-anchors.ts`, `review-legacy.ts`, `application/review.ts`,
+`domain/look-approvals.ts`, `application/look-approvals.ts`, `application/look-queue.ts`,
 `adapters/http/review-routes.ts`; screen in `web/src/features/review`.
 
 ## Operations
@@ -16,8 +17,9 @@ same review through any revision). With `Authorization: Bearer` the token acts a
 person may upload); otherwise a session acts as its account (`user:<id>` or `local`; stored
 `admin` is the owner), and its `PUT` needs CSRF. Version 0 (never written) reads as
 `{ version: 2, product, cases: {} }`; stored version 1 is upgraded on read. Every answer adds
-`people` (`{ name, kind }` per actor, never an email), `statuses` (each case's [status](#status))
-and `you` (the actor reading); none of the three is stored.
+`people` (`{ name, kind }` per actor, never an email), `statuses` (each case's [status](#status) at
+revision `r`), `lapsed` (only when [newer screenshots](#approvals-and-newer-screenshots) ended some
+approval there) and `you` (the actor reading); none of the four is stored.
 
 - `ETag` is `"v<version>"`. `PUT` needs `If-Match`: missing 428 `precondition_required`,
   malformed 400, another version 409 `review_changed` (checked in the `UPDATE`).
@@ -37,7 +39,7 @@ first that holds:
 
 | Status | When |
 | --- | --- |
-| `approved` | Approved, and no person has commented or reopened a comment since; for a design's state at a later version, only where the approval [carries](designs.md#approvals-that-carry) |
+| `approved` | Approved, and no person has commented or reopened a comment since; for screenshots at a later revision, only while they [look as approved](#approvals-and-newer-screenshots); for a design's state at a later version, only where the approval [carries](designs.md#approvals-that-carry) |
 | `changes` (Changes requested) | A person's comment is open or reopened |
 | `fixed` (check it) | A person's comment is fixed and waits for them |
 | `undecided` | Anything else |
@@ -60,6 +62,34 @@ against the screen's newest holding approval, so it shows when it is open or fix
 
 `changes` was a decision before 0.32.0. Stored ones are still read (both databases, old
 `review.json`, exports) and count for nothing; writing one is refused.
+
+## Approvals and newer screenshots
+
+A case's approval records its shots (`decidedOn`). At a later revision it holds while none of them
+looks different there. Captures are matched as [Compare](comparison.md#comparison-index) matches
+them; equal bytes are the same, and a pair with other bytes is the same when Review's
+[changed regions](comparison.md#changed-regions) finds it not `visible`. One shot added or removed,
+so also a theme or viewport, ends it. At the approved revision or an older one nothing is compared.
+An approval with no recorded shots holds as before. Approvals made before this rule are judged by it.
+
+| `lapsed.reason` | When | `shots` |
+| --- | --- | --- |
+| `changed` | A shot was added or removed, or looks different | Those |
+| `comparing` | None is known to differ and some pair is not yet compared | The ones waiting |
+| `approve-again` | None differs, and some pair cannot be compared (too large, undecodable, pictures gone) | Those |
+
+A lapsed approval counts as none: the status is what the comments say. It is kept, and holds again at
+a revision that looks as approved. Home counts the `comparing` cases apart (`latest.review.comparing`).
+An approval sent without `decidedAt` and `decidedBy` is made again when it has lapsed.
+
+**Comparing** happens only in the background, never in an upload's own path
+(`application/look-queue.ts`): one pair at a time, through the same one-at-a-time service as the
+comparisons people open, waiting while an upload is being checked or that service's queue is full.
+Pairs are asked for after a publish (the newest revision), after a review write, once the backend
+listens (every project's newest revision), and by any read that finds one missing, such as of a
+revision in between. What is waiting is in memory, so a restart asks again. A pair that fails or
+takes too long is tried again after 1 and then 10 minutes, then reads `approve-again` until a
+restart. Answers are kept by the two hashes in `shot_verdicts` and never expire.
 
 ## Write rules
 
@@ -138,8 +168,12 @@ An earlier release does not know `history`: its page refuses a review that has o
 - The review is reread on window focus and every 30 s while visible (`useReviewChanged`); a
   newer version shows a banner with **Reload** and the count of newly fixed comments.
 - `reviewState.ts` checks hashes: an open comment whose shot changed says so; a fixed comment
-  is compared with the same shot in the resolution's revision; an approval whose shots changed
-  says "The screenshot changed since you approved" and lists them.
+  is compared with the same shot in the resolution's revision.
+- A [lapsed approval](#approvals-and-newer-screenshots) is said above **Approve**: "Changed: …", then
+  "Approved by <name>, <date>, before this change"; "Approve again, could not compare: …"; or
+  "Approved by <name>, <date>, comparing with this version". A Viewer, who has no foot, reads it in
+  the panel's status line. While something is comparing, the page reads the review again every 5 s
+  and takes the answer as its copy, and Home does the same with the project list.
 - The loop ends in **Approve**, which asks first when comments are open. The reader's own open
   comment has Edit, Delete and Resolve.
 - The side panel lists screens and states, each with why it waits, and filters them by that

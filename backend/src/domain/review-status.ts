@@ -39,6 +39,12 @@ export function reviewStatus(decision: StatusDecision | undefined, comments: rea
   return counted.some((c) => c.status === 'fixed') ? 'fixed' : 'undecided';
 }
 
+/** A screenshot case's status: an approval whose screenshots no longer look the same counts as none. */
+export const caseStatus = (
+  entry: StatusDecision & { comments: readonly StatusComment[] },
+  lapsed: boolean,
+): ReviewStatus => reviewStatus(lapsed ? undefined : entry, entry.comments);
+
 /** A design screen's status from its states' (and from what is said on states it no longer has):
     approved only when every one is; else changes, then fixed, else undecided. */
 export function screenStatus(states: readonly ReviewStatus[]): ReviewStatus {

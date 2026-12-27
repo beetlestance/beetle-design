@@ -1,7 +1,7 @@
 /* The project's review (review.json, decision 016) read against the revision on screen: the
    review-file plan's checks on load, and each case's review status. */
 import type { ReviewFile } from '@beetle-design/contracts';
-import type { ReviewModel, Shot } from './model.js';
+import type { ReviewModel } from './model.js';
 
 export type { ReviewFile };
 export type ReviewCase = ReviewFile['cases'][string];
@@ -94,43 +94,4 @@ export function reviewMarks(r: CaseReview): [tone: string, text: string][] {
   if (r.fixed) marks.push(['is-warn', `${r.fixed} fixed`]);
   if (r.open) marks.push(['', `${r.open} open`]);
   return marks;
-}
-
-/** A shot whose image is not the one the decision was made on. */
-export interface ShotChange {
-  id: string;
-  /** The shot in this revision; undefined when it was removed. */
-  shot: Shot | undefined;
-  kind: 'changed' | 'new' | 'removed';
-}
-
-/** The case's shots that differ from those recorded with its approval (decision 016). */
-export function decisionChanges(model: ReviewModel, caseId: string, entry: ReviewCase): ShotChange[] {
-  const recorded = entry.decidedOn?.shots;
-  if (entry.decision !== 'approved' || !recorded) return [];
-  const now = model.shotsOf(caseId);
-  const changes: ShotChange[] = [];
-  for (const shot of now) {
-    if (!Object.hasOwn(recorded, shot.id)) changes.push({ id: shot.id, shot, kind: 'new' });
-    else if (recorded[shot.id] !== shot.sha256) changes.push({ id: shot.id, shot, kind: 'changed' });
-  }
-  const here = new Set(now.map((s) => s.id));
-  for (const id of Object.keys(recorded)) if (!here.has(id)) changes.push({ id, shot: undefined, kind: 'removed' });
-  return changes;
-}
-
-/** One sentence saying which shots changed since the approval, or nothing when none did. */
-export function decisionNote(
-  model: ReviewModel,
-  caseId: string,
-  entry: ReviewCase,
-  label: (shot: Shot) => string,
-): string | undefined {
-  const changes = decisionChanges(model, caseId, entry);
-  if (changes.length === 0) return undefined;
-  const names = changes.map((c) => {
-    if (c.kind === 'removed' || !c.shot) return `${c.id} (removed)`;
-    return c.kind === 'new' ? `${label(c.shot)} (new)` : label(c.shot);
-  });
-  return `The screenshot changed since you approved: ${names.join(', ')}.`;
 }

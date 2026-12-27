@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json",
   "title": "ReviewFile",
-  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, reopenedAt, reopenedBy, decidedAt, decidedBy, decidedOn, people, statuses, you, and at and by in a history) may be left out when writing; the installation fills them for every new or changed item.",
+  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, reopenedAt, reopenedBy, decidedAt, decidedBy, decidedOn, people, statuses, lapsed, you, and at and by in a history) may be left out when writing; the installation fills them for every new or changed item.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "product", "cases"],
@@ -29,6 +29,13 @@
       "propertyNames": { "$ref": "#/$defs/id" },
       "additionalProperties": { "enum": ["approved", "changes", "fixed", "undecided"] }
     },
+    "lapsed": {
+      "description": "Set by the installation when it answers: approved cases whose approval does not hold at the revision asked through, because of how their screenshots look there. changed: a screenshot differs, was added or was removed. comparing: not yet compared. approve-again: cannot be compared. shots names them. Ignored when written.",
+      "type": "object",
+      "maxProperties": 20000,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/lapse" }
+    },
     "you": {
       "description": "Set by the installation when it answers: the actor reading. Ignored when written.",
       "$ref": "#/$defs/actor"
@@ -36,6 +43,15 @@
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$" },
+    "lapse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "shots"],
+      "properties": {
+        "reason": { "enum": ["changed", "comparing", "approve-again"] },
+        "shots": { "type": "array", "maxItems": 40000, "items": { "$ref": "#/$defs/id" } }
+      }
+    },
     "revision": {
       "description": "An installation revision id. The bundle's own revision label is looked up from it.",
       "type": "string",

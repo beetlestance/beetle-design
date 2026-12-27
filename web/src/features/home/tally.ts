@@ -21,8 +21,7 @@ export function tallyOf({ design, latest }: Project): Tally | undefined {
   const counts = design ?? latest?.review;
   if (!counts) return undefined;
   const total = design ? design.screens : (latest?.summary.cases ?? 0);
-  const { approved, changes, fixed, openComments, fixedComments } = counts;
-  const comparing = design?.comparing ?? 0;
+  const { approved, changes, fixed, openComments, fixedComments, comparing } = counts;
   const none = Math.max(0, total - approved - changes - fixed - comparing);
   const unit = design ? 'screen' : 'state';
   return { unit, total, approved, changes, fixed, none, comparing, openComments, fixedComments };

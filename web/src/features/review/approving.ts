@@ -4,6 +4,8 @@ import type { Approving } from '../../components/ApproveFoot.js';
 import { personOf } from '../../app/people.js';
 import { when } from '../home/when.js';
 import type { ApprovingWork } from './against/useApproveBoth.js';
+import { lapseSaid } from './lapse.js';
+import type { ReviewModel } from './model.js';
 
 /** Who approved and when, of an approval that a later comment ended. */
 function beforeSaid({ entry, status, people }: ApprovingWork): string | undefined {
@@ -14,15 +16,22 @@ function beforeSaid({ entry, status, people }: ApprovingWork): string | undefine
   return `Approved by ${personOf(people, decidedBy).name}, ${when.format(new Date(decidedAt))}, before a later comment`;
 }
 
-export function approvingOf(work: ApprovingWork, why: string | undefined): Approving | undefined {
+/** What newer screenshots changed comes before what else is said above Approve. */
+function saidOf(changed: string | undefined, said: string[] | undefined): string[] | undefined {
+  return changed === undefined ? said : [changed, ...(said ?? [])];
+}
+
+export function approvingOf(model: ReviewModel, work: ApprovingWork, why: string | undefined): Approving | undefined {
   if (work.readOnly) return undefined;
   const { decidedBy, decidedAt } = work.entry;
   const by = decidedBy && personOf(work.people, decidedBy).name;
   const { approved, since, ...words } = work.both ?? { approved: work.status === 'approved', why };
+  const lapsed = lapseSaid(model, work);
   return {
     ...words,
+    said: saidOf(lapsed.what, 'said' in words ? words.said : undefined),
     approved: approved ? { by, at: decidedAt, since } : undefined,
-    before: beforeSaid(work),
+    before: lapsed.before ?? beforeSaid(work),
     off: !work.ready || work.saver.saving || work.busy,
     onApprove: () => work.approve(),
     onUndo: work.undo,
