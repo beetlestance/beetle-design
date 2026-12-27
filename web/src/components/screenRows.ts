@@ -69,6 +69,8 @@ export interface TreeState {
   hint?: string | undefined;
   /** What it is listed under, besides All. */
   facts?: readonly Reason[] | undefined;
+  /** It cannot be approved: it does not load. */
+  blocked?: boolean | undefined;
   /** Could not be compared: listed under Changed, not counted. */
   unread?: boolean | undefined;
   /** For a part's row: the states only it changed. */
@@ -208,6 +210,26 @@ export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolea
     next: next?.name,
     onStep: (by) => (by > 0 ? next : previous)?.onPick(),
   };
+}
+
+/** Whether a row still waits for an approval it can have; one looked at on the parts that changed it
+    does not. */
+const waits = ({ mark, facts, blocked }: TreeState) => mark !== 'approved' && !blocked && (facts?.length ?? 0) > 0;
+
+/** The next listed row after the one on view that waits for an approval, going round from the end. */
+export function nextWaiting<Row extends TreeState>(rows: Row[], listed: Row[]): Row | undefined {
+  const here = rows.findIndex((r) => r.current);
+  const found = new Map(listed.filter((r) => waits(r) && !r.current).map((r) => [r.key, r]));
+  const round = [...rows.slice(here + 1), ...rows.slice(0, here + 1)];
+  return round.flatMap((r) => found.get(r.key) ?? []).at(0);
+}
+
+/** As `nextWaiting`, through every screen's states that the choice and the search leave. */
+export function nextState(screens: TreeScreen[], choice: Choice, query = ''): TreeState | undefined {
+  // A state's id is its screen's own; here they stand in one list.
+  const all = (from: TreeScreen[]) =>
+    from.flatMap(({ id, states }) => states.map((s) => ({ ...s, key: `${id}/${s.key}` })));
+  return nextWaiting(all(screens), all(searched(filtered(screens, choice), query)));
 }
 
 /** Chooses, and opens the first match when what is on view is not one. */

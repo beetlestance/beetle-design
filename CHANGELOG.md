@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.73.0
+
+- **Approve** opens the next state, component or Stylesheet page that still needs an approval, in
+  the order of the left panel and within its filter and search. A comparison stays on. With none
+  left, or when the save fails, it stays where it is.
+- Holding `a`, or pressing Approve twice quickly, approves once.
+
 ## 0.72.0
 
 - The design's Review, Checks and Matrix match their drawing in more places. Empty and error

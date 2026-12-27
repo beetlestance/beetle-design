@@ -1,6 +1,7 @@
 /* Approving the state on view at the version on screen, and why it cannot be. */
 import { useState } from 'react';
 import { useReadOnly } from '../../app/account.js';
+import { goingOn } from '../../components/approveNext.js';
 import { isUnfixed } from './places.js';
 import { useReviewWrites } from './reviewData.js';
 import { comboKey, useFailed } from './useCoverage.js';
@@ -38,7 +39,8 @@ export function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Commen
 
   const save = () => {
     setAsking(false);
-    writes.decide.mutate({ screen, state, request: { decision: 'approved', version: design.versionId, state } });
+    const request = { decision: 'approved' as const, version: design.versionId, state };
+    writes.decide.mutate({ screen, state, request, then: goingOn() });
   };
   /** Withdraws the approval, whichever version it was made at. */
   const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, state, request: null });

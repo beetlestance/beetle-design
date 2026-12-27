@@ -48,7 +48,8 @@ function Approve({ why, off, label, onApprove }: Approving) {
         aria-disabled={disabled}
         aria-describedby={why === undefined ? undefined : reason}
         {...tip(why ?? 'Approve (a)')}
-        onClick={() => !disabled && onApprove()}
+        // A double press is one: the next state's Approve is under the pointer by then.
+        onClick={(event) => !disabled && event.detail < 2 && onApprove()}
       >
         <Icon name="approve" />
         {label ?? 'Approve'}

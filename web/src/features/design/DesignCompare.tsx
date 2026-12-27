@@ -16,7 +16,7 @@ import { StageBar, WayTray } from './StageBar.js';
 import { LiveOverlay } from './LiveOverlay.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { lookOf, useQueryChange, wayOf } from './view.js';
-import { DesignRail } from './DesignRail.js';
+import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { useChanges, type Changes } from './useChanges.js';
 import { useCompareSide } from './useCompareSide.js';
 import { labelOfId } from './versions.js';
@@ -164,6 +164,14 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const across = way === 'beside' ? 2 : 1;
   const fit = useFit(viewport.width * across + (across > 1 ? GAP * 2 : 0), viewport.height);
   const stop = () => change(stopComparing(params));
+  // Held here, so that Approve goes on to the next with the panel away too.
+  const list = useDesignList({
+    workspace,
+    screen: screen.id,
+    current: changes.state.id,
+    // No change in the files is chosen any more, so that the state picked is the one drawn.
+    onPick: (state) => change({ state: state.id, sel: 'none' }),
+  });
   const side = useCompareSide(workspace, screen, changes);
   const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);
   const chrome = useStageChrome();
@@ -185,17 +193,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         {side.talk}
       </DesignTop>
       <Pair {...{ workspace, screen, against, changes, look, way, fit, zoom, chrome }} talk={side.open} />
-      {chrome.shown && (
-        <DesignRail
-          workspace={workspace}
-          screen={screen.id}
-          current={changes.state.id}
-          // No change in the files is chosen any more, so that the state picked is the one drawn.
-          onPick={(state) => change({ state: state.id, sel: 'none' })}
-          goneOpen={side.goneOpen}
-          onGone={side.onGone}
-        />
-      )}
+      {chrome.shown && <DesignRailOf workspace={workspace} list={list} goneOpen={side.goneOpen} onGone={side.onGone} />}
       {side.panels}
       <StageBar
         workspace={workspace}
