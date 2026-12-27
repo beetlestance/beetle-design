@@ -200,7 +200,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo** (an approval carried from an earlier design version
   adds that version, `v1 · unchanged`); only the
-  newest revision can be approved. Once an approval is saved, the view goes to the next row of the
+  newest revision can be approved. Where it is off, the reason stands above the button. Once an approval is saved, the view goes to the next row of the
   panel's list that still waits for one, as its filter and search leave it and round from the end
   (`components/approveNext.ts`): the next state on a screen, component or Stylesheet page on those.
   A state that cannot be approved, or is looked at on the parts that changed it, is passed over. With none left, or when the save

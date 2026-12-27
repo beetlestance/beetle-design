@@ -17,7 +17,7 @@ export interface Approving {
         since?: string | undefined;
       }
     | undefined;
-  /** Why it cannot be approved here: the button stays, off, with this said. */
+  /** Why it cannot be approved here: the button stays, off, with this said above it. */
   why?: string | undefined;
   /** Said above Approve, such as what changed since the last approval. */
   said?: string[] | undefined;
@@ -51,24 +51,24 @@ function Approve({ why, off, label, onApprove }: Approving) {
   const reason = useId();
   return (
     <>
+      {why !== undefined && (
+        <p id={reason} className="ap-said">
+          {why}
+        </p>
+      )}
       {/* `aria-disabled` keeps it in the tab order, so that its reason can be read. */}
       <button
         type="button"
         className="btn ap-approve is-approve"
         aria-disabled={disabled}
         aria-describedby={why === undefined ? undefined : reason}
-        {...tip(why ?? 'Approve (a)')}
+        {...(why === undefined && tip('Approve (a)'))}
         // A double press is one: the next state's Approve is under the pointer by then.
         onClick={(event) => !disabled && event.detail < 2 && onApprove()}
       >
         <Icon name="approve" />
         {label ?? 'Approve'}
       </button>
-      {why !== undefined && (
-        <span id={reason} className="sr-only">
-          {why}
-        </span>
-      )}
     </>
   );
 }
@@ -87,12 +87,16 @@ function Waiting({ onAsk, ...settles }: Settles & { onAsk: () => void }) {
   );
 }
 
+/** Lines stand above the button, which then has a row of its own. */
+const hasLines = ({ said, waiting, approved, why }: Approving) =>
+  Boolean(said ?? waiting) || (!approved && why !== undefined);
+
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
   const { approved, approvedAs, beside, said, waiting, onUndo } = approving;
   return (
-    <nav className={`ap-foot${said || waiting ? ' has-said' : ''}`} aria-label="Review">
+    <nav className={`ap-foot${hasLines(approving) ? ' has-said' : ''}`} aria-label="Review">
       {said?.map((line) => (
         <p key={line} className="ap-said">
           {line}

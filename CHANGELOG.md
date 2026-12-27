@@ -8,6 +8,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - In **Compare with design**, **Approve both** approves the screenshots and the design version beside them in
   one press. It used to approve only the screenshots and did not say so. Where only one side can be
   approved, the button names it and the line above says why.
+- Where Approve is off, the reason stands above the button. It used to show only on hover.
 
 ## 0.77.0
 
