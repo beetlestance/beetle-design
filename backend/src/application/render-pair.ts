@@ -9,7 +9,12 @@ import { readFiles, type Place, type WorkspaceDeps } from './direction-files.js'
 export type Pair = Place & { version: string; against: string };
 type Deps = ResultDeps & WorkspaceDeps;
 /** One try of a queued job: what stops it, and what is told how many results were stored. */
-export type Job = { signal: AbortSignal; saved: (count: number) => void };
+export type Job = {
+  signal: AbortSignal;
+  saved: (count: number) => void;
+  /** Which version it turned out to be about. */
+  about?: (pair: { version: string; against?: string | undefined }) => void;
+};
 
 /** Only the backend chooses a project, files, and hashes. The socket is never exposed via HTTP. */
 export async function renderPair(deps: Deps, pair: Pair, { signal, saved }: Job, only?: Set<string>) {

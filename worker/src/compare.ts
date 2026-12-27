@@ -4,6 +4,7 @@ import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
 import { together } from './analysis.js';
 import { DrawingFailed } from './chrome.js';
+import { clocked, count, timed } from './meter.js';
 import { digest, equivalent } from './images.js';
 import { address, surface, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
@@ -13,8 +14,17 @@ function planned(value: unknown) {
   if (!changes.ok) throw new Error('Invalid screens');
   return planOf(design(value[1]), design(value[0]), changes.value.screens);
 }
+/** What the job was asked for. A state that differs without a drawing is not among them. */
+function counted({ screens }: ReturnType<typeof planOf>) {
+  for (const { states } of screens.values())
+    for (const groups of states.values()) {
+      count('states');
+      for (const unit of groups.flat()) count('drawings', unit.drawings.length);
+    }
+}
 function* batches(value: unknown) {
-  const plan = planned(value);
+  const plan = clocked('plan', () => planned(value));
+  counted(plan);
   let steps: Step[] = [];
   for (const screen of plan.screens.values())
     for (const groups of screen.states.values()) {
@@ -34,7 +44,7 @@ function* batches(value: unknown) {
 async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
   session.signal.throwIfAborted();
   const { design, screen, state } = unit[side];
-  const page = drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin });
+  const page = clocked('payload', () => drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }));
   if (!page.ok) throw new Error('Invalid page');
   const image = await surface(session, page.payload, drawing.viewport, side, previous);
   const key = address(session, design.versionId, {
@@ -50,8 +60,10 @@ async function image(session: Session, { unit, drawing }: Step, side: 'from' | '
 
 type Answers = DesignResults['results'];
 async function known(wire: Channel, steps: Step[]) {
-  await wire.send({ names: steps.map((s) => s.drawing.name) });
-  const found = checkDesignResults(await wire.read());
+  const found = await timed('backend', async () => {
+    await wire.send({ names: steps.map((s) => s.drawing.name) });
+    return checkDesignResults(await wire.read());
+  });
   if (!found.ok) throw new Error('Invalid answers');
   return new Map(found.value.results.map((r) => [r.name, 'same' in r.result && r.result.same]));
 }
@@ -76,15 +88,19 @@ function reader() {
         ? await together(session, step.unit, step.drawing).catch(() => {
             session.signal.throwIfAborted();
             console.warn('Check deferred until the missing results pass');
+            count('checksDeferred');
             return undefined;
           })
         : undefined;
       failures = 0;
+      count(same ? 'same' : 'different');
+      if (checks) count('checked');
       return { same, checks };
     } catch (error) {
       session.signal.throwIfAborted();
       // No result for a state that does not load. Its other drawings would fail too, one browser
       // each, so they are left out; every other state can still finish.
+      count(error instanceof DrawingFailed ? 'notLoading' : 'failed');
       if (error instanceof DrawingFailed) return { same: undefined, checks: undefined };
       if (++failures >= 3) throw error;
       return undefined;
@@ -100,26 +116,37 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
   let analyses: Answers = [];
   const flush = async () => {
     if (!results.length) return;
-    await wire.send({ results });
+    await timed('backend', () => wire.send({ results }));
     results = [];
     if (analyses.length) {
-      await wire.send({ analysis: { results: analyses } });
+      await timed('backend', () => wire.send({ analysis: { results: analyses } }));
       analyses = [];
     }
   };
+  const drawn = new Set<string>();
+  const drawing = ({ place }: Unit) => {
+    if (!drawn.has(place)) count('statesDrawn');
+    drawn.add(place);
+  };
   let last = Date.now();
   const due = () => results.length >= 40 || Date.now() - last >= 2000;
+  const skipped = (group: Unit[]) => {
+    if (settled.has(group)) count('drawingsSkipped');
+    return settled.has(group);
+  };
   for (const steps of batches(value)) {
     const existing = await known(wire, steps);
+    count('drawingsKnown', existing.size);
     for (const step of missing(steps, existing, settled)) {
       const {
         group,
         drawing: { name },
       } = step;
-      if (settled.has(group)) continue;
+      if (skipped(group)) continue;
       session ??= await open();
       const browser = 'worker/' + digest(session.setup).slice(0, 40);
       const current = session;
+      drawing(step.unit);
       const answer = await current.exclusive(() => read(current, step));
       if (!answer) continue;
       const { same, checks } = answer;

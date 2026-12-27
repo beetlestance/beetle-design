@@ -27,6 +27,10 @@ export const isUnfixed = (c: DesignComment) => c.status === 'open' || c.status =
 
 export const isResolved = ({ comment }: Placed) => comment.status === 'resolved';
 
+/** A comment on a state its screen has no more shows on the default one, the first of `states`. */
+export const strays = ({ spot }: Placed, states: string[], state: string) =>
+  state === states[0] && !states.includes(spot.state);
+
 const hasScreen = (design: Design, id: string) => design.screens.some((s) => s.id === id);
 
 /** A comment on a component is on its file, whatever becomes of the screen its drawing came from:

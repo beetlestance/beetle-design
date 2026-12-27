@@ -81,6 +81,8 @@ export interface CheckWanted {
 /** What checking one drawing answers. */
 export interface Checked extends CheckFindings {
   baseline?: LookFinding[];
+  /** How long each part of the check took, in milliseconds. */
+  took?: Record<string, number>;
 }
 
 /** One element of a design: the file that holds it and its `data-id`. */
@@ -373,6 +375,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     findings: isFindings,
     dropped: Number.isInteger,
     styles: isStyleReading,
+    took: (v) => v === undefined || (shape.isRecord(v) && Object.values(v).every(shape.isWithin)),
   },
   looked: {
     key: Number.isInteger,

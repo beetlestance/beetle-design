@@ -29,10 +29,13 @@ export async function draw(
   }
   const base = shared.get(side);
   if (!base) throw new Error('Missing version inputs');
+  const from = performance.now();
   const reason = await frame.load({ ...base, ...payload }, size);
-  if (loadOnly) return reason;
+  const loaded = performance.now();
+  if (loadOnly) return { answer: reason, load: loaded - from, read: 0 };
   if (reason !== null) throw new Error('Page failed to load');
-  return frame.see(size);
+  const answer = await frame.see(size);
+  return { answer, load: loaded - from, read: performance.now() - loaded };
 }
 
 export async function focus(anchor: Revealed) {

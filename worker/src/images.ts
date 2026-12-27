@@ -2,6 +2,7 @@ import type { DesignPreviewMarks } from '@beetle-design/contracts';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
+import { clocked, count, timed } from './meter.js';
 
 sharp.cache(false);
 sharp.concurrency(1);
@@ -46,12 +47,16 @@ export function archive(path: string) {
     previous?: string | null,
   ): Promise<Image> => {
     const id = digest(setup + key);
-    const known = get.get(id) as Stored | undefined;
-    if (known) touch.run(Date.now(), id);
+    const known = clocked('cache', () => {
+      const found = get.get(id) as Stored | undefined;
+      if (found) touch.run(Date.now(), id);
+      return found;
+    });
+    count(known ? 'picturesReused' : 'picturesDrawn');
     let fresh = !known;
     const hash = known?.hash ?? (await draw());
     const png = known ? known.png : previous === null || needsPixels(hash, previous) ? await capture() : null;
-    if (!known) save(id, setup, { hash, png });
+    if (!known) clocked('cache', () => save(id, setup, { hash, png }));
     return {
       id,
       hash,
@@ -62,10 +67,11 @@ export function archive(path: string) {
         if (png) return png;
         // A fingerprint-only hit from a different pair may need pixels now.
         // A fresh drawing must still agree with that saved fingerprint.
+        count('picturesDrawnAgain');
         if (!known || (await draw()) !== hash) throw new Error('Missing matching surface');
         fresh = true;
         const pixels = await capture();
-        if (attach.run(pixels, id).changes) reserve(pixels.byteLength);
+        clocked('cache', () => attach.run(pixels, id).changes && reserve(pixels.byteLength));
         return pixels;
       },
     };
@@ -114,22 +120,26 @@ function previewIndex(read: (id: string) => Uint8Array | null | undefined) {
   }
   return { remember, lookup };
 }
-const raw = async (image: Image) =>
-  sharp(await image.pixels(), { limitInputPixels: 8000000 })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+const raw = async (image: Image) => {
+  const png = await image.pixels();
+  return timed('decode', () =>
+    sharp(png, { limitInputPixels: 8000000 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+  );
+};
+/** Subtle antialiasing only. Even one high-contrast pixel still counts. */
+function near(left: Buffer, right: Buffer) {
+  let changed = 0;
+  for (let i = 0; i < left.length; i++) {
+    const delta = Math.abs(left[i]! - right[i]!);
+    if (delta > 2 || (delta && ++changed > 256)) return false;
+  }
+  return true;
+}
 export async function equivalent(a: Image, b: Image) {
   if (a.hash === b.hash) return true;
   if (!needsPixels(b.hash, a.hash)) return false;
   const left = await raw(a),
     right = await raw(b);
   if (left.info.width !== right.info.width || left.info.height !== right.info.height) return false;
-  // Subtle antialiasing only. Even one high-contrast pixel still counts.
-  let changed = 0;
-  for (let i = 0; i < left.data.length; i++) {
-    const delta = Math.abs(left.data[i]! - right.data[i]!);
-    if (delta > 2 || (delta && ++changed > 256)) return false;
-  }
-  return true;
+  return clocked('pixels', () => near(left.data, right.data));
 }

@@ -75,7 +75,7 @@ function Shown({ workspace, unit, look, talk = NO_TALK }: Props & { look: Look; 
 /** The screen the design does have keeps its comments beside a case it does not. */
 function Commented(props: Props & { look: Look; screen: ScreenDef }) {
   const { workspace, screen, look } = props;
-  const reviewing = useReviewing(workspace, { screen, state: defaultState(screen), run: true, look });
+  const reviewing = useReviewing(workspace, { screen, state: defaultState(screen), stateless: true, run: true, look });
   useReviewKeys({ t: () => reviewing.toggle('comments') });
   const expanded = reviewing.panel === 'comments';
   const buttons = (

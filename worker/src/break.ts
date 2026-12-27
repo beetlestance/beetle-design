@@ -2,6 +2,7 @@ import type { Channel } from '@beetle-design/contracts/render';
 import { profileOf, runScreen, type Control, type Run, type ScreenContent, type Unit } from '../../web/renderer.js';
 import { measurements, measurementKey } from './measurements.js';
 import { type Session } from './surface.js';
+import { count, timed } from './meter.js';
 import { identify, validated } from './inputs.js';
 
 type Screen = Pick<Unit['to'], 'design' | 'screen'>;
@@ -51,16 +52,21 @@ function pages(session: Session, stamp: string) {
       const { conditions, ...plain } = payload;
       const body = original && !conditions?.length && saved.get(measurementKey(session, stamp, original, plain, size));
       cached = body ? (JSON.parse(body) as Saved) : undefined;
+      const kind = original ? 'baseline' : 'fixture';
+      count(cached ? 'baselinesReused' : `${kind}s`);
       let failure: string | null = null;
       const ready = latch();
       const end = latch();
       release = () => end.resolve();
       current = session
-        .exclusive(async () => {
-          if (!cached) failure = (await session.browser.draw('break', payload, size, true)) || null;
-          ready.resolve();
-          await end.promise;
-        })
+        .exclusive(() =>
+          // From its drawing until the last thing asked about it.
+          timed('break.' + kind, async () => {
+            if (!cached) failure = (await session.browser.draw('break', payload, size, true)) || null;
+            ready.resolve();
+            await end.promise;
+          }),
+        )
         .catch((error) => ready.reject(error));
       await ready.promise;
       return failure;
