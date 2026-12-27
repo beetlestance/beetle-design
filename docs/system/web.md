@@ -1179,7 +1179,9 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   kind's name under its drawing (`boardOf`), at most 12 kinds of each. The components stand side by
   side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
   sized against the scale, so they take their room and read the same when the sheet is drawn below
-  1:1; a component alone names its kinds the same way. Fit fits the width only, never above 1:1, and
+  1:1; a component alone names its kinds the same way. Names sized from the drawing change the
+  drawing, so for one component, look, room and zoom they go back only a few times and then only
+  grow, as the width the kinds wrap at does (`useBoardSteps.ts`). Fit fits the width only, never above 1:1, and
   the stage scrolls, also while two versions are compared, which is side by side only; `?component=<name>` brings that component's heading into view
   (`SheetHeads.tsx`). One frame draws the whole sheet, not only what is near the view; to keep it
   light it is asked for at most about 1000 elements' places.

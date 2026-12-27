@@ -2,6 +2,7 @@
    more than one, and the pins of their comments. Fit fits the drawings, not the page: the frame keeps the viewport's width, so the design
    is the one of that size, and the stage shows the part of it that is drawn on. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useBoardSteps } from './useBoardSteps.js';
 import { notesOf, SheetHeads, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
@@ -84,28 +85,45 @@ const fitOfPage = ({ sheet }: Staged, room: Extent, drawing: Extent | undefined)
 
 /** The width the kinds wrap at: the room there is, and on a sheet at least its widest drawing, which
     the sheet is then drawn smaller to fit. */
-function wrapOf({ sheet, kinds }: Staged, room: Extent, rects: Record<string, Rect[]>, viewport: number) {
+function wrapOf(room: Extent, cell: number, viewport: number) {
   if (room.width <= 0) return viewport;
-  const cells = sheet === undefined ? [] : kinds.map((_, k) => rects[anchorKey(cellOf(k))]?.[0]?.w ?? 0);
-  return Math.round(Math.min(viewport, Math.max(room.width, ...cells.map((w) => w + 2 * EDGE))));
+  return Math.round(Math.min(viewport, Math.max(room.width, cell ? cell + 2 * EDGE : 0)));
+}
+
+/** Everything the board depends on but its own drawing: what is drawn and in which look, the room
+    it has and the zoom asked for. A sheet, which fits its width, takes no account of the room's
+    height. */
+function useSettingOf({ staged, look, viewport, conditions, zoom }: ComponentStageProps, room: Extent) {
+  const what = useMemo(() => JSON.stringify([staged.design.versionId, staged.markup, staged.fixture]), [staged]);
+  const high = staged.sheet === undefined ? room.height : 0;
+  const how = [look.skin.id, look.profile.id, conditions, viewport.width, viewport.height, zoom.free, zoom.size];
+  return `${what}${JSON.stringify([how, room.width, high])}`;
+}
+
+/** What the frame is asked the places of: the marks', the inspected, the page's own and, on a sheet,
+    each kind's outermost element. */
+function askedOf({ staged, marks, inspected }: ComponentStageProps, own: Anchor[]): Anchor[] {
+  const roots = staged.sheet === undefined ? [] : staged.kinds.map((_, k) => rootOfKind(k));
+  return [...(anchorsOf(marks) ?? []), ...chosenAnchors(whileOn(inspected)), ...own, ...roots];
 }
 
 /** The page drawn, its scale and its place on the stage. */
 function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
-  const { staged, look, viewport, zoom, marks } = props;
+  const { staged, look, viewport, zoom } = props;
   const { across, most, onFit }: Partial<Compared> = props.compared ?? {};
   const { ref, room, wide } = useFit(viewport.width, viewport.height, across);
+  const setting = useSettingOf(props, room);
   const sections = staged.sheet === undefined ? [] : staged.groups.map((_, n) => sectionOf(n));
-  const cells = [...staged.kinds.map((_, k) => cellOf(k)), ...sections];
+  const kinds = staged.kinds.map((_, k) => cellOf(k));
+  const cells = [...kinds, ...sections];
   const parts = useMemo(() => partsOf(staged), [staged]);
-  // The scale the page was last drawn at, which its names are sized for.
-  const [small, setSmall] = useState(1);
-  const notes = notesOf(staged, rects);
+  const steps = useBoardSteps();
   const html = boardOf(staged, {
-    wrap: wrapOf(staged, room, rects, viewport.width),
+    wrap: wrapOf(room, steps.cell, viewport.width),
     widest: viewport.width - 2 * EDGE,
-    room: small,
-    notes,
+    // The scale the page was last drawn at, which its names are sized for.
+    room: steps.small,
+    notes: steps.notes,
   });
   const page = [html, look.skin.id, look.profile.id, JSON.stringify(props.conditions)].join();
   const [frame, setFrame] = useState<Extent>({ width: viewport.width, height: viewport.height });
@@ -115,17 +133,14 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   useEffect(() => {
     if (drawing) onFit?.(fit);
   }, [fit, drawing]);
-  // In steps, so that the page is not drawn anew for every pixel of the stage.
-  const needed = Math.ceil(10 / Math.min(1, scale)) / 10;
-  if (needed !== small) setSmall(needed);
+  const widths = staged.sheet === undefined ? [] : kinds.map((a) => rects[anchorKey(a)]?.[0]?.w ?? 0);
+  steps.take({ of: setting, scale, fits: !zoom.panned, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
   const at = placed(staged, room, drawing, viewport.width, scale);
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)
     setFrame({ width: viewport.width, height: at.frame });
-  const roots = staged.sheet === undefined ? [] : staged.kinds.map((_, k) => rootOfKind(k));
-  const chosen = chosenAnchors(whileOn(props.inspected));
-  const anchors = [...(anchorsOf(marks) ?? []), ...chosen, ...cells, ...roots, ...parts];
+  const anchors = askedOf(props, [...cells, ...parts]);
   const drawn = drawing !== undefined;
-  return { ref, scale, at, anchors, drawn, notes, design: withBoard(staged.design, html) };
+  return { ref, scale, at, anchors, drawn, notes: steps.notes, design: withBoard(staged.design, html) };
 }
 
 /** Why there is nothing to show: no kind draws, or the page does not. */
