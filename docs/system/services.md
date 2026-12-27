@@ -322,6 +322,9 @@ It uses the same drawing key and original PNG as comparison. Missing pixels are
 captured at the saved viewport. Smaller sizes are generated on demand and never replace the
 original. A preview cannot write comparison results. One Chromium process serves both jobs,
 switching projects with a fresh profile and taking preview work between comparison steps.
+When a preview or requested analysis is waiting at the end of a drawing pair, the worker
+returns the verdict without starting extra Checks on that page. The save's pass over missing
+results or an explicit request supplies them later. This counts as `checksDeferred`.
 The worker asks for blob contents only on an input miss. A marked preview locates its
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
@@ -334,6 +337,10 @@ no verdict. The worker ships Noto and Liberation fonts. Platform-specific system
 can still produce different layouts on other machines.
 
 ### Where a job spends its time
+
+Within `check.accessibility`, the worker times preparing the page (`.prepare`), running the rules
+and collecting findings (`.rules`), and putting the nodes back (`.restore`). These three times
+are already included in the accessibility total.
 
 The worker writes one JSON line to its log when a job ends, and one a minute while it runs (`worker/src/meter.ts`).
 `state` is `running`, `done`, `failed` or `stopped` (a newer save replaced it, or nobody waits any more).

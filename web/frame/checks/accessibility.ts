@@ -103,4 +103,5 @@ async function found(colourOnly: boolean): Promise<Problem[]> {
   );
 }
 
-export const accessibility = (colourOnly: boolean): Promise<Problem[]> => withoutHiddenInsides(() => found(colourOnly));
+export const accessibility = (colourOnly: boolean, took: Record<string, number>): Promise<Problem[]> =>
+  withoutHiddenInsides(() => found(colourOnly), took);

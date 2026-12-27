@@ -2,6 +2,8 @@
    sheets and states in one page can have nearly all its elements there, and axe then takes many
    seconds over what nobody sees. So what is in those parts is taken out while it runs, but for what
    a `:has()` rule or a name looks for, and the same nodes are put back after. */
+import { Boxes } from '../seen-boxes.js';
+import { rulesOf, sheets } from './reduced.js';
 import { hold } from '../still.js';
 import { hasSelectors } from './hasSelectors.js';
 
@@ -37,11 +39,33 @@ interface Page {
   hidden: Set<Element>;
 }
 
+const hiddenByStyle = (el: Element) => getComputedStyle(el).display === 'none';
+
+function nested(rule: CSSRule) {
+  for (let parent = rule.parentRule; parent; parent = parent.parentRule)
+    if (parent instanceof CSSStyleRule) return true;
+  return false;
+}
+
+// Reuse comparison's box test only on the intact page. After pruning, selectors
+// may match different elements, so the guard still reads display directly.
+function hiddenReader() {
+  const boxes = new Boxes();
+  for (const sheet of sheets())
+    for (const rule of rulesOf(sheet.cssRules)) {
+      if (rule instanceof CSSImportRule) return hiddenByStyle;
+      if (rule instanceof CSSKeyframesRule) for (const frame of rule.cssRules) boxes.rule(frame, true);
+      boxes.rule(rule, nested(rule));
+    }
+  return (el: Element) => boxes.hidden(el) || hiddenByStyle(el);
+}
+
 function pageParts(): Page {
+  const hidden = hiddenReader();
   const page: Page = { shown: [document.documentElement, document.body], hidden: new Set() };
   const walk = (parent: Element) => {
     for (const el of parent.children)
-      if (getComputedStyle(el).display === 'none') page.hidden.add(el);
+      if (hidden(el)) page.hidden.add(el);
       else {
         page.shown.push(el);
         walk(el);
@@ -214,12 +238,13 @@ function emptied({ hidden }: Page): () => void {
     a part that is no longer hidden or a transition that starts gives up. */
 function leftOut(): (() => void) | undefined {
   const page = pageParts();
+  if (!page.hidden.size) return undefined;
   const before = page.shown.map(lookOf);
   const moving = new Set(document.getAnimations());
   const putBack = emptied(page);
   const same =
     page.shown.every((el, i) => lookOf(el) === before[i]) &&
-    [...page.hidden].every((part) => getComputedStyle(part).display === 'none') &&
+    [...page.hidden].every(hiddenByStyle) &&
     document.getAnimations().every((animation) => moving.has(animation));
   if (same) return putBack;
   putBack();
@@ -230,11 +255,17 @@ function leftOut(): (() => void) | undefined {
 
 /** Runs `read` on the page without the insides of its hidden parts where that looks the same, and
     on the whole page otherwise. Element references stay good: the same nodes are put back. */
-export async function withoutHiddenInsides<T>(read: () => Promise<T>): Promise<T> {
+export async function withoutHiddenInsides<T>(read: () => Promise<T>, took: Record<string, number>): Promise<T> {
+  const start = performance.now();
   const putBack = leftOut();
+  const ready = performance.now();
+  took['accessibility.prepare'] = ready - start;
   try {
     return await read();
   } finally {
+    const done = performance.now();
+    took['accessibility.rules'] = done - ready;
     putBack?.();
+    took['accessibility.restore'] = performance.now() - done;
   }
 }

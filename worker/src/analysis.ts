@@ -65,6 +65,12 @@ export async function together(session: Session, unit: Unit, drawing: Drawing) {
   const at = { ...unit.to, profile: unit.profile, skin: unit.skin, viewport: drawing.viewport };
   const { colourOnly, wide } = settings(at);
   if (colourOnly && !wide) return;
+  // The verdict is ready. Leave this optional measurement for the save sweep
+  // or an explicit request if someone is already waiting for the browser.
+  if (session.requested()) {
+    count('checksDeferred');
+    return;
+  }
   return measure(session, at, colourOnly, true);
 }
 

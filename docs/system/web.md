@@ -906,6 +906,10 @@ a decision. The browser and system are named beside the results (`app/browser.ts
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
 
+Checks uses the comparison box test on the intact page to avoid resolving styles for known
+hidden elements. It reads computed display for uncertain cases such as possible `display: contents`
+wrappers, and checks each hidden root directly after removing descendants.
+
 axe reads every element, those in a `display: none` part too, so what is in those parts is taken out
 while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). What a `:has()` rule
 of the page looks for stays, as does what is named from outside, a label of a shown control, a

@@ -26,7 +26,7 @@ function laps() {
 
 async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, styles }: CheckWanted): Promise<Checked> {
   const { took, lap } = laps();
-  const problems: Problem[] = await accessibility(colourOnly);
+  const problems: Problem[] = await accessibility(colourOnly, took);
   lap('accessibility');
   // It puts an element on the page for a moment, so it comes before anything is measured.
   const tokens = computedTokens(payload);

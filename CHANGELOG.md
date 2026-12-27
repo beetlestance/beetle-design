@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Accessibility checks spend less time reading styles on screens with many hidden states.
+  Worker logs separate page preparation, rule execution and restoration.
+- When a preview or requested analysis is waiting, comparison leaves extra checks on the
+  drawing for the next pass over missing results or a direct request.
+
 ## 0.80.0
 
 - An approval of screenshots now ends when a newer revision looks different: a screenshot that
