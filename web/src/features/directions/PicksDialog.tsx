@@ -20,8 +20,6 @@ interface Props {
   /** The open variants' names by id: all of them are closed. */
   variants: ReadonlyMap<string, string>;
   titleOf: (screen: string) => string;
-  /** The screens variants change that nobody picked. */
-  unpicked: string[];
   /** The name the design's next version will have. */
   next: string;
   onMade: () => void;
@@ -37,10 +35,10 @@ const namedIn = (error: ApiError) => [
   ...new Set(filesOf(error).flatMap(({ why }) => [...why.matchAll(/“([^”]+)”/g)].map((m) => m[1] as string))),
 ];
 
-function headingOf(error: ApiError | null, count: number) {
-  if (!error) return `Make the next version from ${count === 1 ? '1 pick' : `${count} picks`}?`;
+function headingOf(error: ApiError | null, count: number, next: string) {
+  if (!error) return `Make ${next} from ${count === 1 ? '1 pick' : `${count} picks`}?`;
   if (error.code === 'picks_conflict') return 'These picks cannot be put together';
-  if (error.code === 'head_moved') return 'Make the next version';
+  if (error.code === 'head_moved') return 'The next version was not made';
   const names = namedIn(error);
   const what = names.length === 1 ? `“${names[0]}”` : 'These picks';
   return `${what} cannot be the next version yet`;
@@ -97,7 +95,7 @@ function Since({ error }: { error: ApiError }) {
 }
 
 const SAID: Record<string, string> = {
-  head_moved: 'The design or a variant changed while you were looking. Nothing was changed. Close this and try again.',
+  head_moved: 'The design or a variant changed while you were looking. Look again, then try again.',
   design_invalid: 'The design with these picks in it would not be valid, so nothing was changed. Fix this:',
 };
 
@@ -106,7 +104,7 @@ const SAID: Record<string, string> = {
 function movedSaid({ message }: ApiError) {
   const name = /^“[^”]+”/.exec(message)?.[0];
   if (!name) return SAID.head_moved;
-  return `${name} changed while you were looking. Nothing was changed. Close this, look again, then try again.`;
+  return `${name} changed while you were looking. Look again, then try again.`;
 }
 
 function Refused({ error }: { error: ApiError }) {
@@ -123,10 +121,9 @@ function Refused({ error }: { error: ApiError }) {
 type Also = NonNullable<ReturnType<typeof usePicksPreview>['data']>['also'];
 
 function Plan(props: Props & { also: Also }) {
-  const { asked, variants, titleOf, unpicked, next, also } = props;
+  const { asked, variants, titleOf, also } = props;
   return (
     <>
-      <p>It becomes {next}, the design’s next version. Changes made to the design since they started are kept.</p>
       <DialogList className="dr-others" label="Picks">
         {Object.entries(asked.request.picks).map(([screen, id]) => (
           <li key={screen}>
@@ -134,11 +131,6 @@ function Plan(props: Props & { also: Also }) {
           </li>
         ))}
       </DialogList>
-      {unpicked.length > 0 && (
-        <p>
-          {listed.format(unpicked.map(titleOf))} {unpicked.length === 1 ? 'keeps' : 'keep'} today’s layout.
-        </p>
-      )}
       {also.map(({ direction, files, screens }) => (
         <p key={direction}>
           {variants.get(direction)} also changes {listed.format(files)}, which changes{' '}
@@ -146,9 +138,7 @@ function Plan(props: Props & { also: Also }) {
         </p>
       ))}
       <p className="quiet">
-        {variants.size === 1
-          ? 'The variant is closed, and kept until someone removes it.'
-          : `The ${variants.size} variants are closed, and kept until someone removes them.`}
+        {variants.size === 1 ? 'The variant is closed.' : `The ${variants.size} variants are closed.`}
       </p>
     </>
   );
@@ -210,7 +200,7 @@ export function PicksDialog(props: Props) {
       initialFocus={cancel}
       returnFocus={() => (from instanceof HTMLElement && from.isConnected ? from : null)}
     >
-      <h2 id={title}>{headingOf(error, Object.keys(asked.request.picks).length)}</h2>
+      <h2 id={title}>{headingOf(error, Object.keys(asked.request.picks).length, props.next)}</h2>
       <div className="dialog-body">
         {error && <Refused error={error} />}
         {plan && <Plan {...props} also={plan.also} />}
