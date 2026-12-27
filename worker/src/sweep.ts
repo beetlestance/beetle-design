@@ -5,6 +5,7 @@ import type { Unit } from '../../web/renderer.js';
 import { identify } from './inputs.js';
 import { run } from './analysis.js';
 import { version } from './preview.js';
+import { count, timed } from './meter.js';
 import type { Session } from './surface.js';
 
 type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string };
@@ -37,17 +38,29 @@ function* checks({ design, screen, profile }: Group, stamp: string) {
     }
 }
 
+/** Whether a check is still to be made: its state loads, and an answer is missing. */
+function wanted({ load, names }: Job, known: Map<string, boolean>) {
+  count('checks');
+  const loads = known.get(load) === true;
+  const missing = names.some((n) => !known.has(n));
+  if (!loads) count('notLoading');
+  else if (!missing) count('checksKnown');
+  return loads && missing;
+}
+
 async function complete(wire: Channel, session: Session, group: Group, jobs: Job[]) {
   const names = [...new Set(jobs.flatMap((j) => [j.load, ...j.names]))];
-  await wire.send({ names });
-  const entries = await wire.read();
+  const entries = await timed('backend', async () => {
+    await wire.send({ names });
+    return wire.read();
+  });
   if (!Array.isArray(entries)) throw new Error('Invalid answers');
   const known = new Map<string, boolean>(entries);
   const { design, screen, profile } = group;
   let results: DesignResults['results'] = [];
   let sent = Date.now();
   const flush = async () => {
-    if (results.length) await wire.send({ results });
+    if (results.length) await timed('backend', () => wire.send({ results }));
     results = [];
     sent = Date.now();
   };
@@ -60,12 +73,14 @@ async function complete(wire: Channel, session: Session, group: Group, jobs: Job
   }
   for (const job of jobs) {
     session.signal.throwIfAborted();
-    if (!known.get(job.load) || job.names.every((n) => known.has(n))) continue;
+    if (!wanted(job, known)) continue;
     try {
       const answer = await run(session, design, job.request);
+      count('checked');
       results.push(...answer.results.filter((r) => !r.name.endsWith('|load')));
     } catch {
       session.signal.throwIfAborted();
+      count('failed');
       console.warn('Check incomplete. A later request can retry it.');
       // Checks that keep failing must not leave the backend hearing nothing.
       await wire.send({ results: [] });
@@ -78,6 +93,7 @@ async function complete(wire: Channel, session: Session, group: Group, jobs: Job
 export async function sweep(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
   const design = await version(wire, JSON.stringify([job[3], job[1], null]));
   const session = await open();
+  for (const screen of design.screens) count('states', screen.states.length);
   for (const screen of design.screens)
     for (const profile of screen.profiles) {
       const group = { design, screen, profile };

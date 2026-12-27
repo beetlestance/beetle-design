@@ -37,8 +37,9 @@ interface ContentProps {
   failed: ReactNode;
 }
 
-/** The open organisation's projects. Its Admins also get Add project (decision 022). */
-function Listing({ list, upload, open }: ContentProps & { list: List }) {
+/** The open organisation's projects, or a message in their place. Its Admins also get Add project
+    (decision 022), from when the account is read. */
+function Listing({ list = [], instead, upload, open }: ContentProps & { list?: List; instead?: ReactNode }) {
   const [adding, setAdding] = useState(false);
   const close = useCallback(() => setAdding(false), []);
   const admin = open?.role === 'admin';
@@ -49,15 +50,13 @@ function Listing({ list, upload, open }: ContentProps & { list: List }) {
         projects={list}
         add={admin ? <AddProjectButton onClick={() => setAdding(true)} /> : undefined}
         empty={open ? `No projects in ${open.name} yet` : 'No projects yet'}
+        instead={instead}
       />
       {admin && <AddProjectDialog upload={upload} open={adding} onClose={close} organisation={open} />}
       {admin && <ImportDialog model={upload.dialog} returnFocus={addButton} />}
     </>
   );
 }
-
-/** The bar with nothing under it but a message. */
-const Instead = ({ children }: { children: ReactNode }) => <ProjectGrid projects={[]} empty="" instead={children} />;
 
 /** What the page holds: the sign-in card, the projects, or why there are none to show yet. */
 function Content(props: ContentProps) {
@@ -68,14 +67,17 @@ function Content(props: ContentProps) {
     const list = projects.data.projects.filter((project) => !open || project.organisation === open.id);
     return <Listing {...props} list={list} />;
   }
-  if (failed) return <Instead>{failed}</Instead>;
+  if (failed) return <Listing {...props} instead={failed} />;
   if (!projects.isPending || !slow) return null;
   return (
-    <Instead>
-      <Message role="status" going="Opening projects">
-        <p>Opening projects</p>
-      </Message>
-    </Instead>
+    <Listing
+      {...props}
+      instead={
+        <Message role="status" going="Opening projects">
+          <p>Opening projects</p>
+        </Message>
+      }
+    />
   );
 }
 

@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import type { ResultDeps } from '../application/design-results.js';
 import type { WorkspaceDeps } from '../application/direction-files.js';
+import { renderLog, type Task } from './render-log.js';
 import { renderPair, type Job, type Pair } from '../application/render-pair.js';
 
 type Deps = WorkspaceDeps & ResultDeps & { designReviews: DesignReviewStore };
-type Task = { id: string; project: string; attempt: number };
 export function renderQueue(dir: string, deps: Deps) {
   const db = new DatabaseSync(join(dir, 'render-queue.sqlite'));
   db.exec(
@@ -17,6 +17,7 @@ export function renderQueue(dir: string, deps: Deps) {
   let timer: NodeJS.Timeout | undefined;
   let current: { task: Task; stop: AbortController } | undefined;
   let closed = false;
+  const log = renderLog();
   const schedule = () => {
     if (closed || current) return;
     clearTimeout(timer);
@@ -28,14 +29,17 @@ export function renderQueue(dir: string, deps: Deps) {
     const id = pair ? JSON.stringify(pair) : project;
     if (!pair) {
       db.prepare('INSERT OR REPLACE INTO jobs(id,project,ready) VALUES(?,?,?)').run(id, project, Date.now() + 600);
-
+      log.asked(id);
       if (current?.task.id === id) current.stop.abort();
       schedule();
       return;
     }
-    db.prepare(
-      'INSERT OR IGNORE INTO jobs(id,project,ready) SELECT ?,?,? WHERE (SELECT count(*) FROM jobs WHERE project=?)<256',
-    ).run(id, project, Date.now());
+    const added = db
+      .prepare(
+        'INSERT OR IGNORE INTO jobs(id,project,ready) SELECT ?,?,? WHERE (SELECT count(*) FROM jobs WHERE project=?)<256',
+      )
+      .run(id, project, Date.now());
+    if (added.changes) log.asked(id);
     schedule();
   };
   async function run() {
@@ -43,17 +47,16 @@ export function renderQueue(dir: string, deps: Deps) {
     if (!task || closed || current) return;
     const stop = new AbortController();
     current = { task, stop };
-    let progressed = false;
-    const job = { signal: stop.signal, saved: (count: number) => void (progressed ||= count > 0) };
+    const said = log.start(task);
+    const job = { signal: stop.signal, saved: said.saved, about: said.about };
     try {
       if (task.id === task.project) await head(deps, task.project, job);
       else await renderPair(deps, JSON.parse(task.id) as Pair, job);
       if (!stop.signal.aborted) db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
+      said.end(stop.signal.aborted ? 'replaced' : 'done');
     } catch (error) {
-      if (!stop.signal.aborted) {
-        deps.runtime.report('Comparison failed', error);
-        retry(task, progressed);
-      }
+      if (!stop.signal.aborted) deps.runtime.report('Comparison failed', error);
+      said.end(stop.signal.aborted ? 'replaced' : retry(task, said.count() > 0));
     } finally {
       current = undefined;
       schedule();
@@ -63,13 +66,13 @@ export function renderQueue(dir: string, deps: Deps) {
       again, so one that saved something starts the count over. */
   function retry(task: Task, progressed: boolean) {
     const attempt = progressed ? 0 : task.attempt + 1;
-    if (attempt > 2) db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
-    else
-      db.prepare('UPDATE jobs SET attempt=?,ready=? WHERE id=?').run(
-        attempt,
-        Date.now() + 3000 * Math.max(1, attempt),
-        task.id,
-      );
+    if (attempt > 2) {
+      db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
+      return 'dropped';
+    }
+    const ready = Date.now() + 3000 * Math.max(1, attempt);
+    db.prepare('UPDATE jobs SET attempt=?,ready=? WHERE id=?').run(attempt, ready, task.id);
+    return 'again';
   }
   schedule();
   return {
@@ -90,6 +93,7 @@ async function head(deps: Deps, project: string, job: Job) {
   if (!now) return;
   const prior = (await deps.designs.named(project)).filter((v) => v.seq < now.seq).at(-1);
   const previous = prior?.id ?? (await deps.designs.versions(project, 2)).versions[1]?.id;
+  job.about?.({ version: now.id, against: previous });
   if (previous) await compareHead(deps, { project, version: now.id, against: previous }, job);
   await fillAnalysis(deps, project, now.id, job);
 }

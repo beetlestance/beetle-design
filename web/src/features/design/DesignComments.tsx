@@ -111,7 +111,7 @@ function Decided({ workspace, reviewing }: PanelProps) {
   );
 }
 
-/** This screen's comments in three parts, numbered as their pins are: those to deal with, those of
+/** This state's comments in three parts, numbered as their pins are: those to deal with, those of
     them on parts that are gone, and the resolved ones. */
 function parted({ mine, earlier }: Reviewing) {
   const numbered = mine.map((placed, i) => ({ placed, n: i + 1 }));
@@ -139,7 +139,7 @@ function Items({ list, workspace, reviewing }: PanelProps & { list: Part }) {
   );
 }
 
-/** Comments on parts of this screen that are gone: no pin, so folded under the list. */
+/** Comments on parts of this state that are gone: no pin, so folded under the list. */
 function Earlier(props: PanelProps & { list: Part }) {
   const { list, reviewing } = props;
   const linked = list.some(({ placed }) => placed.comment.id === reviewing.selected);
@@ -180,7 +180,7 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   if (!looking) return <p className="quiet">{PRESS_TO_COMMENT}</p>;
   return (
     <Message small>
-      <p>{`No comments on this ${typeof on === 'string' ? CALLED[on] : on ? 'component' : 'screen'}.`}</p>
+      <p>{`No comments on this ${typeof on === 'string' ? CALLED[on] : on ? 'component' : 'state'}.`}</p>
     </Message>
   );
 }

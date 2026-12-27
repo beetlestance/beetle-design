@@ -1,4 +1,5 @@
 import { checkDesignPreviewMarks } from '@beetle-design/contracts';
+import { clocked, count, spent, timed } from './meter.js';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -120,6 +121,20 @@ function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: st
   };
 }
 import type { Driver } from '../../web/renderer.js';
+/** What the page says of its own time. */
+function parts(stage: string, took: Record<string, number> = {}) {
+  for (const [name, ms] of Object.entries(took)) spent(`${stage}.${name}`, ms);
+}
+const STAGES: Partial<Record<keyof typeof Driver, string>> = {
+  check: 'check',
+  look: 'look',
+  rects: 'look',
+  explain: 'look',
+};
+/** The rest read the version's own files: its stamps, its opening targets, its content. */
+const stageOf = (method: keyof typeof Driver) => STAGES[method] ?? 'inputs';
+type Drawn = { answer: unknown; load: number; read: number };
+
 function operations(call: ReturnType<typeof driverCall>) {
   let last: object | undefined;
   return async function inspect<K extends keyof typeof Driver>(
@@ -127,11 +142,10 @@ function operations(call: ReturnType<typeof driverCall>) {
     ...args: Parameters<(typeof Driver)[K]>
   ): Promise<Awaited<ReturnType<(typeof Driver)[K]>>> {
     if (method === 'select' && last === args[0]) return undefined as Awaited<ReturnType<(typeof Driver)[K]>>;
-    const result = await call(
-      'function(method,args){return this[method](...JSON.parse(args))}',
-      method,
-      JSON.stringify(args),
+    const result = await timed(stageOf(method), () =>
+      call('function(method,args){return this[method](...JSON.parse(args))}', method, JSON.stringify(args)),
     );
+    if (method === 'check') parts('check', (result as { took?: Record<string, number> }).took);
     if (method === 'select') last = args[0] as object;
     return result as Awaited<ReturnType<(typeof Driver)[K]>>;
   };
@@ -165,36 +179,34 @@ export async function chrome(driver: string, signal: AbortSignal) {
     const sent = new Map<string, unknown>();
     let size = '';
     let frames = 0;
+    async function resize(width: number, height: number) {
+      if (size === width + 'x' + height) return;
+      const metrics = { width, height, deviceScaleFactor: 1, mobile: false };
+      await timed('resize', () => send('Emulation.setDeviceMetricsOverride', metrics, session));
+      size = width + 'x' + height;
+    }
     return {
       inspect: operations(call),
       product,
       close,
       async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
         if (width * height > 8000000) throw new Error('Viewport too large');
-        if (size !== width + 'x' + height) {
-          await send(
-            'Emulation.setDeviceMetricsOverride',
-            { width, height, deviceScaleFactor: 1, mobile: false },
-            session,
-          );
-          size = width + 'x' + height;
-        }
+        await resize(width, height);
         // Detached documents and native DOM allocations can outgrow the
         // worker budget before V8 sees pressure on its own heap.
-        if (++frames % 12 === 0) await send('HeapProfiler.collectGarbage', {}, session);
+        if (++frames % 12 === 0) await timed('garbage', () => send('HeapProfiler.collectGarbage', {}, session));
         // Keep the function source fixed. Re-evaluating megabytes of new source
         // per drawing retains compiled scripts for the lifetime of the page.
         const args =
           sent.has(side) && sent.get(side) === Reflect.get(payload, 'components')
             ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
             : payload;
-        const result = await call(
-          'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}',
-          side,
-          JSON.stringify(args),
-          { width, height },
-          loadOnly,
-        );
+        const body = clocked('payload', () => JSON.stringify(args));
+        count('payloadKiB', Math.round(body.length / 1024));
+        const draw = 'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}';
+        const drawn = (await timed('draw', () => call(draw, side, body, { width, height }, loadOnly))) as Drawn;
+        const { answer: result, load, read } = drawn;
+        parts('draw', loadOnly ? { load } : { load, fingerprint: read });
         sent.set(side, Reflect.get(payload, 'components'));
         if (loadOnly) {
           return result === null ? '' : field(result);
@@ -210,11 +222,8 @@ export async function chrome(driver: string, signal: AbortSignal) {
       },
       // Read the composited frame before the next draw replaces it.
       async capture() {
-        const image = await send(
-          'Page.captureScreenshot',
-          { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false },
-          session,
-        );
+        const how = { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false };
+        const image = await timed('capture', () => send('Page.captureScreenshot', how, session));
         return Buffer.from(field(image.data), 'base64');
       },
     };

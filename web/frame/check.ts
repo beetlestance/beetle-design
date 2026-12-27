@@ -12,23 +12,44 @@ import { explain } from './fix/explain.js';
 
 import type { Checked, CheckWanted, LoadPayload } from './protocol.js';
 
+/** Time since the last lap, put on a name. */
+function laps() {
+  const took: Record<string, number> = {};
+  let last = performance.now();
+  const lap = (name: string) => {
+    const now = performance.now();
+    took[name] = (took[name] ?? 0) + now - last;
+    last = now;
+  };
+  return { took, lap };
+}
+
 async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, styles }: CheckWanted): Promise<Checked> {
+  const { took, lap } = laps();
   const problems: Problem[] = await accessibility(colourOnly);
+  lap('accessibility');
   // It puts an element on the page for a moment, so it comes before anything is measured.
   const tokens = computedTokens(payload);
   const given = styles ? styleTokens(payload) : undefined;
+  lap('tokens');
   // It changes what the page's styles answer for a moment, and puts them back.
   if (!colourOnly) problems.push(...stillMoving());
+  lap('motion');
   return once(() => {
     problems.push(...statusTones(tokens), ...tokenDrift(colourOnly, tokens));
+    lap('tokens');
     if (!colourOnly) {
       const { text, layout } = commonProblems(cleanText);
       problems.push(...text, ...overflow(), ...layout);
     }
+    lap('layout');
     const checked: Checked = gather(problems, payload.screenPath);
+    lap('gather');
     if (given) checked.styles = readStyles(given, payload.screenPath, colourOnly);
+    lap('styles');
     if (baseline) checked.baseline = looked(payload.screenPath).findings;
-    return checked;
+    lap('baseline');
+    return { ...checked, took };
   });
 }
 

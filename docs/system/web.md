@@ -475,8 +475,9 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
-  button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
-  numbered as their pins are. The selected one (`?comment=`) shows its element and tag, offset,
+  button counts the open ones) has the tabs Comments and Findings. Comments lists those of
+  the state on view, made there or answered there by a fix, numbered as their pins are; one on a state the
+  screen has no more is on its default state. The selected one (`?comment=`) shows its element and tag, offset,
   screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
   its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
   A press on the live page pins the element under it (`c` offers the elements on

@@ -14,6 +14,7 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` selects saved states and scales cached PNGs without upscaling.
 - `src/chrome.ts` runs sandboxed Chromium over inherited pipes with a fresh profile.
+- `src/meter.ts` times the parts of each job and logs them ([what they mean](../docs/system/services.md#where-a-job-spends-its-time)).
 - `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.
 - `../tools/build-worker.ts` bundles the Node entry and the offline driver into dist/worker.
   The driver uses `web/driver.ts` and the restricted `web/frame/worker.ts` page.

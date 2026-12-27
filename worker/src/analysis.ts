@@ -4,6 +4,7 @@ import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, profileOf, type Unit, type Drawing } from '../../web/renderer.js';
 import { version } from './preview.js';
 import { measurements, measurementKey } from './measurements.js';
+import { clocked, count } from './meter.js';
 import { type Session } from './surface.js';
 import { baseline, breakScreen } from './break.js';
 
@@ -32,12 +33,15 @@ const recent = measurements(2 * 1024 * 1024);
 async function measure(session: Session, at: Target, colourOnly: boolean, fresh: boolean) {
   const { design, state, profile, skin, viewport } = at;
   const stamp = await identify(session, at, profile);
-  const page = drawingOf(design, at);
+  const page = clocked('payload', () => drawingOf(design, at));
   if (!page.ok) throw new Error('Missing drawing');
   const key = measurementKey(session, stamp, state.id, page.payload, viewport);
   const slot = key + '|' + viewport.id + '|' + colourOnly;
   const saved = recent.get(slot);
-  if (saved) return validated(JSON.parse(saved));
+  if (saved) {
+    count('checksReused');
+    return validated(JSON.parse(saved));
+  }
   if (!fresh && (await session.browser.draw('analysis', page.payload, viewport, true)))
     throw new Error('Page failed to load');
   const options = settings(at);

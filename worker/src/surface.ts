@@ -1,6 +1,7 @@
 import type { DesignPreviewRequest } from '@beetle-design/contracts';
 import { type archive, digest } from './images.js';
 import type { chrome } from './chrome.js';
+import { clocked } from './meter.js';
 
 export type Session = {
   browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture' | 'focus' | 'inspect'>;
@@ -17,7 +18,7 @@ export function surface(
   side: string,
   previous?: string,
 ) {
-  const key = surfaceKey(payload, { width, height });
+  const key = clocked('payload', () => surfaceKey(payload, { width, height }));
   const draw = () => session.browser.draw(side, payload, { width, height });
   return session.images.image(key, session.setup, draw, session.browser.capture, side === 'preview' ? null : previous);
 }
