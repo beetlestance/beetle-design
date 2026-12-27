@@ -12,7 +12,7 @@ export interface TagAttribute {
   to: number;
 }
 
-/** One start tag. */
+/** One start tag that may say where a press leads: a use, or one with such a link or a property. */
 export interface Tag {
   tag: string;
   attributes: TagAttribute[];
@@ -47,6 +47,18 @@ function attributesAt(text: string, at: number): { attributes: TagAttribute[]; e
   }
 }
 
+type Link = 'go' | 'move';
+
+const LEADS: Record<string, Link | undefined> = {
+  'data-go': 'go',
+  'data-move': 'move',
+  'data-attr-data-go': 'go',
+  'data-attr-data-move': 'move',
+};
+
+/* No other tag is ever asked about, and keeping them all would hold many times as much. */
+const mayLead = ({ name, value }: TagAttribute) => LEADS[name] !== undefined || value.startsWith(PROP_PREFIX);
+
 export function markupTags(text: string): Markup {
   const out: Markup = { tags: [], styles: [] };
   const open = new RegExp(OPEN);
@@ -54,7 +66,7 @@ export function markupTags(text: string): Markup {
     const tag = found[1]?.toLowerCase();
     if (tag === undefined) continue;
     const { attributes, end } = attributesAt(text, open.lastIndex);
-    out.tags.push({ tag, attributes });
+    if (tag === 'bd-use' || attributes.some(mayLead)) out.tags.push({ tag, attributes });
     open.lastIndex = end;
     if (!TEXT.test(tag)) continue;
     const close = new RegExp(`</${tag}[\\s/>]`, 'gi');
@@ -72,8 +84,6 @@ interface Needs {
   id?: string | undefined;
   classes: string[];
 }
-
-type Link = 'go' | 'move';
 
 const SELECTS = /\[\s*(?:\*?\|)?data-(?:attr-data-)?(go|move)(?![\w-])/gi;
 const SHOWS = /attr\(\s*data-(?:attr-data-)?(go|move)(?![\w-])/gi;
@@ -116,13 +126,6 @@ function selectedBy(css: string): Record<Link, Needs[]> {
   for (const found of css.matchAll(SHOWS)) out[found[1]?.toLowerCase() as Link].push({ classes: [] });
   return out;
 }
-
-const LEADS: Record<string, Link | undefined> = {
-  'data-go': 'go',
-  'data-move': 'move',
-  'data-attr-data-go': 'go',
-  'data-attr-data-move': 'move',
-};
 
 const valueOf = ({ attributes }: Tag, name: string) => attributes.find((a) => a.name === name)?.value;
 

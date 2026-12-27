@@ -27,17 +27,31 @@ export interface Element {
   /** Whether the source has its end tag. */
   closed: boolean;
   line: number;
-  attrSpans: Map<string, [number, number]>;
+  /** Each attribute's name, start and end, one after the other (attrSpan): a map for each element
+      would be a third of what a parsed file holds. */
+  spans: readonly (string | number)[];
 }
 
 export const idPattern = /^[A-Za-z0-9_-]{1,32}$/;
 
+/* The parser builds a value a character at a time, and V8 keeps every step of that until the string
+   is read as a whole. */
+function flat(value: string): string {
+  value.charCodeAt(0);
+  return value;
+}
+
+/** Where the attribute's text lies; undefined when the element has none of that name. */
+function attrSpan({ spans }: Element, name: string): [number, number] | undefined {
+  const at = spans.indexOf(name);
+  return at < 0 ? undefined : [spans[at + 1] as number, spans[at + 2] as number];
+}
+
 function toElement(node: ParsedElement, parent: Element | undefined): Element | undefined {
   const at = node.sourceCodeLocation;
   if (!at?.startTag) return undefined; // implied by the parser, not in the source
-  const attrs = new Map(node.attrs.map((a) => [a.name, a.value]));
-  const spans = new Map<string, [number, number]>();
-  for (const [name, span] of Object.entries(at.attrs ?? {})) spans.set(name, [span.startOffset, span.endOffset]);
+  const attrs = new Map(node.attrs.map((a) => [a.name, flat(a.value)]));
+  const spans = Object.entries(at.attrs ?? {}).flatMap(([name, span]) => [name, span.startOffset, span.endOffset]);
   const kids =
     node.nodeName === 'template' ? (node as DefaultTreeAdapterMap['template']).content.childNodes : node.childNodes;
   const text = kids
@@ -59,7 +73,7 @@ function toElement(node: ParsedElement, parent: Element | undefined): Element | 
     closeStart: at.endTag?.startOffset ?? at.endOffset,
     closed: at.endTag !== undefined,
     line: at.startLine,
-    attrSpans: spans,
+    spans,
   };
 }
 
@@ -154,7 +168,7 @@ const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g,
 function attrInsertAt(text: string, el: Element): number {
   let at = el.openEnd - 1;
   // A `/` ending an unquoted attribute value (`href=/x/`) belongs to the value.
-  const lastAttrEnd = Math.max(el.start, ...[...el.attrSpans.values()].map(([, end]) => end));
+  const lastAttrEnd = Math.max(el.start, ...el.spans.filter((_, i) => i % 3 === 2).map(Number));
   if (text[at - 1] === '/' && lastAttrEnd < at) at -= 1;
   while (at > el.start && /\s/.test(text[at - 1] ?? '')) at -= 1;
   return at;
@@ -164,7 +178,7 @@ function attrInsertAt(text: string, el: Element): number {
 export function setAttribute(text: string, id: string, name: string, value: string | null): string {
   if (name === 'data-id') throw new MarkupError('cannot change data-id');
   const el = find(text, id);
-  const span = el.attrSpans.get(name);
+  const span = attrSpan(el, name);
   if (span) {
     if (value === null) {
       let from = span[0];
@@ -247,7 +261,7 @@ export function ensureIds(text: string, random: () => number): { text: string; g
   const order = missing.map((el, i) => ({ el, id: given[i] as string })).sort((a, b) => b.el.start - a.el.start);
   let out = text;
   for (const { el, id } of order) {
-    const span = el.attrSpans.get('data-id');
+    const span = attrSpan(el, 'data-id');
     if (span) out = `${out.slice(0, span[0])}data-id="${id}"${out.slice(span[1])}`;
     else {
       const at = attrInsertAt(out, el);

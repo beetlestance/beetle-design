@@ -59,7 +59,8 @@ COPY --from=build /src/backend/sample-design /app/sample-design
 ENV NODE_ENV=production BEETLE_DESIGN_DATA=/data
 USER node
 EXPOSE 4571
-CMD ["node", "/app/main.js"]
+# Node would take about half of the container's memory; little here is held outside the heap.
+CMD ["node", "--max-old-space-size-percentage=70", "/app/main.js"]
 
 # nginx mainline: the 1.29 branch gets no more image updates.
 FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS web

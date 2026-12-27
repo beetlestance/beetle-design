@@ -7,7 +7,6 @@ import {
   type DesignReviewResponse,
   type DesignSorted,
   type DesignSortRequest,
-  type DesignPartApproval,
 } from '@beetle-design/contracts';
 import {
   anchorProblems,
@@ -16,29 +15,21 @@ import {
   designReviewLimits,
   isUnfixed,
   mayRewrite,
-  missingIn,
   moveProblems,
   reviewActors,
-  screenStandings,
-  screenStatesIn,
   sortProblems,
   onScreen,
   stateKey,
   stepComment,
   type CommentStep,
 } from '../domain/design-review.js';
-import { styleHeld } from '../domain/style-comments.js';
-import { elementsOf } from '../domain/design-html.js';
 import { describeProblem, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
-import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
-import { partStands } from './part-approvals.js';
-import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
-import { approvalsAt, type Approvals } from './moved-approvals.js';
+import { standingShown } from './review-standing.js';
 import { stateDecisions } from './state-decisions.js';
 import {
   directionClosed,
@@ -48,7 +39,7 @@ import {
   type Place,
   type WorkspaceDeps,
 } from './direction-files.js';
-import { partsOf, type Parts } from '../domain/handoff-parts.js';
+import { partsOf } from '../domain/handoff-parts.js';
 
 export interface DesignReviewDeps extends WorkspaceDeps {
   designReviews: DesignReviewStore;
@@ -78,114 +69,10 @@ export async function absent(deps: DesignReviewDeps, { project, direction }: Pla
   return found.ok ? undefined : found;
 }
 
-/* Element ids by a file's hash: a file never changes, and the panel asks every few seconds. */
-const elementIds = boundedCache<string, ReadonlySet<string>>(
-  megabytes(4),
-  (ids, key) => entryBytes(key) + 60 * ids.size,
-);
-
-function idsIn(files: readonly { path: string; sha256: string; text: string }[]) {
-  return (path: string): ReadonlySet<string> => {
-    const file = files.find((f) => f.path === path);
-    if (!file) return new Set();
-    const cached = elementIds.get(file.sha256);
-    if (cached) return cached;
-    // Copied: an id cut out of the file would keep the file's whole text for as long as it is kept.
-    const ids = new Set(
-      elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [Buffer.from(e.id).toString()])),
-    );
-    elementIds.set(file.sha256, ids);
-    return ids;
-  };
-}
-
-/** What each screen draws by address, read when a comment first asks. */
-function addressesIn(files: ReadonlyMap<string, string>) {
-  const read = new Map<string, Parts['addresses']>();
-  return (screen: string): Parts['addresses'] => {
-    const known = read.get(screen) ?? partsOf(files, screen).addresses;
-    read.set(screen, known);
-    return known;
-  };
-}
-
-type Standing = Pick<
-  DesignReviewResponse,
-  'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates' | 'parts' | 'partChanges'
-> & {
-  /** The approvals that came along with states that moved. */
-  moved: Approvals['moved'];
-};
-
-type Stored = Pick<DesignReviewResponse, 'comments' | 'decisions'> & { parts: readonly DesignPartApproval[] };
-
 /** What one answer is made at: the head version's id and the stored review. */
 export interface ReviewBasis {
   head: string;
   review: Awaited<ReturnType<DesignReviewStore['read']>>;
-}
-
-/** What a version says of the comments: where each screen stands, and those no screen shows. */
-async function standingAt(
-  deps: DesignReviewDeps,
-  at: Place,
-  { version, review }: { version: string; review: Stored },
-): Promise<Outcome<Standing & Pick<DesignReviewResponse, 'gone'>>> {
-  const read = await readFiles(deps, at, version);
-  if (!read.ok) return read;
-  const { files } = read.value;
-  const texts = new Map(files.map((f) => [f.path, f.text]));
-  const screens = new Set(screenStatesIn(texts.get('states.json')).keys());
-  const places = { elements: idsIn(files), drawn: addressesIn(texts), styled: styleHeld(texts) };
-  const gone = review.comments.flatMap((c) => {
-    const missing = missingIn(screens, places, c);
-    return missing ? [{ comment: c.id, missing }] : [];
-  });
-  return { ok: true, value: { gone, ...(await standing(deps, at, review, read.value.version)) } };
-}
-
-/** What the version a page shows says: approvals stand, and comments have their place, as they do
-    there. One that is not there is answered as the head. */
-async function standingShown(deps: DesignReviewDeps, at: Place, basis: ReviewBasis, version: string | undefined) {
-  const answer = async (id: string) => {
-    const found = await standingAt(deps, at, { version: id, review: basis.review });
-    return found.ok ? { ok: true as const, value: { ...found.value, answeredAt: id } } : found;
-  };
-  const asked = version === undefined ? undefined : await answer(version);
-  return asked?.ok ? asked : answer(basis.head);
-}
-
-/** Each screen's and state's status at a version: an approval that does not carry there counts for
-    nothing. */
-async function standing(deps: DesignReviewDeps, at: Place, review: Stored, version: DesignVersion): Promise<Standing> {
-  const read = await readFiles(deps, at, version.id);
-  const screens = screenStatesIn(read.ok ? read.value.files.find((f) => f.path === 'states.json')?.text : undefined);
-  // A direction takes no decision.
-  const decisions = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
-  const stored = { comments: review.comments, parts: review.parts };
-  const approvals = await approvalsAt(deps, at.project, version, { ...stored, decisions });
-  // A direction takes no approval.
-  const parts =
-    at.direction === undefined
-      ? await partStands(deps, at.project, version.id, { approvals: review.parts, comments: review.comments })
-      : [];
-  const { lapsed, moved, unasked } = approvals;
-  const holding = approvals.decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
-  const lapsedStates = Object.fromEntries(
-    [...screens].flatMap(([screen, states]) => {
-      const again = (key: string) => lapsed.has(key) && !unasked.has(key);
-      const out = states.filter((state) => again(stateKey(screen, state)));
-      return out.length ? [[screen, out]] : [];
-    }),
-  );
-  return {
-    ...screenStandings(screens, review.comments, holding),
-    lapsed: Object.keys(lapsedStates).sort(),
-    lapsedStates,
-    moved,
-    parts,
-    partChanges: approvals.partChanges,
-  };
 }
 
 /** The component files a screen of a version draws, also through other components. */

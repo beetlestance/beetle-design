@@ -47,7 +47,8 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   `application/sides.ts`; pairing them, by id, is the viewer's. A handoff is made from one named version when asked
   for (`domain/handoff.ts`, `application/handoff.ts`), never stored. Which screens a direction changed is `domain/screen-differs.ts`
   (with `css-rules.ts`), and which new states may be ones that moved `domain/moved-states.ts`. A design's comments, decisions and sorted breaks are per-item
-  operations with a row each (`domain/design-review.ts`), not a `review.json`.
+  operations with a row each (`domain/design-review.ts`), not a `review.json`; what the version a page shows says
+  of them is `application/review-standing.ts`.
 - Limits: `domain/limits.ts`, `serverLimits` in `server.ts`, `body-deadline.ts`; one import at
   a time; 8 MiB chunks and batches.
 - Failure: startup refuses a database ahead of this release and invalid settings; errors
