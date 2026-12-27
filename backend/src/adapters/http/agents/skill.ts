@@ -157,8 +157,9 @@ A design can be used like the product: in Play a press goes to another screen.
   \`<bd-use name="row" to="task-detail">\`. Never on \`bd-use\` or \`bd-slot\`. For rows that go to different places, take
   the target from the row: \`data-attr-data-go="page"\`.
 - \`flows.json\` names where to start: \`{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }\`.
-  A flow's address is \`/projects/PROJECT/design/flows/ID\` (\`read_outline\` gives each in full). Give it to the person:
-  it opens Play there, and on a phone shows only the prototype. They sign in, and must see the project.
+  A flow's address is \`/projects/PROJECT/design/flows/ID?version=draft\` (\`read_outline\` gives each in full). Give it to
+  the person: it opens Play there on what was last saved (without \`version\`, the newest named version), and on a phone
+  shows only the prototype. They sign in, and must see the project.
 - A screen, state or motion that is not there is refused with file and line. What is typed stays on its screen.
 `;
 

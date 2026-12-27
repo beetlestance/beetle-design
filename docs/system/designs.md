@@ -286,8 +286,9 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
   content counts as a change to the screens that bind it.
 - `flows.json`: `{ "flows": [{ "id", "name", "start" }] }`, at most 50; `start` is a screen or
   screen.state. A flow's address is `<installation>/projects/{p}/design/flows/{id}`; the outline
-  gives it as `link`, and the handoff lists the flows that start on an included screen. It reads the
-  project's newest version and needs what the project needs: there are no public links.
+  gives it as `link`, with `?version=draft` to show what was last saved, and the handoff lists the
+  flows that start on an included screen. Without `version` it plays the newest named version, the
+  head while none is named. It needs what the project needs: there are no public links.
 - Refused on saving, with file and line: an unknown screen, state, motion or flow start, a repeated
   flow id, `data-move` without `data-go`. Checks have no findings about links.
 
@@ -404,7 +405,8 @@ project may also hold revisions of screenshots, its [implementation](#design-and
 ## API
 
 - `GET /api/v1/projects/{p}/design`: `{ project, head, versions, total }`, the 200 newest
-  versions, newest first. 404 `project_not_found` for an unknown project or one that is not a
+  versions, newest first; when none of those is named, the newest named one takes the oldest's
+  place. 404 `project_not_found` for an unknown project or one that is not a
   design.
 - `GET /api/v1/projects/{p}/design/versions/{v}/files`: `v` a version id or `head`; every file
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
@@ -661,7 +663,8 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
   state is, here or earlier and [carried](#approvals-that-carry); `at` the newest version approved); else `undecided`. Only `approved` ones are included unless asked; the others are in `leftOut`.
   A comment marked fixed with a new place is listed and linked there.
 - Changed means the screen's file, a component it places (also through another), its entry in `states.json`, or
-  any change to `design.json`, the styles, tokens, content schema or fixtures.
+  any change to `design.json`, the styles, tokens, content schema or fixtures. Markup is compared
+  without [where a press leads](#where-a-press-leads).
 - Files: `README.md`, `handoff.json`, `tokens.css` (written by `contracts/src/tokens-css.ts`, which the frame uses
   too) and the version's own under `design/`, only the included screens and the components they place.
 - `preview.html` is every included screen live in one file: each state, skin, viewport and content, with why a screen is
@@ -797,7 +800,7 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
 (not the components it places, which have their own, nor tokens or `styles/`); a page's tokens or
-files. Where a press leads (`data-go`, `data-move`) is left out, as for states. No browser
+files. [Where a press leads](#where-a-press-leads) is left out, as for states. No browser
 comparison carries it: any other change to what it covers ends it. Components that share
 `<template data-sheet="…">` are stored one by one; the viewer sends them together, and a sheet reads
 approved only when all are.
@@ -887,8 +890,26 @@ says what changed. While its state is being compared the panel says "Approved at
 with v2", and Home counts it apart ("2 approvals not compared yet"; a project's `comparing`), not as
 not decided. Somebody who may approve has to open the design for that comparison to be made.
 
+### Where a press leads
+
 Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a screen that differs only
-in those is not changed and its approval carries, unless a style selects on those attributes.
+in that is not changed and its approval carries. One rule (`contracts/src/leads.ts`) says what is left
+out of a design's markup before two versions are compared, for screens, [part
+approvals](#approving-components-and-pages), the files a [handoff](#handoff) names and the viewer's
+changed components:
+
+- `data-go`, `data-move`, `data-attr-data-go` and `data-attr-data-move` on an element.
+- On a `bd-use`, a property (`go="inbox"`, `data-attr-go="key"`) that the component reads only as a
+  link or motion, also through the components it hands it to. One that anything else reads too, that a
+  style names (`data-prop-go`), or that nothing reads, counts.
+
+What a style can see stays: a selector such as `.row[data-go]` keeps the attribute on the elements it
+could match (those with that class, tag or id), and so does a property that reaches such an element;
+`[data-go]` alone keeps every one. A content key that only links bind is not compared. A key in a
+list's rows is compared with the whole list, so it counts. When a key a link takes is missing from a
+content set, the screen is not drawn and counts as changed.
+
+`listed`, what a direction changes and what using it takes, still counts links.
 
 `GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
 `against`, each with both hashes: what a browser has to compare; and under `moved` the states that may have

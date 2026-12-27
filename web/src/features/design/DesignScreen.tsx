@@ -22,30 +22,32 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import { useJustUpdated } from './useJustUpdated.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
-import { designPath, showsVariants } from './view.js';
+import { askedVersion, designPath } from './view.js';
 import type { ReadyWorkspace, Workspace } from './workspace.js';
 import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { OlderVersion } from './OlderVersion.js';
-import { isOlder } from './versions.js';
+import { askedId, DRAFT, isOlder } from './versions.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 import { Message } from '../../components/Message.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
-/** The version the link names, else the head, and its files. */
+/** The version the link asks for, else the newest named one, and its files. */
 function useShown(project: string) {
   const [params] = useSearchParams();
   const design = useDesign(project);
   const head = design.data?.head;
-  // Variants are held against today's design, whatever version the link names.
-  const named = showsVariants(params) ? null : params.get('version');
+  const asked = askedVersion(params);
+  const id = askedId(design.data, asked);
   // A version the link names that is not listed is still asked for by its id.
-  const files = useDesignFiles(project, named ?? head?.id);
+  const files = useDesignFiles(project, id);
   // Naming a checkpoint keeps its id, so the list says the name; the files kept by id may not.
   const drawn = files.data?.version;
-  const listed = design.data?.versions.find((v) => v.id === (drawn?.id ?? named));
-  return { design, files, head, named, version: listed ?? drawn ?? head };
+  const listed = design.data?.versions.find((v) => v.id === (drawn?.id ?? id));
+  /* Without an id in the link the view moves as versions are saved or named. */
+  const follows = asked === null || asked === DRAFT;
+  return { design, files, head, asked, id, follows, version: listed ?? drawn ?? head };
 }
 
 type Shown = ReturnType<typeof useShown>;
@@ -57,14 +59,14 @@ const contentOf = (parsed: ParsedDesign | undefined) => ({
 
 /** Nothing until the versions have answered. */
 function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Workspace, 'coverage'> | undefined {
-  const { design, files, head, named, version } = shown;
-  if (!design.data || !version || !head) return undefined;
+  const { design, files, follows, version } = shown;
+  if (!design.data || !version) return undefined;
   return {
     project,
     answer: design.data,
     version,
-    older: named !== null && isOlder(design.data, version),
-    updated: updated && named === null,
+    older: !follows && isOlder(design.data, version),
+    updated: updated && follows,
     ...contentOf(files.data?.parsed),
     failed: files.isError && !files.data,
   };
@@ -72,7 +74,7 @@ function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Work
 
 function useWorkspace(project: string) {
   const shown = useShown(project);
-  const updated = useJustUpdated(shown.head?.id);
+  const updated = useJustUpdated(shown.asked, shown.id);
   const base = workspaceOf(project, shown, updated);
   const painted = useKeptForDesign(project, base?.design);
   const coverage = useCoverage(base?.design, painted);

@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Design } from './model.js';
+import { DRAFT } from './versions.js';
 
 export type Change = Record<string, string | undefined>;
 
@@ -36,6 +37,10 @@ const pick = <T extends { id: string }>(list: readonly T[], id: string | null, f
     one too. */
 export const showsVariants = (params: URLSearchParams) =>
   params.get('compare') === 'variants' || params.has('direction');
+
+/** The version a design's views are asked for. Variants are held against the head, whatever the link
+    names. */
+export const askedVersion = (params: URLSearchParams) => (showsVariants(params) ? DRAFT : params.get('version'));
 
 /** What leaving any Compare takes out of the link. */
 export const NO_COMPARE: Change = {

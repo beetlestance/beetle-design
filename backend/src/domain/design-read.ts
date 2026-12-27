@@ -122,7 +122,8 @@ export function outline(
     keys: keysOf(parse(files.get('content.schema.json'))),
     motions: motionsOf(files),
     unheld: unheldStyles(files),
-    flows: flowsOf(files).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}` })),
+    // An agent's link is to look at what was just saved, which may be an unnamed draft.
+    flows: flowsOf(files).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}?version=draft` })),
     editing,
   };
 }

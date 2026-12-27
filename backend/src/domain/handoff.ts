@@ -17,6 +17,7 @@ import { notesOf } from './handoff-notes.js';
 import { flowsOf } from './links.js';
 import { isPerson } from './review-status.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
+import { readVersion } from './screen-differs.js';
 import { motionsOf } from './motions.js';
 import { isOwnProjectId } from './project.js';
 
@@ -60,6 +61,15 @@ function titleOf(id: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/* A version's files never change, and many screens ask for the same ones. */
+const seen = new WeakMap<Files, Files>();
+
+function seenFiles(files: Files): Files {
+  const found = seen.get(files) ?? readVersion(files).seen().files;
+  seen.set(files, found);
+  return found;
+}
+
 type Status = Pick<HandoffScreen, 'status' | 'at' | 'changed'>;
 
 /** The screen's approvals, each with the named version it was made at, oldest version first. */
@@ -79,7 +89,8 @@ function approvalStatus(
   const changed = approvals.find((a) => source.lapsed.has(a.key))?.at;
   if (changed) {
     const before = source.approved.get(changed.id);
-    const files = before ? changedFor(screen, before, source.files, parts) : [];
+    // Where a press leads is no change here either.
+    const files = before ? changedFor(screen, seenFiles(before), seenFiles(source.files), parts) : [];
     return { status: 'changed', at: changed.name, changed: files };
   }
   const newest = approvals.at(-1)?.at;
