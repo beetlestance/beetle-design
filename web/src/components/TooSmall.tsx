@@ -36,7 +36,9 @@ export function TooSmall() {
           </button>
         }
       >
-        <p role="status">{copied === false ? window.location.href : copied ? 'Link copied.' : ''}</p>
+        <p role="status" className={copied === undefined ? 'sr-only' : undefined}>
+          {copied === false ? window.location.href : copied ? 'Link copied.' : ''}
+        </p>
       </Message>
     </main>
   );

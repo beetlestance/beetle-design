@@ -192,11 +192,30 @@
   gap: var(--space-12);
   width: min(480px, 100%);
   max-height: min(640px, calc(100dvh - 32px));
-  padding: var(--space-16) var(--space-20);
+  padding: var(--space-20);
   overflow: auto;
   border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--ring),
+    var(--shadow-float);
+}
+/* Sheets and short questions stand a little tighter; the widest float, as menus do. */
+.dialog.ac-sheet,
+.dialog.is-approve,
+.dialog.sc-dialog {
+  padding: var(--space-16) var(--space-20);
+}
+.dialog.is-wide,
+.dialog.ex {
   background: var(--float);
   box-shadow: var(--edge-menu);
+}
+.dialog:is(.ac-sheet, .add-dialog, .add-sent, .import-dialog) .icon-btn.sheet-close {
+  width: var(--space-36);
+  height: var(--space-36);
+  color: var(--ink);
+  font-size: var(--font-size-13);
 }
 .dialog > * {
   flex: none;
@@ -208,10 +227,13 @@
   overflow-wrap: anywhere;
 }
 .dialog-body p {
-  margin: 0 0 var(--space-8);
+  margin: 0 0 var(--space-10);
   font-size: var(--font-size-14);
   color: var(--body);
   overflow-wrap: anywhere;
+}
+.dialog-body p:last-child {
+  margin-bottom: 0;
 }
 /* --list-rest is the height of what stands around the list; --list-max about seven rows. */
 .dialog-list {

@@ -48,7 +48,7 @@ body:has(.ap-foot) .up-panel {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-6) var(--space-12);
-  padding: var(--space-10) var(--space-14);
+  padding: var(--space-12) var(--space-14);
   box-shadow: inset 0 1px 0 var(--ring-strong);
 }
 .up-name {
@@ -57,6 +57,9 @@ body:has(.ap-foot) .up-panel {
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.up-name b {
+  font-weight: bolder;
 }
 .up-name > span {
   color: var(--body);
@@ -82,4 +85,20 @@ body:has(.ap-foot) .up-panel {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
+}
+.up-acts:empty {
+  display: none;
+}
+.up-acts .btn {
+  height: var(--space-32);
+}
+/* A refused upload's own page: what was recorded runs the message's width. */
+.msg.refused-upload dl {
+  align-self: stretch;
+}
+.msg.refused-upload dd {
+  font-weight: var(--weight-regular);
+}
+.msg.refused-upload > p {
+  text-wrap: wrap;
 }

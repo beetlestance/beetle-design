@@ -53,7 +53,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-14);
-  font-weight: var(--weight-strong);
+  font-weight: bolder;
 }
 .org-name {
   padding: 0 var(--space-10) 0 var(--space-6);
@@ -188,7 +188,7 @@
   margin: 0 0 var(--space-4);
   color: var(--body);
   font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
+  font-weight: bolder;
 }
 .ac-who li {
   display: flex;
@@ -212,4 +212,7 @@
   color: var(--body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
+}
+.menu[aria-label='Organisations'] {
+  min-width: min(300px, calc(100vw - var(--space-16)));
 }

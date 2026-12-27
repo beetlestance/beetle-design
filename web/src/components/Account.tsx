@@ -65,7 +65,9 @@ function Who({ session, problem }: { session: SessionResponse; problem: string }
 
 function rowsOf(session: SessionResponse, busy: boolean, signOut: () => void): MenuEntry[] {
   const runs = runsInstallation(session);
-  const rows: MenuEntry[] = runs ? [{ id: 'installation', name: 'Installation', to: '/installation' }] : [];
+  // The line stands between who is signed in, above, and the rows.
+  const rows: MenuEntry[] = ['line'];
+  if (runs) rows.push({ id: 'installation', name: 'Installation', to: '/installation' });
   rows.push({ id: 'tokens', name: 'Your tokens', to: runs ? '/installation?tab=tokens' : '/tokens' });
   if (session.account.kind !== 'local')
     rows.push({

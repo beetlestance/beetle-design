@@ -122,7 +122,7 @@ a.btn {
   background: var(--track);
 }
 .seg.tray button {
-  height: 30px;
+  height: 28px;
 }
 .seg.tray button.is-icon {
   display: inline-grid;

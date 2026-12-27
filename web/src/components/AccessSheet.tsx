@@ -19,6 +19,11 @@ interface Props {
   children: ReactNode;
 }
 
+function sheetOf({ small, confirm }: Props) {
+  if (small) return 'ac-sheet is-small';
+  return confirm === undefined ? 'ac-sheet is-blocked' : 'ac-sheet';
+}
+
 /** A dialog with fields: a title, the fields, why it was refused, Cancel and one
     confirming button. */
 export function AccessSheet(props: Props) {
@@ -30,7 +35,7 @@ export function AccessSheet(props: Props) {
   return (
     <Dialog
       labelledBy={titleId}
-      className={props.small ? 'ac-sheet is-small' : 'ac-sheet'}
+      className={sheetOf(props)}
       canClose={!props.busy}
       onClose={props.onClose}
       initialFocus={props.initialFocus}

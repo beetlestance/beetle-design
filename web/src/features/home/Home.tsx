@@ -49,7 +49,7 @@ function Listing({ list = [], instead, upload, open }: ContentProps & { list?: L
         key={open?.id}
         projects={list}
         add={admin ? <AddProjectButton onClick={() => setAdding(true)} /> : undefined}
-        empty={open ? `No projects in ${open.name} yet` : 'No projects yet'}
+        empty="No projects yet"
         instead={instead}
       />
       {admin && <AddProjectDialog upload={upload} open={adding} onClose={close} organisation={open} />}

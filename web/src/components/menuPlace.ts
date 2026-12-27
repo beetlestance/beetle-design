@@ -28,6 +28,15 @@ function floorUnder(anchor: DOMRect) {
   return dock && dock.top >= anchor.bottom ? dock.top : window.innerHeight;
 }
 
+/** From the left edge of its control. A project card's menu ends where its button does, and the
+    account's no further right than the top bar's pill. */
+function leftOf(card: HTMLElement, anchor: HTMLElement, at: DOMRect) {
+  const inCard = anchor.closest('.home-more') !== null;
+  const end = inCard ? at : anchor.closest('.chrome-tools')?.getBoundingClientRect();
+  const wanted = end ? Math.min(at.left, end.right - card.offsetWidth) : at.left;
+  return within(wanted, EDGE, window.innerWidth - card.offsetWidth - EDGE);
+}
+
 function underOrOver(card: HTMLElement, anchor: HTMLElement, place: 'below' | 'above') {
   const at = anchor.getBoundingClientRect();
   const bar = (anchor.closest(BARS) ?? anchor).getBoundingClientRect();
@@ -38,8 +47,8 @@ function underOrOver(card: HTMLElement, anchor: HTMLElement, place: 'below' | 'a
   const below = (place === 'below') === keep;
   const room = below ? under : over;
   const height = Math.min(card.scrollHeight, room);
-  const left = within(at.left, EDGE, window.innerWidth - card.offsetWidth - EDGE);
-  put(card, left, below ? bar.bottom + GAP : bar.top - GAP - height, room);
+  const gap = anchor.closest('.home-more') ? NEAR : GAP;
+  put(card, leftOf(card, anchor, at), below ? bar.bottom + gap : bar.top - gap - height, room);
 }
 
 /** Beside the panel, over the picture, the first row level with the control. */

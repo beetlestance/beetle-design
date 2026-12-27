@@ -23,7 +23,7 @@
 }
 .msg-art {
   flex: none;
-  color: var(--body);
+  color: var(--ink);
 }
 .page .msg h1,
 .msg h1 {
@@ -172,4 +172,11 @@
 }
 .gate[hidden] {
   display: none;
+}
+/* The sign-in card's line fills its width, as the consent card's does. */
+.msg.sign-card > p {
+  text-wrap: wrap;
+}
+.too-small .msg h1 {
+  font-size: var(--font-size-16);
 }

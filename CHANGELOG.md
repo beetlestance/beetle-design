@@ -25,6 +25,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - **Show labels** puts the names on a strip below the top bar and the bottom bar. The bars keep their
   height, and a chosen one of a group fills its whole segment.
 - The dot of a banner stands on the first line of its message.
+- Home, Installation, organisation, sign-in and consent match the design more closely: dialogs, menus,
+  forms, the uploads and import panels, and their wording.
+- A signed-out page reached from a shared link no longer shows a Docs link.
 
 ## 0.78.0
 

@@ -261,7 +261,8 @@ code {
 }
 /* A row change that was not saved, said between the tabs and the list. */
 .up-problem:has(+ .hp-list) {
-  margin-block: var(--space-8);
+  margin-block: var(--space-14);
+  font-size: var(--font-size-14);
 }
 .upload-status:empty {
   display: none;

@@ -69,7 +69,7 @@
   height: 100%;
   padding: var(--space-8);
   color: var(--body);
-  font-size: var(--font-size-12);
+  font-size: var(--font-size-13);
   text-align: center;
 }
 .home-meta {
@@ -181,6 +181,9 @@ body:has(.dialog.add-sent) .up-panel {
 .dialog.is-wide.add-dialog {
   max-height: calc(100dvh - 64px);
 }
+.dialog.is-wide.add-dialog {
+  gap: var(--space-16);
+}
 .add-dialog .sheet-head {
   align-items: flex-start;
 }
@@ -201,7 +204,7 @@ body:has(.dialog.add-sent) .up-panel {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-8);
+  gap: var(--space-10);
   min-width: 0;
   padding: var(--space-14);
   border-radius: var(--r-lg);
@@ -213,9 +216,27 @@ body:has(.dialog.add-sent) .up-panel {
   flex-direction: column;
   align-items: center;
   gap: var(--space-8);
-  padding: var(--space-16);
+  padding: var(--space-24) var(--space-20);
   border-radius: var(--r-sm);
   box-shadow: var(--edge-field);
+}
+.dialog.add-sent {
+  gap: var(--space-10);
+  font-size: var(--font-size-14);
+}
+.add-sent p {
+  margin: 0;
+}
+.add-sent .upload-status {
+  color: var(--body);
+}
+.add-sent .up-problem {
+  font-size: var(--font-size-14);
+}
+/* In the dialog's column the bar keeps its own height. */
+.add-sent .up-prog {
+  order: 0;
+  flex: none;
 }
 .upload-again.is-over {
   background: var(--track);
@@ -246,7 +267,7 @@ body:has(.dialog.add-sent) .up-panel {
 .copy-box {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-6);
   padding: var(--space-6) var(--space-4) var(--space-6) var(--space-10);
   border-radius: var(--r-sm);
@@ -255,6 +276,7 @@ body:has(.dialog.add-sent) .up-panel {
 }
 .copy-box > div {
   flex: 1;
+  align-self: center;
   min-width: 0;
 }
 .copy-of {
@@ -348,4 +370,15 @@ body:has(.dialog.add-sent) .up-panel {
   .way .drop {
     flex: none;
   }
+}
+/* A card's menu repeats the line under the card only where the card does not show it. */
+@media (hover: hover) {
+  @container screen (width >= 1240px) {
+    .home-more .menu-head {
+      display: none;
+    }
+  }
+}
+.home-more .menu-ico:empty {
+  display: none;
 }

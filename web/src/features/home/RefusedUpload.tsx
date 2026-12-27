@@ -12,10 +12,8 @@ function projectOf(upload: UploadItem): string {
   return upload.project ?? 'Not named: the manifest could not be read';
 }
 
-/** What the installation recorded about the refusal; it says why in one reason, so nothing is
-    split into fields it did not send. */
+/** What the installation recorded about the refusal, its reason as it was sent. */
 function Facts({ upload }: { upload: UploadItem }) {
-  const parts = (upload.reason ?? 'No reason was recorded.').split('; ');
   return (
     <dl>
       <dt>Project</dt>
@@ -25,9 +23,7 @@ function Facts({ upload }: { upload: UploadItem }) {
         <time dateTime={upload.createdAt}>{when.format(new Date(upload.createdAt))}</time>
       </dd>
       <dt>Reason</dt>
-      {parts.map((part, index) => (
-        <dd key={index}>{part}</dd>
-      ))}
+      <dd>{upload.reason ?? 'No reason was recorded.'}</dd>
     </dl>
   );
 }
@@ -38,6 +34,7 @@ function Refused({ upload }: { upload: UploadItem }) {
   return (
     <Message
       level={1}
+      className="refused-upload"
       title="This bundle was refused"
       actions={
         <>

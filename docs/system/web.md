@@ -65,7 +65,7 @@ neither.
   to check, something not decided or an approval not yet compared with the version the card shows;
   **Changes requested**; **Approved** (everything is);
   **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
-- An organisation with no project says "No projects in <name> yet.", with **Add project** for its
+- An organisation with no project says "No projects yet", with **Add project** for its
   Admin. A new project goes into the open organisation; the dialog says so, and the push command
   names it with `--organisation` when it is not the default. The dialog has three cards: With
   your agent (the MCP address, the command for Claude Code or Codex, a first request), Command line (install,
@@ -165,7 +165,8 @@ menu.
 **Messages** (`components/Message.tsx`, `styles/message.css`): every empty, loading, not-found,
 refused and not-answering state is a drawing or the mark, a title, a line and one or two buttons,
 centred in the space between the visible parts; in a panel it is small and has no drawing. Sign-in,
-consent, not-found and a refused upload are one such message in the middle of the window.
+consent, not-found and a refused upload are one such message in the middle of the window. A signed-out page
+has no Docs link in its top bar.
 
 **No access yet** (`components/NoAccess.tsx`): a person with no role sees this, their name, email
 and **Sign out** on every route.

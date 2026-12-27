@@ -208,7 +208,7 @@ function Design({ project, view }: { project: string; view: View }) {
   const signIn = signInCode(error);
   if (signIn)
     return (
-      <Chrome>
+      <Chrome docs={false}>
         <main className="page">
           <SignIn link ended={signIn === 'session_ended'} />
         </main>
