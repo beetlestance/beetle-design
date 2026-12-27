@@ -28,6 +28,37 @@ function forReview(params: URLSearchParams): URLSearchParams {
   return kept;
 }
 
+const unscannedIn = (model: ReviewModel, screens: Group[]) =>
+  screens.reduce((n, s) => n + unscannedOf(model, s).length, 0);
+
+/** The screen chosen, while a state of it is not scanned. */
+function useUnscannedScreen(model: ReviewModel, screens: Group[]) {
+  const of = useSearchParams()[0].get('of');
+  return screens.find((s) => s.id === of && unscannedOf(model, s).length > 0);
+}
+
+/** Over the list on such a screen: how much was not scanned, and what that means. */
+function Unscanned({ model, screens }: { model: ReviewModel; screens: Group[] }) {
+  const screen = useUnscannedScreen(model, screens);
+  if (!screen) return null;
+  const shots = unscannedOf(model, screen).reduce(
+    (n, u) => n + model.shotsOf(u.item?.id ?? '').filter((s) => !model.scanned(s.id)).length,
+    0,
+  );
+  return (
+    <div className="ck-note ck-missed ck-unscanned">
+      <span className="ck-sev" aria-hidden="true" />
+      {`${unscannedIn(model, screens).toLocaleString()} not scanned`}
+      <p>
+        {shots === 1
+          ? 'This screenshot was not scanned, so it may still have problems.'
+          : 'These screenshots were not scanned, so they may still have problems.'}
+      </p>
+      <div>Scans come with the screenshots.</div>
+    </div>
+  );
+}
+
 function Folds({ model, screens }: { model: ReviewModel; screens: Group[] }) {
   const params = forReview(useSearchParams()[0]);
   const sides = useSides();
@@ -36,7 +67,8 @@ function Folds({ model, screens }: { model: ReviewModel; screens: Group[] }) {
   const to = (caseId: string, shot?: string) => reviewSearch(params, { case: caseId, shot });
   const lines = (list: typeof units, detail: (key: string) => string): Line[] =>
     list.map((u) => ({ key: u.key, title: u.name, detail: detail(u.key), to: to(u.item?.id ?? u.key) }));
-  const unscanned = screens.reduce((n, s) => n + unscannedOf(model, s).length, 0);
+  // Said above the list instead, on a screen it is true of.
+  const unscanned = useUnscannedScreen(model, screens) ? 0 : unscannedIn(model, screens);
   return (
     <>
       {unscanned > 0 && (
@@ -163,6 +195,7 @@ export function ChecksScreen({ model, project }: { model: ReviewModel; project: 
               onPress={undefined}
             />
           }
+          notes={<Unscanned model={model} screens={screens} />}
           foot={<Folds model={model} screens={screens} />}
           nothing={<Nothing model={model} />}
           onScreen={(screen) => (

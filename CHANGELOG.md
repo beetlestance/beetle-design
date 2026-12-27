@@ -9,6 +9,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   the panel's tabs stay in view while it scrolls.
 - Matrix and Checks match the latest design: spacing, counts, fold lines, and what is said when nothing
   is found. In Matrix a section's name opens Review, and a design's cells count their own findings.
+  A broken page shows its findings' numbers, and checks no longer report a missing title or language.
 - A component or sheet on the stage no longer twitches back and forth between two sizes.
 - You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
   resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.

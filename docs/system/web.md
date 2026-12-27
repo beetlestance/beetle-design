@@ -353,6 +353,11 @@ Review's frame, three panels (below 1240 px the list stands over the problem):
   and at the foot, always in view, the place it is seen in (previous, next, or a menu of every place) and
   **Open in Review**.
 
+A break's picture also carries the numbered marks of the other findings seen on the same page, the open one
+lit; pressing one opens its finding, and no page is drawn again for the marks (`design/breakUi/breakShot.tsx`).
+An unused component is drawn at its real size. On the implementation's side, choosing a screen with states that
+were not scanned says so over the list, in place of the line under it.
+
 The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link. There is no grid.
 
 ### Styles in use
@@ -485,7 +490,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   of screens starts under its name, with a rule above every one but what opens the grid
   (`MatrixGroupHead.tsx`); screens without a group have no heading. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
-  stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
+  stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size, centred on the pointer, beside the cell, or
+  under or over it where neither side has the room. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
   Headings, state rows and implementation-only cases share the [row window](#home-featureshome).
   Each mounted state names its screen even when the heading is outside the window.

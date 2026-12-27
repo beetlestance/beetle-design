@@ -27,6 +27,15 @@
   color: var(--body);
   font-size: var(--font-size-12);
 }
+.ck-missed.ck-unscanned {
+  padding-top: var(--space-14);
+}
+.ck-unscanned > p {
+  margin: var(--space-10) var(--space-4) 0;
+}
+.ck-unscanned > div {
+  margin-top: var(--space-10);
+}
 .ck-going {
   display: flex;
   flex-direction: column;

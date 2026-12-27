@@ -81,6 +81,9 @@ const withRail = (rail: ReactNode, page: ReactNode) => (
 /** What a link to a screen or a problem takes out of one to the other page. */
 const NO_PAGE = { page: undefined, value: undefined };
 
+/** Which view of a picture a problem is looked at in. */
+const viewOf = (problem: Problem) => problem.together ?? problem.key;
+
 export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
   const { screens, problems, states, components, pending, run, notes, foot, nothing, onScreen, show, former } = props;
   const [params, change] = useQueryChange();
@@ -119,7 +122,7 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
         onPick={(key) => change({ problem: key })}
       />
       <section className="ck-detail" aria-label="Problem">
-        {chosen ? <Detail key={chosen.key} problem={chosen} show={(place) => show(chosen, place)} /> : empty()}
+        {chosen ? <Detail key={viewOf(chosen)} problem={chosen} show={(place) => show(chosen, place)} /> : empty()}
       </section>
     </>
   );

@@ -146,10 +146,11 @@ function RowHead(props: {
 function SectionName({ row, first }: { row: Extract<Row, { kind: 'section' }>; first: Row | undefined }) {
   const [params] = useSearchParams();
   const said = <span className="dim">{row.note ?? `${row.count} ${row.count === 1 ? 'state' : 'states'}`}</span>;
-  if (first?.kind !== 'case' || first.removed)
+  const removed = first?.kind === 'case' && first.removed;
+  if (first?.kind !== 'case' || removed)
     return (
       <>
-        {row.section} {said}
+        <span className={removed ? 'mx-gone' : undefined}>{row.section}</span> {said}
       </>
     );
   const to = `?${withChange(params, { view: undefined, case: first.item.id, shot: undefined }).toString()}`;
