@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designApprovalsRequest = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-request.schema.json","title":"DesignApprovalsRequest","description":"Components and Stylesheet pages approved at a named version, all of them or none. At least one is named.","type":"object","additionalProperties":false,"required":["version"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"alone":{"type":"boolean","description":"Approve the parts by themselves: no state that changed only by them keeps its approval through this. Without it, or false, such states do."},"components":{"type":"array","maxItems":500,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Components by name, such as button. A sheet's are sent together."},"pages":{"type":"array","maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-request.schema.json","title":"DesignApprovalsRequest","description":"Components and Stylesheet pages approved at a named version, all of them or none. At least one is named.","type":"object","additionalProperties":false,"required":["version"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"alone":{"type":"boolean","description":"Approve the parts by themselves: no state that changed only by them keeps its approval through this. Without it, or false, such states do."},"components":{"type":"array","maxItems":500,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Components by name, such as button. A sheet's are sent together."},"pages":{"type":"array","maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."},"states":{"type":"array","maxItems":500,"description":"States approved in the same action, each with an approval of its own at the version.","items":{"type":"object","additionalProperties":false,"required":["screen","states"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"states":{"type":"array","minItems":1,"maxItems":2000,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}}}}}};
 const pattern4 = new RegExp("^[0-9a-f]{32}$", "u");
 const pattern5 = new RegExp("^[a-z0-9][a-z0-9-]{0,39}$", "u");
 
@@ -29,7 +29,7 @@ vErrors.push(err0);
 errors++;
 }
 for(const key0 in data){
-if(!((((key0 === "version") || (key0 === "alone")) || (key0 === "components")) || (key0 === "pages"))){
+if(!(((((key0 === "version") || (key0 === "alone")) || (key0 === "components")) || (key0 === "pages")) || (key0 === "states"))){
 const err1 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err1];
@@ -179,14 +179,173 @@ vErrors.push(err12);
 errors++;
 }
 }
-}
-else {
-const err13 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.states !== undefined){
+let data6 = data.states;
+if(Array.isArray(data6)){
+if(data6.length > 500){
+const err13 = {instancePath:instancePath+"/states",schemaPath:"#/properties/states/maxItems",keyword:"maxItems",params:{limit: 500},message:"must NOT have more than 500 items"};
 if(vErrors === null){
 vErrors = [err13];
 }
 else {
 vErrors.push(err13);
+}
+errors++;
+}
+const len2 = data6.length;
+for(let i2=0; i2<len2; i2++){
+let data7 = data6[i2];
+if(data7 && typeof data7 == "object" && !Array.isArray(data7)){
+if(data7.screen === undefined){
+const err14 = {instancePath:instancePath+"/states/" + i2,schemaPath:"#/properties/states/items/required",keyword:"required",params:{missingProperty: "screen"},message:"must have required property '"+"screen"+"'"};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+if(data7.states === undefined){
+const err15 = {instancePath:instancePath+"/states/" + i2,schemaPath:"#/properties/states/items/required",keyword:"required",params:{missingProperty: "states"},message:"must have required property '"+"states"+"'"};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
+}
+errors++;
+}
+for(const key1 in data7){
+if(!((key1 === "screen") || (key1 === "states"))){
+const err16 = {instancePath:instancePath+"/states/" + i2,schemaPath:"#/properties/states/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+}
+if(data7.screen !== undefined){
+let data8 = data7.screen;
+if(typeof data8 === "string"){
+if(!pattern5.test(data8)){
+const err17 = {instancePath:instancePath+"/states/" + i2+"/screen",schemaPath:"#/properties/states/items/properties/screen/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+if(vErrors === null){
+vErrors = [err17];
+}
+else {
+vErrors.push(err17);
+}
+errors++;
+}
+}
+else {
+const err18 = {instancePath:instancePath+"/states/" + i2+"/screen",schemaPath:"#/properties/states/items/properties/screen/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+}
+if(data7.states !== undefined){
+let data9 = data7.states;
+if(Array.isArray(data9)){
+if(data9.length > 2000){
+const err19 = {instancePath:instancePath+"/states/" + i2+"/states",schemaPath:"#/properties/states/items/properties/states/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+if(data9.length < 1){
+const err20 = {instancePath:instancePath+"/states/" + i2+"/states",schemaPath:"#/properties/states/items/properties/states/minItems",keyword:"minItems",params:{limit: 1},message:"must NOT have fewer than 1 items"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+const len3 = data9.length;
+for(let i3=0; i3<len3; i3++){
+let data10 = data9[i3];
+if(typeof data10 === "string"){
+if(!pattern5.test(data10)){
+const err21 = {instancePath:instancePath+"/states/" + i2+"/states/" + i3,schemaPath:"#/properties/states/items/properties/states/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+}
+else {
+const err22 = {instancePath:instancePath+"/states/" + i2+"/states/" + i3,schemaPath:"#/properties/states/items/properties/states/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+}
+}
+else {
+const err23 = {instancePath:instancePath+"/states/" + i2+"/states",schemaPath:"#/properties/states/items/properties/states/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+}
+}
+else {
+const err24 = {instancePath:instancePath+"/states/" + i2,schemaPath:"#/properties/states/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+}
+}
+else {
+const err25 = {instancePath:instancePath+"/states",schemaPath:"#/properties/states/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
+}
+errors++;
+}
+}
+}
+else {
+const err26 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
 }
 errors++;
 }

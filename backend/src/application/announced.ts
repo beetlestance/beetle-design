@@ -123,8 +123,10 @@ export function announcedReviews(store: DesignReviewStore, feed: LiveFeed): Desi
   return {
     ...store,
     ...announcedComments(store, feed),
-    approveParts: (project, approvals) => after(feed, project, store.approveParts(project, approvals), done),
-    clearParts: (project, parts) => after(feed, project, store.clearParts(project, parts), always),
+    approveParts: (project, approvals, decisions) =>
+      after(feed, project, store.approveParts(project, approvals, decisions), done),
+    clearParts: (project, parts, decisions) =>
+      after(feed, project, store.clearParts(project, parts, decisions), always),
     decide: (project, decision) => after(feed, project, store.decide(project, decision), done),
     clear: (project, screen) => after(feed, project, store.clear(project, screen), always),
     clearState: (project, at, split) => after(feed, project, store.clearState(project, at, split), done),

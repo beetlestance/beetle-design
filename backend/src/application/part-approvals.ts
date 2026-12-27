@@ -26,9 +26,9 @@ import { boundedCache, entryBytes, megabytes, sharedCache } from './bounded-cach
 import { reader, versionOf, type CarryDeps } from './carried-approvals.js';
 import { hashOfLooks } from './screen-comparison.js';
 
-type Read = ReturnType<typeof reader>;
+export type Read = ReturnType<typeof reader>;
 type Cover = Map<string, string>;
-type Covers = Map<string, { ref: PartRef; cover: Cover }>;
+export type Covers = Map<string, { ref: PartRef; cover: Cover }>;
 
 const coverBytes = (covers: Covers, key: string) =>
   [...covers.values()].reduce((sum, { cover }) => sum + 250 + 130 * cover.size, entryBytes(key));
@@ -42,9 +42,9 @@ const dueTo = sharedCache<PartRef[] | null>(megabytes(4), (refs, key) => entryBy
 const entries = boundedCache<string, boolean>(megabytes(8), (_, key) => entryBytes(key));
 
 /** The version as a reader sees it, so that where presses lead ends no approval. */
-const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo).seen();
+export const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo).seen();
 
-async function coversAt(read: Read, project: string, id: string): Promise<Covers> {
+export async function coversAt(read: Read, project: string, id: string): Promise<Covers> {
   return covers(`${project}|${id}`, async () => {
     const { files, memo } = await seenOf(read, id);
     await setImmediate();
@@ -58,7 +58,7 @@ async function coversAt(read: Read, project: string, id: string): Promise<Covers
 }
 
 /** What of the part differs between the two; empty when it is the same, also when in neither. */
-const differs = (before: Covers, after: Covers, key: string) =>
+export const differs = (before: Covers, after: Covers, key: string) =>
   changedBetween(before.get(key)?.cover ?? new Map(), after.get(key)?.cover ?? new Map());
 
 /** The files that differ, or the tokens, as the answer names them. */
@@ -150,7 +150,7 @@ function withoutStates(files: Files, screen: string): Files {
 
 /** The parts among `changed` whose files can reach the screen; tokens reach any. What the screen
     draws is read once for all of them. */
-function reachingOf(versions: Version[], screen: string, changed: PartRef[]): PartRef[] {
+export function reachingOf(versions: Version[], screen: string, changed: PartRef[]): PartRef[] {
   const drawn = versions.map((v) => ({ v, paths: [...placedBy(v, screen).components] }));
   const paths = new Set(drawn.flatMap((d) => d.paths));
   const artwork = () => versions.some((v) => [...paths].some((path) => pieceOf(v.files, path, v.memo) === 'artwork'));

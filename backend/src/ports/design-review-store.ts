@@ -38,11 +38,15 @@ export interface DesignReviewStore {
     sorted: DesignSorted[];
     parts: DesignPartApproval[];
   }>;
-  /** Sets every approval given, each replacing that part's own, all in one go; `missing` when the
-      design is gone. */
-  approveParts(projectId: string, approvals: readonly DesignPartApproval[]): Promise<'done' | 'missing'>;
-  /** Removes the approvals of these parts, by `partKey`, in one go. */
-  clearParts(projectId: string, parts: readonly string[]): Promise<void>;
+  /** Sets every approval given, each replacing that part's own, and these states' decisions, all in
+      one go; `missing` when the design is gone. */
+  approveParts(
+    projectId: string,
+    approvals: readonly DesignPartApproval[],
+    decisions: readonly DesignDecision[],
+  ): Promise<'done' | 'missing'>;
+  /** Removes the approvals of these parts, by `partKey`, and these states' decisions, in one go. */
+  clearParts(projectId: string, parts: readonly string[], decisions: readonly DesignDecision[]): Promise<void>;
   comment(projectId: string, id: string, direction?: string): Promise<DesignComment | undefined>;
   /** How many comments each direction has in each status. */
   directionCounts(projectId: string): Promise<Map<string, CommentCounts>>;
