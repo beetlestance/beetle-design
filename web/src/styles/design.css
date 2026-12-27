@@ -678,8 +678,30 @@ html:has(.dz-stage.surround-light),
 .cm-tools .cm-own {
   margin-left: 0;
 }
-.cm > .cm-was {
-  align-self: flex-start;
+/* A design's card from another version keeps its first line one row: with every icon it stands
+   closer, where it is from is cut first, and the link only after it. */
+.dz-comments .cm-head:has(> .cm-was),
+.dz-comments .cm-head:has(> .cm-was) .dz-cm-head {
+  gap: var(--space-4);
+}
+.dz-comments .cm-head:has(> .cm-was) :is(.dz-cm-head, .cm-tools) {
+  flex: none;
+}
+.dz-comments .cm-head:has(> .cm-was) :is(.cm-tools, .cm-own) {
+  gap: 0;
+}
+.dz-comments .cm-head:has(> .cm-was) .cm-tools .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+.dz-comments .cm-head > .cm-from {
+  flex-shrink: 999;
+  min-width: 2ch;
+}
+.dz-comments .cm-head > .cm-was {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* How a gone screen or element was: the old page, small and still. */
 .dz-then {

@@ -163,20 +163,13 @@ function SeeThen(props: ItemProps) {
   );
 }
 
-/** Whether the reader may edit, delete or resolve it: their own while it is unresolved; an Admin
-    anyone's. */
-function useOwnTools({ placed: { comment: c }, reviewing }: ItemProps) {
-  const admin = useProjectRole() === 'admin';
-  return !reviewing.readOnly && (c.by === reviewing.you || admin) && isUnfixed(c);
-}
-
-/** Edit, delete and resolve. */
+/** Edit, delete and resolve: the author's while it is unresolved; an Admin's on anyone's. */
 function Own(props: ItemProps & { onEdit: () => void }) {
   const { placed, reviewing, onEdit } = props;
   const c = placed.comment;
   const own = c.by === reviewing.you;
-  const offered = useOwnTools(props);
-  if (!offered) return null;
+  const admin = useProjectRole() === 'admin';
+  if (reviewing.readOnly || !(own || admin) || !isUnfixed(c)) return null;
   const { move, remove, saving } = reviewing.writes;
   return (
     <OwnActions
@@ -274,7 +267,13 @@ function Subject(props: ItemProps) {
   return (
     <>
       <OnPart {...props} />
-      {past && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
+      {past && !workspace.direction && (
+        <ThenPicture
+          project={workspace.project}
+          comment={c}
+          version={labelOfId(workspace.answer.versions, c.version)}
+        />
+      )}
     </>
   );
 }
@@ -293,8 +292,6 @@ export function DesignCommentItem(props: ItemProps) {
   const textId = useId();
   const [editing, setEditing] = useState(false);
   const answering = useAnswering();
-  // With all its icons the head has no room for the link, which then stands under it.
-  const crowded = useOwnTools(props);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
@@ -317,12 +314,11 @@ export function DesignCommentItem(props: ItemProps) {
           <span className="cm-status">{STATUS[c.status]}</span>
         </button>
         <From {...props} />
-        {!crowded && <SeeThen {...props} />}
+        <SeeThen {...props} />
         <Tools {...props} answering={answering} onEdit={() => setEditing(true)} />
       </div>
       {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
       <Subject {...props} />
-      {crowded && <SeeThen {...props} />}
       {editing && isUnfixed(c) ? (
         <CommentEdit
           text={c.text}

@@ -6,6 +6,7 @@ import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import type { Placed } from './places.js';
+import { KeepPictures } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
@@ -52,10 +53,12 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
           <p>{goneResolved.length ? 'No open comments.' : NONE}</p>
         </Message>
       )}
-      <List {...{ workspace, reviewing }} list={gone} />
-      <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
-        <List {...{ workspace, reviewing }} list={goneResolved} />
-      </ResolvedFold>
+      <KeepPictures>
+        <List {...{ workspace, reviewing }} list={gone} />
+        <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
+          <List {...{ workspace, reviewing }} list={goneResolved} />
+        </ResolvedFold>
+      </KeepPictures>
       <ApproveFoot />
     </section>
   );

@@ -11,6 +11,7 @@ import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import { useChangedSince } from './handoff/data.js';
 import { someOf } from './handoff/words.js';
+import { KeepPictures } from './ThenPicture.js';
 import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import { useQueryChange } from './view.js';
@@ -261,7 +262,9 @@ export function DesignComments(
           {writes.error.message}
         </p>
       )}
-      <List {...{ workspace, reviewing }} said={variant !== undefined} component={component} />
+      <KeepPictures>
+        <List {...{ workspace, reviewing }} said={variant !== undefined} component={component} />
+      </KeepPictures>
       {variant && reviewing.pin && <HowTo {...variant} />}
       <ApproveFoot />
     </section>

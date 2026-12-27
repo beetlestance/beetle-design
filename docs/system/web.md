@@ -506,9 +506,10 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   away above the resolved ones. Comments on screens the version no longer has are behind a line at
   the foot of the states.
 - **Comments from earlier versions**, still in place, moved or gone, say where they are from, with
-  **See it as it was** beside it and a small still picture of that version with the part outlined.
-  A card's first line is one row: where Edit, Delete and Resolve are offered too, **See it as it
-  was** stands under the picture instead, and a long "from …" is cut, told whole on its hover label.
+  **See it as it was** beside it, and **As it was**, closed at first, which opens in the card a small
+  still picture of that version with the part outlined, read only then. Each card stays open or
+  closed while the panel is up. A card's first line is one row: a long "from …" is cut, told whole
+  on its hover label.
   **Copy link** says "Link copied." above the bottom bar; where the clipboard refuses, the link is
   offered at the top right to copy by hand (`CopyCommentLink.tsx`).
   Visible historical comments ask the worker to locate the saved file, element ID and optional
