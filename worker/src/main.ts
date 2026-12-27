@@ -4,7 +4,7 @@ import { preview } from './preview.js';
 import type { Session } from './surface.js';
 import { createServer, type Socket } from 'node:net';
 import { readFileSync, unlinkSync } from 'node:fs';
-import { channel } from '@beetle-design/contracts/render';
+import { channel, QUIET_MS } from '@beetle-design/contracts/render';
 import { chrome } from './chrome.js';
 import { archive, digest } from './images.js';
 import { compare } from './compare.js';
@@ -106,6 +106,8 @@ async function run(socket: Socket) {
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
   const open = () => openSession(scope, stop.signal);
+  // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
+  socket.setTimeout(QUIET_MS);
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'preview') {

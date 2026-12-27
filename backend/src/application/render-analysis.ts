@@ -1,8 +1,9 @@
 import { createConnection } from 'node:net';
 import { checkDesignResults, type DesignAnalysisRequest } from '@beetle-design/contracts';
-import { channel } from '@beetle-design/contracts/render';
+import { channel, QUIET_MS } from '@beetle-design/contracts/render';
 import { keepDesignResults, type ResultDeps } from './design-results.js';
 import { openManifest } from './design.js';
+import type { Job } from './render-pair.js';
 import { readManifest, type Place, type WorkspaceDeps } from './direction-files.js';
 
 export async function saveAnalysis(deps: ResultDeps, project: string, message: unknown) {
@@ -73,7 +74,7 @@ export async function fillAnalysis(
   deps: WorkspaceDeps & ResultDeps,
   project: string,
   version: string,
-  signal: AbortSignal,
+  { signal, saved }: Job,
 ) {
   const manifest = await readManifest(deps, { project }, version);
   if (!manifest.ok) return;
@@ -82,6 +83,7 @@ export async function fillAnalysis(
     signal,
   });
   const wire = channel(socket);
+  socket.setTimeout(QUIET_MS);
   try {
     await wire.send(['sweep', version, null, project]);
     for (;;) {
@@ -93,7 +95,7 @@ export async function fillAnalysis(
       }
       const lookup = checkDesignResultsFindRequest(message);
       if (!lookup.ok) {
-        await saveAnalysis(deps, project, message);
+        saved((await saveAnalysis(deps, project, message)).results.length);
         continue;
       }
       const { names } = lookup.value;

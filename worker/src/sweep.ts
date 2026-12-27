@@ -45,10 +45,13 @@ async function complete(wire: Channel, session: Session, group: Group, jobs: Job
   const known = new Map<string, boolean>(entries);
   const { design, screen, profile } = group;
   let results: DesignResults['results'] = [];
+  let sent = Date.now();
   const flush = async () => {
     if (results.length) await wire.send({ results });
     results = [];
+    sent = Date.now();
   };
+  const due = () => results.length >= 12 || Date.now() - sent >= 2000;
   if (jobs.some((j) => !known.has(j.load))) {
     const loads = await run(session, design, { kind: 'coverage', screen: screen.id, profile });
     for (const r of loads.results) if ('loads' in r.result) known.set(r.name, r.result.loads);
@@ -64,8 +67,10 @@ async function complete(wire: Channel, session: Session, group: Group, jobs: Job
     } catch {
       session.signal.throwIfAborted();
       console.warn('Check incomplete. A later request can retry it.');
+      // Checks that keep failing must not leave the backend hearing nothing.
+      await wire.send({ results: [] });
     }
-    if (results.length >= 12) await flush();
+    if (due()) await flush();
   }
   await flush();
 }
