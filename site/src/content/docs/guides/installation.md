@@ -94,7 +94,7 @@ the newest 20; an installation upgraded from an earlier release starts on **Keep
 
 With the newest 20, older versions of screenshots lose their pictures: kept are the newest 20
 "and always any version that an unresolved comment or an approval refers to" (a comment that is
-open, or fixed and not yet resolved; an approval that still counts). The version, its date,
+open, or fixed and not yet resolved; an approval not taken back). The version, its date,
 summary, comments and decisions stay; opening it says when its pictures were cleared, and it takes
 no new comment or approval. Designs are not affected. Turning this on first says how many versions lose their
 pictures now and how much space that frees. **Cleared pictures cannot be brought back** except

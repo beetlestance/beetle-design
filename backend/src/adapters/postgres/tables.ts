@@ -31,4 +31,5 @@ export const tables = [
   'installation_settings',
   'design_results',
   'design_part_approvals',
+  'shot_verdicts',
 ] as const;

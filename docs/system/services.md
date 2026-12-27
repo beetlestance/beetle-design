@@ -26,12 +26,14 @@ Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores
 is asynchronous and has one adapter for each.
 
 - **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
-  now 24 (`migrations.ts`). Runs on the backend's main thread.
+  now 25 (`migrations.ts`). Runs on the backend's main thread.
 - **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 15 (= SQLite 24). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 16 (= SQLite 25). Step 25 (PostgreSQL 16) adds `shot_verdicts`
+  ([newer screenshots](review.md#approvals-and-newer-screenshots)); an earlier release refuses the
+  database (`schema_newer`), so going back means restoring a backup. Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer
@@ -95,8 +97,9 @@ everything.
 
 **Which versions keep pictures**: the newest 20 by arrival, "and always any version that an
 unresolved comment or an approval refers to": the version of a comment that is open, reopened or fixed and not resolved (and the one
-its fix names), and the version an [approval that still counts](review.md#status) was made on
-(`decidedOn`). Who wrote the comment does not matter.
+its fix names), and the version each approval not taken back was made on (`decidedOn`): newer
+screenshots are [compared with it](review.md#approvals-and-newer-screenshots), also after a comment
+ended the approval. Who wrote the comment does not matter.
 
 **What clearing does**: sets `revisions.cleared_at` and deletes the version's `revision_files`
 rows and its uploads' `upload_files` rows, all but the manifest's. The blob, image and thumbnail
@@ -125,8 +128,9 @@ version marked but not finished (a restart) is finished by a later run while the
   decision on a cleared version with 409 `pictures_cleared`, checked in the write's own
   transaction, so a clearing cannot slip between. What exists can still be changed, resolved
   included, and a decision withdrawn.
-- A comment on a cleared version is resolved, which is final. An approval that stopped counting
-  and counts again (the later comment was deleted) stays on its version, pictures gone.
+- A comment on a cleared version is resolved, which is final. An approval ended by a comment before
+  releases kept its version may have lost its pictures; if the comment is deleted and a later
+  screenshot has other bytes, it reads `approve-again`.
 - The same pictures pushed, or imported from a `.zip`, again are stored again as a new version.
 
 **Audit**: one `access` row for each change of the setting, and one `screenshots_cleared` row

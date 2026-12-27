@@ -26,5 +26,5 @@ export interface UploadDeps {
   runtime: Runtime;
   jobs: Map<string, SealJob>;
   /** After a revision is published: old screenshots may now be due. Unset for the sample. */
-  published?: () => void;
+  published?: (projectId: string) => void;
 }

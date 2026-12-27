@@ -18,6 +18,7 @@ import {
   undoApproval,
 } from './reviewEdits.js';
 import { caseOf, isOpen, STATUS_LABEL, statusOf, type ReviewComment } from './reviewState.js';
+import { standingAt } from './lapse.js';
 import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
 import { usePinPlacing } from './usePinPlacing.js';
 
@@ -152,7 +153,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
     file,
     newer,
     entry,
-    status: statusOf(file, item?.id ?? ''),
+    ...standingAt(file, item?.id),
     you: file?.you,
     people: file?.people,
     open,

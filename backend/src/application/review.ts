@@ -13,7 +13,8 @@ import {
 import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../domain/review-legacy.js';
 import { upgradeLegacy, upgradeResolutions } from '../domain/review-legacy.js';
 import { mergeReview, type Merged } from '../domain/review-merge.js';
-import { reviewStatus } from '../domain/review-status.js';
+import type { CaseLapse } from '../domain/look-approvals.js';
+import { caseStatus } from '../domain/review-status.js';
 import { judgedRevisions } from '../domain/screenshots.js';
 import type { AuditEvent } from '../domain/audit.js';
 import { actorsOf, peopleOf, type Directory } from '../domain/people.js';
@@ -30,23 +31,35 @@ export interface ReviewDeps {
   newId: () => string;
   /** The provider accounts known here: who each actor is, and who `admin` is. */
   directory: (actors: Iterable<string>) => Promise<Directory>;
+  looks: LookApprovals;
+}
+
+/** Which approvals newer screenshots have ended (look-approvals.ts). */
+export interface LookApprovals {
+  /** The cases whose approval does not hold at the revision, an id or `latest`, and why. */
+  lapses(projectId: string, revisionId: string, cases: ReviewFile['cases']): Promise<ReadonlyMap<string, CaseLapse>>;
+  /** Asks for whatever the newest revision still needs compared. */
+  look(projectId: string): Promise<void>;
 }
 
 /** What reading a stored review needs. */
 export type ReviewReads = Pick<ReviewDeps, 'projects' | 'reviews' | 'blobs'>;
 
-/** A review as the installation answers it: with each case's status, who is reading, and `people`,
-    each actor it names as a display name. */
+/** A review as the installation answers it through a revision: with each case's status there, the
+    approvals that revision has ended (`lapsed`), who is reading, and `people`, each actor it names
+    as a display name. */
 export async function asAnswered(
-  deps: Pick<ReviewDeps, 'directory'>,
-  file: ReviewFile,
+  deps: Pick<ReviewDeps, 'directory' | 'looks'>,
+  { file, projectId, revisionId }: { file: ReviewFile; projectId: string; revisionId: string },
   you: string,
 ): Promise<ReviewFile> {
   const actors = actorsOf(file);
+  const lapsed = await deps.looks.lapses(projectId, revisionId, file.cases);
   const statuses = Object.fromEntries(
-    Object.entries(file.cases).map(([id, entry]) => [id, reviewStatus(entry, entry.comments)]),
+    Object.entries(file.cases).map(([id, entry]) => [id, caseStatus(entry, lapsed.has(id))]),
   );
-  return { ...file, statuses, you, people: peopleOf(actors, await deps.directory(actors)) };
+  const why = lapsed.size > 0 ? { lapsed: Object.fromEntries(lapsed) } : {};
+  return { ...file, statuses, ...why, you, people: peopleOf(actors, await deps.directory(actors)) };
 }
 
 export interface ReviewWrite {
@@ -149,7 +162,9 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
   const shots = await loadShots(deps, request.projectId, named);
   // Read before the merge, which names revisions synchronously; a fix's revision is looked up here.
   const refs = await deps.projects.revisionRefs(request.projectId);
+  const lapsed = await deps.looks.lapses(request.projectId, detail.revision.id, current.file.cases);
   const anchors: Anchors = {
+    lapsed: new Set(lapsed.keys()),
     current: detail.revision.id,
     shots: (id) => shots.get(id),
     revisionNamed: (name) => revisionByName(refs, name),
@@ -167,5 +182,7 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
   const judged = judgedRevisions(current.file, file);
   if (!(await deps.reviews.write(request.projectId, expected, file, deps.now().toISOString(), { records, judged })))
     return refused(deps, request.projectId, judged);
+  // An approval made on an older revision has newer screenshots to be compared with.
+  void deps.looks.look(request.projectId);
   return { ok: true, value: { version: expected + 1, file } };
 }

@@ -3,6 +3,7 @@
    import (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes as SQLite
    does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
 import { organisationsStep, type Step } from './organisations-step.js';
+import { verdictsStep } from './verdicts-step.js';
 import { partsStep } from './parts-step.js';
 import { resultsStep } from './results-step.js';
 
@@ -363,6 +364,7 @@ export const migrations: readonly Step[] = [
    INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
   resultsStep, // 14: what browsers found on a design.
   partsStep, // 15: the approvals of components and Stylesheet pages (SQLite's 24).
+  verdictsStep, // 16: what comparing screenshots found (SQLite's 25).
 ];
 
 export const schemaVersion = migrations.length;

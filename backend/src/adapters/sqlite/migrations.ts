@@ -1,5 +1,6 @@
 /* Numbered forward migrations. A released step is never edited; a new step is appended.
    `PRAGMA user_version` records the last step applied. */
+import { verdictsStep } from './verdicts-step.js';
 import { resultsStep } from './results-step.js';
 import { organisationsStep, type Step } from './organisations-step.js';
 
@@ -391,8 +392,8 @@ export const migrations: readonly Step[] = [
      body TEXT NOT NULL,
      PRIMARY KEY (project_id, part)
    ) STRICT;`,
+  verdictsStep, // 25: what comparing approved screenshots with newer ones found.
 ];
-
 export const schemaVersion = migrations.length;
 
 /** Run in the migration's transaction when the database had no schema before it. */

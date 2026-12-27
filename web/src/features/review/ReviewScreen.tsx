@@ -325,7 +325,8 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
 }
 
 /** What the panel's foot approves: the screen's states, or the state on view. */
-const footOf = ({ state, why, scope }: Screen) => (scope.whole ? scope.approving : approvingOf(state.work, why));
+const footOf = ({ state, why, scope }: Screen) =>
+  scope.whole ? scope.approving : approvingOf(state.model, state.work, why);
 
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
 function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
