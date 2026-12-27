@@ -67,13 +67,15 @@ interface PickProps {
   hover: string;
   heading: string;
   entries: MenuEntry[];
+  /** Marks View as, which the bar makes room for (play.css). */
+  viewsAs?: boolean;
 }
 
 /** A menu of the bar that says what is chosen. */
-function Pick({ shown, label, hover, heading, entries }: PickProps) {
+function Pick({ shown, label, hover, heading, entries, viewsAs }: PickProps) {
   return (
     <MenuButton
-      className="dock-select play-pick"
+      className={viewsAs ? 'dock-select play-pick is-as' : 'dock-select play-pick'}
       aria-label={label}
       hover={hover}
       menu={{ heading, entries, place: 'above', rests: true }}
@@ -113,6 +115,7 @@ function ActorPick({ play }: { play: Play }) {
       label={`View as: ${actor.name}`}
       hover="View as"
       heading="View as"
+      viewsAs
       entries={entriesOf(actors, actor.id, viewAs)}
     />
   );

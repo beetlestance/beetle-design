@@ -42,6 +42,22 @@
     gap: var(--space-4);
   }
 }
+/* View as takes room of its own: with it, the sizes (`v`) go too, and long names are cut shorter. */
+@container screen (width < 1000px) {
+  .rv-dock:has(.play-pick.is-as) {
+    gap: var(--space-4);
+  }
+}
+@container screen (width < 1440px) {
+  .rv-dock:has(.play-pick.is-as) .play-name {
+    max-width: 96px;
+  }
+}
+@container screen (width < 1240px) {
+  .rv-dock:has(.play-pick.is-as) .is-size {
+    display: none;
+  }
+}
 .play-name {
   overflow: hidden;
   max-width: 140px;

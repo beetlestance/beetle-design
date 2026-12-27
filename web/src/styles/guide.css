@@ -57,6 +57,7 @@
   right: var(--edge);
   left: var(--edge);
   width: fit-content;
+  max-width: calc(100% - 2 * var(--edge));
   margin-inline: auto;
   padding-bottom: var(--space-32);
   pointer-events: none;
