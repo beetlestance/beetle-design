@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- The worker reuses component styles when switching between the two versions under comparison.
+  List rows skip unrelated attributes during binding. Worker logs break page load time down
+  into steps, including the first animation query that can trigger layout.
+
 - Accessibility checks spend less time reading styles on screens with many hidden states.
   Worker logs separate page preparation, rule execution and restoration.
 - When a preview or requested analysis is waiting, comparison leaves extra checks on the

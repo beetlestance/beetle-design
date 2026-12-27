@@ -893,6 +893,12 @@ stepping between states. Checks groups outstanding requests by viewport.
 
 ### Checks
 
+The worker keeps a single live drawing. Each of the two immutable component dictionaries in
+the comparison frame can reuse its ordered component sheets (`frame/scoped.ts`). Their weak
+keys allow the sheets to be released with the dictionary. A cloned template and a new list
+row use the same binding attribute filter. The worker returns [page load timings](services.md#where-a-job-spends-its-time)
+alongside the drawing result. The viewer does not collect them.
+
 The worker bundles axe-core with its licence notice. After the comparison reads the fingerprint
 and any required pixels, Checks restores the design's transition settings and reads the same
 current page. The first theme gets full checks at each size. Other themes get colour checks

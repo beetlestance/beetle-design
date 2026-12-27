@@ -1,4 +1,4 @@
-import { ATTR_PREFIX, MARK_PREFIX } from '@beetle-design/contracts/attributes';
+import { binds } from './attrs.js';
 import { listen } from './listen.js';
 import type { LoadPayload } from './protocol.js';
 
@@ -16,14 +16,6 @@ function clone({ components, screen, screenPath }: LoadPayload) {
   const at = (i: number) => elements.item(i);
   return { root, lists: entry.lists.map(at), bindings: entry.bindings.map(at) };
 }
-
-const binds = (name: string) =>
-  name === 'data-k' ||
-  name === 'data-v' ||
-  name === 'data-when' ||
-  name.startsWith(ATTR_PREFIX) ||
-  name.startsWith(MARK_PREFIX) ||
-  name.startsWith('data-bind-');
 
 // Collect binding positions while measuring the inert tree. The ordinary row
 // binder owns everything inside a list, including nested lists.

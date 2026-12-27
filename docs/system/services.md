@@ -338,6 +338,24 @@ can still produce different layouts on other machines.
 
 ### Where a job spends its time
 
+The parts of `draw.load` have the prefix `draw.load.`. A successful in-place change has
+`reuse`. A redraw has the following parts, in order.
+
+| Part | Work |
+|---|---|
+| `prepare`, `reset` | Check for in-place reuse, then clear previous conditions and set up the still page |
+| `styles` | Set the theme and install the design and component sheets |
+| `parse`, `expand`, `remember` or `clone` | Make and index the template on a miss, or copy an existing template |
+| `bind`, `replace` | Bind rows and content, replace the DOM and release the old tree |
+| `open`, `conditions` | Position cells, open the state and apply viewing conditions |
+| `animationQuery`, `hold` | First animation lookup, which can force style and layout, then finish or pause animations |
+| `finish` | Restore scroll position and record the drawing |
+
+For either path, `overhead` is the remainder of the driver's load timer outside those steps.
+It includes frame readiness, sizing and message delivery. The driver's load starts after decoding
+the payload and ends before reading the fingerprint. A browser can defer style or layout work
+until a later step needs it. The times say where the worker waited.
+
 Within `check.accessibility`, the worker times preparing the page (`.prepare`), running the rules
 and collecting findings (`.rules`), and putting the nodes back (`.restore`). These three times
 are already included in the accessibility total.

@@ -30,12 +30,14 @@ export async function draw(
   const base = shared.get(side);
   if (!base) throw new Error('Missing version inputs');
   const from = performance.now();
-  const reason = await frame.load({ ...base, ...payload }, size);
+  const { reason, took } = await frame.load({ ...base, ...payload }, size);
   const loaded = performance.now();
-  if (loadOnly) return { answer: reason, load: loaded - from, read: 0 };
+  const load = loaded - from;
+  took.overhead = Math.max(0, load - Object.values(took).reduce((a, b) => a + b, 0));
+  if (loadOnly) return { answer: reason, load, took, read: 0 };
   if (reason !== null) throw new Error('Page failed to load');
   const answer = await frame.see(size);
-  return { answer, load: loaded - from, read: performance.now() - loaded };
+  return { answer, load, took, read: performance.now() - loaded };
 }
 
 export async function focus(anchor: Revealed) {

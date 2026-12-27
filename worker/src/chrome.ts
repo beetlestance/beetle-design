@@ -133,7 +133,7 @@ const STAGES: Partial<Record<keyof typeof Driver, string>> = {
 };
 /** The rest read the version's own files: its stamps, its opening targets, its content. */
 const stageOf = (method: keyof typeof Driver) => STAGES[method] ?? 'inputs';
-type Drawn = { answer: unknown; load: number; read: number };
+type Drawn = { took: Record<string, number>; answer: unknown; load: number; read: number };
 
 function operations(call: ReturnType<typeof driverCall>) {
   let last: object | undefined;
@@ -206,6 +206,7 @@ export async function chrome(driver: string, signal: AbortSignal) {
         const draw = 'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}';
         const drawn = (await timed('draw', () => call(draw, side, body, { width, height }, loadOnly))) as Drawn;
         const { answer: result, load, read } = drawn;
+        parts('draw.load', drawn.took);
         parts('draw', loadOnly ? { load } : { load, fingerprint: read });
         sent.set(side, Reflect.get(payload, 'components'));
         if (loadOnly) {
