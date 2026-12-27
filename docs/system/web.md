@@ -499,7 +499,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   (those of the chosen screens, or of all while none is chosen), the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
   Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
-- **Compare** (`?against=<version>`): from the dock's Compare, or "Compare with vN" under a named version in the picker,
+- **Compare** (`?against=<version>`): from the dock's Compare, or "Compare v2 with v1" at the end of the picker
+  (for the version on view, and also for a draft after the newest named one, "Compare v3 draft with v2"),
   the two versions live side by side, between Review's [screens list](#the-screens-line) and its right
   panel. After's caption ends with what the pages draw differently (**Changed · N regions**). The right
   panel has a third tab, **Changes** (`panel=changes`), only while comparing and on view when
@@ -1334,7 +1335,9 @@ markup, its own states.json entry or its own content changed stays listed. So do
 approved, and each state that a part approved alone changed ("changed by Button"). The counts and the
 link leave out states whose approval stands again; those states stay off Screens.
 
-While comparing, a component or Stylesheet page is drawn as both versions have it
+On a component or Stylesheet page the dock's Compare has one thing to offer, the named version before,
+so a press compares with it (`ComparePart`); the path then changes which. The picker's Compare keeps the
+part on view too. While comparing, a component or Stylesheet page is drawn as both versions have it
 (`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
 difference; a page side by side or alone. Its panel is the part's own, with **Uses** (components),
 **Comments** and **Approve**. Previous, next, `j` and `k` go through the open section. **Approve** on

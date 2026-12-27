@@ -1,13 +1,13 @@
 /* A component in Review: it stands alone on the stage in place of a screen, or with the others of its
    sheet, with their comments. It is approved as a state is, a sheet in one go, and has neither
-   Inspect, Play nor Compare. */
+   Inspect nor Play. */
 import { useMemo, useState } from 'react';
-import { CompareOff } from '../../components/DockParts.js';
 import type { Off, Mode } from '../../components/Modes.js';
 import { Message } from '../../components/Message.js';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
+import { ComparePart } from './CompareButton.js';
 import { useBreakLook } from './breakUi/useBreakLook.js';
 import { toComponent } from './componentSection.js';
 import { ComponentPanel } from './ComponentPanel.js';
@@ -249,7 +249,7 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
         chrome={chrome}
         size={{ current: breaks.viewport.id }}
         zoom={{ zoom, scale: percent / 100 }}
-        compare={<CompareOff why="open a screen to compare it" />}
+        compare={<ComparePart workspace={workspace} />}
         play={{ mode: 'comment', onMode: () => undefined, off: OFF }}
         playing={undefined}
       />
