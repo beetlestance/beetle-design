@@ -42,15 +42,26 @@ function itemsOf(design: Design, profile: string, key: string): unknown[] {
   return Array.isArray(items) ? (items as unknown[]) : [];
 }
 
+/** The outermost list an element is a row of, or is in a row of: rows of a list inside a row are
+    not told apart. */
+function outerListOf(el: Element): Element | null | undefined {
+  let list = el.parentElement?.closest('[data-each]');
+  for (let at = list; at; at = at.parentElement?.closest('[data-each]')) list = at;
+  return list;
+}
+
 /** The list an element is a row of, or is in a row of; undefined outside a list. */
 export function listedAt(design: Design, anchor: Anchor, { screen, profile }: ListLook): Listed | undefined {
   const el = drawnAt(design, anchor, screen)[0]?.el;
-  const list = el?.parentElement?.closest('[data-each]');
+  const list = el && outerListOf(el);
   if (!el || !list) return undefined;
   let row = el;
   while (row.parentElement && row.parentElement !== list) row = row.parentElement;
   const key = under(chainOf(list), list.getAttribute('data-each') ?? '');
-  const shown = [row, ...row.querySelectorAll('[data-k]')].flatMap((node) => {
+  const own = [row, ...row.querySelectorAll('[data-k]')].filter(
+    (node) => node.parentElement?.closest('[data-each]') === list,
+  );
+  const shown = own.flatMap((node) => {
     const own = node.getAttribute('data-k');
     return own === null ? [] : [inRow(node, own)];
   });

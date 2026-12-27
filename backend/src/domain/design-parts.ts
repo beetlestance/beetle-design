@@ -3,13 +3,21 @@
    them is as it was. The files have passed the other checks. Pure. */
 import { isDataPath, type DesignStates } from '@beetle-design/contracts';
 import { statesNamed } from '@beetle-design/contracts/address';
-import { ATTR_PREFIX, isFillable, isMarkName, MARK_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import {
+  ATTR_PREFIX,
+  isFedProperty,
+  isFillable,
+  isMarkName,
+  MARK_PREFIX,
+  PROP_PREFIX,
+} from '@beetle-design/contracts/attributes';
 import { rulesOf, styleLineRules } from './css-rules.js';
 import type { Element } from './design-html.js';
 import type { Reading } from './design-reading.js';
 import type { DesignProblem, DesignText } from './design.js';
 import type { Files, Parts } from './handoff-parts.js';
 import { motionProblems, MOTIONS_FILE } from './motions.js';
+import { member, schemaOf, schemaPath, valuesOf } from './row-values.js';
 
 interface Source {
   path: string;
@@ -118,32 +126,18 @@ function useProblems(source: Source, use: Element, slots: ReadonlyMap<string, Se
   if (offered) fillProblems(source, use, offered, say);
 }
 
-const member = (value: unknown, path: string): unknown =>
-  path
-    .split('.')
-    .reduce<unknown>(
-      (at, k) => (typeof at === 'object' && at !== null && Object.hasOwn(at, k) ? Reflect.get(at, k) : undefined),
-      value,
-    );
-
 const isObject = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const schemaPath = (path: string) => `properties.${path.replaceAll('.', '.properties.')}`;
-
-/** Whether the content schema or a fixture has an object there. */
+/** Whether the content schema or a fixture has an object there, in a list's rows too. */
 function contentOf(files: Files) {
-  const read = (name: string) => JSON.parse(files.get(name) ?? 'null') as unknown;
-  const schema = read('content.schema.json');
-  const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).map(read);
-  const found = (at: unknown, under: unknown) => isObject(member(at, 'properties')) || isObject(under);
-  return ({ path, row }: Parts['data'][number]): boolean => {
-    if (found(member(schema, schemaPath(path)), undefined) || fixtures.some((f) => isObject(member(f, path))))
-      return true;
-    if (!row) return false;
-    const items = member(schema, `${schemaPath(row.list)}.items`);
-    const rows = fixtures.flatMap((f) => [member(f, row.list)].flat());
-    return found(member(items, schemaPath(row.path)), undefined) || rows.some((r) => isObject(member(r, row.path)));
-  };
+  const json = (name: string) => JSON.parse(files.get(name) ?? 'null') as unknown;
+  const schema = json('content.schema.json');
+  const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).map(json);
+  const declared = (at: unknown) => isObject(member(at, 'properties'));
+  return ({ path, read }: Parts['data'][number]): boolean =>
+    declared(member(schema, schemaPath(path))) ||
+    declared(schemaOf(schema, read)) ||
+    fixtures.some((f) => isObject(member(f, path)) || valuesOf({ fixture: f, schema }, read).some(isObject));
 }
 
 /** `data` that no screen's content has, followed through the components as the frame follows it. */
@@ -153,7 +147,12 @@ function* dataProblems(files: Files, reading: Reading, say: Say): Generator<void
   // Read once, and only when some screen uses `data`.
   let namesObject: ReturnType<typeof contentOf> | undefined;
   for (const screen of screens) {
-    for (const use of reading.parts(screen).data) {
+    const { data, deep } = reading.parts(screen);
+    if (deep && !seen.has(`${deep.file} ${deep.line}`)) {
+      seen.add(`${deep.file} ${deep.line}`);
+      say(deep.file, deep.line, 'has data-each inside a list that is inside a list; lists go one deep');
+    }
+    for (const use of data) {
       const key = `${use.file} ${use.line} ${use.path}`;
       if (seen.has(key) || (namesObject ??= contentOf(files))(use)) continue;
       seen.add(key);
@@ -219,20 +218,36 @@ function conditionProblems(path: string, el: Element, statesFor: (path: string) 
   }
 }
 
+const FILLED =
+  'aria-*, data-*, role, title, alt, placeholder, value, type, name, maxlength, readonly, disabled, checked, selected, open, tabindex, for, href, data-go, data-move and data-opens';
+
+/** Why this attribute may not be filled on this element; undefined when it may. */
+function nameProblem(el: Element, attribute: string): string | undefined {
+  const name = attribute.slice(ATTR_PREFIX.length);
+  // On a `bd-use` it is one of the use's properties, which the component reads as `prop:`.
+  if (el.tag === 'bd-use')
+    return isFedProperty(name)
+      ? undefined
+      : `has ${attribute} on <bd-use>; name, data, kind and data-bd-*, data-prop-* and data-attr-* cannot be filled, and for where a press goes give a property, such as data-attr-to, and write data-go="prop:to" in the component`;
+  return isFillable(name) ? undefined : `has ${attribute}; only ${FILLED} can be filled`;
+}
+
 /** What is wrong with one `data-attr-*`; undefined when nothing is. */
 function fillProblem(path: string, el: Element, attribute: string, value: string): string | undefined {
-  const name = attribute.slice(ATTR_PREFIX.length);
-  if (!isFillable(name))
-    return `has ${attribute}; only aria-*, role, title, alt, placeholder, value, type, disabled, checked, selected, open, tabindex, for and href can be filled`;
+  const named = nameProblem(el, attribute);
+  if (named) return named;
   const fromUse = value.startsWith(PROP_PREFIX);
   if (fromUse && path.startsWith('screens/')) return `has ${attribute}="${value}"; only a component has a use to read`;
-  if (!fromUse && undrawn.has(el.tag)) return `has ${attribute} on <${el.tag}>, which reads no content; write prop:…`;
+  if (!fromUse && undrawn.has(el.tag) && el.tag !== 'bd-use')
+    return `has ${attribute} on <${el.tag}>, which reads no content; write prop:…`;
   if (!isDataPath(fromUse ? value.slice(PROP_PREFIX.length) : value))
     return `has ${attribute}="${value}"; write a content key, or prop: and a property of the use`;
   return undefined;
 }
 
 function attributeProblems(path: string, el: Element, say: Say) {
+  if (el.attrs.has('data-each') && el.attrs.has('data-k'))
+    say(path, el.line, 'has data-k on a data-each element, which would replace its rows; put it on an element inside');
   for (const [attribute, value] of el.attrs) {
     if (!attribute.startsWith(ATTR_PREFIX)) continue;
     const problem = fillProblem(path, el, attribute, value);

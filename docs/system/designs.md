@@ -61,6 +61,15 @@ and in the viewer `web/src/features/design/drawn.ts`.
   outside it. A component it places reads there too, and its own `data` is a path inside. In a
   list's row, `data` reads from the row's item, else from the fixture, as a row's key does. Without
   `data` everything reads as before. `data` is therefore no `data-prop-` variant.
+- **A list in a row.** An element with `data-each` inside a list's row repeats too. Its key reads
+  the row's own value, else the fixture's, as any key there does; keys in its rows read the inner
+  item, else the fixture, never the outer row's. Element ids are `id.i.j`. One level only: a third is
+  refused on saving and stops the screen. The inner lists of one screen draw at most 1000 rows
+  together; a list outside a row keeps its own limit of 1000. `data-when="empty:…"` reads no row,
+  here as elsewhere.
+- **The list element** is bound with what is around it: its own `data-when`, `data-attr-*`,
+  `data-mark-*`, `data-bind-*` and `data-v` (a `select`'s value) work. `data-k` on it would replace
+  the rows and is refused.
 - **`<bd-slot name>`**: in a template, a place; directly inside a `<bd-use>`, what goes into the
   place of that name. What is given reads and is styled where it is written: the component's `data`
   and `<style>` do not reach it (in a list of the component with no `data` between, it reads the
@@ -97,12 +106,27 @@ security policy holds for it as for every style. Both runtime stamps (`data-bd-f
 - `data-attr-<name>="key"` fills an attribute from the content, read as `data-k` reads (under `data`,
   in a list's rows, else the schema's default; an unknown key stops the screen).
   `data-attr-<name>="prop:label"` takes the use's `label`; when the use gives none, what the template
-  writes stays. On a `bd-use` in a template only `prop:` is read, which hands a property on.
+  writes stays. On a `bd-use` in a template `prop:` hands a property on, and a key gives one from the
+  content (below).
 - The list is closed (`contracts/src/attributes.ts`): `aria-*`, `role`, `title`, `alt`, `placeholder`,
-  `value`, `type`, `disabled`, `checked`, `selected`, `open`, `tabindex`, `for`, `href`. A filled `href`
-  that runs script stops the screen, as one written is refused. `class` is not on it: the styles a
-  thumbnail is sent, and whether a screen differs, are judged by the classes written.
-- `disabled`, `checked`, `selected` and `open` are set or removed: `false`, `0`, `null` and, from the
+  `value`, `type`, `name`, `maxlength`, `readonly`, `disabled`, `checked`, `selected`, `open`,
+  `tabindex`, `for`, `href`, `data-go`, `data-move`, `data-opens` and any other `data-<name>` that
+  `data-mark-<name>` could set, but `data-kind`, `data-style`, `data-piece` and `data-sheet`. `class`,
+  `style`, `src` and event handlers are not on it: the styles a thumbnail is sent, and whether a
+  screen differs, are judged by the classes written.
+- **Values with a grammar** are checked by the frame and on saving (`fillValueProblem`): `data-go`
+  is a screen, `screen.state` or `back`; `data-move` a motion's name; `data-opens` a `data-id`;
+  `maxlength` digits; `href` runs no script. A bad one stops the screen with a message. Given `null`
+  or `""`, the first four are left off. Saving also reads every value the content gives, in every row
+  of every content set a screen is designed for, and refuses a screen, state or motion that is not
+  there (`domain/links.ts`, `row-values.ts`).
+- **On a `bd-use`**, `data-attr-<property>="key"` gives that property from the content, read where
+  the use is written (so in a list's row it is the row's). Every `prop:<property>` in the component
+  reads the key, also what it hands on to a component it places, and the component's element has
+  `data-prop-<property>`. The frame marks such a binding `data-bd-from`, a stamp of its own like
+  `data-bd-data`. Not `name`, `data`, `kind` (decided as the component is placed), `data-bd-*`,
+  `data-prop-*`, `data-attr-*`, `data-go`, `data-move` or `data-opens`.
+- `disabled`, `checked`, `selected`, `open` and `readonly` are set or removed: `false`, `0`, `null` and, from the
   content, empty text remove them.
 - What people read (`title`, `alt`, `placeholder`, `value` and the `aria-` texts) is content: Break
   UI fills it, the outline lists its key, builder notes cover it, and Checks judge it for
@@ -160,7 +184,8 @@ it says the row has moved and has no pin. On another content set, and for a row 
 the row at the number. A fix whose `place` names another element drops the row. The viewer works this out from the
 version's markup and fixtures (`features/design/listRows.ts`); the server keeps and gives back what
 was sent, in the review, the handoff's `handoff.json` and its README. "Task row 3" is named from the
-list's key. A list inside a list is not told apart.
+list's key. Rows of a list inside a row are not told apart: a comment, and a Break UI answer, on one
+is kept on the inner list's element in its outer row.
 
 ### Shown by state
 
@@ -256,6 +281,9 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
 - A component writes it on its own elements, or takes it from the use with `prop:name` (removed when
   the use gives none; not passed on through a nested use). It may be written in a slot, not on
   `bd-use`, `bd-slot` or `template`.
+- `data-attr-data-go` and `data-attr-data-move` take the target from the content, so rows of one list
+  may go to different places ([per use](#per-use)). Unlike a written target, a changed one in the
+  content counts as a change to the screens that bind it.
 - `flows.json`: `{ "flows": [{ "id", "name", "start" }] }`, at most 50; `start` is a screen or
   screen.state. A flow's address is `<installation>/projects/{p}/design/flows/{id}`; the outline
   gives it as `link`, and the handoff lists the flows that start on an included screen. It reads the
@@ -516,7 +544,8 @@ names the direction used instead (null when picks used more than one); `version`
 
 `domain/screen-differs.ts` lists a screen when something it uses changed: its HTML, its entry in
 `states.json`, a component it places (through other components too); a schema or fixture value under
-a content key they bind (inside `data-each`, the list's key); a CSS rule added, removed, changed or
+a content key they bind (inside `data-each`, the list's key, so the whole list with its inner lists
+and the links its rows give); a CSS rule added, removed, changed or
 reordered whose selector can match the classes, ids, attributes and tags in that markup
 (`css-rules.ts`), with the tokens those rules read. A change to `design.json` lists every screen.
 A selector it cannot judge counts as a match, because a missed difference is worse than an extra

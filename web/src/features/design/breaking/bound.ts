@@ -5,7 +5,7 @@
 import { otherKind } from '../componentUses.js';
 import { attributesOf } from '../../../../frame/attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
-import { textKeyOf } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, PROP_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { under } from '../drawn.js';
 import { parseComponent, parseMarkup } from '../markup.js';
@@ -24,11 +24,6 @@ export interface Bound {
   at: Anchor[];
 }
 
-const keysOf = (el: Element) =>
-  attributesOf(el).flatMap((a) =>
-    /^data-(k|v|bind-.+)$/.test(a.name) ? [a.value] : (textKeyOf(a.name, a.value) ?? []),
-  );
-
 /** Where markup is written: its file, the `data` around it, and the list whose rows it is in. */
 interface Writing {
   file: string;
@@ -42,6 +37,15 @@ interface Writing {
   /** The `kind` of the use that placed the component written in, null when it gives none; undefined
       in the screen itself. */
   kind?: string | null | undefined;
+  /** The properties that use takes from content, each with where it reads. */
+  fed?: ReadonlyMap<string, Fed>;
+  /** In a row of a list inside a list's row, whose content stays as the Demo has it. */
+  inner?: boolean;
+}
+
+interface Fed {
+  key: string;
+  from: Writing;
 }
 
 interface Place extends Writing {
@@ -83,6 +87,28 @@ const slotsOf = (use: Element, from: Writing) =>
       .map((slot) => [slot.getAttribute('name') ?? '', { slot, from }]),
   );
 
+/** The content keys an element binds, each where it reads. */
+function keysOf(el: Element, at: Writing): Fed[] {
+  return attributesOf(el).flatMap((a): Fed[] => {
+    if (/^data-(k|v|bind-.+)$/.test(a.name)) return [{ key: a.value, from: at }];
+    const reads = a.value.startsWith(PROP_PREFIX) ? at.fed?.get(a.value.slice(PROP_PREFIX.length)) : undefined;
+    const { key, from } = reads ?? { key: a.value, from: at };
+    return textKeyOf(a.name, key) === undefined ? [] : [{ key, from }];
+  });
+}
+
+/** The properties a use takes from content, also those handed on from the use around it. */
+function fedBy(use: Element, at: Writing): Map<string, Fed> {
+  return new Map(
+    attributesOf(use).flatMap(({ name, value }): [string, Fed][] => {
+      if (!name.startsWith(ATTR_PREFIX)) return [];
+      const handed = value.startsWith(PROP_PREFIX);
+      const fed = handed ? at.fed?.get(value.slice(PROP_PREFIX.length)) : { key: value, from: at };
+      return fed ? [[name.slice(ATTR_PREFIX.length), fed]] : [];
+    }),
+  );
+}
+
 /** Every binding in the order it is met; a list bound twice is met twice. */
 export function boundOn(design: Design, screen: ScreenDef): Bound[] {
   const plain = screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
@@ -101,16 +127,21 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     const path = address === null ? null : `${address}/`;
     const kind = use.getAttribute('kind');
     const inside = { file: `components/${name}.html`, use: path, chain, state, kind, depth: at.depth + 1 };
-    walk(templateOf(parseComponent(html)), { ...at, ...inside, given: slotsOf(use, at) });
+    walk(templateOf(parseComponent(html)), { ...at, ...inside, given: slotsOf(use, at), fed: fedBy(use, at) });
   };
   /** A slot's place in a component: what the use gives it, else its own content. */
   const slot = (el: Element, at: Place) => {
     const found = at.given.get(el.getAttribute('name') ?? '');
     if (!found) return walk(el, at);
-    const { file, use, chain, given, kind } = found.from;
+    const { file, use, chain, given, kind, fed = new Map<string, Fed>() } = found.from;
     // A list around the slot is around what fills it, unless that is written outside its `data`.
     const row = at.row && within(at.row.chain, chain) ? at.row : found.from.row;
-    return walk(found.slot, { ...at, file, use, chain, given, kind, row });
+    return walk(found.slot, { ...at, file, use, chain, given, kind, fed, row });
+  };
+  const note = (el: Element, here: Place) => {
+    if (here.inner) return;
+    const shown = { state: here.state, at: here.at };
+    for (const { key, from } of keysOf(el, here)) out.push({ ...bindingOf({ ...here, ...from }, key), ...shown });
   };
   const enter = (el: Element, at: Place): void => {
     if (otherKind(el, at)) return;
@@ -124,8 +155,9 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
       at: anchor ? [anchor, ...at.at] : at.at,
     };
     const each = el.getAttribute('data-each');
-    for (const key of keysOf(el)) out.push({ ...bindingOf(here, key), state: here.state, at: here.at });
+    note(el, here);
     if (each === null) return walk(el, here);
+    if (here.row) return walk(el, { ...here, inner: true });
     const list = under(here.chain, each);
     out.push({ key: list, full: list, list: null, state: here.state, at: here.at });
     return walk(el, { ...here, row: { list, chain: here.chain } });

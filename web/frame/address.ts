@@ -7,6 +7,24 @@ import { anchorKey, type Anchor } from './protocol.js';
 
 export const baseId = (el: Element) => (el.getAttribute('data-id') ?? '').split('.')[0] ?? '';
 
+/** The row of its list an element is in, counted from 0: the outer list's, also inside a list in
+    that row. */
+export function rowIndex(el: Element): number | undefined {
+  const at = /^[^.]*\.(\d+)/.exec(el.getAttribute('data-id') ?? '')?.[1];
+  return at === undefined ? undefined : Number(at);
+}
+
+/** Whether an element is in a row of a list inside a list's row. */
+const inInnerRow = (el: Element) => (el.getAttribute('data-id') ?? '').split('.').length > 2;
+
+/** The nearest element with an id at or above this one that is not in an inner list's row: rows of
+    those are not told apart, so what is kept with a row number is kept there. */
+export function outerNamed(el: Element): Element | null {
+  let at = el.closest('[data-id]');
+  while (at && inInnerRow(at)) at = at.parentElement?.closest('[data-id]') ?? null;
+  return at;
+}
+
 export function anchorFor(el: Element, screenPath: string): Anchor {
   const use = el.getAttribute(USE);
   if (use !== null) return { file: screenPath, id: `${use}/${baseId(el)}` };

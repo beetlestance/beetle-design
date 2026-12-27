@@ -1,7 +1,7 @@
 /* Elements for comments and changes: where each is shown, which can be named, and which one a
    press landed on. address.ts says what an anchor names. */
 import { addressPattern } from '@beetle-design/contracts/address';
-import { anchorFor, finder } from './address.js';
+import { anchorFor, finder, outerNamed, rowIndex } from './address.js';
 import { anchorKey, type Anchor, type Hit, type Rect, type Revealed } from './protocol.js';
 
 const visible = (r: DOMRect) => r.width > 0 && r.height > 0;
@@ -63,15 +63,16 @@ const within = (n: number) => Math.min(1, Math.max(0, n));
 
 /** A list's row, or an element in one, shares its address with the other rows: which it is. */
 function inRow(el: Element, screenPath: string): { anchor: Anchor; row: number } | undefined {
-  const copy = /\.(\d+)$/.exec(el.getAttribute('data-id') ?? '')?.[1];
+  const row = rowIndex(el);
   const anchor = anchorFor(el, screenPath);
-  return copy !== undefined && addressPattern.test(anchor.id) ? { anchor, row: Number(copy) } : undefined;
+  return row !== undefined && addressPattern.test(anchor.id) ? { anchor, row } : undefined;
 }
 
 /** The nearest element that can be named at or above the one pressed, and where in it. */
 export function hitAt(screenPath: string, target: Element, x: number, y: number): Hit | null {
   const find = finder(document.body, screenPath);
-  for (let el: Element | null = target; el && el !== document.body; el = el.parentElement) {
+  const from = outerNamed(target) === target.closest('[data-id]') ? target : outerNamed(target);
+  for (let el: Element | null = from; el && el !== document.body; el = el.parentElement) {
     const listed = inRow(el, screenPath);
     const anchor = listed?.anchor ?? nameOf(find, el, screenPath);
     if (!anchor) continue;

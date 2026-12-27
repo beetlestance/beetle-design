@@ -107,7 +107,9 @@ differs, such as a dialog's body. Ask an agent to build screens this way; a chan
 and every screen that uses it follows.
 
 What differs from one use to the next can be an attribute too: `data-attr-aria-label="close"` reads the content, and
-`data-attr-aria-label="prop:label"` reads `<bd-use label="…">`. One icon button then serves every label.
+`data-attr-aria-label="prop:label"` reads `<bd-use label="…">`. One icon button then serves every label. In a list's
+rows each row can carry its own tip, link or variant this way (`data-attr-data-tip`, `data-attr-data-go`, or
+`data-attr-label="editLabel"` on the `bd-use`), and a row can hold one list of its own with `data-each`.
 
 A comment on a part stays with the one use it was made on: two menus on a screen are told apart, as `m1/title` and
 `m2/title`. An element may also be shown only in some states, with `data-when="state:loading failed"`.

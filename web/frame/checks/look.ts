@@ -12,6 +12,7 @@ import { squashed, wrappedBadges, type Found } from './shape.js';
 import { spill } from './spill.js';
 import { touching } from './touching.js';
 import { brokenWords, hiddenLines, lettersCut, unread } from './words.js';
+import { outerNamed, rowIndex } from '../address.js';
 import { copyOf } from '../marks.js';
 import { partOf } from './part.js';
 
@@ -72,12 +73,16 @@ function everything(): Raw[] {
 }
 
 const rowOf = (el: Element) => {
-  const at = /\.(\d+)$/.exec(el.closest('[data-id]')?.getAttribute('data-id') ?? '')?.[1];
-  return at === undefined ? null : Number(at);
+  const named = el.closest('[data-id]');
+  return (named && rowIndex(named)) ?? null;
 };
 
 function seenAs({ rule, element, other, happens, level: own }: Raw, screenPath: string): Seen {
-  const anchors = [element, other].flatMap((el) => (el ? (anchorOf(el, screenPath) ?? []) : []));
+  // A finding becomes a comment with its row, so it is named where a comment on it would be.
+  const anchors = [element, other].flatMap((el) => {
+    const named = el && outerNamed(el);
+    return named ? (anchorOf(named, screenPath) ?? []) : [];
+  });
   const [usual, message] = SAID[rule];
   const said = happens.length > TEXT_MAX ? `${happens.slice(0, TEXT_MAX - 1)}…` : happens;
   const where = { anchors, row: rowOf(element), element, other, screenPath };
