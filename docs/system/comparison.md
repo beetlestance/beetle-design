@@ -64,7 +64,10 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
   visible difference", size change). What needs a sentence or an action (regions refused, failed or
   busy, with **Retry**; which capture of an ambiguous pair) stands with the pictures.
   Numbered outlines on After in Beside and Alone; a number opens Swipe at 1:1 there. Added and
-  removed captures show "No capture" on the missing side; ambiguous ones offer which capture.
+  removed captures show "No capture" on the missing side and say which they are in the caption.
+  An ambiguous pair shows every capture of both sides in Beside, Before in the left column and
+  After in the right, each with its own pins (`CaptureGrid.tsx`); Alone and After offer which one.
+  A comparison that could not be loaded leaves the ways of comparing in the dock, disabled.
   Not-here, failed, same-revision and slow states have their own cards. Comments, pins and
   decisions act on After.
 - **Dock** (`modes.ts`; Beside, Alone, Swipe, Both skins, Difference): `b` steps through the modes that can show the capture. Swipe

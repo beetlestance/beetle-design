@@ -192,9 +192,10 @@ export function NoCommentsPanel(
 }
 
 /** The review could not be read, so there is nothing to list. */
-const Unread = ({ onRetry }: { onRetry: () => void }) => (
+const Unread = ({ why, onRetry }: { why: string; onRetry: () => void }) => (
   <Message
     small
+    className="cm-unread"
     role="alert"
     actions={
       <button type="button" className="btn ghost" onClick={onRetry}>
@@ -202,7 +203,7 @@ const Unread = ({ onRetry }: { onRetry: () => void }) => (
       </button>
     }
   >
-    <p>The comments could not be read.</p>
+    <p>Comments and decisions could not be loaded: {why}</p>
   </Message>
 );
 
@@ -247,10 +248,12 @@ export function CommentsPanel(
     scope: ReactNode;
     /** Reads the review again; set while it could not be read. */
     onRetry: (() => void) | undefined;
+    /** Why it could not be read. */
+    why?: string | undefined;
   } & HeadProps &
     Actions,
 ) {
-  const { model, item, entry, status, people, shot, design, scope, onRetry, ...rest } = props;
+  const { model, item, entry, status, people, shot, design, scope, onRetry, why = '', ...rest } = props;
   const { onFindings, onExport, onClose, ...actions } = rest;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
   const each = { model, current: shot, people, caseId: item.id, ...actions };
@@ -264,7 +267,7 @@ export function CommentsPanel(
       {scope}
       <DesignSlot design={design} />
       {onRetry ? (
-        <Unread onRetry={onRetry} />
+        <Unread why={why} onRetry={onRetry} />
       ) : (
         <Own
           design={design}
@@ -295,9 +298,11 @@ export function ScreenCommentsPanel(
     design: DesignBeside | undefined;
     scope: ReactNode;
     onRetry: (() => void) | undefined;
+    /** Why it could not be read. */
+    why?: string | undefined;
   } & HeadProps,
 ) {
-  const { model, whole, actionsOf, caseId, shot, people, design, scope, onRetry, ...head } = props;
+  const { model, whole, actionsOf, caseId, shot, people, design, scope, onRetry, why = '', ...head } = props;
   const actions = actionsOf(caseId);
   const numbered = whole.comments.map(({ comment, n, caseId: of, state }: ScreenComment) => ({
     comment,
@@ -315,7 +320,7 @@ export function ScreenCommentsPanel(
       {scope}
       <DesignSlot design={design} />
       {onRetry ? (
-        <Unread onRetry={onRetry} />
+        <Unread why={why} onRetry={onRetry} />
       ) : (
         <Own
           design={design}

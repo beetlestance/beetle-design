@@ -114,15 +114,14 @@ function detailOf(cmp: Comparing, pair: Pair): ReactNode {
   return `${captures(pair.befores.length)} in Before, ${pair.afters.length} in After`;
 }
 
-/** In After's caption: what differs in the pair on view, or that the capture is removed. */
-export function CompareChip({ cmp, removed }: { cmp: Comparing; removed: boolean }) {
-  const pair = removed ? undefined : cmp.pair;
-  const kind = removed ? (cmp.removed ? 'removed' : undefined) : pair?.kind;
-  if (!kind) return null;
-  const detail = pair ? detailOf(cmp, pair) : 'no After capture';
+/** In After's caption: what differs in the pair on view. */
+export function CompareChip({ cmp }: { cmp: Comparing }) {
+  const { pair } = cmp;
+  if (!pair) return null;
+  const detail = detailOf(cmp, pair);
   return (
     <span className="cmp-chip" role="status">
-      <KindChip kind={kind} />
+      <KindChip kind={pair.kind} />
       {detail && (
         <span>
           · <b>{detail}</b>

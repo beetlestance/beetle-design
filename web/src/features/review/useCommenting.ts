@@ -98,8 +98,9 @@ function useDraft(shot: Shot | undefined, ready: boolean) {
   const [draft, setDraft] = useState<Draft>();
   return {
     composer: draft && shot && draft.shot === shot.id ? draft : undefined,
-    compose: (pin?: Pin) => {
-      if (ready && shot) setDraft({ shot: shot.id, pin });
+    /** `on`: a capture beside the one on screen, which the caller then picks. */
+    compose: (pin?: Pin, on: Shot | undefined = shot) => {
+      if (ready && on) setDraft({ shot: on.id, pin });
     },
     closeComposer: () => setDraft(undefined),
     setPin: (pin: Pin) => setDraft((d) => d && { ...d, pin }),

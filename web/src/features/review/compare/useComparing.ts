@@ -28,7 +28,7 @@ function useForShot<T>(shot: string | undefined) {
 }
 
 function modesOf(model: ReviewModel, pair: Pair | undefined, labels: { before: string; after: string }) {
-  if (!pair) return beforeModes('removed', false, labels);
+  if (!pair) return beforeModes('removed', true, labels);
   return beforeModes(pair.kind, otherSkin(model, pair.after) !== undefined, labels);
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { createPortal } from 'react-dom';
 import { useBesideChosen } from './useBesideChosen.js';
 
 export type Pin = { x: number; y: number };
@@ -94,7 +95,8 @@ export function Composer(
       void send();
     }
   };
-  return (
+  // Out of the stage's layer, or the side panels would be drawn over it.
+  return createPortal(
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Ctrl+Enter inside the form
     <form
       ref={form}
@@ -126,6 +128,7 @@ export function Composer(
           Comment
         </button>
       </div>
-    </form>
+    </form>,
+    document.body,
   );
 }

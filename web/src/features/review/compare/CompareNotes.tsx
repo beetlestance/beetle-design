@@ -11,7 +11,7 @@ import { ShotImage } from '../ShotImage.js';
 import { Figure } from '../Figure.js';
 import { withChange } from '../ScreenTabs.js';
 import type { ViewPrefs } from '../useViewPrefs.js';
-import { CompareChip, slotName } from './CompareStatus.js';
+import { slotName } from './CompareStatus.js';
 import type { RevisionItem } from './data.js';
 import { STOP } from './link.js';
 import { Message } from '../../../components/Message.js';
@@ -139,10 +139,10 @@ export function RemovedStage(props: {
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
       <div className="rv-pair">
-        <Figure box={picture} common={common} caption={`Before · ${B}`}>
+        <Figure box={picture} common={common} caption={`Before · ${B} · Removed · no After capture`}>
           <ShotImage key={picture.src} picture={picture} alt={`Before, ${B}: ${title}, ${slot}`} size={prefs.size} />
         </Figure>
-        <Figure box={picture} common={common} caption={`After · ${A}`} note={<CompareChip cmp={cmp} removed />}>
+        <Figure box={picture} common={common} caption={`After · ${A}`}>
           <div className="shot-box stage-note">
             <Message
               title="No capture"
