@@ -123,7 +123,11 @@ export function CompareChip({ cmp, removed }: { cmp: Comparing; removed: boolean
   return (
     <span className="cmp-chip" role="status">
       <KindChip kind={kind} />
-      {detail && <b>· {detail}</b>}
+      {detail && (
+        <span>
+          · <b>{detail}</b>
+        </span>
+      )}
     </span>
   );
 }

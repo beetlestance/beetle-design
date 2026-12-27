@@ -24,6 +24,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const cancel = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
+      className="is-confirm"
       labelledBy={titleId}
       describedBy={bodyId}
       canClose={!props.busy}

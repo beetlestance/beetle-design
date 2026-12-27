@@ -79,8 +79,6 @@ export interface SaveJob {
   what: string;
   after: string;
   retry?: boolean;
-  /** An installation that does not answer is not given as the reason: what is kept says enough. */
-  plain?: boolean;
   /** The control's own state says it: the sentence is for screen readers alone. */
   quiet?: boolean;
 }
@@ -105,11 +103,10 @@ const FAILURES: Record<string, string> = {
   unreachable: 'Beetle Design is not answering',
 };
 
-export function noteOf(error: unknown, job: Pick<SaveJob, 'what' | 'after' | 'retry' | 'plain'>): SaveNote {
+export function noteOf(error: unknown, job: Pick<SaveJob, 'what' | 'after' | 'retry'>): SaveNote {
   const { what, after } = job;
   const retry = job.retry === true;
-  if (!(error instanceof ApiError) || (job.plain && error.code === 'unreachable'))
-    return { tone: 'fail', text: `${what} was not saved. ${after}`, retry };
+  if (!(error instanceof ApiError)) return { tone: 'fail', text: `${what} was not saved. ${after}`, retry };
   if (error.code === 'review_refused')
     return {
       tone: 'fail',

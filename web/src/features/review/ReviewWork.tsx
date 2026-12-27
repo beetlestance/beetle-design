@@ -1,5 +1,6 @@
 import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import { LinkField } from '../../components/LinkField.js';
 import type { Commenting } from './useCommenting.js';
 import { StatusDot, type Tone } from '../../components/StatusDot.js';
@@ -28,7 +29,7 @@ function SaveFailed({ note, saver }: { note: SaveNote; saver: Commenting['saver'
             {...tip('Dismiss')}
             onClick={saver.clearNote}
           >
-            <span aria-hidden="true">×</span>
+            <Icon name="close" />
           </button>
         </>
       }

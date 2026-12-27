@@ -296,7 +296,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
       {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
-      {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}
+      {layers.exportOpen && <ExportDialog project={project} model={model} {...layers.exportDialog} />}
     </div>
   );
 }

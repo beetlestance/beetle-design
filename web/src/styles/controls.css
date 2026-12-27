@@ -96,6 +96,10 @@ a.btn {
 .dialog.is-approve {
   width: min(420px, 100%);
 }
+.dialog.is-approve .icon-btn.panel-x {
+  width: 36px;
+  height: 36px;
+}
 .ico {
   width: 18px;
   height: 18px;

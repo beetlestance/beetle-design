@@ -16,11 +16,17 @@ export interface Picking {
   setEarlierOpen: (open: boolean) => void;
 }
 
-const whereOf = (item: ExportItem, earlier: boolean) =>
+export interface Names {
+  version: (revision: { id: string; label: string }) => string;
+  case: (id: string) => string;
+}
+
+const whereOf = (item: ExportItem, by: string, version: string | undefined) =>
   [
+    by,
     item.skin !== null && item.viewport !== null ? `${item.skin} · ${item.viewport}` : `shot ${item.shot}`,
     item.pin && `pin ${item.pin.x}, ${item.pin.y}`,
-    earlier && `revision ${item.revision.label}`,
+    version,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -37,9 +43,10 @@ interface ItemProps {
   earlier: boolean;
   picking: Picking;
   people: People;
+  names: Names;
 }
 
-function PickItem({ item, earlier, picking, people }: ItemProps) {
+function PickItem({ item, earlier, picking, people, names }: ItemProps) {
   const id = `${useId()}-pick`;
   const warning = warningOf(item);
   return (
@@ -51,13 +58,11 @@ function PickItem({ item, earlier, picking, people }: ItemProps) {
         onChange={(event) => picking.toggle(item.id, event.target.checked)}
       />
       <label htmlFor={id}>
-        <span className="ex-head">
-          <span className="ex-ref">{item.ref}</span>
-          <span className="ex-status">{STATUS[item.status]}</span>
-          <span className="ex-by">{personOf(people, item.by).name}</span>
-        </span>
+        <span className="ex-ref">{`${item.ref} · ${STATUS[item.status]}`}</span>
         <span className="ex-text">{item.text}</span>
-        <span className="ex-where">{whereOf(item, earlier)}</span>
+        <span className="ex-where">
+          {whereOf(item, personOf(people, item.by).name, earlier ? names.version(item.revision) : undefined)}
+        </span>
         {warning && <span className="ex-warn-line">{warning}</span>}
       </label>
     </li>
@@ -70,7 +75,7 @@ function ByCase({ items, ...rest }: Omit<ItemProps, 'item'> & { items: readonly 
     <ul className="ex-cases">
       {cases.map((caseId) => (
         <li key={caseId} className="ex-case">
-          <h3>{caseId}</h3>
+          <h3>{rest.names.case(caseId)}</h3>
           <ul>
             {items
               .filter((item) => item.case === caseId)
@@ -87,7 +92,13 @@ function ByCase({ items, ...rest }: Omit<ItemProps, 'item'> & { items: readonly 
 const countOf = (items: readonly ExportItem[], chosen: ReadonlySet<string>) =>
   items.filter((item) => chosen.has(item.id)).length;
 
-function Earlier({ list, picking }: { list: ExportList; picking: Picking }) {
+interface ListProps {
+  list: ExportList;
+  picking: Picking;
+  names: Names;
+}
+
+function Earlier({ list, picking, names }: ListProps) {
   const { earlier } = list;
   if (earlier.length === 0) return null;
   return (
@@ -105,7 +116,7 @@ function Earlier({ list, picking }: { list: ExportList; picking: Picking }) {
         <span className="ex-dim">{`${countOf(earlier, picking.chosen)} of ${earlier.length}`}</span>
       </div>
       {picking.earlierOpen ? (
-        <ByCase items={earlier} earlier picking={picking} people={list.people} />
+        <ByCase items={earlier} earlier picking={picking} people={list.people} names={names} />
       ) : (
         <p className="ex-quiet">Not included unless you choose them: they were made on an older screenshot.</p>
       )}
@@ -113,20 +124,21 @@ function Earlier({ list, picking }: { list: ExportList; picking: Picking }) {
   );
 }
 
-function Current({ list, picking }: { list: ExportList; picking: Picking }) {
+function Current({ list, picking, names }: ListProps) {
   const { current } = list;
   const n = countOf(current, picking.chosen);
   const all = n < current.length;
+  const version = names.version(list.revision);
   return (
     <>
       <div className="ex-group">
-        <span>{`Made on ${list.revision.label}, on screen`}</span>
+        <span>{`Made on ${version}, on screen`}</span>
         <span className="ex-dim">{`${n} of ${current.length}`}</span>
         {current.length > 0 && (
           <button
             type="button"
             className="btn ghost ex-mini"
-            aria-label={all ? `Choose all ${current.length} made on ${list.revision.label}` : 'Choose none of them'}
+            aria-label={all ? `Choose all ${current.length} made on ${version}` : 'Choose none of them'}
             onClick={() => picking.setAll(current, all)}
           >
             {all ? 'All' : 'None'}
@@ -134,7 +146,7 @@ function Current({ list, picking }: { list: ExportList; picking: Picking }) {
         )}
       </div>
       {current.length > 0 ? (
-        <ByCase items={current} earlier={false} picking={picking} people={list.people} />
+        <ByCase items={current} earlier={false} picking={picking} people={list.people} names={names} />
       ) : (
         <p className="ex-quiet">None of them were made on this revision.</p>
       )}
@@ -142,7 +154,7 @@ function Current({ list, picking }: { list: ExportList; picking: Picking }) {
   );
 }
 
-export function ExportPick({ list, picking }: { list: ExportList; picking: Picking }) {
+export function ExportPick({ list, picking, names }: ListProps) {
   const excluded = `${list.excluded} fixed or resolved ${list.excluded === 1 ? 'comment is' : 'comments are'} never exported.`;
   if (list.current.length === 0 && list.earlier.length === 0)
     return (
@@ -156,8 +168,8 @@ export function ExportPick({ list, picking }: { list: ExportList; picking: Picki
     );
   return (
     <>
-      <Current list={list} picking={picking} />
-      <Earlier list={list} picking={picking} />
+      <Current list={list} picking={picking} names={names} />
+      <Earlier list={list} picking={picking} names={names} />
       <p className="ex-quiet">{excluded}</p>
     </>
   );

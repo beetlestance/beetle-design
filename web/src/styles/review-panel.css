@@ -21,6 +21,38 @@
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
+/* A comparison that failed or a screenshot that is missing: a card each, its dot on the title. */
+.finds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.find {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--r-sm);
+  background: var(--hover);
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
+}
+.find > .banner-dot {
+  width: 8px;
+  height: 8px;
+}
+.find b {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+.find b + span {
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
 .fd-show {
   border: 0;
   background: none;

@@ -642,3 +642,6 @@ body:has(> .banner) .rv-saved {
   color: var(--body);
   font-size: var(--font-size-12);
 }
+.pn-where.is-none {
+  font-size: var(--font-size-13);
+}

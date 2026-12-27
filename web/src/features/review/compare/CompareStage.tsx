@@ -1,5 +1,5 @@
 /* Review's stage while comparing (comparison plan, steps 3 and 4): Before and After at one
-   scale, After alone with its regions, Swipe, Diff, or After in both skins. What the comparison
+   scale, After alone with its regions, Swipe, Diff beside After, or After in both skins. What the comparison
    says is in After's caption; an ambiguous slot's choice of capture is above its picture. After is always the revision under review; comments and pins act on it. */
 import type { ReactNode } from 'react';
 import { FindingMarks } from '../FindingMarks.js';
@@ -77,7 +77,8 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
       common={common}
       caption={withPick(beside ? side.label : undefined, pick)}
       aside={beside ? sizeIf(pair.after, pair.before) : undefined}
-      note={<CompareChip cmp={cmp} removed={false} />}
+      // An ambiguous slot says so above both pictures: beside the choice of capture it does not fit.
+      note={pair.kind !== 'ambiguous' || !beside ? <CompareChip cmp={cmp} removed={false} /> : undefined}
     >
       <ShotImage key={side.picture.src} picture={side.picture} alt={side.alt} size={prefs.size}>
         <FindingMarks model={model} shot={pair.after} highlight={highlight} />
@@ -97,7 +98,7 @@ function BeforeFigure(props: StageProps & { common: { width: number; height: num
     return (
       <Figure box={pair.after} common={common} caption={caption}>
         <div className="shot-box stage-note">
-          <Message small title="No capture">
+          <Message title="No capture">
             <p>Nothing to compare the After with.</p>
           </Message>
         </div>
@@ -147,12 +148,25 @@ function BothSkins(props: StageProps & { other: Shot }) {
   ];
 }
 
+/** What the Diff panel holds: which revision against which, and how many regions once known. */
+function diffCaption({ cmp, pair, onShot }: StageProps) {
+  const count = drawnRegions(cmp.regions.data).length;
+  const found = count ? ` · ${count} ${count === 1 ? 'region differs' : 'regions differ'}` : '';
+  const text = `Diff · ${cmp.labels.before} against ${cmp.labels.after}${found}`;
+  return withPick(text, capturePick('Before', cmp, pair, onShot));
+}
+
 function Shown(props: StageProps) {
   const { model, cmp, pair, prefs, pins } = props;
   const { before, after } = sides(props);
-  if ((cmp.mode === 'swipe' || cmp.mode === 'diff') && before) {
+  const common = unionOf(pair.after, pair.before ?? pair.after);
+  if (cmp.mode === 'diff' && before)
+    return [
+      <Diff key="d" after={after} before={before} size={prefs.size} caption={diffCaption(props)} />,
+      <AfterFigure key="a" {...props} common={common} outlines={false} />,
+    ];
+  if (cmp.mode === 'swipe' && before) {
     const note = <CompareChip cmp={cmp} removed={false} />;
-    if (cmp.mode === 'diff') return <Diff after={after} before={before} size={prefs.size} note={note} />;
     const overlay = (
       <>
         {pins(false)}
@@ -167,7 +181,6 @@ function Shown(props: StageProps) {
   const other = cmp.mode === 'skins' ? otherSkin(model, pair.after) : undefined;
   if (other) return <BothSkins {...props} other={other} />;
   if (cmp.mode === 'alone') return <AfterFigure {...props} outlines />;
-  const common = unionOf(pair.after, pair.before ?? pair.after);
   return [
     <BeforeFigure key="b" {...props} common={common} />,
     <AfterFigure key="a" {...props} common={common} outlines />,
@@ -177,9 +190,14 @@ function Shown(props: StageProps) {
 /** The stage while comparing a capture After has. */
 export function CompareStage(props: StageProps) {
   const { cmp, pair, prefs } = props;
-  const single = cmp.mode === 'alone' || ((cmp.mode === 'swipe' || cmp.mode === 'diff') && pair.before);
+  const single = cmp.mode === 'alone' || (cmp.mode === 'swipe' && pair.before);
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
+      {pair.kind === 'ambiguous' && !single && cmp.mode !== 'skins' && (
+        <p className="cmp-over">
+          <CompareChip cmp={cmp} removed={false} />
+        </p>
+      )}
       <div className={single ? 'rv-single' : 'rv-pair'}>
         <Shown {...props} />
       </div>

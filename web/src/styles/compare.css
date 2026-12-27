@@ -104,6 +104,23 @@
 .cmp-chip b {
   font-weight: var(--weight-strong);
 }
+/* In a pair the captions are plain, and what differs is the strong part. */
+:is(.rv-pair, .rv-stage.is-comparing) .rv-fig figcaption {
+  font-weight: var(--weight-regular);
+}
+/* What an ambiguous slot is, over its pair. */
+.cmp-over {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 var(--space-12);
+  font-size: var(--font-size-13);
+  color: var(--cap-strong);
+}
+.cmp-over .cmp-chip {
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+}
 /* In a caption the chip is plain text, at its right end. */
 .rv-fig figcaption .cmp-chip {
   height: auto;

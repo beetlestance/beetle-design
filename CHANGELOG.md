@@ -20,6 +20,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - In the handoff dialog, each row's name, reason and badge no longer touch.
 - Comment pins are 24 px, and the new comment box, screenshot captions, folded comment lines and
   messages on the stage match the design.
+- So do Findings, Compare (Difference now shows After beside it), Compare with design, Export comments,
+  Keyboard shortcuts and the message for placing a pin by keyboard, which the comment box no longer covers.
 - Comparing two versions of a design with nothing changed says "Nothing changed." once.
 - A dot beside wrapped text stands on the first line.
 - Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they

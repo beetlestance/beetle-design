@@ -213,7 +213,7 @@ body:has(.bar-float) .banner {
 .guide-at-path,
 .guide-at-tabs,
 .guide-at-loop {
-  top: var(--row2);
+  top: calc(var(--row2) + var(--space-4));
 }
 .guide-at-path {
   left: var(--edge);

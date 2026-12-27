@@ -3,7 +3,6 @@
    Without a screenshot the design stays, and what is missing is said beside it. A picture that stands
    by itself takes comments; two laid over each other take none. */
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { Icon } from '../../../components/Icon.js';
 import type { Anchor, Hit, Rect } from '../../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, type Marks } from '../../design/FrameMarks.js';
 import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
@@ -52,17 +51,19 @@ const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
   return result && !result.ok ? result.reason : undefined;
 };
 
+/** Why there is no page: its own words where it has them, else the reason under a general title. */
+const NoLook = ({ side }: { side: DesignSide }) => (
+  <Message title={side.detail ? side.reason : 'Nothing to compare with here'}>
+    <p>{side.detail ?? side.reason}</p>
+  </Message>
+);
+
 function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
   const { design, side, width, height, scale } = drawn;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const talk = inert ? undefined : drawn.talk;
-  if (!side.look)
-    return (
-      <Message small title="Nothing to compare with here">
-        <p>{side.reason}</p>
-      </Message>
-    );
+  if (!side.look) return <NoLook side={side} />;
   const drawing = drawingOf(design, { ...side.look, pin: talk !== undefined });
   const failed = failureOf(drawing, result);
   return (
@@ -159,11 +160,14 @@ function Swipe({ drawn, comparing }: { drawn: Drawn; comparing: WithDesign }) {
         aria-valuetext={`${Math.round(at)} % design`}
         onKeyDown={onKeyDown}
       >
-        <span className="sd-knob" aria-hidden="true">
-          <Icon name="prev" />
-          <Icon name="next" />
-        </span>
+        <span className="sd-knob" aria-hidden="true" />
       </div>
+      <span className="sd-side" aria-hidden="true">
+        Design
+      </span>
+      <span className="sd-side is-right" aria-hidden="true">
+        Implementation
+      </span>
     </div>
   );
 }

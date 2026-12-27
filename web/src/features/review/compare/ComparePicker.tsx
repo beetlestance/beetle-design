@@ -8,7 +8,7 @@ import { listRows } from '../VersionPicker.js';
 import { notHere, useComparison, useEarlier } from './data.js';
 import { isRevisionId, useCompareLink } from './link.js';
 
-const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export function useBeforeLabel(project: string, model: ReviewModel) {

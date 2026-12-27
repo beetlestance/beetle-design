@@ -213,6 +213,12 @@
   color: var(--body);
   overflow-wrap: anywhere;
 }
+.dialog-body p:last-child {
+  margin-bottom: 0;
+}
+.dialog.is-confirm {
+  padding-block: var(--space-20);
+}
 /* --list-rest is the height of what stands around the list; --list-max about seven rows. */
 .dialog-list {
   max-height: clamp(150px, calc(100dvh - var(--list-rest, 340px)), var(--list-max, 260px));

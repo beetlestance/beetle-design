@@ -157,6 +157,7 @@ function Keys({ keys }: { keys: Step['keys'] }) {
   const lines = keys
     .map(([key, does]) => ({ key, does, caps: key.split(' ').flatMap((k) => capsOf(k, settings) ?? []) }))
     .filter((line) => line.caps.length > 0);
+  if (lines.length === 0) return null;
   return (
     <ul className="guide-keys">
       {lines.map(({ key, does, caps }) => (
