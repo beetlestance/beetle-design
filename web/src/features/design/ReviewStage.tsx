@@ -9,7 +9,8 @@ import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { useOtherUses, type OtherUses } from './otherUses.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { InspectOverlay } from './InspectOverlay.js';
-import type { Inspecting } from './useInspect.js';
+import { frameLinks, type Inspecting } from './useInspect.js';
+import { partName } from './partName.js';
 import type { Play } from './usePlay.js';
 import { replayOf } from './moves.js';
 import { drawingOf, stateName, type Design, type Drawing, type Look } from './model.js';
@@ -114,15 +115,6 @@ function anchorsIn(
   return [{ file: inspect.chosen.file, id: inspect.chosen.id }, ...(others?.anchors ?? [])];
 }
 
-const inspectLinks = (inspect: Inspecting | undefined) =>
-  inspect && {
-    detailed: inspect.chosen,
-    onPointed: inspect.point,
-    onEscape: inspect.escape,
-    onParts: inspect.setParts,
-    onDetail: inspect.setDetail,
-  };
-
 /** What the frame is given for Play, before Inspect's own. */
 const playLinks = (props: { play: Play; look: Look; onEscape: (() => void) | undefined }, design: Design) => ({
   play: props.play,
@@ -220,7 +212,7 @@ export function ReviewStage(props: {
               {...playLinks(props, workspace.design)}
               anchors={anchorsIn(marks, inspect, others)}
               reveal={revealOf(marks)}
-              {...inspectLinks(inspect)}
+              {...frameLinks(inspect)}
               onRects={setRects}
               onPick={onPick}
               onElements={onElements}
@@ -230,9 +222,7 @@ export function ReviewStage(props: {
           {drawing.ok && inspect && (
             <InspectOverlay
               {...{ inspect, rects, scale, others }}
-              design={workspace.design}
-              profile={look.profile}
-              screen={look.screen.id}
+              name={(part) => partName(workspace.design, part, look.profile, look.screen.id)}
               width={viewport.width}
             />
           )}

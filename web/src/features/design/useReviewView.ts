@@ -60,7 +60,8 @@ function useVisit(workspace: ReadyWorkspace, screen: ScreenDef) {
   const navigate = useNavigate();
   const { state } = useLocation();
   return ({ screen: to, state: at }: Place) => {
-    if (to.id === screen.id) return change({ state: at.id });
+    // A place picked takes the stage back from a component or a page.
+    if (to.id === screen.id) return change({ state: at.id, component: undefined, style: undefined });
     const kept = { state: at.id, inspect: '1' };
     void navigate(screenPath(workspace.project, to.id) + carried(params, kept), { state: state as unknown });
   };
@@ -73,7 +74,8 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef, play
   const look = lookOf(workspace.design, params, theme);
   const state = screen.states.find((s) => s.id === params.get('state')) ?? defaultState(screen);
   const run = playable && params.get('run') === '1';
-  const inspect = !run && params.get('inspect') === '1';
+  // Comparing has no Inspect, whatever the link says.
+  const inspect = !run && !params.has('against') && params.get('inspect') === '1';
   const steps = useSteps(workspace, screen, state);
   const { play, escape } = usePlayOf(workspace, screen, state, run);
   const reset = () => state.id !== defaultState(screen).id && steps.pick(defaultState(screen));

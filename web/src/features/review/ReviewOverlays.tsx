@@ -8,6 +8,7 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
 import { SaveStatus } from './ReviewWork.js';
 import type { DesignBeside } from './CommentsPanel.js';
+import type { ApprovingWork } from './against/useApproveBoth.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import type { Panel } from './useLayers.js';
@@ -53,7 +54,7 @@ export function ShotPins(props: {
 
 interface PanelProps {
   model: ReviewModel;
-  work: Commenting;
+  work: ApprovingWork;
   links: CommentLinks;
   item: Case | undefined;
   /** The state on view has no case. */
@@ -142,7 +143,7 @@ export function ReviewOverlays(props: PanelProps) {
       )}
       {work.confirming && (
         <ApproveDialog
-          open={work.open}
+          open={work.asked}
           onApprove={() => work.approve(true)}
           onCancel={work.cancelApprove}
           returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}

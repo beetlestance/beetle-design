@@ -44,3 +44,26 @@ export function useInspect({ place, on, leave }: { place: string; on: boolean; l
 }
 
 export type Inspecting = ReturnType<typeof useInspect>;
+
+/** Inspect where only some of the page's elements are parts, as on a component's or a Stylesheet
+    page, which hold what is drawn in wrappers of their own. */
+export const holding = (inspect: Inspecting, held: (part: PartRef) => boolean): Inspecting => ({
+  ...inspect,
+  point: (part, press) => inspect.point(part && held(part) ? part : null, press),
+  setParts: (parts) => inspect.setParts(parts.filter(held)),
+  setDetail: (detail) => inspect.setDetail(detail && { ...detail, path: detail.path.filter(held) }),
+});
+
+/** The chosen part, to ask the frame where it is. */
+export const chosenAnchors = (inspect: Inspecting | undefined) =>
+  inspect?.chosen ? [{ file: inspect.chosen.file, id: inspect.chosen.id }] : [];
+
+/** What the live frame is given while inspecting. */
+export const frameLinks = (inspect: Inspecting | undefined) =>
+  inspect && {
+    detailed: inspect.chosen,
+    onPointed: inspect.point,
+    onEscape: inspect.escape,
+    onParts: inspect.setParts,
+    onDetail: inspect.setDetail,
+  };

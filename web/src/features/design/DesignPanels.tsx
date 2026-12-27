@@ -12,6 +12,7 @@ import type { ReviewView } from './DesignReview.js';
 import type { BreakLook } from './breakUi/useBreakLook.js';
 import { GoneComments } from './GoneComments.js';
 import { InspectPanel } from './InspectPanel.js';
+import { screenSubject } from './inspectSubject.js';
 import type { Inspecting } from './useInspect.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
@@ -85,9 +86,7 @@ export function DesignPanels(props: {
     <ApprovingContext.Provider value={whole ? approval.approving : approvingOf(workspace, reviewing)}>
       {panel === 'inspect' && (
         <InspectPanel
-          design={workspace.design}
-          screen={screen}
-          profile={view.look.profile.id}
+          subject={screenSubject(workspace.design, screen, view.look.profile.id)}
           inspect={inspect}
           onHide={() => reviewing.setPanel('none')}
           onComment={reviewing.readOnly ? undefined : reviewing.commentOn}

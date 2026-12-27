@@ -283,8 +283,8 @@ function inPlaceOf(workspace: ReadyWorkspace, screen: ScreenDef | undefined, par
   // Icons and artworks, and the comments on them, are on their page.
   const piece = pageOfComponent(design, over.name);
   if (piece) {
-    const { comment, panel } = Object.fromEntries(params);
-    const at = { ...toPage(piece), comment, panel };
+    const { comment, panel, inspect } = Object.fromEntries(params);
+    const at = { ...toPage(piece), comment, panel, inspect };
     return <Navigate replace to={screenPath(project, under.id) + carried(params, at)} />;
   }
   return <ComponentReview workspace={workspace} {...over} />;

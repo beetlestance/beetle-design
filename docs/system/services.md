@@ -274,7 +274,8 @@ A successful design append or adoption schedules work in `render-queue.sqlite` o
 backend volume, including when the main store uses PostgreSQL. A newer save replaces
 automatic work for that project after a 600 ms debounce. The queue reads the head against
 the preceding named version (otherwise the previous checkpoint), then earlier approved
-screens. Requests for version differences also schedule explicit pairs, including directions.
+screens. Requests for version differences also schedule explicit pairs, including directions. The head's
+comparison comes before those pairs, and a save stops a pair being compared; it goes on later from what it saved.
 The backend runs one job at a time, with no limit on how long a job takes. It is stopped when nothing
 has arrived from the worker for five minutes; the worker sends what it has drawn about every two
 seconds, and says it is at work after a check that failed. A job is dropped after three tries in a
