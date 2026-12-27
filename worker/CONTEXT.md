@@ -12,7 +12,8 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/sweep.ts` requests only missing results after save.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
 - `src/surface.ts` keys original captures for both comparison and previews.
-- `src/preview.ts` selects saved states and scales cached PNGs without upscaling.
+- `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.
+- `src/thumbnails.ts` keeps the byte-limited SQLite address index and scaled PNGs.
 - `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a separate page and browser context for each side of a comparison.
 - `src/meter.ts` times the parts of each job and logs them ([what they mean](../docs/system/services.md#where-a-job-spends-its-time)).
 - `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.

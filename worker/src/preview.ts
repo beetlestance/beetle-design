@@ -1,5 +1,11 @@
-import sharp from 'sharp';
-import { checkDesignPreviewRequest, type DesignPreviewRequest } from '@beetle-design/contracts';
+import { scale } from './thumbnails.js';
+import type { Unit, Drawing } from '../../web/renderer.js';
+import type { Image } from './images.js';
+import {
+  checkDesignPreviewRequest,
+  type DesignPreviewRequest,
+  type DesignPreviewMarks,
+} from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf } from '../../web/renderer.js';
 import { clocked, count, timed } from './meter.js';
@@ -69,7 +75,12 @@ async function capture(session: Session, { payload, viewport }: Page, q: DesignP
   const marks = await session.browser.focus(anchor);
   const original = surfaceKey(payload, viewport);
   const name = marks.scrolled ? JSON.stringify(['reveal', original, anchor]) : original;
-  const image = await session.images.image(name, session.setup, async () => hash, session.browser.capture);
+  const image = await session.images.image(
+    name,
+    session.setup,
+    async () => hash,
+    () => session.browser.capture('preview'),
+  );
   if (image.hash !== hash) throw new Error('Preview differs from saved surface');
   const png = await image.pixels();
   session.images.remember(key, image.id, marks);
@@ -81,27 +92,116 @@ export async function preview(wire: Channel, open: () => Promise<Session>, job: 
   if (!query.ok || typeof job[1] !== 'string') throw new Error('Invalid preview');
   const session = await open();
   const key = address(session, job[1], query.value);
-  let cached = session.images.lookup(key);
+  const width = Number(query.value.width);
+  let cached: { png: Uint8Array; marks: DesignPreviewMarks | undefined } | undefined = session.images.lookup(
+    key,
+    width,
+  );
+  if (!cached && job[4] === 'cached') return wire.send('miss');
   count(cached ? 'previewsReused' : 'previewsDrawn');
   if (!cached) {
     const data = await version(wire, JSON.stringify([job[3], job[1], query.value.direction]));
     const page = location(data, query.value);
     if (!page) return wire.send('missing');
-    cached = await session.exclusive(() => capture(session, page, query.value, key));
+    cached = await session.exclusive(
+      async () => session.images.lookup(key, width) ?? capture(session, page, query.value, key),
+    );
   }
-  const { png, marks } = cached;
+  await sendPicture(wire, session, cached, width);
+}
+
+async function sendPicture(
+  wire: Channel,
+  session: Session,
+  { png, marks }: { png: Uint8Array; marks: DesignPreviewMarks | undefined },
+  width: number,
+) {
   if (marks) await wire.send(marks);
   session.signal.throwIfAborted();
-  const width = Number(query.value.width);
   const bytes =
     width >= Buffer.from(png.buffer, png.byteOffset, png.byteLength).readUInt32BE(16)
       ? Buffer.from(png)
-      : await timed('scale', () =>
-          sharp(png, { limitInputPixels: 8000000 })
-            .resize({ width, withoutEnlargement: true })
-            .png({ compressionLevel: 2 })
-            .toBuffer(),
-        );
+      : await scale(png, width);
   if (bytes.length > 20 * 1024 * 1024) throw new Error('Oversize preview');
   await wire.send(bytes.toString('base64'));
+}
+
+type Target = Unit['to'] & { profile: string; skin: string; viewport: Drawing['viewport'] };
+type Finding = { anchor: { file: string; id: string } | null };
+
+function onHome({ design, skin, screen, state, profile, viewport }: Target) {
+  const home = first(design, skin);
+  return (
+    home?.screen === screen &&
+    home.state === state &&
+    home.profile === profile &&
+    home.viewport?.id === viewport.id &&
+    home.skin?.id === skin
+  );
+}
+
+// Never redraw a fingerprint-only hit just for a thumbnail. A later check
+// or an explicit request can fill it. Checks never supply comparison pixels.
+async function original(session: Session, key: string, image?: Image) {
+  const { images, browser } = session;
+  const saved = images.saved(key);
+  if (saved) return saved;
+  if (image && !image.fresh) {
+    if (!images.available(image.id)) return;
+    images.remember(key, image.id);
+    return image.id;
+  }
+  const png = image ? await image.pixels() : await browser.capture('analysis');
+  const id = image?.id ?? images.savePreview(key, png);
+  images.remember(key, id);
+  await images.thumbnail(id, png);
+  count('previewsPrepared');
+  return id;
+}
+
+// Unscrolled outlines share the original. Once a finding moves the page,
+// save the new position separately and leave other locations on demand.
+async function outlines(
+  session: Session,
+  versionId: string,
+  query: Omit<DesignPreviewRequest, 'width'>,
+  id: string,
+  findings: Finding[],
+) {
+  const { images, browser } = session;
+  const seen = new Set<string>();
+  for (const { anchor } of findings) {
+    if (seen.size >= 8) break;
+    if (!anchor) continue;
+    const marked = address(session, versionId, { ...query, file: anchor.file, element: anchor.id });
+    if (seen.has(marked) || images.saved(marked)) continue;
+    seen.add(marked);
+    const marks = await browser.focus(anchor);
+    if (!marks.scrolled) images.remember(marked, id, marks);
+    else {
+      const png = await browser.capture('analysis');
+      const moved = images.savePreview(marked, png);
+      images.remember(marked, moved, marks);
+      await images.thumbnail(moved, png);
+      break;
+    }
+  }
+}
+
+export async function preparePreview(session: Session, at: Target, source: Image | Finding[]) {
+  if (session.variant) return;
+  const { design, screen, state, profile, skin, viewport } = at;
+  const query = { screen: screen.id, state: state.id, profile, skin, viewport: viewport.id };
+  const key = address(session, design.versionId, query);
+  try {
+    session.signal.throwIfAborted();
+    const id = await original(session, key, Array.isArray(source) ? undefined : source);
+    if (!id) return;
+    if (onHome(at)) session.images.remember(address(session, design.versionId, { skin }), id);
+    if (Array.isArray(source)) await outlines(session, design.versionId, query, id, source);
+  } catch {
+    session.signal.throwIfAborted();
+    // An optional picture must never discard a verdict or a completed check.
+    count('previewFailures');
+  }
 }

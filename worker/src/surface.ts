@@ -4,8 +4,9 @@ import type { chrome } from './chrome.js';
 import { clocked } from './meter.js';
 
 export type Session = {
-  browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture' | 'focus'> &
-    Pick<Awaited<ReturnType<typeof chrome>>['current'], 'inspect'>;
+  variant: boolean;
+  browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture'> &
+    Pick<Awaited<ReturnType<typeof chrome>>['current'], 'inspect' | 'focus'>;
   setup: string;
   images: ReturnType<typeof archive>;
   signal: AbortSignal;

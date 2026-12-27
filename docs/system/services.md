@@ -294,12 +294,10 @@ It looks up batches of 128 drawing names, starts Chromium only on a miss, and st
 first difference for each candidate. Only identical drawing inputs reuse a cached side.
 The socket reader scans each incoming chunk once and joins a message at its newline.
 Each version sends components, CSS, tokens and schema to the driver once. Chromium Headless Shell keeps
-separate browser contexts for the two sides. The current page also serves previews and
-checks between comparison steps. The earlier page opens only on a cache miss. Each
-page keeps its version's shared inputs.
+separate browser contexts for the two sides. Each page keeps its version's shared inputs.
 
-Between comparisons the second page can run Break UI while the first serves Checks,
-Styles in use and previews for the same project. Each page stays reserved through
+Between comparison steps the second page serves Break UI and uncached previews
+while the first runs Checks and Styles in use for the same project. Each page stays reserved through
 measurement or capture. A comparison or a project change waits for both pages to
 finish. A failed operation retires the browser once both pages are free. Concurrent
 jobs share the container CPU and memory counters, so their readings overlap.
@@ -321,22 +319,30 @@ Chromium version, architecture, font manifest and driver. This cache contains pr
 It is disposable and excluded from backups. Eviction is by recency, independent of project
 deletion. Remove the drawings volume while stopped to purge all cached images.
 
-The worker draws missing sides concurrently and keeps both surfaces until it has
-compared their fingerprints. It reads PNGs directly from those surfaces only for
-pixel comparisons and previews. Other entries keep just their fingerprint. When a later
-pair needs pixels missing from an earlier cache entry, the worker draws that side and
-requires the same fingerprint before using and caching the image.
+The worker draws missing sides concurrently. It captures each newly drawn current
+surface once and uses that PNG for both previews and any pixel comparison.
+An earlier drawing needs pixels only for a pixel comparison or a preview request.
+If only a fingerprint is saved, the worker verifies it on redraw before attaching pixels.
+Checks can also prepare settled drawings and up to eight distinct finding anchors
+per drawing, stopping after the first scroll. Checks captures have separate keys
+and cannot supply comparison evidence. Incomplete images, variants and additional
+marked views can be requested on demand.
 
 A project reader's session can request `GET /projects/{project}/design/versions/{version}/preview`
 with `skin` and a maximum pixel `width`. Add `screen`, `state`, `profile` and `viewport` for a
 specific view, and `direction` for a variant. The backend resolves the authorized manifest and
 returns a private, no-store PNG. The worker holds one parsed preview version for up to 15 idle
-seconds. A one MiB index of digest pairs and optional element rectangles locates recently drawn states without parsing
-their files again. A missing index entry or an evicted PNG falls back to the saved design.
-It uses the same drawing key and original PNG as comparison. Missing pixels are
-captured at the saved viewport. Smaller sizes are generated on demand and never replace the
-original. A preview cannot write comparison results. One Chromium process serves both jobs,
-switching projects with a fresh profile and taking preview work between comparison steps.
+seconds. A persistent 4 MiB index maps addresses to image IDs and optional rectangles.
+The disposable worker cache uses SQLite WAL with normal synchronization.
+A separate 128 MiB disk cache holds PNGs up to 640 pixels wide. Both limits cover entry
+data and estimated overhead, excluding SQLite storage overhead. A small image can
+survive eviction of its original. Larger requests use the original at the saved
+viewport, with no upscaling. A preview cannot write comparison results.
+
+Two cache reads can run alongside one uncached preview. A miss enters the capture
+queue, where the backend resolves the manifest again and the worker rechecks the cache.
+After identifying the browser version, cache hits need no Chromium page.
+One Chromium process serves the drawings, switching projects with a fresh profile.
 The worker asks for blob contents only on an input miss. A marked preview locates its
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.

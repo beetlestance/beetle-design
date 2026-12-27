@@ -478,7 +478,10 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
 
 A design project's card on [Home](#home-featureshome) requests a scaled PNG of the first
 screen when visible. The worker selects the desktop viewport and the app's theme when available.
-Home needs no design files for the picture. The summary
+Home needs no design files for the picture. Home, Matrix and Checks request private
+images through the same [preview service](services.md). Cached previews can arrive
+while another image is being drawn. A finding that needs a different scroll position
+has its own picture and outline. The summary
 supplies the caption when the card returns. A card opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.

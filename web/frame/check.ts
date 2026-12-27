@@ -1,4 +1,5 @@
 /* The worker reads the rendered DOM and computed styles for Checks and Styles in use. */
+import { still } from './still.js';
 import { laps } from './laps.js';
 import { accessibility } from './checks/accessibility.js';
 import { commonProblems, looked } from './checks/look.js';
@@ -24,7 +25,7 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
   // It changes what the page's styles answer for a moment, and puts them back.
   if (!colourOnly) problems.push(...stillMoving());
   lap('motion');
-  return once(() => {
+  const result = once(() => {
     problems.push(...statusTones(tokens), ...tokenDrift(colourOnly, tokens));
     lap('tokens');
     if (!colourOnly) {
@@ -40,6 +41,17 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
     lap('baseline');
     return { ...checked, took };
   });
+  // Motion checks temporarily restore transitions. A picture is optional:
+  // keep the findings even if an image or animation hasn't settled.
+  if ([...document.images].every((image) => image.complete)) {
+    try {
+      still(true).held();
+      return { ...result, previewReady: true };
+    } catch {
+      return result;
+    }
+  }
+  return result;
 }
 
 export const checkPage = { check, looked, explain };

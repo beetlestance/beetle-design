@@ -1,3 +1,4 @@
+import { preparePreview } from './preview.js';
 import { design } from './inputs.js';
 import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
@@ -46,14 +47,19 @@ async function image(session: Session, { unit, drawing }: Step, side: 'from' | '
   const page = clocked('payload', () => drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }));
   if (!page.ok) throw new Error('Invalid page');
   const image = await surface(session, page.payload, drawing.viewport, side);
-  const key = address(session, design.versionId, {
-    screen: screen.id,
-    state: state.id,
-    profile: unit.profile,
-    skin: unit.skin,
-    viewport: drawing.viewport.id,
-  });
-  session.images.remember(key, image.id);
+  const target = { design, screen, state, profile: unit.profile, skin: unit.skin, viewport: drawing.viewport };
+  if (side === 'to') await preparePreview(session, target, image);
+  else if (session.images.available(image.id))
+    session.images.remember(
+      address(session, design.versionId, {
+        screen: screen.id,
+        state: state.id,
+        profile: unit.profile,
+        skin: unit.skin,
+        viewport: drawing.viewport.id,
+      }),
+      image.id,
+    );
   return image;
 }
 

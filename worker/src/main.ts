@@ -17,7 +17,7 @@ process.umask(0o077);
 const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
 // Each turn owns a page through the last measurement or capture. Comparison
 // and browser lifecycle operations always acquire both pages.
-type Page = 'current' | 'break' | 'both';
+type Page = 'current' | 'secondary' | 'both';
 type Turn = { scope: string; page: Page; start: () => void };
 const pending: Turn[] = [];
 const running = new Set<Page>();
@@ -93,7 +93,7 @@ async function ensure(scope: string) {
   }
   return active.browser;
 }
-async function openSession(scope: string, signal: AbortSignal, page: Page): Promise<Session> {
+async function openSession(scope: string, signal: AbortSignal, page: Page, variant: boolean): Promise<Session> {
   signal.throwIfAborted();
   if (!product)
     await exclusive(async () => {
@@ -107,6 +107,7 @@ async function openSession(scope: string, signal: AbortSignal, page: Page): Prom
   const setup = JSON.stringify([product, process.arch, digest(fonts), digest(driver), scope]);
   return {
     setup,
+    variant,
     images,
     signal,
     exclusive: (task) =>
@@ -130,7 +131,7 @@ async function openSession(scope: string, signal: AbortSignal, page: Page): Prom
       inspect(method, ...args) {
         signal.throwIfAborted();
         return browser()
-          .then((b) => (page === 'break' ? b.secondary() : b.current))
+          .then((b) => (page === 'secondary' ? b.secondary() : b.current))
           .then((target) => target.inspect(method, ...args));
       },
       async draw(side, payload, size, only) {
@@ -140,7 +141,9 @@ async function openSession(scope: string, signal: AbortSignal, page: Page): Prom
       },
       async focus(anchor) {
         signal.throwIfAborted();
-        return (await browser()).focus(anchor);
+        const instance = await browser();
+        const target = page === 'secondary' ? await instance.secondary() : instance.current;
+        return target.focus(anchor);
       },
       async capture(side) {
         signal.throwIfAborted();
@@ -165,12 +168,13 @@ function aboutOf([kind, version, query, project]: unknown[]) {
 }
 
 function pageFor([kind, , query]: unknown[]): Page {
-  if (kind === 'analysis') return (query as { kind?: unknown } | null)?.kind === 'break' ? 'break' : 'current';
-  return kind === 'sweep' || kind === 'preview' ? 'current' : 'both';
+  if (kind === 'analysis') return (query as { kind?: unknown } | null)?.kind === 'break' ? 'secondary' : 'current';
+  if (kind === 'preview') return 'secondary';
+  return kind === 'sweep' ? 'current' : 'both';
 }
 
-let comparing = Promise.resolve(),
-  serving = false;
+let comparing = Promise.resolve();
+let serving = false;
 async function run(socket: Socket) {
   const stop = new AbortController();
   socket.once('close', () => stop.abort());
@@ -179,7 +183,7 @@ async function run(socket: Socket) {
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
   const page = pageFor(job);
-  const open = () => openSession(scope, stop.signal, page);
+  const open = () => openSession(scope, stop.signal, page, job[0] === 'analysis' && job[4] != null);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
   const { about, quiet } = aboutOf(job);
@@ -189,6 +193,7 @@ async function serve(wire: Channel, open: () => Promise<Session>, job: unknown[]
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'preview') {
+    if (job[4] === 'cached') return preview(wire, open, job);
     if (serving) throw new Error('Busy');
     serving = true;
     try {
