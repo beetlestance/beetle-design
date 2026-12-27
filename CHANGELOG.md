@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.70.0
 
 - Compare with design takes comments: a press on the design comments on the design, a press on the screenshot on
   the implementation, and each shows its own pins. In Swipe and Opacity, Comment is off and says to use Beside.
