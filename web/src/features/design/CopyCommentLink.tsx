@@ -7,6 +7,7 @@ import { copyText } from '../../app/files.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { LinkField } from '../../components/LinkField.js';
+import { StatusDot } from '../../components/StatusDot.js';
 import { LINK_COPIED } from '../review/commentLink.js';
 import { commentRoute } from './commentRoute.js';
 import type { Placed } from './places.js';
@@ -68,7 +69,10 @@ export function CopyCommentLink({ workspace, placed: { comment: c, spot, lacks }
       {copied &&
         createPortal(
           <div className="rv-saved" aria-hidden="true">
-            <p className="saved-ok">{LINK_COPIED}</p>
+            <p className="saved-ok">
+              <StatusDot tone="info" />
+              {LINK_COPIED}
+            </p>
           </div>,
           document.body,
         )}

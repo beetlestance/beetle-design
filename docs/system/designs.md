@@ -900,7 +900,7 @@ while it holds, or when it is the later. Withdrawing at the new place also remov
 the places it was found drawn the same as, at the head or the last named version. Comments do not
 move: those of a screen that is gone are listed as such.
 
-On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
+On the page, the foot of the review panel says a carried approval with its version and `· unchanged`, and **Undo**.
 A state whose approval did not carry is listed as "changed" where it differs from what was
 approved and "approve again" where not ([the Screens line](web.md#the-screens-line)), and the panel
 says what changed. While its state is being compared the panel says "Approved at v1, comparing

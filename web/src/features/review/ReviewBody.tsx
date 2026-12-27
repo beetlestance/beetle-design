@@ -39,6 +39,8 @@ export interface ScreenState {
   against: WithDesign;
   /** The design's side of it, while it takes comments. */
   designHand: RefObject<DesignHand | undefined>;
+  /** Where the Comments tab lists the design's comments, while it is open and the two are compared. */
+  designList: HTMLElement | null;
   /** The text of a comment that moves between the two pictures. */
   unsent: Unsent;
   /** The place in the design too, in a project that has both sides. */

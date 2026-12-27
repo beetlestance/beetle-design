@@ -88,6 +88,13 @@ function readApiAudience(value: string | undefined): string | undefined {
   return audience || undefined;
 }
 
+/** What the sign-in page calls the provider; its host unless set. */
+function readProviderName(value: string | undefined): string | undefined {
+  const name = value?.trim();
+  if (name && name.length > 40) throw new Error('BEETLE_DESIGN_OIDC_NAME must be 1 to 40 characters');
+  return name || undefined;
+}
+
 function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
   const required = (key: string): string => {
     const value = env[key];
@@ -101,10 +108,12 @@ function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
   if (!/^[^\s@]+@[^\s@]+$/.test(ownerEmail)) throw new Error('BEETLE_DESIGN_OIDC_OWNER_EMAIL must be an email address');
   const backchannelOrigin = readBackchannelOrigin(env.BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN);
   const apiAudience = readApiAudience(env.BEETLE_DESIGN_OIDC_API_AUDIENCE);
+  const name = readProviderName(env.BEETLE_DESIGN_OIDC_NAME);
   return {
     issuer,
     ...(backchannelOrigin && { backchannelOrigin }),
     ...(apiAudience && { apiAudience }),
+    ...(name && { name }),
     clientId: required('BEETLE_DESIGN_OIDC_CLIENT_ID'),
     clientSecret: required('BEETLE_DESIGN_OIDC_CLIENT_SECRET'),
     ownerEmail,

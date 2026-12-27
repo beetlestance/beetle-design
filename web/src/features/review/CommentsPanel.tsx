@@ -1,17 +1,20 @@
 /* The Comments tab of Review's right panel. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { personOf, type People } from '../../app/people.js';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
+import { PressToComment } from '../../components/PressToComment.js';
 import { PanelTabs } from '../design/PanelTabs.js';
+import type { DesignCount } from './against/useDesignCounts.js';
 import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { decisionNote, isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
 import { Message } from '../../components/Message.js';
 import { StandingLine } from '../../components/StandingLine.js';
-import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
+import { standingSaid } from '../../components/words.js';
 
 /** "Changes requested · 2 open comments", "Approved · Owner · 3 May", and so on. */
 function said({ entry, status, people }: StatusProps): string {
@@ -89,6 +92,16 @@ function Earlier(props: { list: Numbered[] } & Each) {
   );
 }
 
+/** What stands where there are no comments: how to make the first. */
+const None = ({ readOnly }: { readOnly: boolean }) =>
+  readOnly ? (
+    <Message small>
+      <p>No comments yet.</p>
+    </Message>
+  ) : (
+    <PressToComment />
+  );
+
 /** Every comment in the order made: those to deal with, of them those whose screenshot is gone, and
     the resolved ones. Numbers do not change as comments are resolved. */
 function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
@@ -99,15 +112,7 @@ function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
   const gone = open.filter(({ comment }) => !model.shotById(comment.shot));
   return (
     <>
-      {numbered.length === 0 &&
-        (each.readOnly ? (
-          <Message small>
-            <p>No comments yet.</p>
-          </Message>
-        ) : (
-          <p className="quiet">{PRESS_TO_COMMENT}</p>
-        ))}
-      {numbered.length > 0 && open.length === 0 && (
+      {open.length === 0 && (
         <Message small>
           <p>No open comments.</p>
         </Message>
@@ -121,11 +126,26 @@ function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
   );
 }
 
-function PanelHead(props: { comments: number; findings: number; onFindings: () => void; onClose: () => void }) {
-  const { comments, findings, onFindings, onClose } = props;
+interface HeadProps {
+  onFindings: () => void;
+  onExport: () => void;
+  onClose: () => void;
+}
+
+function PanelHead(props: { comments: number; findings: number } & HeadProps) {
+  const { comments, findings, onFindings, onExport, onClose } = props;
   return (
     <div className="thread-head">
       <PanelTabs tab="comments" comments={comments} findings={findings} onTab={onFindings} />
+      <button
+        type="button"
+        className="icon-btn panel-x"
+        aria-label="Export comments"
+        onClick={onExport}
+        {...tip('Export comments (e)')}
+      >
+        <Icon name="export" />
+      </button>
       <button
         type="button"
         className="icon-btn panel-x"
@@ -139,16 +159,73 @@ function PanelHead(props: { comments: number; findings: number; onFindings: () =
   );
 }
 
-/** The panel of a state no case implements: nothing to comment on or approve. */
-export function NoCommentsPanel({ title, onClose }: { title: string; onClose: () => void }) {
+/** While comparing with the design: its comments on the state, and where they are listed. */
+export interface DesignBeside {
+  count: DesignCount;
+  /** Takes the place that DesignTalking fills. */
+  list: (element: HTMLElement | null) => void;
+}
+
+/** The design's comments, over the implementation's. */
+const DesignSlot = ({ design }: { design: DesignBeside | undefined }) =>
+  design && <div ref={design.list} className="cm-side" />;
+
+/** The panel of a state no case implements: nothing to approve, and only the design's comments. */
+export function NoCommentsPanel(
+  props: { title: string; design: DesignBeside | undefined } & Omit<HeadProps, 'onFindings'>,
+) {
+  const { title, design, ...head } = props;
   return (
     <section className="rv-comments" aria-label={`Comments on ${title}`}>
-      <PanelHead comments={0} findings={0} onFindings={() => undefined} onClose={onClose} />
-      <Message small>
-        <p>No comments on this screen state.</p>
-      </Message>
+      <PanelHead {...head} comments={design?.count.left ?? 0} findings={0} onFindings={() => undefined} />
+      <DesignSlot design={design} />
+      {!design?.count.all && (
+        <Message small>
+          <p>No comments on this screen state.</p>
+        </Message>
+      )}
     </section>
   );
+}
+
+/** The review could not be read, so there is nothing to list. */
+const Unread = ({ onRetry }: { onRetry: () => void }) => (
+  <Message
+    small
+    role="alert"
+    actions={
+      <button type="button" className="btn ghost" onClick={onRetry}>
+        Retry
+      </button>
+    }
+  >
+    <p>The comments could not be read.</p>
+  </Message>
+);
+
+/** The implementation's comments under where it stands; its heading only beside the design's. */
+function Own({ status, design, numbered, children }: OwnProps) {
+  if (numbered.length > 0)
+    return (
+      <>
+        {design && <h3 className="cm-sidehead">Implementation</h3>}
+        {status}
+        {children}
+      </>
+    );
+  return (
+    <>
+      {status}
+      {!design?.count.all && children}
+    </>
+  );
+}
+
+interface OwnProps {
+  status: ReactNode;
+  design: DesignBeside | undefined;
+  numbered: Numbered[];
+  children: ReactNode;
 }
 
 /** The Comments tab of the right panel (`t`): the case's status and every comment in the order
@@ -162,25 +239,37 @@ export function CommentsPanel(
     status: Status;
     people?: People | undefined;
     shot: Shot | undefined;
-    onFindings: () => void;
-    onClose: () => void;
-  } & Actions,
+    design: DesignBeside | undefined;
+    /** Reads the review again; set while it could not be read. */
+    onRetry: (() => void) | undefined;
+  } & HeadProps &
+    Actions,
 ) {
-  const { model, item, entry, status, people, shot, onFindings, onClose, ...actions } = props;
+  const { model, item, entry, status, people, shot, design, onRetry, ...rest } = props;
+  const { onFindings, onExport, onClose, ...actions } = rest;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
   const each = { model, current: shot, people, caseId: item.id, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
       <PanelHead
-        comments={entry.comments.filter((c) => c.status !== 'resolved').length}
+        comments={entry.comments.filter((c) => c.status !== 'resolved').length + (design?.count.left ?? 0)}
         findings={model.problemsOf(item.id).findings.length}
-        onFindings={onFindings}
-        onClose={onClose}
+        {...{ onFindings, onExport, onClose }}
       />
-      <StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />
-      <KeepPictures>
-        <List {...each} numbered={numbered} />
-      </KeepPictures>
+      <DesignSlot design={design} />
+      {onRetry ? (
+        <Unread onRetry={onRetry} />
+      ) : (
+        <Own
+          design={design}
+          numbered={numbered}
+          status={<StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />}
+        >
+          <KeepPictures>
+            {numbered.length === 0 ? <None readOnly={actions.readOnly} /> : <List {...each} numbered={numbered} />}
+          </KeepPictures>
+        </Own>
+      )}
       <ApproveFoot />
     </section>
   );

@@ -8,7 +8,6 @@ import { Message } from '../../components/Message.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useSides, type Sides } from '../sides/context.js';
 import { toDesign, WITH_PARAM, type CasePlace } from '../sides/links.js';
-import { Nothing } from '../sides/Nothing.js';
 import type { Group } from '../sides/pairing.js';
 import { ScreenMenu } from '../sides/ScreenMenu.js';
 import type { ReviewModel } from './model.js';
@@ -118,9 +117,11 @@ export function CaseGap(props: Missing) {
   const version = useVersionName(props.model);
   const { title, text, see } = missingOf(props, version);
   return (
-    <Nothing title={title} text={text}>
-      {see && <span className="sd-actions">{see}</span>}
-    </Nothing>
+    <div className="stage-note">
+      <Message art="empty" title={title} actions={see}>
+        <p>{text}</p>
+      </Message>
+    </div>
   );
 }
 

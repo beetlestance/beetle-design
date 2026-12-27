@@ -1,5 +1,5 @@
 /* Review's side panel: the shared screens tree with the theme of the screenshot, and under it the
-   comments on screens that are gone and Export comments. */
+   comments on screens that are gone. */
 import { ChoiceOff, ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
@@ -18,26 +18,19 @@ interface PanelProps {
   gone?: number;
   goneOpen?: boolean;
   onGone?: () => void;
-  onExport?: () => void;
   steps: Steps;
 }
 
-/** Under the list: the comments on screens that are gone, and Export comments. */
-function Foot(props: Pick<PanelProps, 'gone' | 'goneOpen' | 'onGone' | 'onExport'>) {
-  const { gone = 0, goneOpen, onGone, onExport } = props;
+/** Under the list: the comments on screens that are gone. */
+function Foot(props: Pick<PanelProps, 'gone' | 'goneOpen' | 'onGone'>) {
+  const { gone = 0, goneOpen, onGone } = props;
+  if (gone === 0) return null;
   return (
     <div className="st-foot is-end">
-      {gone > 0 && (
-        <button type="button" className="dz-gone st-row" aria-expanded={goneOpen} onClick={onGone}>
-          <span className="cm-dot" aria-hidden="true" />
-          {gone === 1 ? '1 comment on a screen that is gone' : `${gone} comments on screens that are gone`}
-        </button>
-      )}
-      {onExport && (
-        <button type="button" className="btn ghost" onClick={onExport}>
-          Export comments
-        </button>
-      )}
+      <button type="button" className="dz-gone st-row" aria-expanded={goneOpen} onClick={onGone}>
+        <span className="cm-dot" aria-hidden="true" />
+        {gone === 1 ? '1 comment on a screen that is gone' : `${gone} comments on screens that are gone`}
+      </button>
     </div>
   );
 }

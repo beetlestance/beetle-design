@@ -17,17 +17,23 @@ import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import type { Scoped } from './useScope.js';
+import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** What the panel's foot approves: nothing for a Viewer or a direction, which take no decision. */
 function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving | undefined {
   if (workspace.direction || reviewing.readOnly) return undefined;
   const { decision, people } = reviewing;
+  const carried = decision && decision.version !== workspace.version.id;
   return {
     approvedAs: reviewing.settled && `Approved, ${reviewing.settled}.`,
     approved:
       reviewing.approved && decision
-        ? { by: personOf(people, decision.decidedBy).name, at: decision.decidedAt }
+        ? {
+            by: personOf(people, decision.decidedBy).name,
+            at: decision.decidedAt,
+            since: carried ? `${labelOfId(workspace.answer.versions, decision.version)} · unchanged` : undefined,
+          }
         : undefined,
     why: reviewing.why,
     off: reviewing.writes.saving,

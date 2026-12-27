@@ -198,7 +198,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   and says why.
 - **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
-  (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
+  (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo** (an approval carried from an earlier design version
+  adds that version, `v1 · unchanged`); only the
   newest revision can be approved. Once an approval is saved, the view goes to the next row of the
   panel's list that still waits for one, as its filter and search leave it and round from the end
   (`components/approveNext.ts`): the next state on a screen, component or Stylesheet page on those.
@@ -208,7 +209,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), the [Screens line and its filter](#the-screens-line) (`l`: all, or else the open comments, or the fixes to check), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
-  screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone; **Export comments**.
+  screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone.
   It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, with **See it as it was** beside it
   (the comment on that version's review; left out once its pictures are cleared) and **As it was**, closed
@@ -216,7 +217,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   or a fix did not change it.
 - **Right panel** (`t`, `h`; open until closed, also while comparing with a revision or the design,
   where the pictures take the width it leaves, and Comments and Approve act on the newer version or
-  the implementation; a design pin's comment shows in its place until closed): **Comments** (status line,
+  the implementation; with the design, **Comments** lists both sides, [below](#design-and-implementation)): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with its picture behind **As it was**) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
   screenshot" shows one). Gone screens' comments have their own view of it.
@@ -255,7 +256,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
   `localStorage` `beetle-design.shortcuts`) turns each off or remaps it to a free letter; with
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
-  `data-labels`) puts a short name under each icon.
+  `data-labels`) puts a short name under each icon: tiles of one
+  height whose selected background holds icon and name, with a count on the icon's corner; the bars grow with them.
 
 ## Window sizes
 
@@ -389,16 +391,20 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   its upload says it was built from, else the one approved for the state, else the newest named, else the
   head (`version=`), drawn with the `ideal` profile. It can be changed in the design's caption and in
   the top bar, which reads the implementation's version, "vs", and `design v2`. **Alone** is the screenshot by itself. **Difference**
-  is off: the design is a live page, so there are no pixels to compare. Opacity adds its slider to
-  the dock. The caption names the version built from, and a newer one
+  is off: the design is a live page, so there are no pixels to compare. Swipe and Opacity add a
+  "Design, Implementation" slider to the dock (`ShareRange`); Swipe's is the divider's place from the left. A pair of
+  pictures stands in the middle of the stage's height. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
 - **Comments** (`against/DesignTalking.tsx`). In Beside, and in any way of comparing where there is
   no screenshot, a press on the design's page comments on the design as in its own Review: the element
   pressed, the same comment box, saved at the version, screen, state, skin and viewport on view. A press
   on the screenshot, also in Alone, comments on the implementation as in Review. Each picture has its own
-  open pins (resolved ones by the usual rule); a design pin opens the design's comments panel at that
-  comment, in the place of Review's. There is one comment box at a time, and pressing the other picture
+  open pins (resolved ones by the usual rule); a comment belongs to the picture it was
+  pinned on. The Comments tab lists the state's comments of both under **Design** and **Implementation**
+  (a heading only where that side has some), and its count, the top button's, the side panel's and its
+  open-comments filter take both together; outside this comparison each side has only its own. A design pin
+  opens its comment in that list. There is one comment box at a time, and pressing the other picture
   takes the unsent text with it. Each side keeps its own rules; a press that cannot comment (a Viewer)
   says why in the status line. Swipe and Opacity take no comments while there is a screenshot: Comment is
   off in the dock with the reason, and `c` says it. `c` comments on the screenshot, else on the design.

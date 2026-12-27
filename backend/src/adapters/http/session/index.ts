@@ -257,7 +257,7 @@ export function sessions(options: SessionOptions) {
     if (oidc)
       oidcRoutes(app, {
         client: oidc.client,
-        provider: oidc.provider,
+        provider: oidc.signInName,
         origin: options.origin,
         now: options.now,
         owned: async () => (await options.people.owner()) !== undefined,

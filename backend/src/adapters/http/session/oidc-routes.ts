@@ -26,7 +26,8 @@ export interface OidcRoutesOptions {
   origin: URL;
   now: () => Date;
   client: OidcClient;
-  /** The issuer's host, shown on the sign-in page; never the client id or secret. */
+  /** `BEETLE_DESIGN_OIDC_NAME` or the issuer's host, shown on the sign-in page; never the client id
+      or secret. */
   provider: string;
   /** Where a sign-in waits between start and callback: process memory or Redis. */
   logins: LoginTransactions;

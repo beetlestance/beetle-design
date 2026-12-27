@@ -2,6 +2,7 @@
    state by state; a state without one shows the page alone and says so. Each takes comments. */
 import { WIDE_FROM } from '../../../components/arrangement.js';
 import { useState, type ReactNode } from 'react';
+import { Message } from '../../../components/Message.js';
 import { CaseGap, type CaseSide } from '../CaseSide.js';
 import { clearedOn, useRevisionName } from '../revisions.js';
 import type { Picture, ReviewModel } from '../model.js';
@@ -15,7 +16,6 @@ import { AgainstStage, type PageTalk } from './AgainstStage.js';
 import { DesignTalking } from './DesignTalking.js';
 import { StatePick } from './StatePick.js';
 import { useAgainst } from './useAgainst.js';
-import type { AgainstMode } from './useWithDesign.js';
 import { VersionPick } from './VersionPick.js';
 
 const GAP = 16;
@@ -73,16 +73,14 @@ function Page(props: {
   model: ReviewModel;
   page: NonNullable<StageState['page']>;
   stage: StageState;
-  mode: AgainstMode;
-  opacity: number;
   scale: number;
   onOpen: CaseSide['open'];
   missing: ReactNode;
   state: ScreenState;
-  /** Where the design's comment box and card stand. */
+  /** Where the design's comment box stands. */
   slot: HTMLElement | null;
 }) {
-  const { model, page, stage, mode, opacity, scale, onOpen, missing, state, slot } = props;
+  const { model, page, stage, scale, onOpen, missing, state, slot } = props;
   const { design, side, pairing, item, shot, current } = page;
   const { viewport, against } = stage;
   const { cleared } = model.revision;
@@ -102,8 +100,7 @@ function Page(props: {
   const stageOf = (talk?: PageTalk) => (
     <AgainstStage
       drawn={{ ...drawn, talk }}
-      mode={mode}
-      opacity={opacity}
+      comparing={state.against}
       look={lookOn(model, page)}
       missing={cleared ? <p className="sd-none">Its pictures {clearedOn(cleared)}.</p> : missing}
       designCaption={
@@ -129,16 +126,18 @@ function Page(props: {
 function NoPage({ model, sel, failed }: { model: ReviewModel; sel: Selection; failed: boolean }) {
   if (sel.asked && !sel.item && !sel.looking) return <UnknownCase model={model} id={sel.asked} />;
   return (
-    <p className="sd-wait" role="status">
-      {failed ? 'The design could not be read, so there is nothing to compare with.' : 'Opening the design'}
-    </p>
+    <div className="stage-note">
+      <Message small role="status">
+        <p>{failed ? 'The design could not be read, so there is nothing to compare with.' : 'Opening the design'}</p>
+      </Message>
+    </div>
   );
 }
 
 /** The stage, in Review's place for the screenshot: both sides at one scale. */
 export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSide }) {
   const { model, sel, prefs, zoom } = state;
-  const { mode, opacity } = state.against;
+  const { mode } = state.against;
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const stage = useStage(model, side, sel);
   const { viewport, page, against } = stage;
@@ -155,7 +154,7 @@ export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSid
         <div className="dz-fit" ref={fit.ref}>
           {page && (
             <Page
-              {...{ model, page, stage, mode, opacity, scale, state, slot }}
+              {...{ model, page, stage, scale, state, slot }}
               onOpen={side.open}
               missing={<CaseGap side={side} sel={sel} model={model} />}
             />

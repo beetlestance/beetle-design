@@ -149,6 +149,9 @@ function subjectHint({ account, seen }: Target): string {
   return 'The sub claim of the machine’s access token.';
 }
 
+export const ONLY_YOURS =
+  'Register only a client you know to be one of your machines: a person’s token can appear here too.';
+
 const wordsOf = ({ account }: Target) =>
   account ? { title: `Edit ${account.name}`, confirm: 'Save' } : { title: 'Register a machine', confirm: 'Register' };
 
@@ -208,6 +211,7 @@ export function MachineDialog({ target, returnFocus, onClose }: Props) {
       onSubmit={() => void submit()}
       onClose={onClose}
     >
+      {!account && <p className="ac-help">{ONLY_YOURS} No secret is stored here.</p>}
       <Field label="Name" value={fields.name} onChange={set('name')} max={60} field={first} />
       <Field
         label="Client ID"

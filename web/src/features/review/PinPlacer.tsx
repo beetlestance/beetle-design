@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { StatusDot } from '../../components/StatusDot.js';
 import type { Pin } from './Composer.js';
 import type { Shot } from './model.js';
 import { PLACE_HINT, placeKey, pointSentence } from './pinPlace.js';
@@ -48,7 +49,10 @@ export function PinPlacer({ shot, at, placing }: { shot: Shot; at: Pin; placing:
         onKeyDown={onKey}
       />
       <div id={hint} className={`pin-hint ${hintSide(at, shot)}`} style={style}>
-        <b>{pointSentence(at)}</b>
+        <b>
+          <StatusDot tone="info" />
+          {pointSentence(at)}
+        </b>
         <span>{PLACE_HINT}</span>
       </div>
     </>

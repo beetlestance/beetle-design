@@ -33,9 +33,8 @@ export function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Commen
   const why = useWhyNot(workspace, at);
   const [asking, setAsking] = useState(false);
   const open = shown.said.filter((p) => isUnfixed(p.comment)).length;
-  // One that holds although components or pages changed it is approved here too.
-  const here = shown.decision?.version === design.versionId || shown.settled !== undefined;
-  const approved = shown.status === 'approved' && here;
+  // At whichever version it was approved: one that carried here holds, and there is nothing to approve.
+  const approved = shown.status === 'approved';
 
   const save = () => {
     setAsking(false);

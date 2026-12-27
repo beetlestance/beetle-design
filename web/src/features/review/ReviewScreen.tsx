@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Guide, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { PathBar } from './PathBar.js';
@@ -24,6 +24,9 @@ import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock } from './Dock.js';
 import { useDockWake } from './useDockWake.js';
 import { useWithDesign } from './against/useWithDesign.js';
+import { useDesignCounts } from './against/useDesignCounts.js';
+import type { DesignBeside } from './CommentsPanel.js';
+import type { Unit } from '../sides/pairing.js';
 import type { DesignHand } from './against/DesignTalking.js';
 import { DesignVersionInPath } from './against/VersionPick.js';
 import { comparingOf } from './comparingDock.js';
@@ -112,6 +115,15 @@ const afterFinished = (finished: ReturnType<typeof useFinished>, open: () => voi
 const titleOf = (units: ReturnType<typeof useReviewOrder>['units'], key: string | undefined, sel: Selection) =>
   units.find((u) => u.key === key)?.name ?? sel.item?.title ?? '';
 
+/** While comparing with the design: its comments counted by state, and their place in the panel. */
+function useDesignBeside(on: boolean, units: Unit[], key: string | undefined) {
+  const [designList, setDesignList] = useState<HTMLElement | null>(null);
+  const designOf = useDesignCounts(on);
+  const count = designOf(units.find((u) => u.key === key)?.ref);
+  const design: DesignBeside | undefined = on ? { count, list: setDesignList } : undefined;
+  return { designList, designOf, design };
+}
+
 /** Everything Review's screen holds: the view, the screens and case, the layers, the guide, the
     comparison, the commenting and the zoom. */
 function useReviewScreen(model: ReviewModel, project: string) {
@@ -142,9 +154,11 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const openFirst = steps.first && afterFinished(finished, steps.first);
   const designHand = useRef<DesignHand>(undefined);
   const unsent = useRef('');
+  const { designList, designOf, design } = useDesignBeside(against.on, order.units, steps.key);
   const state = {
     ...{
       designHand,
+      designList,
       unsent,
       model,
       sel,
@@ -168,13 +182,14 @@ function useReviewScreen(model: ReviewModel, project: string) {
     groups: order.groups,
     current: steps.key,
     reviewOf: order.reviewOf,
+    designOf,
     onPick: steps.open,
     filter: layers.filter,
     setFilter: layers.setFilter,
   });
   const onStep = list.steps?.onStep;
   const openGuide = useScreenKeys(state, onStep ? (by) => onStep(by > 0 ? 1 : -1) : steps.go, list.toggle);
-  return { state, order, steps, list, shown, locked, old, awake, openGuide };
+  return { state, order, steps, list, shown, locked, old, awake, openGuide, design };
 }
 
 type Screen = ReturnType<typeof useReviewScreen>;
@@ -234,7 +249,6 @@ function Side({ screen }: { screen: Screen }) {
       gone={gone}
       goneOpen={layers.panel === 'gone'}
       onGone={() => layers.togglePanel('gone')}
-      onExport={layers.openExport}
       steps={stepsOf(screen)}
     />
   );
@@ -271,6 +285,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
               units={order.units}
               current={screen.shown.current ?? screen.steps.key}
               shown={screen.shown.current}
+              design={screen.design}
               removed={screen.shown.removed ? screen.locked : undefined}
             />
           }
@@ -345,6 +360,8 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
             onShot={sel.pickShot}
             finding={sel.finding}
             onFinding={showFinding}
+            onExport={layers.openExport}
+            design={screen.design}
             unsent={against.on ? state.unsent : undefined}
           />
         </ApprovingContext.Provider>

@@ -16,6 +16,7 @@ import {
 } from '../../components/screenRows.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { useComparison, useEarlier } from './compare/data.js';
+import type { DesignCounts } from './against/useDesignCounts.js';
 import type { CaseReview, Status } from './reviewState.js';
 import { useRevisionName } from './revisions.js';
 
@@ -28,6 +29,8 @@ interface ListProps {
   groups: Group[];
   current: string | undefined;
   reviewOf: (caseId: string) => CaseReview;
+  /** While comparing with the design, its comments on a state count too. */
+  designOf: DesignCounts;
   onPick: (unit: Unit) => void;
   filter: Choice;
   setFilter: (filter: Choice) => void;
@@ -44,28 +47,41 @@ function useSince({ project, revision }: ListProps) {
   return { since, changed: compared.data?.changedCases };
 }
 
-const statusOfUnit = (reviewOf: ListProps['reviewOf'], unit: Unit): Status =>
-  unit.item ? reviewOf(unit.item.id).status : 'undecided';
+type Reviews = Pick<ListProps, 'reviewOf' | 'designOf'>;
 
-const openOf = (reviewOf: ListProps['reviewOf'], units: Unit[]) =>
-  units.reduce((n, u) => n + (u.item ? reviewOf(u.item.id).open : 0), 0);
+/** The unit's status; with comments of the design's on it, what they ask for unless it is approved. */
+function statusOfUnit({ reviewOf, designOf }: Reviews, { item, ref }: Unit): Status {
+  const status = item ? reviewOf(item.id).status : 'undecided';
+  if (status === 'approved' || status === 'changes') return status;
+  const { open, fixed } = designOf(ref);
+  if (open > 0) return 'changes';
+  return fixed > 0 ? 'fixed' : status;
+}
+
+/** The open comments, the design's once for the cases that share a state. */
+const openOf = ({ reviewOf, designOf }: Reviews, units: Unit[]) =>
+  units.reduce((n, u) => n + (u.item ? reviewOf(u.item.id).open : 0), 0) +
+  [...new Set(units.map((u) => u.ref))].reduce((n, ref) => n + designOf(ref).open, 0);
 
 /** A screen's mark: its worst state's; approved only when every state is. */
-function screenStatus(reviewOf: ListProps['reviewOf'], units: Unit[]): Status {
-  const all = units.map((u) => statusOfUnit(reviewOf, u));
+function screenStatus(reviews: Reviews, units: Unit[]): Status {
+  const all = units.map((u) => statusOfUnit(reviews, u));
   if (all.includes('changes')) return 'changes';
   if (all.includes('fixed')) return 'fixed';
   return all.length > 0 && all.every((s) => s === 'approved') ? 'approved' : 'undecided';
 }
 
-/** What holds of a unit; nothing of one with no screenshot. */
-function factsOf(props: ListProps, { item }: Unit, changed: ReadonlySet<string> | undefined): Reason[] {
-  if (!item) return [];
-  const { status, open, fixed } = props.reviewOf(item.id);
+/** A state no case shows: nothing to decide there. */
+const NO_REVIEW = { status: undefined, open: 0, fixed: 0 };
+
+/** What holds of a unit; of one with no screenshot, only the design's comments. */
+function factsOf(props: ListProps, { item, ref }: Unit, changed: ReadonlySet<string> | undefined): Reason[] {
+  const { status, open, fixed } = item ? props.reviewOf(item.id) : NO_REVIEW;
+  const design = props.designOf(ref);
   const facts: [Reason, boolean][] = [
-    ['comment', open > 0],
-    ['fixed', fixed > 0 || status === 'fixed'],
-    ['changed', changed?.has(item.id) === true],
+    ['comment', open + design.open > 0],
+    ['fixed', fixed + design.fixed > 0 || status === 'fixed'],
+    ['changed', item !== undefined && changed?.has(item.id) === true],
     ['undecided', status === 'undecided'],
   ];
   return facts.filter(([, holds]) => holds).map(([fact]) => fact);
@@ -74,7 +90,7 @@ function factsOf(props: ListProps, { item }: Unit, changed: ReadonlySet<string> 
 /** A row says the first that holds, unless the case is approved. */
 function stateOf(props: ListProps, unit: Unit, changed: ReadonlySet<string> | undefined): TreeState {
   const facts = factsOf(props, unit, changed);
-  const status = statusOfUnit(props.reviewOf, unit);
+  const status = statusOfUnit(props, unit);
   const [first] = status === 'approved' ? [] : facts;
   const shown = first && REASON_SHOWN[first];
   return {
@@ -82,7 +98,7 @@ function stateOf(props: ListProps, unit: Unit, changed: ReadonlySet<string> | un
     title: unit.title,
     current: unit.key === props.current,
     mark: shown?.mark ?? status,
-    count: openOf(props.reviewOf, [unit]),
+    count: openOf(props, [unit]),
     note: unit.item ? shown?.word : 'no screenshot',
     facts,
     onPick: () => props.onPick(unit),
@@ -96,8 +112,8 @@ function screenOf(props: ListProps, group: Group, changed: ReadonlySet<string> |
     id: group.id,
     title: group.title,
     open,
-    mark: screenStatus(props.reviewOf, group.units),
-    count: openOf(props.reviewOf, group.units),
+    mark: screenStatus(props, group.units),
+    count: openOf(props, group.units),
     onPick: () => !open && first && props.onPick(first),
     states: group.units.map((unit) => stateOf(props, unit, changed)),
   };

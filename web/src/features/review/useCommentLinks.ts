@@ -19,6 +19,8 @@ export interface CommentLinks {
   copy: (comment: ReviewComment) => void;
   /** Opens the comments panel on one comment, as its pin does when clicked. */
   show: (id: string) => void;
+  /** None of the implementation's is chosen: one of the design's is. */
+  unpick: () => void;
 }
 
 /** Writes the link to the clipboard; resolves false where the clipboard is missing or refuses. */
@@ -42,7 +44,8 @@ export function useCommentLinks(
 ): CommentLinks {
   const [field, setField] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
-  const [picked, setPicked] = useState<string>();
+  // Null once a comment of the design's is chosen instead, whatever the link names.
+  const [picked, setPicked] = useState<string | null>();
   const opened = useRef<string>(undefined);
   const known = asked !== undefined && work.ready;
   const found = known && work.entry.comments.some((c) => c.id === asked);
@@ -70,8 +73,8 @@ export function useCommentLinks(
     setPicked(id);
     setFocusId(id);
   };
-  const pickedHere = picked !== undefined && work.entry.comments.some((c) => c.id === picked);
-  const target = pickedHere ? picked : found ? asked : undefined;
+  const pickedHere = typeof picked === 'string' && work.entry.comments.some((c) => c.id === picked);
+  const target = pickedHere ? picked : found && picked !== null ? asked : undefined;
   return {
     target,
     focusId: target !== undefined ? focusId : undefined,
@@ -81,5 +84,6 @@ export function useCommentLinks(
     clearField: () => setField(undefined),
     copy,
     show,
+    unpick: () => setPicked(null),
   };
 }
