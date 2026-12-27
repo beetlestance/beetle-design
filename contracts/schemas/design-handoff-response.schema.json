@@ -574,6 +574,22 @@
       },
       "description": "The flows of flows.json that start on a screen of this handoff."
     },
+    "actors": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "start"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "start": { "type": "string" },
+          "places": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      "description": "The actors of flows.json that start on a screen of this handoff, with the places that stay within it."
+    },
     "motions": {
       "type": "array",
       "maxItems": 100,

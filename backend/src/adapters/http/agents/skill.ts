@@ -160,6 +160,11 @@ A design can be used like the product: in Play a press goes to another screen.
   A flow's address is \`/projects/PROJECT/design/flows/ID?version=draft\` (\`read_outline\` gives each in full). Give it to
   the person: it opens Play there on what was last saved (without \`version\`, the newest named version), and on a phone
   shows only the prototype. They sign in, and must see the project.
+- Where people see different things (a viewer, an owner), \`flows.json\` may also name up to 10 actors:
+  \`"actors": [{ "id": "viewer", "name": "Viewer", "start": "inbox", "places": { "settings": "settings.read-only" } }]\`.
+  With two or more, Play has **View as**: a link or a flow's start that leads to a key of \`places\` takes that actor
+  to its value. A key equal to its value says the ordinary drawing is this actor's too. A place that is neither the
+  actor's start nor a value is captioned "Not drawn for <name>". \`as=<actor id>\` in a flow's address chooses one.
 - A screen, state or motion that is not there is refused with file and line. What is typed stays on its screen.
 `;
 

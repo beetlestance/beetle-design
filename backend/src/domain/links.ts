@@ -1,4 +1,4 @@
-/* Where a press goes (`data-go`, `data-move`), design.json's `move` and flows.json: every screen,
+/* Where a press goes (`data-go`, `data-move`), design.json's `move` and flows.json (flows and actors): every screen,
    state and motion named must be there, also those the content gives (`data-attr-data-go`), in every
    fixture a screen is designed for. The files have passed the other checks. Pure. */
 import { checkDesignFlows, type DesignFlows, type DesignStates } from '@beetle-design/contracts';
@@ -18,6 +18,8 @@ type Say = (path: string, line: number | undefined, message: string) => void;
 /** What a link may name. */
 interface Known {
   states: Map<string, string[]>;
+  /** By screen, the state a screen alone means. */
+  first: Map<string, string>;
   motions: Set<string>;
   /** By screen, the content sets it is designed for. */
   profiles: Map<string, string[]>;
@@ -27,6 +29,12 @@ function knownIn(files: Files): Known {
   const { screens } = JSON.parse(files.get('states.json') ?? '{}') as DesignStates;
   return {
     states: new Map(Object.entries(screens).map(([id, screen]) => [id, screen.states.map((s) => s.id)])),
+    first: new Map(
+      Object.entries(screens).map(([id, { states }]) => [
+        id,
+        (states.find((s) => !s.start?.open) ?? states[0])?.id ?? '',
+      ]),
+    ),
     motions: new Set(motionNames(files)),
     profiles: new Map(Object.entries(screens).map(([id, screen]) => [id, [...screen.profiles]])),
   };
@@ -147,19 +155,69 @@ function* markupProblems(
   }
 }
 
-/** The line a JSON file first says a text on. */
-const lineOf = (text: string, said: string) => {
-  const at = text.indexOf(JSON.stringify(said));
+/** The line a JSON file first says a text on, from `from` on. */
+const lineOf = (text: string, said: string, from = 0) => {
+  const at = text.indexOf(JSON.stringify(said), from);
   return at < 0 ? undefined : text.slice(0, at).split('\n').length;
 };
 
-/** flows.json as written; nothing when there is none. */
-export function flowsOf(files: Files): DesignFlows['flows'] {
+function writtenIn(files: Files): DesignFlows {
   try {
     const checked = checkDesignFlows(JSON.parse(files.get(FLOWS_FILE) ?? '{"flows":[]}'));
-    return checked.ok ? [...checked.value.flows] : [];
+    return checked.ok ? checked.value : { flows: [] };
   } catch {
-    return [];
+    return { flows: [] };
+  }
+}
+
+/** The flows of flows.json as written; nothing when there is none. */
+export const flowsOf = (files: Files): DesignFlows['flows'] => [...writtenIn(files).flows];
+
+/** The actors of flows.json as written. */
+export const actorsOf = (files: Files): NonNullable<DesignFlows['actors']> => [...(writtenIn(files).actors ?? [])];
+
+/** A place written either way, as screen.state. */
+function placeIn(written: string, { first }: Known): string {
+  const { screen = '', state } = targetOf(written) ?? {};
+  return `${screen}.${state ?? first.get(screen)}`;
+}
+
+type Actor = NonNullable<DesignFlows['actors']>[number];
+
+/** One actor's start and places; `line` says where the file first writes a text. */
+function actorProblems(
+  { id, start, places = {} }: Actor,
+  known: Known,
+  { say, line }: { say: Say; line: (said: string) => number | undefined },
+) {
+  const check = (written: string, what: string) => {
+    const problem = targetProblem(written, known);
+    if (problem) say(FLOWS_FILE, line(written), `${what} "${written}", ${problem}`);
+    return !problem;
+  };
+  check(start, `starts actor "${id}" at`);
+  const keys = new Set<string>();
+  for (const [from, to] of Object.entries(places)) {
+    if (check(from, `gives actor "${id}" a place for`)) {
+      const place = placeIn(from, known);
+      if (keys.has(place)) say(FLOWS_FILE, line(from), `gives actor "${id}" two places for "${place}"`);
+      keys.add(place);
+    }
+    check(to, `takes actor "${id}" to`);
+  }
+}
+
+function actorsProblems(text: string, actors: readonly Actor[], { known, say }: { known: Known; say: Say }) {
+  const from = Math.max(0, text.indexOf('"actors"'));
+  const line = (said: string) => lineOf(text, said, from);
+  const ids = new Set<string>();
+  for (const actor of actors) {
+    if (ids.has(actor.id)) {
+      const first = text.indexOf(JSON.stringify(actor.id), from);
+      say(FLOWS_FILE, lineOf(text, actor.id, first + 1), `repeats actor "${actor.id}"`);
+    }
+    ids.add(actor.id);
+    actorProblems(actor, known, { say, line });
   }
 }
 
@@ -180,6 +238,7 @@ function flowProblems(files: Files, known: Known, say: Say) {
     const problem = targetProblem(start, known);
     if (problem) say(FLOWS_FILE, lineOf(text, start), `starts flow "${id}" at "${start}", ${problem}`);
   }
+  actorsProblems(text, checked.value.actors ?? [], { known, say });
 }
 
 export function* linkProblems(

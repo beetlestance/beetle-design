@@ -336,6 +336,22 @@
       },
       "description": "The flows of flows.json."
     },
+    "actors": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "start"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "start": { "type": "string", "description": "A screen, or screen.state." },
+          "places": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      "description": "The actors of flows.json: who Play can be viewed as."
+    },
     "unheld": {
       "type": "array",
       "maxItems": 20,
