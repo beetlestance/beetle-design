@@ -1,5 +1,6 @@
 /* The Comments tab of Review's right panel. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { KeepPictures } from '../../components/AsItWas.js';
 import { useState } from 'react';
 import { personOf, type People } from '../../app/people.js';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
@@ -177,7 +178,9 @@ export function CommentsPanel(
         onClose={onClose}
       />
       <StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />
-      <List {...each} numbered={numbered} />
+      <KeepPictures>
+        <List {...each} numbered={numbered} />
+      </KeepPictures>
       <ApproveFoot />
     </section>
   );

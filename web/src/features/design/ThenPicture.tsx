@@ -1,9 +1,8 @@
-/** The screen and list row as they were when this comment was made: folded until asked for, and only
-    then read. */
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+/** The screen and list row as they were when this comment was made, behind "As it was". */
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DesignComment } from '@beetle-design/contracts';
-import { Icon } from '../../components/Icon.js';
+import { AsItWas } from '../../components/AsItWas.js';
 import { titleOf } from './model.js';
 import { useOnScreen } from './onScreen.js';
 import { previewPath } from './preview.js';
@@ -17,35 +16,11 @@ interface Props {
   version: string;
 }
 
-const Opened = createContext<{ ids: ReadonlySet<string>; toggle: (id: string) => void }>({
-  ids: new Set(),
-  toggle: () => undefined,
-});
-
-/** Keeps which cards of a panel show their picture, also while a card is folded away with its group. */
-export function KeepPictures({ children }: { children: ReactNode }) {
-  const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (id: string) =>
-    setIds((was) => {
-      const next = new Set(was);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  return <Opened.Provider value={{ ids, toggle }}>{children}</Opened.Provider>;
-}
-
 export function ThenPicture(props: Props) {
-  const { ids, toggle } = useContext(Opened);
-  const { id } = props.comment;
-  const open = ids.has(id);
   return (
-    <>
-      <button type="button" className="cm-fold" aria-expanded={open} onClick={() => toggle(id)}>
-        <Icon name={open ? 'down' : 'next'} />
-        As it was
-      </button>
-      {open && <Picture {...props} />}
-    </>
+    <AsItWas id={props.comment.id}>
+      <Picture {...props} />
+    </AsItWas>
   );
 }
 

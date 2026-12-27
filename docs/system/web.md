@@ -207,13 +207,13 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone; **Export comments**.
   It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, with **See it as it was** beside it
-  (the comment on that version's review; left out once its pictures are cleared) and a small picture
-  of the screenshot as it was, then who and when. A line is added only when the screenshot is gone,
+  (the comment on that version's review; left out once its pictures are cleared) and **As it was**, closed
+  at first, which opens a small picture of the screenshot as it was, then who and when. A line is added only when the screenshot is gone,
   or a fix did not change it.
 - **Right panel** (`t`, `h`; open until closed, also while comparing with a revision or the design,
   where the pictures take the width it leaves, and Comments and Approve act on the newer version or
   the implementation; a design pin's comment shows in its place until closed): **Comments** (status line,
-  the list, and folded at the end those whose screenshot is gone, with a small picture) and
+  the list, and folded at the end those whose screenshot is gone, with its picture behind **As it was**) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
   screenshot" shows one). Gone screens' comments have their own view of it.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,

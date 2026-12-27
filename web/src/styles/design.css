@@ -696,7 +696,7 @@ html:has(.dz-stage.surround-light),
 }
 .dz-comments .cm-head > .cm-from {
   flex-shrink: 999;
-  min-width: 2ch;
+  min-width: 3ch;
 }
 .dz-comments .cm-head > .cm-was {
   min-width: 0;

@@ -1,6 +1,7 @@
 /* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { KeepPictures } from '../../components/AsItWas.js';
 import { useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -11,7 +12,6 @@ import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import { useChangedSince } from './handoff/data.js';
 import { someOf } from './handoff/words.js';
-import { KeepPictures } from './ThenPicture.js';
 import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import { useQueryChange } from './view.js';

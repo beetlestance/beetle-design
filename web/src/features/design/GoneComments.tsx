@@ -2,11 +2,11 @@
    version. */
 import { onAScreen } from '@beetle-design/contracts';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { KeepPictures } from '../../components/AsItWas.js';
 import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import type { Placed } from './places.js';
-import { KeepPictures } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';

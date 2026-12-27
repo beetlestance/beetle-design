@@ -10,7 +10,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   comments; comparing variants with nothing to draw keeps the screens and the bar.
 - Comparing screenshots, with an earlier version or with the design, keeps the comments and Approve
   panel open beside the pictures.
-- On a design's comment from an earlier version the picture of the part is folded behind **As it was**.
+- A comment's picture of an earlier version, of a design or a screenshot, is folded behind **As it was**.
 - A long comparison is no longer stopped after 30 minutes, only when the render worker has said
   nothing for five, and a try that saved results no longer counts toward the three.
 - A comment card's first line is one row. Copy link says so above the bottom bar, and a refused copy
