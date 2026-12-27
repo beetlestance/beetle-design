@@ -16,6 +16,8 @@ export interface Steps {
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
   noun?: 'state' | 'component' | 'page' | 'place' | undefined;
+  /** The arrows alone: there is nothing on view to count from. */
+  bare?: boolean | undefined;
   /** `j` and `k` do something else here, so the labels do not name them. */
   keyless?: boolean | undefined;
 }
@@ -41,26 +43,28 @@ function Step({ way, to, onStep, noun, keyless }: StepProps) {
 }
 
 export function StateSteps(props: Steps) {
-  const { at, total, narrowed, previous, next, onStep, noun = 'state', keyless } = props;
+  const { at, total, narrowed, previous, next, onStep, noun = 'state', keyless, bare } = props;
   const among = narrowed ? 'in this list' : noun === 'state' ? 'over every screen' : 'in all';
   return (
     <div className="st-steps">
       <Step way="Previous" to={previous} {...{ onStep, noun, keyless }} />
-      <span
-        className="pos"
-        {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
-      >
-        {total === 0 ? (
-          '0'
-        ) : at < 0 ? (
-          `${total} ${total === 1 ? noun : `${noun}s`}`
-        ) : (
-          <>
-            <span className="sr-only">{`${noun.charAt(0).toUpperCase()}${noun.slice(1)} `}</span>
-            {at + 1} / {total}
-          </>
-        )}
-      </span>
+      {!bare && (
+        <span
+          className="pos"
+          {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
+        >
+          {total === 0 ? (
+            '0'
+          ) : at < 0 ? (
+            `${total} ${total === 1 ? noun : `${noun}s`}`
+          ) : (
+            <>
+              <span className="sr-only">{`${noun.charAt(0).toUpperCase()}${noun.slice(1)} `}</span>
+              {at + 1} / {total}
+            </>
+          )}
+        </span>
+      )}
       <Step way="Next" to={next} {...{ onStep, noun, keyless }} />
     </div>
   );

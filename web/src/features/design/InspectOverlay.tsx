@@ -2,6 +2,7 @@
    dashed, and the distance between the two. */
 import { anchorKey, type Rect } from '../../../frame/protocol.js';
 import type { PartRef } from '../../../frame/parts-protocol.js';
+import { InspectBands } from './InspectBands.js';
 import { shownId } from './inspectSubject.js';
 import { otherRects, type OtherUses } from './otherUses.js';
 import { samePart, type Inspecting } from './useInspect.js';
@@ -43,6 +44,9 @@ function Gaps({ from, to, scale }: { from: Rect; to: Rect; scale: number }) {
   ));
 }
 
+/** About what one letter of the name's 12px takes. */
+const TAG_LETTER = 7;
+
 interface Props {
   name: (part: PartRef) => string | undefined;
   inspect: Inspecting;
@@ -64,10 +68,12 @@ function Tag({
   said,
 }: Omit<Props, 'inspect' | 'rects' | 'others'> & { part: PartRef; rect: Rect; said?: string | undefined }) {
   const below = rect.y * scale < 24 ? ' is-below' : '';
-  const end = rect.x + rect.w / 2 > width / 2 ? ' is-end' : '';
+  const text = said ?? tagOf(name, part, rect);
+  // At the part's left, but at its right where the name would run off the page.
+  const end = rect.x * scale + text.length * TAG_LETTER > width * scale ? ' is-end' : '';
   return (
     <span className="ins-hl is-tag" style={styleOf(rect, scale)}>
-      <span className={`ins-tag${below}${end}`}>{said ?? tagOf(name, part, rect)}</span>
+      <span className={`ins-tag${below}${end}`}>{text}</span>
     </span>
   );
 }
@@ -93,6 +99,7 @@ export function InspectOverlay(props: Props) {
   const { at, other, tagged } = placesOf(inspect, rects);
   return (
     <div className="dz-overlay" aria-hidden="true">
+      {at && <InspectBands {...{ at, scale, inspect }} />}
       {at && <Others {...props} />}
       {at && <span className="ins-hl" style={styleOf(at, scale)} />}
       {other && <span className="ins-hl is-hover" style={styleOf(other.rect, scale)} />}

@@ -27,7 +27,6 @@ function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving
   const { decision, people } = reviewing;
   const carried = decision && decision.version !== workspace.version.id;
   return {
-    approvedAs: reviewing.settled && `Approved, ${reviewing.settled}.`,
     approved:
       reviewing.approved && decision
         ? {
