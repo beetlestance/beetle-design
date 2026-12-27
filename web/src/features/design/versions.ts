@@ -10,6 +10,13 @@ export type NamedVersion = Version & { name: string };
 const namedBefore = (versions: readonly Version[], version: Version) =>
   versions.find((v) => v.name !== null && v.seq < version.seq);
 
+/** Whether a version is behind the one people decide on: the newest named one. A draft after that one
+    closes nothing on it. */
+export function isOlder({ versions, head }: DesignResponse, version: Version): boolean {
+  if (version.id === head.id) return false;
+  return version.name === null || versions.some((v) => v.name !== null && v.seq > version.seq);
+}
+
 interface Draft {
   name: string;
   checkpoint: number;

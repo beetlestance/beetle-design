@@ -9,7 +9,7 @@ export interface Workspace {
   project: string;
   answer: DesignResponse;
   version: Version;
-  /** The version the link names is not the head: it is read only and does not move. */
+  /** The version on view is neither the head nor the newest named one: it is read only. */
   older: boolean;
   /** The head has just moved. */
   updated: boolean;

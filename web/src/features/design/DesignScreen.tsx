@@ -27,6 +27,7 @@ import type { ReadyWorkspace, Workspace } from './workspace.js';
 import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { OlderVersion } from './OlderVersion.js';
+import { isOlder } from './versions.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 import { Message } from '../../components/Message.js';
 
@@ -62,7 +63,7 @@ function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Work
     project,
     answer: design.data,
     version,
-    older: named !== null && named !== head.id,
+    older: named !== null && isOlder(design.data, version),
     updated: updated && named === null,
     ...contentOf(files.data?.parsed),
     failed: files.isError && !files.data,

@@ -541,8 +541,9 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   **Ugly** and **Fragile** warnings. What was not checked says so above the list, with **Check again**.
   Under the list, folded: sorted Break UI answers and not in the design.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
-  line says "v12 checkpoint 2"). An older version is read only, and a notice
-  says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after it has **See the fix**. The head is asked again as the [live stream](#live-updates) says, else every 2 s while
+  line says "v12 checkpoint 2"). The newest named version can be approved also while a draft
+  after it exists; one before it is read only, and a notice
+  says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after the version on view has **See the fix**. The head is asked again as the [live stream](#live-updates) says, else every 2 s while
   the tab is visible, and files only for a new version id. A row says "Live", "Approved by …" (a state's approval names it) or its author, and the date;
   the version's message is its hover label.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
