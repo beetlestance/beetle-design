@@ -175,20 +175,16 @@
   min-height: calc(100dvh - 204px);
 }
 
+/* The dialog that follows an upload says what the panel would. */
+body:has(.dialog.add-sent) .up-panel {
+  display: none;
+}
 /* Add project: three cards side by side, each as tall as the tallest. */
 .dialog.is-wide.add-dialog {
   width: min(1180px, 100%);
 }
-/* In the middle of the window where it fits. */
-.dialog-scrim.is-sheet:has(> .add-dialog) {
-  padding-top: var(--space-48);
-}
 .dialog.is-wide.add-dialog {
   max-height: calc(100dvh - 64px);
-}
-.dialog-scrim.is-sheet:has(> .add-dialog) {
-  align-items: safe center;
-  padding-block: var(--space-24);
 }
 .add-dialog .sheet-head {
   align-items: flex-start;

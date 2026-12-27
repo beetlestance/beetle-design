@@ -7,6 +7,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - Compare with design takes comments: a press on the design comments on the design, a press on the screenshot on
   the implementation, and each shows its own pins. In Swipe and Opacity, Comment is off and says to use Beside.
+- Import, Export and the shortcuts open in the middle of the window, as other dialogs do. While Add project follows
+  an upload, the uploads panel no longer repeats it.
 - Styles in use matches the design more closely: taller rows where a value is used, states indented under their
   screen, counts in small type, type specimens on one baseline, tokens first among sizes, and no "not a token"
   key where every value is a token. A near twin opens as "… look the same".

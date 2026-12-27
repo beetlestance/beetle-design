@@ -70,7 +70,9 @@ neither.
   names it with `--organisation` when it is not the default. The dialog has three cards: With
   your agent (the MCP address, the command for Claude Code or Codex, a first request), Command line (install,
   sign in, push; Create a token) and Upload a .zip (read by `home/upload` and sent like a push;
-  Playwright output opens the [import dialog](imports.md#staged-imports)).
+  Playwright output opens the [import dialog](imports.md#staged-imports)). While the dialog follows an
+  upload, the uploads panel is hidden: it would say the same.
+- Every dialog stands in the middle of the window where it fits.
 - An unknown `/projects/sample/...` link points to `_sample` with the same query.
 
 ## Shared look
