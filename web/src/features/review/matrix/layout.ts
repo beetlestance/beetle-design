@@ -7,11 +7,12 @@ import type { Cell } from './gridKeys.js';
 /** Matrix layout (viewer plan, Matrix): cases down, grouped by section, one row per variant;
     skin × viewport across. Every size is fixed, so the grid can be windowed by arithmetic. */
 
-/** Gaps run only between rows, never between columns (decision 012). */
-export const ROW_GAP = 16;
-export const SECTION_HEIGHT = 56;
-export const HEAD_HEIGHT = 52;
-export const ROW_HEAD_WIDTH = 272;
+/** Gaps run only between rows, never between columns (decision 012). A section's line is 56 px,
+    with 12 px above it and 8 px below. */
+export const ROW_GAP = 12;
+export const SECTION_HEIGHT = 76;
+export const HEAD_HEIGHT = 56;
+export const ROW_HEAD_WIDTH = 200;
 /** At this width and under, the grid is stacked. */
 export const STACKED = WIDE_FROM - 1;
 /** Stacked: the gap below a case, one line of its name block and that block's padding, and one

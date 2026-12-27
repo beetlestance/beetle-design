@@ -24,8 +24,6 @@ export interface CellProps {
   changes?: ChangesView | undefined;
 }
 
-/** Narrower than this the words do not fit; the row's name says them. */
-const NOTE_WIDTH = 104;
 /** Narrower than this even single words break apart, so a slot shows its outline only. */
 const WORD_WIDTH = 56;
 
@@ -51,6 +49,8 @@ interface Described {
   kind?: ChangeKind | undefined;
   /** "changed in run": the shot's comparison failed in the run that made the bundle. */
   run?: string | undefined;
+  /** The case is a known issue, said on its first picture. */
+  known?: boolean | undefined;
 }
 
 /** A removed row's cell: the capture only Before has, or nothing. */
@@ -89,7 +89,6 @@ function describe({ model, layout, row, col, width, changes }: CellProps): Descr
     return {
       label: `${where}: no screenshot`,
       className: 'is-empty',
-      note: width < NOTE_WIDTH ? undefined : 'no screenshot',
       findings: 0,
       scanned: true,
     };
@@ -97,7 +96,10 @@ function describe({ model, layout, row, col, width, changes }: CellProps): Descr
     const empty = describeEmpty(model, layout.missingAt(row, col), where);
     return width < WORD_WIDTH ? { ...empty, note: undefined, title: empty.note } : empty;
   }
-  return describeShot(model, shot, where, changes);
+  const cell = describeShot(model, shot, where, changes);
+  const first = layout.columns.find((c) => layout.shotAt(row, c)) === col;
+  if (!row.firstVariant || !first || !model.problemsOf(row.item.id).known) return cell;
+  return { ...cell, label: `known issue · ${cell.label}`, known: true };
 }
 
 /** The kind first, then the findings: the order the flag and the count are drawn in, so the
@@ -154,7 +156,17 @@ export function MatrixCell(props: CellProps) {
   );
 }
 
-function Content({ thumbnail, note, findings, scanned, kind, run }: Described) {
+function Marks({ findings, scanned }: Pick<Described, 'findings' | 'scanned'>) {
+  if (findings === 0 && scanned) return null;
+  return (
+    <span className="mx-marks" aria-hidden="true">
+      {findings > 0 && <span className="mx-mark is-fail">{findings}</span>}
+      {!scanned && <span className="mx-mark is-unscanned" title="Not scanned" />}
+    </span>
+  );
+}
+
+function Content({ thumbnail, note, findings, scanned, kind, run, known }: Described) {
   const flag = kind ? FLAG[kind] : run;
   return (
     <>
@@ -169,17 +181,13 @@ function Content({ thumbnail, note, findings, scanned, kind, run }: Described) {
         />
       )}
       {note && <span className="mx-note">{note}</span>}
+      {known && <span className="mx-known">known issue</span>}
       {flag && (
         // The flag's word is drawn by CSS from data-flag, so the tile's text stays the findings
         // count alone and the cell's name contains it (WCAG 2.5.3); the name says the kind.
         <span className={`cmp-flag k-${kind ?? 'changed'}`} data-flag={flag} aria-hidden="true" />
       )}
-      {(findings > 0 || !scanned) && (
-        <span className="mx-marks" aria-hidden="true">
-          {findings > 0 && <span className="mx-mark is-fail">{findings}</span>}
-          {!scanned && <span className="mx-mark is-unscanned" title="Not scanned" />}
-        </span>
-      )}
+      <Marks findings={findings} scanned={scanned} />
     </>
   );
 }

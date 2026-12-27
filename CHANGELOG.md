@@ -7,6 +7,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - The bars, the screen list, the right panel and its comment cards follow the drawing more closely, and
   the panel's tabs stay in view while it scrolls.
+- Matrix and Checks match the latest design: spacing, counts, fold lines, and what is said when nothing
+  is found. In Matrix a section's name opens Review, and a design's cells count their own findings.
 - A component or sheet on the stage no longer twitches back and forth between two sizes.
 - You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
   resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.

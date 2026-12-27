@@ -4,10 +4,6 @@ import { tip } from '../../../components/HoverLabel.js';
 import { CHANGES, KIND_WORD, type ChangeCounts } from '../compare/matching.js';
 import type { MatrixCompare } from './useMatrixCompare.js';
 
-const HINTS: Partial<Record<MatrixCompare['state'], string>> = {
-  off: 'Picks the previous revision; change it in the path.',
-};
-
 /** The link names no revision of this project, or the comparison failed: why, and a way on. */
 function Trouble({ cmp }: { cmp: MatrixCompare }) {
   const prev = cmp.previous && cmp.previous.id !== cmp.before ? cmp.previous : undefined;
@@ -36,7 +32,7 @@ function Trouble({ cmp }: { cmp: MatrixCompare }) {
 
 /** How many of this revision's shots differ from Before. */
 function Ready({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
-  if (!cmp.index) return null;
+  if (!cmp.index || !cmp.label) return null;
   return (
     <p className="cmp-hint">
       {(shots - cmp.index.counts.unchanged).toLocaleString()} of {shots.toLocaleString()} shots changed since{' '}
@@ -46,15 +42,13 @@ function Ready({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
 }
 
 function Hint({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
-  const plain = HINTS[cmp.state];
-  if (plain) return <p className="cmp-hint">{plain}</p>;
-  if (cmp.state === 'loading')
+  if (cmp.state === 'loading' || (cmp.state === 'off' && !cmp.index))
     return (
       <p className="cmp-hint" role="status">
         Comparing with {cmp.label}
       </p>
     );
-  if (cmp.state === 'ready') return <Ready cmp={cmp} shots={shots} />;
+  if (cmp.state === 'ready' || cmp.state === 'off') return <Ready cmp={cmp} shots={shots} />;
   return <Trouble cmp={cmp} />;
 }
 
@@ -83,28 +77,34 @@ function chipOff(cmp: MatrixCompare): boolean {
   return cmp.state === 'not-here' || (cmp.state === 'off' && !cmp.previous);
 }
 
-/** The Revisions group: Changed since, a filter like Problems only. With one revision there is
-    nothing to compare, and no group. */
-export function ChangedSince({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
-  if (cmp.state === 'only') return null;
+/** The filter's chip, with how many cases it keeps while it is on. */
+function ChangedChip({ cmp }: { cmp: MatrixCompare }) {
   const off = chipOff(cmp);
-  const name = `Changed since ${cmp.label ?? '…'}`;
-  const n = off ? undefined : cmp.index?.changes;
+  const n = cmp.on && !off ? cmp.index?.changes : undefined;
+  return (
+    <button
+      type="button"
+      className="chip"
+      aria-pressed={cmp.on && !off}
+      disabled={off}
+      {...tip('Changed since: only the cases with a change since the revision picked in the path')}
+      onClick={cmp.on ? cmp.turnOff : cmp.turnOn}
+    >
+      {`Changed since ${cmp.label ?? '…'}`}
+      {n !== undefined && <span className="mx-chip-count"> {n.toLocaleString()}</span>}
+    </button>
+  );
+}
+
+/** The Revisions group: Changed since, a filter like Problems only. With one revision there is
+    nothing to compare, and with nothing changed there is nothing to filter or count: no group. */
+export function ChangedSince({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
+  if (cmp.state === 'only' || (cmp.on && cmp.index?.changes === 0)) return null;
   return (
     <fieldset className="mx-pgroup">
       <legend>Revisions</legend>
       <div className="chips">
-        <button
-          type="button"
-          className="chip"
-          aria-pressed={cmp.on && !off}
-          disabled={off}
-          {...tip('Changed since: only the cases with a change since the revision picked in the path')}
-          onClick={cmp.on ? cmp.turnOff : cmp.turnOn}
-        >
-          {name}
-          {n !== undefined && <span className="mx-chip-count"> {n.toLocaleString()}</span>}
-        </button>
+        <ChangedChip cmp={cmp} />
       </div>
       <Hint cmp={cmp} shots={shots} />
       {cmp.on && cmp.index && <Legend counts={cmp.index.counts} />}
@@ -116,13 +116,12 @@ export function ChangedSince({ cmp, shots }: { cmp: MatrixCompare; shots: number
 export function ChangeCountsRow({ counts }: { counts: ChangeCounts }) {
   return (
     <>
-      {CHANGES.map((kind) => (
-        <span key={kind} className="mx-count cmp-count">
+      {CHANGES.map((kind, i) => (
+        <span key={kind} className={`mx-count cmp-count${i === CHANGES.length - 1 ? ' is-last-change' : ''}`}>
           <span className={`cmp-dot k-${kind}`} aria-hidden="true" />
-          <b>{counts[kind].toLocaleString()}</b> {kind}
+          {counts[kind].toLocaleString()} {kind}
         </span>
       ))}
-      <span className="vsep" aria-hidden="true" />
     </>
   );
 }

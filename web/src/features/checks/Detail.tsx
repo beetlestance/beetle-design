@@ -86,7 +86,7 @@ export function Detail({ problem, show }: { problem: Problem; show: (place: stri
         {shown.on}
         {shown.more}
       </div>
-      <div className="ck-go">
+      <div className={problem.places.length > 0 ? 'ck-go' : 'ck-go is-bare'}>
         <Places places={problem.places} at={place} onPick={setPlace} />
         {shown.to !== undefined && (
           <Link className="btn" to={shown.to}>

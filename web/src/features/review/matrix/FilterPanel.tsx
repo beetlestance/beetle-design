@@ -2,7 +2,6 @@
    revisions, with the kinds of problem that only screenshots have. */
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { ChipGroup, MatrixPanel, type Chip } from '../../sides/MatrixPanel.js';
-import { useSides } from '../../sides/context.js';
 import { useSizes, type Size } from '../../sides/sizes.js';
 import type { ReviewModel } from '../model.js';
 import {
@@ -84,21 +83,6 @@ function sizeChips(sizes: Size[], model: ReviewModel, filters: MatrixFilters, on
   );
 }
 
-/** The design's contents, in their place and off: screenshots have what they were taken with. */
-function Content() {
-  const { design } = useSides();
-  if (!design) return null;
-  const why = 'Content is of the design alone';
-  const chips = design.file.profiles.map(({ id, label }) => ({
-    key: id,
-    label,
-    why,
-    pressed: false,
-    onPick: () => undefined,
-  }));
-  return <ChipGroup legend="Content" chips={chips} />;
-}
-
 /** Escape anywhere in the panel, the search field included, goes back to the grid. */
 function useEscape() {
   const panel = useRef<HTMLElement>(null);
@@ -144,7 +128,6 @@ export function FilterPanel(props: PanelProps) {
       size={sizeChips(sizes, model, filters, onChange)}
       screens={several('sections', sections, filters, onChange)}
     >
-      <Content />
       {props.revisions}
     </MatrixPanel>
   );

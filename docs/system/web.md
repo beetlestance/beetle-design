@@ -305,10 +305,11 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 - **Matrix** (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin ×
   viewport across; thumbnails at Fit or a step (rows just beyond the screen are loaded ahead,
   and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
-  unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
+  unscanned and missing. A section's name opens Review on its first state. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), review state, skins, viewports, screens and **Changed since** (not shown with one
-  revision), all in the link. A link that asks for Changed since where there is one revision says
+  revision, nor when Before is chosen and nothing changed), all in the link. Off, the group says
+  how many shots changed since the previous revision, which it compares for that. A link that asks for Changed since where there is one revision says
   so in the grid's place. The chosen surround fills the window behind the bars and the panel.
   The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row where the first is full.
@@ -320,12 +321,14 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 - Both sides' Matrix use one filter panel and one set of tools (`sides/MatrixPanel.tsx`,
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
-  chip off) and shows Content, off; the column, section and state names stand alike on both.
+  chip off); the column, section and state names stand alike on both. A design's cell counts the
+  findings of its own theme and size.
   A long name is cut inside its chip, so the panel never
   scrolls sideways; the hover label tells it whole while it is cut (`cutTip`).
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
-  warnings) and missing screenshots (broken). Under the list, folded: not scanned, changed in run,
+  warnings) and missing screenshots (broken; a state missing in every theme and size is one place).
+  Under the list, folded: not scanned, changed in run,
   not captured, known issues, not in the case list, no board, no screenshot and not in the design.
   `view=findings` and `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a
   `finding=` or `cell=` link opens its problem or screen.
@@ -333,8 +336,9 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 ### The Checks list
 
 On a design, the panel's screens are inset rows, the chosen one ringed; a warning's word is amber as
-its mark is; and while the checks run a bar says how many states are opened, then how many
-combinations are checked.
+its mark is; the severity filters show only where something was found; and while the checks run a bar says how many states are opened, then how many
+combinations are checked. Under the list: what could be noted and is no problem, a fold each, its
+lines links, then on a design the browser it was checked in.
 
 Both sides draw `features/checks` (`ChecksView.tsx`; `problems.ts` is the shape) and give it their
 screens, problems and how to show one, so switching sides moves no shared control. It stands in

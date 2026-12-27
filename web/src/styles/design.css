@@ -189,7 +189,7 @@
 /* Matrix. */
 /* The grid scrolls under the top row, not behind it. */
 .dz-mx {
-  padding: 0 var(--space-16) 0 0;
+  padding: 0 var(--space-28) 0 0;
 }
 /* The column names, section names and state names stand, measure and weigh what the
    implementation's Matrix gives its own (styles/matrix.css), so that switching sides moves nothing. */
@@ -198,10 +198,9 @@
   z-index: 3;
   top: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   width: max-content;
   min-width: 100%;
-  height: 52px;
   background: var(--bg);
   box-shadow: inset 0 -1px 0 var(--ring);
   color: var(--body);
@@ -210,14 +209,14 @@
 .dz-mxcorner,
 .dz-mxhead .dz-mxcells span {
   overflow: hidden;
-  padding: 0 var(--space-8) var(--space-8);
-  line-height: 1.4;
+  padding: var(--space-14) var(--space-8) var(--space-8);
+  line-height: 17px;
   overflow-wrap: anywhere;
 }
 .dz-mxcorner,
 .dz-mxstate {
   flex: none;
-  width: 272px;
+  width: 200px;
 }
 /* A named group of screens begins: its name, and a rule between it and what is above. */
 .dz-mxgroup.is-next {
@@ -242,22 +241,26 @@
   display: flex;
   align-items: flex-end;
   height: 56px;
-  margin: 0;
+  margin: var(--space-12) 0 var(--space-8);
   padding: 0 var(--space-16) var(--space-14);
 }
 .dz-mxtitle {
+  position: sticky;
+  left: var(--space-16);
   display: inline-flex;
-  align-items: flex-end;
-  gap: var(--space-8);
+  align-items: baseline;
+  gap: var(--space-14);
   border-radius: var(--pill);
+  padding-block: var(--space-4);
+  line-height: 22px;
   color: var(--ink);
-  font-size: var(--font-size-13);
+  font-size: var(--font-size-14);
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .dz-mxtitle span {
   color: var(--mute);
-  font-weight: var(--weight-regular);
+  font-size: var(--font-size-12);
 }
 .dz-mxstate {
   position: sticky;
@@ -280,35 +283,38 @@
   position: relative;
   flex: none;
   overflow: hidden;
-  background: var(--track);
 }
-.dz-cell:first-child {
-  border-radius: var(--r-sm) 0 0 var(--r-sm);
-}
-.dz-cell:last-child {
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-}
-.dz-cell.is-idle {
-  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--ring) 8px 9px), var(--track);
-}
-/* A line between cells, drawn over the images. */
-.dz-cell + .dz-cell::before {
+/* The frame and seams over the pages, as over screenshots. */
+.dz-cell::after {
   content: '';
   position: absolute;
   z-index: 1;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  background: var(--ring-strong);
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 var(--seam),
+    inset 0 -1px 0 var(--seam),
+    inset -1px 0 0 var(--seam);
 }
+.dz-cell:first-child::after {
+  box-shadow: inset 0 0 0 1px var(--seam);
+}
+.dz-cell > .mx-marks {
+  z-index: 1;
+}
+/* What stands where no page is drawn: its words in a dashed outline. */
 .dz-ph {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  padding: var(--space-12) var(--space-6);
-  color: var(--body);
+  padding: var(--space-6);
+  border: 1px dashed var(--cap);
+  color: var(--cap-strong);
   font-size: var(--font-size-12);
+  line-height: 1.35;
   text-align: center;
 }
 .dz-open {
@@ -725,11 +731,11 @@ html:has(.dz-stage.surround-light),
 /* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
 .dz-mx .dz-mxrow {
   display: flex;
-  margin-bottom: var(--space-16);
+  margin-bottom: var(--space-12);
 }
-.dz-mx .dz-mxrow .dz-mxcells {
-  background: var(--ring-strong);
-  box-shadow: 0 0 0 1px var(--ring-strong);
+.dz-mx:not(.is-fit) .dz-mxrow {
+  width: max-content;
+  min-width: 100%;
 }
 .dz-mxnote {
   display: flex;
@@ -769,14 +775,13 @@ html:has(.dz-stage.surround-light),
 }
 .dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   width: auto;
   min-width: 0;
 }
 .dz-mx.is-fit .dz-mxcells {
   display: grid;
   grid-template-columns: repeat(var(--skins), var(--vp));
-  gap: 1px;
   width: auto;
 }
 .dz-mx.is-fit .dz-mxstate,
@@ -785,14 +790,9 @@ html:has(.dz-stage.surround-light),
 }
 .dz-mx.is-fit .dz-mxhead .dz-mxcells {
   padding-block: 0;
-  background: none;
 }
 .dz-mx.is-fit .dz-cell {
   height: var(--fit-h);
-  border-radius: 0;
-}
-.dz-mx.is-fit .dz-cell::before {
-  content: none;
 }
 @container screen (width < 1240px) {
   .dz-mx.is-fit {
@@ -806,14 +806,14 @@ html:has(.dz-stage.surround-light),
   }
   .dz-mx.is-fit .dz-mxcorner {
     height: 30px;
-    padding-bottom: 0;
+    padding-block: 0;
     line-height: 30px;
   }
   .dz-mx.is-fit .dz-mxhead .dz-mxcells {
     grid-auto-rows: 30px;
   }
   .dz-mx.is-fit .dz-mxhead .dz-mxcells span {
-    padding-bottom: 0;
+    padding-block: 0;
     line-height: 30px;
   }
   .dz-mx.is-fit .dz-mxstate {
