@@ -9,6 +9,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   one press. It used to approve only the screenshots and did not say so. Where only one side can be
   approved, the button names it and the line above says why.
 - Where Approve is off, the reason stands above the button. It used to show only on hover.
+- **Inspect** works with a component, a component sheet or a Stylesheet page on the stage, as on a
+  screen: part names and sizes, details, distances and **Comment on this**. Play stays off there.
+- Inspect goes along to another component or Stylesheet page, as it does to another screen.
 
 ## 0.77.0
 

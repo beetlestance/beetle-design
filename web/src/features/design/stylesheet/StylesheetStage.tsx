@@ -5,7 +5,10 @@ import { PageCaption } from '../../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Hit, type Rect } from '../../../../frame/protocol.js';
 import { useSides } from '../../sides/context.js';
 import { anchorsOf, FrameMarks, type Marks } from '../FrameMarks.js';
+import { InspectOverlay } from '../InspectOverlay.js';
 import { LiveFrame, type FrameResult } from '../LiveFrame.js';
+import { whileOn, type PartInspecting } from '../PartSide.js';
+import { chosenAnchors, frameLinks } from '../useInspect.js';
 import { drawingOf, type Design, type ScreenDef } from '../model.js';
 import { liveWords, NotLoading } from '../ReviewStage.js';
 import type { BoardZoom } from '../useBoardZoom.js';
@@ -53,6 +56,8 @@ export interface StageProps {
   onPick: (hit: Hit | null) => void;
   onSelect: (comment: string) => void;
   onScale: (percent: number) => void;
+  /** Inspect, while it is on. */
+  inspected?: PartInspecting | undefined;
   /** The caption, in place of the page's own. */
   said?: { what: string; note?: string | undefined } | undefined;
 }
@@ -68,10 +73,18 @@ function drawingFor(props: StageProps, html: string) {
     profile: look.profile.id,
     skin: look.skin.id,
     pin,
+    inspect: props.inspected?.inspect.on === true,
   });
 }
 
 type Framed = StageProps & { art: Art; anchors: Anchor[]; measure: (rects: Rects) => void };
+
+/** Inspect's outlines, while it is on. */
+function Outlines(props: { inspected: PartInspecting | undefined; rects: Rects; scale: number; width: number }) {
+  const { inspected, ...at } = props;
+  const inspect = whileOn(inspected);
+  return inspect && inspected && <InspectOverlay {...at} inspect={inspect} name={inspected.subject.name} />;
+}
 
 /** The live frame with the pins over it: the page laid out `width` wide, `height` tall on the
     viewer's page. */
@@ -81,6 +94,7 @@ function Board(props: Framed & { width: number; scale: number; height: number })
   const [rects, setRects] = useState<Rects>({});
   const drawing = drawingFor(props, boardOf(page, changed, props.art));
   const failed = drawing.ok ? (result && !result.ok ? result.reason : null) : drawing.reason;
+  const inspect = whileOn(props.inspected);
   return (
     <div
       className={failed === null ? 'dz-fw' : 'dz-fw is-failed'}
@@ -95,18 +109,20 @@ function Board(props: Framed & { width: number; scale: number; height: number })
           scale={scale}
           title={`${page.title} page of the stylesheet, live`}
           onResult={setResult}
-          anchors={[...(anchorsOf(marks) ?? []), ...props.anchors]}
+          anchors={[...(anchorsOf(marks) ?? []), ...chosenAnchors(inspect), ...props.anchors]}
           reveal={marks?.pins.find((p) => p.selected)}
           onRects={(found) => {
             setRects(found);
             props.measure(found);
           }}
           onPick={props.onPick}
+          {...frameLinks(inspect)}
         />
       )}
       {marks && (
         <FrameMarks {...{ marks, rects, scale }} onSelect={props.onSelect} width={width} height={height / scale} />
       )}
+      <Outlines inspected={props.inspected} {...{ rects, scale, width }} />
       {failed !== null && <NotLoading reason={failed} onRetry={undefined} />}
     </div>
   );

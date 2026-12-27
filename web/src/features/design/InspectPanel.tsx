@@ -8,26 +8,20 @@ import { copyText } from '../../app/files.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { componentAt, inspectRows } from './inspectContent.js';
-import type { Design, ScreenDef } from './model.js';
-import { partName } from './partName.js';
-import { UsedBy } from './UsedBy.js';
+import { shownId, type Subject } from './inspectSubject.js';
+import type { Design } from './model.js';
 import { placeOf, type Place } from './usePlay.js';
 import type { Inspecting } from './useInspect.js';
 
 interface Context {
-  design: Design;
-  screen: ScreenDef;
-  profile: string;
+  subject: Subject;
   inspect: Inspecting;
 }
 
-const named = ({ design, screen, profile }: Context, part: PartRef) =>
-  partName(design, part, profile, screen.id) ?? `el:${part.id}`;
+const named = ({ subject }: Context, part: PartRef) => subject.name(part) ?? `el:${shownId(part.id)}`;
 
 /** The way to choose a part with the keyboard. */
-function Pick(context: Context) {
-  const { inspect } = context;
+function Pick({ subject, inspect }: Context) {
   const { chosen, parts } = inspect;
   const value = chosen ? anchorKey(chosen) : '';
   return (
@@ -37,7 +31,7 @@ function Pick(context: Context) {
         <option value="">None chosen</option>
         {parts.map((part) => (
           <option key={anchorKey(part)} value={anchorKey(part)}>
-            {named(context, part)} (el:{part.id})
+            {subject.label(part)}
           </option>
         ))}
       </select>
@@ -129,12 +123,11 @@ type ChosenProps = Context & {
 };
 
 function Chosen(props: ChosenProps) {
-  const { design, screen, profile, inspect, detail, onComment, onGo } = props;
-  const rows = inspectRows(design, detail, screen.id, profile);
+  const { subject, inspect, detail, onComment, onGo } = props;
+  const rows = subject.rows(detail);
   const loose = rows.filter((r) => r.loose).length;
-  const component = componentAt(design, detail)?.name;
   // Only the parts that have a name are worth going to.
-  const around = detail.path.filter((part) => partName(design, part, profile, screen.id)).slice(-3);
+  const around = detail.path.filter((part) => subject.name(part)).slice(-3);
   return (
     <>
       <div className="ins-ident">
@@ -144,7 +137,7 @@ function Chosen(props: ChosenProps) {
         </span>
       </div>
       <nav className="ins-crumbs" aria-label="Where it is">
-        <span>{screen.title}</span>
+        <span>{subject.title}</span>
         {around.map((part) => (
           <button key={`${anchorKey(part)} ${part.copy}`} type="button" onClick={() => inspect.choose(part)}>
             {named(props, part)}
@@ -158,9 +151,9 @@ function Chosen(props: ChosenProps) {
           </button>
         </div>
       )}
-      {component && <UsedBy {...{ design, component, profile }} screen={screen.id} />}
+      {subject.uses(detail)}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
-      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(design, detail, onGo)} />
+      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(subject.design, detail, onGo)} />
     </>
   );
 }
