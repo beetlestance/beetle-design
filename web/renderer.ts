@@ -1,0 +1,7 @@
+/** The renderer uses the viewer's planner and payload builder, with no React or session. */
+export { parseDesign, drawingOf } from './src/features/design/model.js';
+export { planOf, type Unit, type Drawing } from './src/features/design/changed/plan.js';
+export type * as Driver from './driver.js';
+export { runScreen, type Control } from './src/features/design/breaking/run.js';
+export { profileOf, type ScreenContent } from './src/features/design/breaking/screen.js';
+export type { Run } from './src/features/design/breaking/results.js';

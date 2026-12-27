@@ -62,7 +62,9 @@ services:
       BEETLE_DESIGN_BLOB_RETENTION_DAYS: ${BEETLE_DESIGN_BLOB_RETENTION_DAYS:-}
       BEETLE_DESIGN_AUDIT_DAYS: ${BEETLE_DESIGN_AUDIT_DAYS:-}
     networks: [control]
-    volumes: [data:/data]
+    volumes: [data:/data, render:/run/render:ro]
+    depends_on:
+      worker: { condition: service_started }
     cpus: 1
     mem_limit: 512m
     pids_limit: 64
@@ -79,6 +81,19 @@ services:
       timeout: 3s
       retries: 3
       start_period: 60s
+    restart: unless-stopped
+
+  worker:
+    <<: *runtime
+    image: ${BEETLE_DESIGN_WORKER_IMAGE:-beetle-design-worker:local}
+    build: { <<: *build, target: worker }
+    network_mode: none
+    security_opt: [no-new-privileges:true, seccomp=./renderer-seccomp.json]
+    volumes: [render:/run/render, drawings:/cache]
+    tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=134217728']
+    cpus: 1
+    pids_limit: 160
+    mem_limit: 768m
     restart: unless-stopped
 
   web:
@@ -100,6 +115,8 @@ services:
     restart: unless-stopped
 
 volumes:
+  render: {}
+  drawings: {}
   data:
     name: beetle-design-${BEETLE_DESIGN_INSTANCE:-main}-data
 

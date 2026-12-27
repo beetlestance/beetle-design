@@ -18,7 +18,14 @@ export interface ResultLimits {
 }
 
 export interface ResultStore {
-  /** Differs after a comparison (`s|`) is kept or dropped for the project, told without reading the
+  render?: {
+    pending(project: string): boolean;
+    enqueue(
+      project: string,
+      pair?: { project: string; direction?: string | undefined; version: string; against: string },
+    ): void;
+  };
+  /** Differs after a comparison (`w|`) is kept or dropped for the project, told without reading the
       results: the only kind a review's answer is made of. A browser keeps checks all the while it
       has the design open. */
   stamp(projectId: string): Promise<string>;

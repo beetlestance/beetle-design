@@ -5,7 +5,7 @@
 import { readPath } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
 import { fieldsOf } from './fields.js';
-import { FRAMES, RUN } from './frames.js';
+import { RUN } from './frames.js';
 import type { Design, ScreenDef } from './model.js';
 import { readPage } from './page.js';
 import { stylesFor } from './styles.js';
@@ -33,7 +33,7 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
       ...{ copy, countOf, demo },
     }));
   return [
-    [RUN, FRAMES.check],
+    [RUN],
     [design.file.viewports.map((v) => [v.width, v.height]), design.file.rtl === true, design.file.skins],
     [screen.id, screen.states, profile],
     page.markup,

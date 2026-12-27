@@ -2,7 +2,7 @@
    the state that shows it and the elements it is in: what a state opens is looked at with it open.
    Keys are read as the frame reads them: under the `data` of the uses around them, and what fills a
    slot where it is written (frame/render.ts). */
-import { otherKind } from '../componentUses.js';
+import { otherKind } from '../otherKind.js';
 import { attributesOf } from '../../../../frame/attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, PROP_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';

@@ -9,8 +9,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   markup, into one inert document, and a component's source parsed once; `scoped.ts`, a component's own style; and `patch.ts`, which changes only the text where a
   load allows it)
   and the same with the checks (`check.ts`, `checks/`, axe-core; `checks/look.ts` is Break UI's,
-  `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
-  `frame/index.html` and `frame/check.html` and writes their CSP to `dist/frame-headers.conf`.
+  `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare. The web build inlines the live runtime into
+  `frame/index.html`. The worker build inlines the checks into its isolated frame.
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`, `upgrade.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
@@ -39,15 +39,16 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   keeps files by version id while
   something shows them; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
   (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
-  the Matrix mounts nearby or focused rows’ cells, sizes them in `matrixSize.ts`, draws them in a pool of frames (`pool.ts`,
-  `poolSlots.ts`, `poolGeometry.ts`, `FramePool.tsx`) and magnifies one in `DesignLoupe.tsx`;
+  the Matrix mounts nearby or focused rows, sizes cells in `matrixSize.ts`, loads visible
+  thumbnails in `matrixImages.ts` and magnifies one in `DesignLoupe.tsx`.
+  `MarkedPreview.tsx` displays worker images and outlines for historical comments and saved screens in Checks.
   `useCoverage.tsx` loads each combination once;
   `quiet.ts` holds background drawing off while the reader is at work; `fields.ts` the content fields,
   worked out once; `DesignScreen.tsx` draws Matrix, Review, Findings
   or Coverage under `DesignTop.tsx`. Review's comments and decisions: `reviewData.ts`,
   `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `DesignTalk.tsx`, and
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
-  Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
+  Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (worker requests), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel);
   Checks' list, on both sides (`features/checks`): `ChecksView.tsx`, `ScreenRail.tsx`,
   `ProblemList.tsx`, `Detail.tsx`, `problems.ts`; its data from designs (`DesignChecksScreen.tsx`,
@@ -56,8 +57,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   Kept results: `results.ts`, `stamp.ts` (what a result came from), `styles.ts`, `remembered.ts`;
   Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
   field is given, `sets.ts` and `rounds.ts` make whole fixtures, `limits.ts` names what has no limit, `screen.ts` and `bound.ts` say
-  what a screen shows; `store.ts` the run as the screens see it, `run.ts` one screen's run in
-  `bench.ts`, `places.ts`, `attribute.ts` which field and how long, `group.ts` and `say.ts` what a
+  what a screen shows; `store.ts` the run as the screens see it,
+  `run.ts` one screen's run in the worker, `places.ts`, `attribute.ts` which field and how long, `group.ts` and `say.ts` what a
   finding is and says, `findings.ts`, `held.ts`);
   Break UI's screens: `breakUi/` (`useBreakLook.ts` what Review's board shows, `link.ts`,
   `ContentSelect.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,

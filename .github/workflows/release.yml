@@ -3,14 +3,14 @@ name: Release
 # Runs after every successful first-attempt CI push run on main. Nothing happens unless that
 # commit's package.json names a plain X.Y.Z version with no vX.Y.Z release yet, and then
 # CHANGELOG.md must have a "## X.Y.Z" section. For such a commit:
-#   release/candidate (amd64, arm64)  native builds of both images from the exact commit and
+#   release/candidate (amd64, arm64)  native builds of all images from the exact commit and
 #                                     their SBOMs; the images are kept as `docker save` archives
 #   release/approval-policy           refuses to go on unless beetle-design-release requires a
 #                                     reviewer and only main may deploy to it
 #   release/publish                   waits for that approval; pushes the kept images to GHCR,
 #                                     joins them into X.Y.Z manifest lists, attests provenance
 #                                     and opens a DRAFT vX.Y.Z release with notes and assets
-#   release/promote                   publishes the draft release, then tags both images latest
+#   release/promote                   publishes the draft release, then tags all images latest
 # See docs/system/release.md.
 on:
   workflow_run:
@@ -104,14 +104,15 @@ jobs:
           ref: ${{ needs.plan.outputs.revision }}
           persist-credentials: false
       - run: test "$(git rev-parse HEAD)" = "$REVISION"
-      - name: Build backend and web images
+      - name: Build backend, web and worker images
         run: |
           docker build --target backend --build-arg VCS_REF="$REVISION" -t beetle-design-backend:candidate .
           docker build --target web --build-arg VCS_REF="$REVISION" -t beetle-design-web:candidate .
+          docker build --target worker --build-arg VCS_REF="$REVISION" -t beetle-design-worker:candidate .
       - name: SBOMs (CycloneDX)
         run: |
           mkdir -p sbom "$RUNNER_TEMP/trivy"
-          for image in backend web; do
+          for image in backend web worker; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" -v "$PWD/sbom:/sbom" "$TRIVY_IMAGE" \
               image --quiet --format cyclonedx --output "/sbom/beetle-design-$image-$ARCH.cdx.json" \
@@ -121,7 +122,7 @@ jobs:
       - name: Keep the images
         run: |
           mkdir -p candidate
-          docker save --output "candidate/candidate-$ARCH.tar" beetle-design-backend:candidate beetle-design-web:candidate
+          docker save --output "candidate/candidate-$ARCH.tar" beetle-design-backend:candidate beetle-design-web:candidate beetle-design-worker:candidate
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-images-${{ matrix.arch }}
@@ -194,6 +195,7 @@ jobs:
     outputs:
       backend: ${{ steps.manifests.outputs.backend }}
       web: ${{ steps.manifests.outputs.web }}
+      worker: ${{ steps.manifests.outputs.worker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -234,6 +236,7 @@ jobs:
           tools/release/read-env.sh "$RUNNER_TEMP/release/beetle-design.env" "$VERSION" > /dev/null
           echo "backend=$(sed -n 's/^BEETLE_DESIGN_BACKEND_IMAGE=.*@//p' "$RUNNER_TEMP/release/beetle-design.env")" >> "$GITHUB_OUTPUT"
           echo "web=$(sed -n 's/^BEETLE_DESIGN_WEB_IMAGE=.*@//p' "$RUNNER_TEMP/release/beetle-design.env")" >> "$GITHUB_OUTPUT"
+          echo "worker=$(sed -n 's/^BEETLE_DESIGN_WORKER_IMAGE=.*@//p' "$RUNNER_TEMP/release/beetle-design.env")" >> "$GITHUB_OUTPUT"
       - name: Attest backend provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -248,10 +251,18 @@ jobs:
           subject-digest: ${{ steps.manifests.outputs.web }}
           push-to-registry: true
           create-storage-record: false
+      - name: Attest worker provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-design-worker
+          subject-digest: ${{ steps.manifests.outputs.worker }}
+          push-to-registry: true
+          create-storage-record: false
       # A draft is not public; release/promote publishes it.
       - name: Open the draft vX.Y.Z release
         run: |
           tools/release/notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cp renderer-seccomp.json "$RUNNER_TEMP/release/renderer-seccomp.json"
           cp docker-compose.yml "$RUNNER_TEMP/release/docker-compose.yml"
           # The command as the released backend image holds it, for the Homebrew formula.
           image=$(sed -n 's/^BEETLE_DESIGN_BACKEND_IMAGE=//p' "$RUNNER_TEMP/release/beetle-design.env")
@@ -260,7 +271,7 @@ jobs:
           gh release create "v$VERSION" --draft --target "$REVISION" --title "Beetle Design $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/release/beetle-design.env" "$RUNNER_TEMP/release/docker-compose.yml" \
-            "$RUNNER_TEMP/release/beetle-design.mjs" \
+            "$RUNNER_TEMP/release/renderer-seccomp.json" "$RUNNER_TEMP/release/beetle-design.mjs" \
             "$RUNNER_TEMP"/sbom/*.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -308,12 +319,13 @@ jobs:
         run: gh release edit "v$VERSION" --draft=false --latest
       - name: Log in to GHCR
         run: printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - name: Tag both manifest lists latest
+      - name: Tag all manifest lists latest
         env:
           BACKEND: ${{ needs.publish.outputs.backend }}
           WEB: ${{ needs.publish.outputs.web }}
+          WORKER: ${{ needs.publish.outputs.worker }}
         run: |
-          for pair in "backend=$BACKEND" "web=$WEB"; do
+          for pair in "backend=$BACKEND" "web=$WEB" "worker=$WORKER"; do
             role=${pair%%=*} digest=${pair#*=}
             repo="ghcr.io/beetlestance/beetle-design-$role"
             grep -qx "BEETLE_DESIGN_${role^^}_IMAGE=$repo:$VERSION@$digest" "$RUNNER_TEMP/release/beetle-design.env"

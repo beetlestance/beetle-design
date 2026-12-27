@@ -4,7 +4,7 @@
 import { triggered } from './address.js';
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { detailOf, partsShown, pointedAt } from './inspect.js';
-import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
+import { focusPart, elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
 import { picturesReady, seenHash } from './seen.js';
 import {
@@ -16,23 +16,23 @@ import {
   type LoadPayload,
   type LookFinding,
   type ToFrame,
-  type Shared,
   type Wanted,
 } from './protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
+import { version, type Templates } from './versions.js';
 import { calm, fontsReady, hold, settle, still } from './still.js';
 import { moveIn } from './transition.js';
 
 let shown: LoadPayload | undefined;
-/** The shared content this frame holds (protocol.ts). */
-let held: { id: number; content: Shared } | undefined;
+let templates: Templates | undefined;
 /** The page on screen, when it was drawn whole: from which shared content, what it read and what it
     did for its state. */
 let drawn: { shared: number; reads: Read[]; byState: ByState | null } | undefined;
 
-const say = (message: FromFrame) => window.parent.postMessage(message, window.location.origin);
+let recipient = window.location.origin;
+const say = (message: FromFrame) => window.parent.postMessage(message, recipient);
 
 const openElements = () => [...document.querySelectorAll('[data-open]')];
 
@@ -129,9 +129,9 @@ const movesTo = (next: LoadPayload) =>
     : undefined;
 
 function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
-  if (shared.content) held = { id: shared.id, content: shared.content };
-  if (held?.id !== shared.id) return unheld(page.key);
-  const payload: LoadPayload = { ...held.content, ...page };
+  const content = version(shared, templates ? 2 : 1);
+  if (!content) return unheld(page.key);
+  const payload: LoadPayload = { ...content, ...page };
   wanted = payload.key;
   moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id), payload.pace);
 }
@@ -164,7 +164,7 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
   const motion = still(payload.still === true);
   // Before the page is drawn again: the body outlives a drawing.
   clearConditions();
-  const { reason, reads, byState } = draw(payload);
+  const { reason, reads, byState } = draw(payload, templates);
   applyConditions(payload.conditions);
   motion.held();
   drawnAnew();
@@ -220,6 +220,7 @@ type Asked = Extract<ToFrame, { type: 'check' | 'look' | 'explain' }>;
 async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
   const { key, width } = message;
   const failed = (error: unknown) => `The checks failed: ${String(error)}`;
+  if (message.type === 'check') still(false);
   if (message.type === 'check')
     return ready(width)
       .then((at) => page.check(at, message))
@@ -284,10 +285,12 @@ function inspected(message: Extract<ToFrame, { type: 'parts' | 'details' }>) {
 }
 
 /** Questions about where elements are and how the page is drawn. */
-function asked(message: Extract<ToFrame, { type: 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>) {
+function asked(message: Extract<ToFrame, { type: 'focus' | 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>) {
   const path = shown?.screenPath ?? '';
   if (message.type === 'measure') void measured(message).catch(() => undefined);
   else if (message.type === 'see') void looking(message);
+  else if (message.type === 'focus')
+    say({ bd: 1, type: 'focused', key: message.key, ...focusPart(path, message.anchor) });
   else if (message.type === 'reveal') reveal(path, message.anchor);
   else if (message.type === 'rects')
     say({ bd: 1, type: 'rects', key: message.key, rects: rectsOf(path, message.anchors) });
@@ -363,7 +366,9 @@ function passesKeys() {
 }
 
 /** Starts the runtime; `page` is what the check page adds to it. */
-export function listen(page?: CheckPage) {
+export function listen(page?: CheckPage, target = window.location.origin, cache?: Templates) {
+  templates = cache;
+  recipient = target;
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = parseToFrame(event.data);

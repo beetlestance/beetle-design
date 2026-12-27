@@ -1,0 +1,123 @@
+import type { Channel } from '@beetle-design/contracts/render';
+import { profileOf, runScreen, type Control, type Run, type ScreenContent, type Unit } from '../../web/renderer.js';
+import { measurements, measurementKey } from './measurements.js';
+import { type Session } from './surface.js';
+import { identify, validated } from './inputs.js';
+
+type Screen = Pick<Unit['to'], 'design' | 'screen'>;
+type Bench = Control['bench'];
+type Saved = { findings: Awaited<ReturnType<Bench['look']>>; rects: Awaited<ReturnType<Bench['rects']>> };
+const saved = measurements(4 * 1024 * 1024);
+const contents = new WeakMap<Screen['screen'], WeakRef<ScreenContent>>();
+async function content(session: Session, { design, screen }: Screen) {
+  const previous = contents.get(screen)?.deref();
+  if (previous) return previous;
+  await session.browser.inspect('select', design);
+  const c = await session.browser.inspect('content', screen.id);
+  const states = new Map(c.states.map(([k, s]) => [k, screen.states.find((state) => state.id === s.id)!]));
+  const value = { ...c, states, at: new Map(c.at), alike: new Map(c.alike), navigation: new Set(c.navigation) };
+  contents.set(screen, new WeakRef(value));
+  return value;
+}
+export async function baseline(session: Session, at: Unit['to'], key: string, findings: Saved['findings']) {
+  const c = await content(session, at);
+  const anchors = [...c.at]
+    .filter(([name]) => c.states.get(name) === at.state)
+    .flatMap(([, chains]) => chains.flatMap((chain) => chain.slice(0, 1)));
+  const rects = anchors.length ? await session.browser.inspect('rects', anchors) : {};
+  saved.put(key, { findings, rects });
+}
+
+// A fixture owns the frame until look, rects and explanation are complete.
+// Between fixtures release it to previews and comparisons.
+function latch() {
+  let resolve!: () => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<void>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+function pages(session: Session, stamp: string) {
+  let release = () => {};
+  let cached: Saved | undefined;
+  let current: Promise<void> = Promise.resolve();
+  const bench: Bench = {
+    async load(payload, size, original) {
+      release();
+      await current;
+      session.signal.throwIfAborted();
+      const { conditions, ...plain } = payload;
+      const body = original && !conditions?.length && saved.get(measurementKey(session, stamp, original, plain, size));
+      cached = body ? (JSON.parse(body) as Saved) : undefined;
+      let failure: string | null = null;
+      const ready = latch();
+      const end = latch();
+      release = () => end.resolve();
+      current = session
+        .exclusive(async () => {
+          if (!cached) failure = (await session.browser.draw('break', payload, size, true)) || null;
+          ready.resolve();
+          await end.promise;
+        })
+        .catch((error) => ready.reject(error));
+      await ready.promise;
+      return failure;
+    },
+    async look() {
+      return cached?.findings ?? session.browser.inspect('look');
+    },
+    async rects(anchors) {
+      return cached?.rects ?? session.browser.inspect('rects', anchors);
+    },
+    async explain(wanted) {
+      return session.browser.inspect('explain', wanted);
+    },
+  };
+  return { bench, close: () => release() };
+}
+
+export async function breakScreen(session: Session, at: Screen, wire?: Channel) {
+  const { design, screen } = at;
+  const [stamp, fields] = await session.exclusive(
+    async () => [await identify(session, at, profileOf(screen)), await content(session, at)] as const,
+  );
+  const result: Run = {
+    state: 'running',
+    fields: 0,
+    done: 0,
+    findings: [],
+    held: [],
+    unseen: [],
+    unknown: [],
+    worst: {},
+    reason: null,
+  };
+  const page = pages(session, stamp);
+  const snapshot = () => validated([{ name: 'b|' + stamp, browser: 'Chromium renderer', result: { ...result } }]);
+  let writing = false;
+  const timer = setInterval(() => {
+    if (!wire || writing || session.signal.aborted) return;
+    writing = true;
+    void Promise.resolve()
+      .then(() => wire.send({ progress: snapshot() }))
+      .catch(() => clearInterval(timer))
+      .finally(() => {
+        writing = false;
+      });
+  }, 1000);
+  try {
+    await runScreen(design, screen, fields, {
+      bench: page.bench,
+      stopped: () => session.signal.aborted,
+      update: (change) => Object.assign(result, change),
+    });
+    session.signal.throwIfAborted();
+    result.state = 'done';
+    return validated([{ name: 'b|' + stamp, browser: 'Chromium renderer', result }]);
+  } finally {
+    clearInterval(timer);
+    page.close();
+  }
+}

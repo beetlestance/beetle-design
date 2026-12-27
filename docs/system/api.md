@@ -37,7 +37,8 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
-| `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)). On the design, `?preview=first` returns the first screen, its first fixture and shared files |
+| `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)). |
+| `GET /api/v1/projects/{p}/design/versions/{v}/preview` | Session | Private PNG. Give `skin` and maximum pixel `width` for the first screen. Add `screen`, `state`, `profile` and `viewport` for a particular drawing. Supports `direction`. Add `file`, `element` and optionally zero-based `row` for `X-Preview-Marks` (`design-preview-marks`). |
 | `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, the project's Admin for an existing project, or an organisation's Admin (`organisation` optional) | Creates a design from its files ([designs](designs.md#api)) |
 | `GET /api/v1/projects/{p}/sides` | Token or session | Which sides a project has ([designs](designs.md#design-and-implementation)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
@@ -170,3 +171,14 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 - Project ids: read, review, compare, export and removal take
   `^_?[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$` (`http/params.ts`); pushes and imports the same
   without `_`, which is reserved for the installation's own projects.
+
+## Design analysis
+
+A signed-in project reader can send a `design-analysis-request` to
+`POST /projects/{project}/design/versions/{version}/analysis` with an optional
+`direction` query. Coverage selects a screen and profile. Check selects a state,
+profile, skin and viewport. Board selects a state, skin, profile, dimensions and
+optional fixture and conditions for temporary marks. These return `design-results`.
+Break selects one screen and streams one `design-results` per line as
+`application/x-ndjson`. A completed run ends with state `done`. An interrupted
+stream leaves only local progress. The public results upload route is removed.

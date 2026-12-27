@@ -6,9 +6,10 @@ import { drawingOf, type Design, type ScreenDef, type StateDef } from '../model.
 import { blame, longestFit, type Shows } from './attribute.js';
 import { worstFirst } from './findings.js';
 import { batches } from '../checkBatches.js';
-import { baselineLook } from '../sharedChecks.js';
-import { borrow } from '../background.js';
-import { Bench } from './bench.js';
+import type { Eyes } from '../changed/eyes.js';
+type Bench = Pick<Eyes, 'rects' | 'look' | 'explain'> & {
+  load: (...args: [...Parameters<Eyes['load']>, string | undefined]) => Promise<string | null>;
+};
 import type { Fixture } from './fixture.js';
 import { findingsOf, membersOf, representatives } from './group.js';
 import { heldOf } from './held.js';
@@ -26,8 +27,7 @@ import { worstUses, worstWith } from './worst.js';
 export interface Control {
   stopped: () => boolean;
   update: (change: Partial<Run>) => void;
-  /** `close` is called if the run is stopped, so a page that is not answering is not waited for. */
-  onStop: (close: () => void) => void;
+  bench: Bench;
 }
 
 /** A state with fields of its own, and the sets that fill them. */
@@ -43,8 +43,6 @@ interface Going {
   design: Design;
   screen: ScreenDef;
   content: ScreenContent;
-  current?: { page: Bench; release: (broken?: boolean) => void };
-  signal: AbortSignal;
   readonly bench: Bench;
   control: Control;
   places: Place[];
@@ -67,12 +65,7 @@ async function draw(going: Going, state: StateDef, place: Place, fixture?: Fixtu
   const drawing = drawingOf(design, { screen, state, profile: profileOf(screen), skin, fixture });
   if (!drawing.ok) return drawing.reason;
   const conditions: Condition[] = place.conditions;
-  // Keep look, explanation and rectangles on the same page. Yield it before
-  // the next fixture so even a one-slot browser can run the selected check.
-  going.current?.release();
-  going.current = await borrow('break', Bench, going.signal);
-  going.signal.throwIfAborted();
-  return going.bench.load({ ...drawing.payload, conditions }, place);
+  return going.bench.load({ ...drawing.payload, conditions }, place, fixture === undefined ? state.id : undefined);
 }
 
 async function lookAt(going: Going, state: StateDef, place: Place, fixture?: Fixture): Promise<LookFinding[]> {
@@ -145,7 +138,7 @@ async function baselineAt(going: Going, row: Baseline, place: Place) {
   const { state } = row.looked;
   row.failed = await draw(going, state, place);
   if (row.failed !== null) return;
-  const found = await baselineLook(going, state, place);
+  const found = await going.bench.look();
   const keys = new Set(found.map(lookKey));
   const size = place.width + 'x' + place.height;
   if (!place.conditions.length) {
@@ -339,15 +332,14 @@ export async function runScreen(
   content: ScreenContent,
   control: Control,
 ): Promise<void> {
-  const abort = new AbortController();
-  control.onStop(() => abort.abort());
   const places = placesOf(design);
   const going: Going = {
-    ...{ design, screen, content, control, places, signal: abort.signal },
-    get bench(): Bench {
-      if (!this.current) throw new Stopped();
-      return this.current.page;
-    },
+    design,
+    screen,
+    content,
+    control,
+    places,
+    bench: control.bench,
     ...{ before: new Map(), seen: new Map(), looks: new Map(), shown: new Set() },
   };
   control.update({ state: 'running', fields: content.fields.length, unknown: unknownIn(content.fields) });
@@ -362,9 +354,6 @@ export async function runScreen(
     const unseen = content.fields.filter((f) => !going.shown.has(f.name) && !broken.has(f.name)).map((f) => f.name);
     control.update({ done: content.fields.length, findings, unseen, held: heldOf(content, broken, unseen) });
   } catch (error) {
-    going.current?.release(true);
     if (!(error instanceof Stopped)) throw error;
-  } finally {
-    going.current?.release();
   }
 }

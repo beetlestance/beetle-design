@@ -144,7 +144,7 @@ export function announcedResults(store: ResultStore, feed: LiveFeed): ResultStor
         feed,
         project,
         store.keep(project, results, at),
-        when((d) => d === 'done' && results.some((r) => r.name.startsWith('s|')), 'comparisons'),
+        when((d) => d === 'done' && results.some((r) => r.name.startsWith('w|')), 'comparisons'),
       ),
   };
 }

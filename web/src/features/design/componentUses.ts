@@ -1,7 +1,8 @@
+import { otherKind } from './otherKind.js';
 /* What a design's own screens use of each component: where, how often, and in which kinds, read from
    the markup as the frame expands it (frame/expand.ts). Worked out once for a version and profile,
    after the page has drawn. */
-import { drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
+import { KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { isProperty } from '../../../frame/expand.js';
@@ -148,11 +149,6 @@ export function kindsNamed(source: string): string[] {
 
 /** An attribute that only hides is not a kind, and a kind is drawn without it. */
 const HIDES: ReadonlySet<string> = new Set(['hidden']);
-
-/** Of a component's elements, those for another kind than its use's are not there; its own element
-    always is. */
-export const otherKind = (el: Element, { kind }: { kind?: string | null | undefined }): boolean =>
-  kind !== undefined && !!el.parentElement && !drawnForKind(el.getAttribute(KIND_ATTR), kind);
 
 /** A `data-` property tells a look apart as a state its component's template writes, or as a value
     its component's own styles select. */

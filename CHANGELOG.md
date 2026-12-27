@@ -3,6 +3,27 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.71.0
+
+- The required render worker now runs Coverage, Checks, Styles in use and Break UI.
+  Checks reuse comparison drawings after the verdict. Saves fill missing results,
+  including on the first version. Break UI streams progress when requested.
+  The results upload endpoint has been removed. Update the backend, viewer and worker together.
+
+- Home, design Matrix, earlier Review comments and saved screen previews in Checks reuse
+  the comparison worker's PNGs. The design files route no longer supports `?preview=first`.
+  Use the version's `/preview` endpoint for a picture.
+  Thumbnails are scaled from the saved viewport, and the magnifier requests the original.
+
+- A required, isolated Chromium worker now compares saved design versions. Review and Variants
+  read its results. Previously saved browser comparisons are recomputed before approvals carry
+  across changed screens. The worker reuses expanded screens and their content binding
+  positions, reads version data in one pass and collects detached pages during long
+  comparisons. It reads geometry and matches class-based interaction rules during the
+  fingerprint walk and skips screenshots that cannot affect a comparison. It groups
+  checks for generated button content and avoids redundant style reads on hidden elements.
+  Install the new worker image and renderer-seccomp.json with Compose.
+
 ## 0.70.0
 
 - Compare with design takes comments: a press on the design comments on the design, a press on the screenshot on

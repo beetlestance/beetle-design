@@ -1,0 +1,10 @@
+{
+  "name": "@beetle-design/worker",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "@beetle-design/contracts": "*",
+    "sharp": "0.35.6"
+  }
+}

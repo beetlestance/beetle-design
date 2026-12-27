@@ -202,6 +202,7 @@ export type ToFrame =
   | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'elements'; key: number }
   /** Scrolls the page to an element. */
+  | { bd: 1; type: 'focus'; key: number; anchor: Revealed }
   | { bd: 1; type: 'reveal'; key: number; anchor: Revealed }
   /** How every element is drawn, once the frame is this wide; `look` comes back with the answer. */
   | { bd: 1; type: 'measure'; key: number; width: number; look: string }
@@ -225,6 +226,7 @@ export type FromFrame =
   | { bd: 1; type: 'unshared'; key: number }
   | { bd: 1; type: 'opened'; key: number; id: string | null }
   /** Every place each asked element is shown, by `anchorKey`; none for a hidden one. */
+  | { bd: 1; type: 'focused'; key: number; rects: Rect[]; scrolled: boolean }
   | { bd: 1; type: 'rects'; key: number; rects: Record<string, Rect[]> }
   /** The elements on screen a comment can name. */
   | { bd: 1; type: 'elements'; key: number; anchors: Anchor[] }
@@ -303,6 +305,7 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
   load: { payload: (v) => shape.isRecord(v) && shape.matches(v, PAGE), shared: isSharedRef },
   rects: { key: Number.isInteger, anchors: shape.isAnchors },
   elements: { key: Number.isInteger },
+  focus: { key: Number.isInteger, anchor: shape.isAnchor },
   reveal: { key: Number.isInteger, anchor: shape.isAnchor },
   measure: { key: Number.isInteger, width: Number.isInteger, look: (v) => typeof v === 'string' },
   see: { key: Number.isInteger, width: Number.isInteger },
@@ -337,6 +340,11 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   },
   unshared: { key: Number.isInteger },
   opened: { key: Number.isInteger, id: shape.isStringOrNull },
+  focused: {
+    key: Number.isInteger,
+    rects: (v) => Array.isArray(v) && v.length <= 32 && v.every(shape.isRect),
+    scrolled: (v) => typeof v === 'boolean',
+  },
   rects: {
     key: Number.isInteger,
     rects: (v) =>

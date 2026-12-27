@@ -35,12 +35,30 @@ export function reveal(screenPath: string, anchor: Revealed) {
   // Counted as `rectsOf` counts them, so the one scrolled to is the one marked.
   const drawn = copies.filter((e) => visible(e.getBoundingClientRect()));
   const el = drawn[anchor.row ?? 0] ?? drawn[0];
-  if (!el) return;
+  if (el) bring(el, 'auto');
+}
+
+function bring(el: Element, behavior: ScrollBehavior) {
   const { scrollX: across, innerWidth } = window;
   const { left } = el.getBoundingClientRect();
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  // One that starts on screen and runs past its edge is seen doing so.
-  if (left >= 0 && left < innerWidth) window.scrollTo(across, window.scrollY);
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior });
+  if (left >= 0 && left < innerWidth) window.scrollTo({ left: across, top: window.scrollY, behavior });
+}
+
+/** Reuse one address lookup for the saved preview's reveal and outline. */
+export function focusPart(screenPath: string, anchor: Revealed) {
+  const drawn = finder(document.body, screenPath)(anchor).filter((el) => visible(el.getBoundingClientRect()));
+  const targets = anchor.row === undefined ? drawn.slice(0, 32) : drawn.slice(anchor.row, anchor.row + 1);
+  const first = targets[0];
+  if (!first) return { scrolled: false, rects: [] };
+  const before = first.getBoundingClientRect();
+  bring(first, 'instant');
+  const after = first.getBoundingClientRect();
+  const rects = targets.map((el) => {
+    const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
+    return { x, y, w, h };
+  });
+  return { rects, scrolled: before.left !== after.left || before.top !== after.top };
 }
 
 /** The element's address when it names that element alone: not a list's copy. */

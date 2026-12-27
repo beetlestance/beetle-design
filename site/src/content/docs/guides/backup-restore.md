@@ -76,7 +76,7 @@ an older release is fine: the next start updates the database.
 
 1. Back up, as above, with the release you are running. Releases up to 0.10.0 have no
    `backup.js`: copy the data volume with the backend stopped instead.
-2. Download both files of the newer release (`docker-compose.yml`, and `beetle-design.env` as
+2. Download the newer release files (`docker-compose.yml`, `renderer-seccomp.json` and `beetle-design.env` as
    `.env`, keeping your own settings), then `docker compose pull` and
    `docker compose up -d --no-build`.
 

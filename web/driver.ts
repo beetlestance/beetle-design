@@ -1,0 +1,87 @@
+import { Eyes, type Size } from './src/features/design/changed/eyes.js';
+import type { LoadPayload, Shared, Page, Revealed } from './frame/protocol.js';
+let frame: Eyes;
+let source: string;
+let scrolled = false;
+export function start(html: string) {
+  source = html;
+  document.body.style.cssText = 'margin:0;overflow:hidden';
+  frame = new Eyes(html);
+}
+// Each side and the preview have separate immutable inputs.
+const shared = new Map<string, Shared>();
+export async function draw(
+  side: string,
+  payload: Omit<LoadPayload, 'key'> | Omit<Page, 'key'>,
+  size: Size,
+  loadOnly = false,
+) {
+  // Revealing a comment can move nested scroll containers. Reset before
+  // the next drawing so no comparison inherits that scroll position.
+  if (scrolled) {
+    frame.close();
+    frame = new Eyes(source);
+    scrolled = false;
+  }
+  if ('components' in payload) {
+    const { css, components, schema, tokens } = payload;
+    shared.set(side, { css, components, schema, tokens });
+  }
+  const base = shared.get(side);
+  if (!base) throw new Error('Missing version inputs');
+  const reason = await frame.load({ ...base, ...payload }, size);
+  if (loadOnly) return reason;
+  if (reason !== null) throw new Error('Page failed to load');
+  return frame.see(size);
+}
+
+export async function focus(anchor: Revealed) {
+  const marks = await frame.focus(anchor);
+  scrolled = marks.scrolled;
+  return { ...marks, width: innerWidth, height: innerHeight };
+}
+
+import type { CheckWanted, Anchor, Wanted } from './frame/protocol.js';
+import type { Design } from './src/features/design/model.js';
+import { drawingOf } from './src/features/design/model.js';
+import { stampOf } from './src/features/design/stamp.js';
+import { screenContent, profileOf } from './src/features/design/breaking/screen.js';
+import { unstamp } from './frame/expand.js';
+import { openTargets } from './frame/address.js';
+import { reasonOf, NO_TARGET } from './frame/render.js';
+import { parseMarkup, parseComponent } from './src/features/design/markup.js';
+
+let design: Design;
+export function select(data: Design) {
+  design = data;
+}
+function screenFor(id: string) {
+  const screen = design.screens.find((s) => s.id === id);
+  if (!screen) throw new Error('Unknown screen');
+  return screen;
+}
+export function stamp(id: string, profile: string) {
+  return stampOf(design, screenFor(id), profile);
+}
+export function content(id: string) {
+  const screen = screenFor(id);
+  const c = screenContent(design, screen, profileOf(screen));
+  return { ...c, states: [...c.states], at: [...c.at], alike: [...c.alike], navigation: [...c.navigation] };
+}
+export function coverage(id: string, profile: string) {
+  const screen = screenFor(id);
+  const state = screen.states[0];
+  if (!state) return [];
+  const drawing = drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' });
+  if (!drawing.ok) return screen.states.map(() => drawing.reason);
+  const { payload } = drawing;
+  const root = parseMarkup(payload.screen);
+  unstamp(root);
+  const reason = reasonOf({ ...payload, open: null, key: 0 }, root, parseComponent);
+  const targets = openTargets(root, payload.screenPath);
+  return screen.states.map(({ open }) => reason ?? (open === null || targets.has(open) ? null : NO_TARGET(open)));
+}
+export const check = (wanted: CheckWanted) => frame.check(wanted);
+export const look = () => frame.look();
+export const explain = (wanted: Wanted[]) => frame.explain(wanted);
+export const rects = (anchors: Anchor[]) => frame.rects(anchors);
