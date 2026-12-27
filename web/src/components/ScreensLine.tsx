@@ -1,16 +1,8 @@
-/* The line over the side panel's list: "Screens", what it is filtered by, and the filter. Its menu
+/* The side panel's filter, inside its search, and the heading over the list. The filter's menu
    opens beside the panel as Theme's does, by resting on the icon too. Styles: styles/tree.css. */
 import { Icon } from './Icon.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
-import {
-  CHOICE_NAMES,
-  countOf,
-  waitingIn,
-  type Choice,
-  type Reason,
-  type Since,
-  type TreeScreen,
-} from './screenRows.js';
+import { CHOICE_NAMES, countOf, type Choice, type Reason, type Since, type TreeScreen } from './screenRows.js';
 
 export interface LineProps {
   /** Unfiltered. */
@@ -20,8 +12,6 @@ export interface LineProps {
   /** The choices besides All, in the menu's order. */
   choices: readonly Reason[];
   since?: Since | undefined;
-  /** How many wait for the reader is said on the icon. */
-  badge?: boolean;
   /** What is filtered; screens, unless said. */
   of?: string | undefined;
 }
@@ -44,43 +34,23 @@ function rowOf(props: LineProps, id: Choice): MenuEntry[] {
   return [{ id, name: CHOICE_NAMES[id], ...said, checked: id === choice, onPick: () => onChoice(id) }];
 }
 
-/** How many wait for the reader, which is said only of the unfiltered list. */
-const waitingOf = ({ screens, choice, badge }: LineProps) => (badge && choice === 'all' ? waitingIn(screens) : 0);
-
-const Badge = ({ n }: { n: number }) => (
-  <span className="st-badge" aria-hidden="true">
-    {n}
-  </span>
-);
-
-/** "Screens", and what they are filtered by. */
-export const ScreensName = ({ choice }: Pick<LineProps, 'choice'>) => (
-  <>
-    Screens
-    {choice !== 'all' && <span> · {CHOICE_NAMES[choice]}</span>}
-  </>
-);
-
 export function FilterButton(props: LineProps) {
   const { choice, choices, of = 'screens' } = props;
   const filtered = choice !== 'all';
-  const waiting = waitingOf(props);
   const more = choices.flatMap((id) => rowOf(props, id));
   const entries: MenuEntry[] = [...rowOf(props, 'all'), ...(more.length > 0 ? ['line' as const, ...more] : [])];
-  const said = waiting > 0 ? `, ${waiting} with comments to look at` : '';
   return (
     <MenuButton
       className={filtered ? 'st-filter is-on' : 'st-filter'}
-      aria-label={`Filter ${of}: ${CHOICE_NAMES[choice]}${said}`}
+      aria-label={`Filter ${of}: ${CHOICE_NAMES[choice]}`}
       menu={{ heading: 'Show', entries, place: 'side' }}
     >
       <Icon name="filter" />
-      {waiting > 0 && <Badge n={waiting} />}
     </MenuButton>
   );
 }
 
-/** "Screens" and how many, where one field above has the filter. */
+/** "Screens" and how many. */
 export const ScreensHead = ({ count }: { count: number }) => (
   <div className="st-line is-head">
     <h2>
@@ -88,14 +58,3 @@ export const ScreensHead = ({ count }: { count: number }) => (
     </h2>
   </div>
 );
-
-export function ScreensLine(props: LineProps) {
-  return (
-    <div className="st-line">
-      <h2>
-        <ScreensName choice={props.choice} />
-      </h2>
-      <FilterButton {...props} />
-    </div>
-  );
-}

@@ -282,7 +282,7 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
   chip off) and shows Content, off; the column, section and state names stand alike on both.
-  A long name is cut inside its chip, there and among a problem's places in Checks, so neither panel
+  A long name is cut inside its chip, so the panel never
   scrolls sideways; the hover label tells it whole while it is cut (`cutTip`).
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
@@ -303,7 +303,8 @@ Review's frame, three panels (below 1240 px the list stands over the problem):
   where it occurs, in three severities that are also filters: **Broken**, **Error**, **Warning**.
   Break UI's run button and progress are at its top.
 - **The problem**: its picture with the part marked (the screenshot, or the live page drawn still),
-  its places to choose between, and **Open in Review**.
+  and at the foot, always in view, the place it is seen in (previous, next, or a menu of every place) and
+  **Open in Review**.
 
 The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link. There is no grid.
 
@@ -685,7 +686,7 @@ where a page of two would be under about 300 px. A link with `direction=` alone 
 design is the head, whatever `version` says, and picks are used onto it.
 
 - The left panel is Review's: Theme, Content, the [Screens line](#the-screens-line), whose filter
-  here offers **All** and **Changed** and has no badge, the screens and states, previous and next. The states are those of today's design and of every open variant.
+  here offers **All** and **Changed**, the screens and states, previous and next. The states are those of today's design and of every open variant.
   **Changed** (on at first) lists the states at least one variant [changes](#what-differs), each saying
   which ("2 variants" when more than one), and previous and next go through them. A screen says how
   many open variants change it ("3 variants"), in Review too, not counting one found to change
@@ -1361,25 +1362,22 @@ it wait", asks about them again.
 A design's Review has one search field under **Theme** and **Content**, over every section, with the
 filter icon inside it at its right end (`features/design/useRail.ts`). What is typed and chosen
 applies to Screens, Components and Stylesheet together, is kept from page to page and is not in the
-link. Its menu counts the rows of all three, and there is no badge; filtered, the icon looks pressed
+link. Its menu counts the rows of all three; filtered, the icon looks pressed
 and the field says "Search in Changed". A section without a match shows 0 and, open, says so.
 Each heading's number is of the rows it lists, a screen's states each counted.
 The count at the panel's foot goes through the rows listed in the open section: `0`, with both
 arrows off, when there is none. A screen's compare view has this foot too; `j` and `k` walk the
 changes there, so its labels do not name them.
 
-A screenshot Review and Compare on variants have instead a line over their list: **Screens** and a
-filter icon (`components/ScreensLine.tsx`). The filter's menu, **Show**, opens
-beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
-**Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
-states. A choice with none is left out unless it is chosen. There, filtered, the line reads
-"Screens · Changed", and unfiltered, a badge counts the states with an open comment or a fix to check,
-not the comments on screens that are gone. The choice is not in the link.
+A screenshot Review and Compare on variants have the same field over their one list, held by the panel
+(`components/ScreenTree.tsx`). The filter's menu (`components/ScreensLine.tsx`), **Show**, opens beside the
+panel as Theme's does, by resting on the icon too: **All**, then **Open comments**, **Fixed, check it**,
+**Changed**, **Approve again** and **Not decided**, each with its number of states. A choice with none is left
+out unless it is chosen. The choice is not in the link.
 
-Under that line, as in the one field, a search leaves the screens and states whose names hold every word typed, within the
-choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
-Escape clears. Under the line, previous and next go through the choice, not the search, and the
-search is not kept.
+A search leaves the screens and states whose names hold every word typed, within the choice: a screen's name
+brings all its states, and "home add" its state. Enter goes to the first and Escape clears. Previous and next go
+through the choice, not the search, and the search is not kept.
 Pointing at the place between previous and next says what it counts: "over every screen", or "in this
 list" where the filter is on.
 
@@ -1391,8 +1389,7 @@ may add up to more than All: **Open comments** and **Fixed, check it** by its co
 not; **Changed** where it changed, from the named version before, or for a state whose approval did
 not carry, from the version approved; **Approve again** for such a state that did not
 change; **Not decided** where there is no decision. No state is listed as changed before the
-comparison has found it so. A screenshot Review has no "approve again". The badge counts a state
-with both an open comment and a fix once. A screen with a comment or a change that none of its states
+comparison has found it so. A screenshot Review has no "approve again". A screen with a comment or a change that none of its states
 holds is listed as one row.
 
 A row says one of these whatever the filter, the first that holds: an open comment (red, with the

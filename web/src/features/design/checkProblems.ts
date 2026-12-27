@@ -18,8 +18,6 @@ export interface Unloaded {
 
 export type CheckProblem = Problem & ({ source: 'check'; finding: Finding } | { source: 'load'; load: Unloaded });
 
-const MOST_PLACES = 24;
-
 const labelsOf = (design: Design, job: CheckJob) => ({
   skin: design.file.skins.find((s) => s.id === job.skin)?.label ?? job.skin,
   viewport: job.viewport.label,
@@ -59,7 +57,7 @@ const checkProblem = (design: Design, finding: Finding): CheckProblem => ({
   kind: finding.check,
   title: finding.message,
   where: whereOf(design, finding),
-  places: finding.seen.slice(0, MOST_PLACES).map((job) => ({ key: job.key, label: placeLabel(design, finding, job) })),
+  places: finding.seen.map((job) => ({ key: job.key, label: placeLabel(design, finding, job) })),
 });
 
 /** What did not load: found by drawing every state once, or by the checks afterwards. */

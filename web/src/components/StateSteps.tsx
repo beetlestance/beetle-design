@@ -15,7 +15,7 @@ export interface Steps {
   next?: string | undefined;
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
-  noun?: 'state' | 'component' | 'page' | undefined;
+  noun?: 'state' | 'component' | 'page' | 'place' | undefined;
   /** `j` and `k` do something else here, so the labels do not name them. */
   keyless?: boolean | undefined;
 }

@@ -262,22 +262,42 @@
   margin: var(--space-4) 0 0;
   white-space: pre-wrap;
 }
-.ck-places {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-}
-/* A place with a long name is cut inside its chip rather than widening the pane. */
-.ck-places .dz-chip {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Where it happens and the way there: in view however long the problem is. */
 .ck-go {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: auto;
+  padding: var(--space-8) var(--space-14);
+  border-top: 1px solid var(--ring-strong);
+  background: var(--float);
+}
+.ck-go:empty {
+  display: none;
+}
+.ck-go > .btn {
+  flex: none;
+  margin-left: auto;
+}
+.ck-go .st-steps {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.ck-go .dz-pickwrap {
+  min-width: 0;
+}
+.ck-go .dz-pick {
+  max-width: 100%;
+}
+.ck-place {
+  overflow: hidden;
+  color: var(--body);
+  font-size: var(--font-size-12);
+  text-overflow: ellipsis;
 }
 
 /* The picture: a live page scaled into the panel, or the screenshot, scrolled to its mark. */

@@ -8,6 +8,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Styles in use matches the design more closely: taller rows where a value is used, states indented under their
   screen, counts in small type, type specimens on one baseline, tokens first among sizes, and no "not a token"
   key where every value is a token. A near twin opens as "… look the same".
+- A problem in Checks steps through the places it happens, or picks one from a menu, instead of a chip for each;
+  every place is listed, and Open in Review stays in view at the foot.
+- Review of screenshots and Compare on variants have the design's left panel: one search with the filter inside
+  it, then the screens. The number on the filter icon is gone; its menu says how many.
 - A design's Matrix shows each group of screens under its name.
 - Matrix says so when a link asks for Changed since and the project has one revision, instead of an empty or
   unfiltered grid.
