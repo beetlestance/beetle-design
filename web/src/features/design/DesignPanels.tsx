@@ -16,6 +16,7 @@ import type { Inspecting } from './useInspect.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
+import type { Scoped } from './useScope.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** What the panel's foot approves: nothing for a Viewer or a direction, which take no decision. */
@@ -35,6 +36,26 @@ function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving
   };
 }
 
+/** What Approve asks first: about a state's open comments, or before it approves a whole screen. */
+function Asked({ reviewing, approval }: { reviewing: Reviewing; approval: Scoped['approval'] }) {
+  const { confirm } = reviewing;
+  const returnFocus = () => document.querySelector<HTMLElement>('.ap-foot .btn');
+  if (approval.asking)
+    return (
+      <ApproveDialog
+        open={approval.open}
+        settles={{ title: approval.title, count: approval.count, ofScreen: true }}
+        onApprove={approval.save}
+        onCancel={approval.cancel}
+        returnFocus={returnFocus}
+      />
+    );
+  if (confirm.open === 0) return null;
+  return (
+    <ApproveDialog open={confirm.open} onApprove={confirm.save} onCancel={confirm.cancel} returnFocus={returnFocus} />
+  );
+}
+
 export function DesignPanels(props: {
   workspace: ReadyWorkspace;
   view: Pick<ReviewView, 'look' | 'state' | 'change' | 'visit'>;
@@ -42,6 +63,7 @@ export function DesignPanels(props: {
   checked: CheckedHere;
   breaks: BreakLook;
   reviewing: Reviewing;
+  scoped: Scoped;
   elements: Anchor[];
   inspect: Inspecting;
   /** The head of the comments panel: Comments and Findings. */
@@ -49,11 +71,12 @@ export function DesignPanels(props: {
   /** The Changes tab, while comparing and it is the one on view. */
   changes?: ReactNode;
 }) {
-  const { workspace, view, screen, reviewing, checked, elements, inspect } = props;
+  const { workspace, view, screen, reviewing, scoped, checked, elements, inspect } = props;
+  const { whole, approval } = scoped;
   // Inspect has the panel while it is on.
   const panel = inspect.on && reviewing.panel !== 'none' ? 'inspect' : reviewing.panel;
   return (
-    <ApprovingContext.Provider value={approvingOf(workspace, reviewing)}>
+    <ApprovingContext.Provider value={whole ? approval.approving : approvingOf(workspace, reviewing)}>
       {panel === 'inspect' && (
         <InspectPanel
           design={workspace.design}
@@ -65,19 +88,14 @@ export function DesignPanels(props: {
           onGo={view.visit}
         />
       )}
-      {panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} tabs={props.tabs} />}
+      {panel === 'comments' && (
+        <DesignComments {...{ workspace, reviewing, whole }} tabs={props.tabs} scope={scoped.tabs} />
+      )}
       {panel === 'checks' && <ChecksPanel {...props} />}
       {props.changes}
       {checked.runner}
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
-      {reviewing.confirm.open > 0 && (
-        <ApproveDialog
-          open={reviewing.confirm.open}
-          onApprove={reviewing.confirm.save}
-          onCancel={reviewing.confirm.cancel}
-          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
-        />
-      )}
+      <Asked reviewing={reviewing} approval={approval} />
       {reviewing.writing.draft && (
         <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
       )}

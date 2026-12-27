@@ -7,7 +7,7 @@ export const designApprovalsRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-request.schema.json",
   "title": "DesignApprovalsRequest",
-  "description": "Components and Stylesheet pages approved at a named version, all of them or none. At least one is named.",
+  "description": "Components, Stylesheet pages and states approved at a named version, all of them or none. At least one is named.",
   "type": "object",
   "additionalProperties": false,
   "required": [

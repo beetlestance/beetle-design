@@ -38,7 +38,7 @@ function lacking(files: Files, ref: PartRef, memo: Memo): DesignProblem | undefi
   return coverOf(files, ref, memo).size > 0 ? undefined : say(`this version has nothing on the ${name} page`);
 }
 
-/** Approves every part named, and every state named with them, or nothing at all. */
+/** Approves every part and every state named, or nothing at all. */
 export async function approveDesignParts(
   deps: DesignReviewDeps,
   project: string,
@@ -51,9 +51,10 @@ export async function approveDesignParts(
   if (!files) return refused('decision_refused', [unknownVersion(request.version, { project })]);
   if (version.name === null) return fail(409, 'not_named', 'Decisions are for named versions.');
   const parts = partsNamed(request);
-  if (parts.length === 0) return fail(400, 'invalid_request', 'Name the components or pages to approve.');
   const memo = newMemo();
   const states = (request.states ?? []).flatMap(({ screen, states }) => states.map((state) => ({ screen, state })));
+  if (parts.length + states.length === 0)
+    return fail(400, 'invalid_request', 'Name the components, pages or states to approve.');
   const problems = [
     ...parts.flatMap((ref) => lacking(files, ref, memo) ?? []),
     ...states.flatMap(({ screen, state }) => stateLacking(files, screen, state) ?? []),

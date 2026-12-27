@@ -1,5 +1,5 @@
-/* Review's Findings panel: what the checks found on the combination on view and, on the design,
-   Break UI. A finding of Break UI that is open takes the panel. */
+/* Review's Findings panel: what the checks found on the combination on view or, for the whole screen,
+   Break UI's and how many each state has. A finding of Break UI that is open takes the panel. */
 import { useRef, useState, type ReactNode } from 'react';
 import { BreakPart } from './breakUi/BreakPart.js';
 import { FindingView } from './breakUi/FindingView.js';
@@ -11,7 +11,9 @@ import { DesignChecks, FindingsPanel } from './DesignChecks.js';
 import type { ReviewView } from './DesignReview.js';
 import { stateName, type ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
+import { ScreenFindings } from './ScreenFindings.js';
 import type { Reviewing } from './useReviewing.js';
+import type { Scoped } from './useScope.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 export function ChecksPanel(props: {
@@ -21,17 +23,17 @@ export function ChecksPanel(props: {
   checked: CheckedHere;
   breaks: BreakLook;
   reviewing: Reviewing;
+  scoped: Scoped;
   tabs: ReactNode;
 }) {
-  const { workspace, view, screen, checked, breaks, reviewing, tabs } = props;
-  const { design, project, direction } = workspace;
+  const { workspace, view, screen, checked, breaks, reviewing, scoped, tabs } = props;
+  const { design, project } = workspace;
   const [said, say] = useState('');
   const focus = useRef<string>(undefined);
   const title = `${screen.title} · ${stateName(view.state.id)}`;
   const open = (finding: Finding | undefined) =>
     view.change(findingLink(design, finding, finding && pageOf(design, screen, finding)));
-  // Break UI is the design's own: a direction has its checks alone.
-  const part = direction ? null : <BreakPart at={{ design, screen, focus, onOpen: open }} breaks={breaks} />;
+  const frame = { tabs, scope: scoped.tabs, onHide: () => reviewing.setPanel('none') };
   const { look } = view;
   const seen = { skin: look.skin.id, viewport: look.viewport.id, profile: look.profile.id };
   return (
@@ -40,7 +42,7 @@ export function ChecksPanel(props: {
         {said}
       </p>
       {breaks.opened ? (
-        <FindingsPanel tabs={tabs} onHide={() => reviewing.setPanel('none')}>
+        <FindingsPanel {...frame}>
           <FindingView
             asked={{ project, design, screen, finding: breaks.opened, look: seen }}
             breaks={breaks}
@@ -49,17 +51,19 @@ export function ChecksPanel(props: {
             say={say}
           />
         </FindingsPanel>
+      ) : scoped.whole ? (
+        <FindingsPanel {...frame}>
+          <div className="pn-case">
+            <h2>{screen.title}</h2>
+          </div>
+          <BreakPart at={{ design, screen, focus, onOpen: open }} breaks={breaks} />
+          <ScreenFindings
+            found={scoped.findings}
+            onState={(state) => view.change({ state, scope: undefined, finding: undefined })}
+          />
+        </FindingsPanel>
       ) : (
-        <DesignChecks
-          title={title}
-          version={design.versionId}
-          checked={checked}
-          reviewing={reviewing}
-          tabs={tabs}
-          ran={!direction && breaks.result.state !== 'none'}
-        >
-          {part}
-        </DesignChecks>
+        <DesignChecks {...{ title, checked, reviewing, frame }} version={design.versionId} />
       )}
     </>
   );

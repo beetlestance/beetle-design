@@ -114,6 +114,16 @@
 .ap-foot.has-said > .ap-approved {
   flex: none;
 }
+/* How much of the screen is approved, at the button's left. */
+.ap-beside {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+}
+.ap-beside + .btn.ap-approve {
+  flex: none;
+  padding: 0 var(--space-16);
+}
 .ap-said {
   margin: 0;
   font-size: var(--font-size-13);

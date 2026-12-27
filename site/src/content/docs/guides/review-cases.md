@@ -43,7 +43,10 @@ are a good place to try it.
 - **Foot of the left panel:** previous, the place ("1 / 5") and next (`k`, `j`).
 - **Foot of the right panel:** **Approve** (`a`). It opens the next in the list that still needs an
   approval; `k` goes back to undo one. The keys work with the panels closed too.
-- **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
+- **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it. On a
+  design, **Screen** and **State** above them say what the panel is about: the state you look at, or
+  every state of its screen. On **Screen**, each comment names its state, and **Approve** approves
+  every state that still waits, after asking.
 - **Bottom:** the view dock, in the middle of the window: the viewport, the variant if there is one, the size (fit and width
   icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`) and **Compare**,
   which starts comparing with the design where there is one, else with the version before, else

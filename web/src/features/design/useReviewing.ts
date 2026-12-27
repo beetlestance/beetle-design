@@ -1,11 +1,12 @@
 /* Commenting on the screen under review, and approving its state on view: the panel, the selected comment (in the
    link), the comment being written, and the state's status. */
-import { onAScreen, type DesignCommentRequest, type DesignReviewResponse } from '@beetle-design/contracts';
+import type { DesignCommentRequest, DesignReviewResponse } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { thisBrowser } from '../../app/browser.js';
 import { useResolvedPin } from '../../components/resolved.js';
+import { commentsFor, type Shown } from './commentsHere.js';
 import { decisionFor } from './decision.js';
 import { useApproval } from './useApproval.js';
 import type { Marks } from './FrameMarks.js';
@@ -16,7 +17,7 @@ import type { Play } from './usePlay.js';
 import { listedAt, onRowSaid, rowIn, withRow } from './listRows.js';
 import { onPart, partName } from './partName.js';
 import { changedBy } from './partStands.js';
-import { isResolved, placedIn, strays, type Placed } from './places.js';
+import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -85,45 +86,19 @@ const standingAt = (review: DesignReviewResponse | undefined, screen: string, st
   settled: changedBy(review, screen, state),
 });
 
-/** Whether a comment counts on the state: it was made there, or its fix says the answer is there. */
-const onState = ({ comment, spot }: Placed, screen: string, state: string) =>
-  [comment, spot].some((at) => at.screen === screen && at.state === state);
-
-interface Shown {
-  screen: string;
-  state: string;
-  /** The screen's states, the first the default; undefined where all of its comments are shown. */
-  states: string[] | undefined;
-  page: OnPage | undefined;
-  /** The components on the stage. */
-  components: string[] | undefined;
-}
-
-/** The page's or the component's comments, or else those of the state; `all` has those of what is
-    gone. */
-function commentsFor(all: Placed[], { screen, state, states, page, components }: Shown) {
-  const alone = page
-    ? all.filter(page.holds)
-    : components && all.filter((p) => components.includes(p.comment.component ?? ''));
-  if (alone) return { here: alone.filter((p) => p.lacks !== 'screen'), said: [], all };
-  const screens = all.filter((p) => onAScreen(p.comment));
-  const said = screens.filter((p) => onState(p, screen, state));
-  const own = screens.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen);
-  return { here: own.filter((p) => states === undefined || said.includes(p) || strays(p, states, state)), said, all };
-}
-
 /** The comments by where they are in the version on screen: this state's or component's, numbered
-    in the order made; those of it whose element is gone; and those on screens that are gone. `said`
-    are those that count on the state on view. */
+    in the order made; those of it whose element is gone; and those on screens that are gone. `own` are
+    the whole screen's, and `said` those that count on the state on view. */
 function useComments(workspace: ReadyWorkspace, at: Shown, enabled: boolean) {
   const { screen, state } = at;
   const review = useDesignReview(workspace.project, workspace.direction?.id, enabled);
   const placed = (review.data?.comments ?? []).map((c) => placedIn(workspace.design, c));
-  const { here, said, all } = commentsFor(placed, at);
+  const { here, said, all, own } = commentsFor(placed, at);
   return {
     people: review.data?.people,
     you: review.data?.you,
     said,
+    own,
     mine: here.filter((p) => !p.lacks),
     earlier: here.filter((p) => p.lacks === 'element'),
     gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
@@ -139,6 +114,10 @@ export type Comments = ReturnType<typeof useComments>;
 /** What the Comments tab counts: this state's comments that are not resolved. */
 export const unresolvedHere = ({ mine, earlier }: Pick<Comments, 'mine' | 'earlier'>) =>
   [...mine, ...earlier].filter((p) => !isResolved(p)).length;
+
+/** How many of them are not fixed yet. */
+export const openHere = ({ mine, earlier }: Pick<Comments, 'mine' | 'earlier'>) =>
+  [...mine, ...earlier].filter((p) => isUnfixed(p.comment)).length;
 
 /** On a sheet, choosing a comment goes to its own component. */
 const goingTo = ({ sheet }: Component, { component }: Placed['comment']): Change =>

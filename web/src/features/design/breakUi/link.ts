@@ -92,6 +92,8 @@ export function findingLink(
     break: finding.key,
     state: finding.state,
     panel: 'checks',
+    // It is one of the whole screen's, where closing it goes back to.
+    scope: 'screen',
     finding: undefined,
     ...(page && 'set' in page ? { content: page.set } : {}),
     ...placeFor(design, finding, params),

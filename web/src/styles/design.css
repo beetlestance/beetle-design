@@ -648,6 +648,13 @@ html:has(.dz-stage.surround-light),
 .rv-comments h2.pt-head {
   min-width: 0;
 }
+/* What the panel is about, over its tabs: the two share its width. */
+.seg.pt-scope {
+  display: flex;
+}
+.pt-scope button {
+  flex: 1;
+}
 .pt-tabs {
   display: flex;
   gap: var(--space-2);

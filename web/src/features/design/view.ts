@@ -16,7 +16,7 @@ export function withQuery(params: URLSearchParams, change: Change): URLSearchPar
   return next;
 }
 
-const KEPT = ['version', 'revision', 'profile', 'content', 'skin', 'vp', 'at'];
+const KEPT = ['version', 'revision', 'profile', 'content', 'skin', 'vp', 'at', 'scope'];
 
 /** The query another view of the design opens with: what holds across views, then `change`. */
 export function carried(params: URLSearchParams, change: Change = {}): string {

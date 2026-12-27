@@ -11,7 +11,7 @@ import { DesignTop } from '../design/DesignTop.js';
 import type { Marks } from '../design/FrameMarks.js';
 import type { ScreenDef, StateDef } from '../design/model.js';
 import { useCheckHere, type CheckedHere } from '../design/useChecks.js';
-import { useReviewing, type Looked, type Reviewing } from '../design/useReviewing.js';
+import { openHere, useReviewing, type Looked, type Reviewing } from '../design/useReviewing.js';
 import { useBoardZoom } from '../design/useBoardZoom.js';
 import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
 import { carried, screenPath, withQuery } from '../design/view.js';
@@ -316,7 +316,10 @@ export function VariantsReview(props: Props) {
       at={{ key: `${at.screen}/${at.state}`, skin: at.skin, viewport: at.viewport.id }}
       screens={{ current: at.screen, list: view.screens, onPick: (id) => view.go(id) }}
     >
-      <DesignTalk {...{ reviewing, checked }} broke={0} />
+      <DesignTalk
+        {...{ reviewing, checked }}
+        counts={{ open: openHere(reviewing), findings: checked.findings.length }}
+      />
     </DesignTop>
   );
   return (

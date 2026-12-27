@@ -12,9 +12,10 @@ import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import { useChangedSince } from './handoff/data.js';
 import { someOf } from './handoff/words.js';
-import { isResolved, isUnfixed } from './places.js';
+import { isResolved, isUnfixed, type Placed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import { useQueryChange } from './view.js';
+import type { Whole } from './useScope.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
 import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
@@ -102,37 +103,50 @@ function StateStatus(props: PanelProps) {
 const ClosedLine = ({ why }: { why: string }) => <StandingLine status="undecided">{why}</StandingLine>;
 
 /** Where the state stands, and why it takes no decision. A variant takes none. */
-function Decided({ workspace, reviewing }: PanelProps) {
+function Decided({ workspace, reviewing, whole }: PanelProps & { whole: Whole | undefined }) {
   return (
     <>
-      {!workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
+      {whole && whole.status !== 'approved' && <StandingLine status={whole.status}>{whole.said}</StandingLine>}
+      {!whole && !workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
       {reviewing.closed && <ClosedLine why={reviewing.closed} />}
     </>
   );
 }
 
-/** This state's comments in three parts, numbered as their pins are: those to deal with, those of
+/** A comment, its pin's number and, in a whole screen's list, its state. */
+interface Listed {
+  placed: Placed;
+  n: number | undefined;
+  state?: string;
+}
+
+/** The state's comments, or the whole screen's, in three parts, numbered as their pins are: those to deal with, those of
     them on parts that are gone, and the resolved ones. */
-function parted({ mine, earlier }: Reviewing) {
-  const numbered = mine.map((placed, i) => ({ placed, n: i + 1 }));
-  const gone = earlier.map((placed) => ({ placed, n: undefined }));
+function parted({ mine, earlier }: Reviewing, whole: Whole | undefined) {
+  const here: Listed[] = [
+    ...mine.map((placed, i) => ({ placed, n: i + 1 })),
+    ...earlier.map((placed) => ({ placed, n: undefined })),
+  ];
+  const all = whole?.items ?? here;
+  const left = all.filter(({ placed }) => !isResolved(placed));
   return {
-    open: numbered.filter(({ placed }) => !isResolved(placed)),
-    earlier: gone.filter(({ placed }) => !isResolved(placed)),
-    resolved: [...numbered, ...gone].filter(({ placed }) => isResolved(placed)),
+    open: left.filter(({ placed }) => !placed.lacks),
+    earlier: left.filter(({ placed }) => placed.lacks),
+    resolved: all.filter(({ placed }) => isResolved(placed)),
   };
 }
 
-type Part = ReturnType<typeof parted>['resolved'];
+type Part = Listed[];
 
 function Items({ list, workspace, reviewing }: PanelProps & { list: Part }) {
   return (
     <ol className="cm-list">
-      {list.map(({ placed, n }) => (
+      {list.map(({ placed, n, state }) => (
         <DesignCommentItem
           key={placed.comment.id}
           {...{ workspace, placed, reviewing }}
           {...(n !== undefined && { n })}
+          {...(state !== undefined && { state })}
         />
       ))}
     </ol>
@@ -158,9 +172,9 @@ function Earlier(props: PanelProps & { list: Part }) {
 }
 
 /** What is on the stage when it is not a screen. */
-type Alone = boolean | 'sheet' | 'page' | 'absent';
+type Alone = boolean | 'sheet' | 'page' | 'absent' | 'screen';
 
-const CALLED = { sheet: 'sheet', page: 'page', absent: 'screen' } as const;
+const CALLED = { sheet: 'sheet', page: 'page', absent: 'screen', screen: 'screen' } as const;
 
 function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: Alone }) {
   const { reviewing, all, said, on } = props;
@@ -185,8 +199,8 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   );
 }
 
-function List(props: PanelProps & { said: boolean; component: Alone }) {
-  const { reviewing, said, component } = props;
+function List(props: PanelProps & { said: boolean; component: Alone; whole: Whole | undefined }) {
+  const { reviewing, said, component, whole } = props;
   if (reviewing.failed)
     return (
       <Message
@@ -201,12 +215,12 @@ function List(props: PanelProps & { said: boolean; component: Alone }) {
         <p>The comments could not be read.</p>
       </Message>
     );
-  const { open, earlier, resolved } = parted(reviewing);
+  const { open, earlier, resolved } = parted(reviewing, whole);
   return (
     <>
       {open.length > 0 && <Items {...props} list={open} />}
       {open.length + earlier.length === 0 && (
-        <Nothing reviewing={reviewing} all={resolved.length} said={said} on={component} />
+        <Nothing reviewing={reviewing} all={resolved.length} said={said} on={whole ? 'screen' : component} />
       )}
       <Earlier {...props} list={earlier} />
       <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
@@ -223,6 +237,10 @@ const HowTo = ({ name, alone }: { name: string; alone: boolean }) => (
 
 export function DesignComments(
   props: PanelProps & {
+    /** The whole screen's comments, while the panel is about the screen. */
+    whole?: Whole | undefined;
+    /** Over the tabs: whether the panel is about the screen or the state. */
+    scope?: ReactNode;
     /** In place of the title: the panel's tabs. */
     tabs?: ReactNode;
     /** Comparing variants: whose comments these are, and of which screen. */
@@ -232,11 +250,12 @@ export function DesignComments(
     component?: Alone;
   },
 ) {
-  const { workspace, reviewing, tabs, variant, component = false } = props;
+  const { workspace, reviewing, whole, tabs, variant, component = false } = props;
   const { writes, writing } = reviewing;
   const n = unresolvedHere(reviewing);
   return (
     <section className="rv-comments dz-comments" aria-label="Comments">
+      {props.scope}
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
         <button
@@ -256,14 +275,14 @@ export function DesignComments(
           </b>
         </p>
       )}
-      {!component && <Decided {...{ workspace, reviewing }} />}
+      {!component && <Decided {...{ workspace, reviewing, whole }} />}
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">
           {writes.error.message}
         </p>
       )}
       <KeepPictures>
-        <List {...{ workspace, reviewing }} said={variant !== undefined} component={component} />
+        <List {...{ workspace, reviewing, whole }} said={variant !== undefined} component={component} />
       </KeepPictures>
       {variant && reviewing.pin && <HowTo {...variant} />}
       <ApproveFoot />
