@@ -60,7 +60,7 @@ function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to') {
     height,
     Object.entries(page.payload).map(([name, value]) => [name, inputHash(value)]),
   ]);
-  return session.images(key, session.setup, () => session.browser.draw(page.payload, { width, height }));
+  return session.images(key, session.setup, () => session.browser.draw(side, page.payload, { width, height }));
 }
 
 // Reuse identical frame inputs, including across different screen hashes.

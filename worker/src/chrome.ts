@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
+const shared = new Set(['css', 'components', 'schema', 'tokens']);
 type Reply = { id: number; error?: unknown; result: Record<string, unknown> };
 type Size = { width: number; height: number };
 const field = (value: unknown) => {
@@ -57,6 +58,7 @@ function launch(signal: AbortSignal) {
     process.env.CHROME ?? '/usr/bin/chromium',
     [
       '--headless',
+      '--js-flags=--max-old-space-size=96',
       ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
       '--remote-debugging-pipe',
       '--disable-background-networking',
@@ -102,12 +104,15 @@ export async function chrome(driver: string, signal: AbortSignal) {
       if (attempt === 99) throw new Error('Driver page unavailable');
       await new Promise((done) => setTimeout(done, 10));
     }
-    await evaluate(driver);
+    const target = await send('Runtime.evaluate', { expression: driver + '\n;beetleDesignFrame' }, session);
+    const objectId = field((target.result as { objectId: unknown }).objectId);
+    const sent = new Set<string>();
     let size = '';
+    let frames = 0;
     return {
       product,
       close,
-      async draw(payload: object, { width, height }: Size) {
+      async draw(side: string, payload: object, { width, height }: Size) {
         if (width * height > 8000000) throw new Error('Viewport too large');
         if (size !== width + 'x' + height) {
           await send(
@@ -117,19 +122,32 @@ export async function chrome(driver: string, signal: AbortSignal) {
           );
           size = width + 'x' + height;
         }
-        const hash = field(
-          await evaluate(
-            'beetleDesignFrame.draw(JSON.parse(' +
-              JSON.stringify(JSON.stringify(payload)) +
-              '),' +
-              JSON.stringify({ width, height }) +
-              ')',
-          ),
+        // Detached documents and native DOM allocations can outgrow the
+        // worker budget before V8 sees pressure on its own heap.
+        if (++frames % 12 === 0) await send('HeapProfiler.collectGarbage', {}, session);
+        // Keep the function source fixed. Re-evaluating megabytes of new source
+        // per drawing retains compiled scripts for the lifetime of the page.
+        const args = sent.has(side)
+          ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
+          : payload;
+        const result = await send(
+          'Runtime.callFunctionOn',
+          {
+            objectId,
+            functionDeclaration: 'function(side,json,size){return this.draw(side,JSON.parse(json),size)}',
+            arguments: [{ value: side }, { value: JSON.stringify(args) }, { value: { width, height } }],
+            awaitPromise: true,
+            returnByValue: true,
+          },
+          session,
         );
+        if (result.exceptionDetails) throw new Error('Incomplete drawing');
+        sent.add(side);
+        const hash = field((result.result as { value: unknown }).value);
         if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
         const image = await send(
           'Page.captureScreenshot',
-          { format: 'png', fromSurface: true, captureBeyondViewport: false },
+          { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false },
           session,
         );
         return { hash, png: Buffer.from(field(image.data), 'base64') };
