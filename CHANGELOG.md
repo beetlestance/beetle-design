@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.72.0
 
 - The design's Review, Checks and Matrix match their drawing in more places. Empty and error
   messages stand on the chosen surround with their picture; a case the design lacks keeps its
