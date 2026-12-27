@@ -12,6 +12,15 @@
   min-width: 100%;
   min-height: 100%;
 }
+/* Two boards grow side by side, neither over the other. */
+.dz-stage.is-panned .dz-sides.is-boards {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.dz-stage.is-panned .is-boards > .dz-side {
+  flex: 1 0 auto;
+}
 .dz-mx {
   overflow-anchor: none;
 }

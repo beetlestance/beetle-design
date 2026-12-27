@@ -44,6 +44,8 @@ interface ShellProps extends PartProps {
   choices: Choices;
   stage: ReactNode;
   panel: ReactNode;
+  /** A sheet, as long as it is: the stage scrolls. */
+  long?: boolean;
 }
 
 /** The zoom of a part's stage, and its keys. */
@@ -115,7 +117,7 @@ export function PartShell(props: ShellProps) {
       <main
         id="design-main"
         ref={zoom.rootRef}
-        className={`rv-main dz-stage is-compare ${chrome.classOf(reviewing.panel !== 'none', zoom.panned)}`}
+        className={`rv-main dz-stage is-compare ${chrome.classOf(reviewing.panel !== 'none', zoom.panned || !!props.long)}`}
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: compare ${said}`}</h1>
         {props.stage}

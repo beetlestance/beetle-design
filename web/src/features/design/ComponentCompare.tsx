@@ -100,6 +100,7 @@ function OneSide(
       compared={{
         what: nameOf(side),
         note: after ? foundBy(looks) : undefined,
+        across: props.way === 'alone' ? 1 : 2,
         most,
         onFit: (fit) => onFit(label, fit),
         combo: looks.combo,
@@ -117,7 +118,7 @@ function Beside(props: StageProps) {
   const known = Object.values(fits);
   const most = known.length > 0 ? Math.min(...known) : undefined;
   return (
-    <div className="dz-sides">
+    <div className="dz-sides is-boards">
       {sides.map((side) => {
         // Before stays drawn out of sight while After is alone, for what differs to be measured.
         const unseen = way === 'alone' && side.label === 'Before';
@@ -168,10 +169,12 @@ function Stage(props: StageProps) {
   );
 }
 
-/** The ways of comparing; one that lays the sides over each other needs both. */
-function useWays(label: string, sides: [Side, Side]): Ways {
+/** The ways of comparing; one that lays the sides over each other needs both, and a page that does
+    not scroll. */
+function useWays(label: string, sides: [Side, Side], sheet: boolean): Ways {
   const [params] = useQueryChange();
   const lacks = sides.some((s) => s.staged === 'absent') ? 'one version lacks it' : '';
+  const noOverlay = sheet ? 'a page of components is compared side by side' : lacks;
   const options = liveModes(
     {
       beside: `Before ${label} and After side by side`,
@@ -179,7 +182,7 @@ function useWays(label: string, sides: [Side, Side]): Ways {
       swipe: `Before ${label} on the left of the handle, After on its right`,
       diff: `what differs between Before ${label} and After, on black`,
     },
-    lacks,
+    noOverlay,
   );
   return { options, way: shownMode(options, wayOf(params)) as LiveWay };
 }
@@ -205,7 +208,7 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
   const { look } = view;
   const page = pageOf(workspace.design, name);
   const sides = useSides(props, { before, page, profile: look.profile.id });
-  const ways = useWays(labelOfId(workspace.answer.versions, against), sides);
+  const ways = useWays(labelOfId(workspace.answer.versions, against), sides, !!page.sheet);
   const looks = useLooks(
     [page.key, workspace.design.versionId, against, look.skin.id, look.profile.id, look.viewport.id].join(),
   );
@@ -235,7 +238,12 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
   );
   const said = `${title} ${page.sheet ? 'components' : 'component'}`;
   const choices = choicesOf(workspace, page, screen.id, (to) => change(toComponent(to)));
-  return <PartShell {...{ ...props, view, reviewing, zoom, percent, ways, stage, panel, said, choices }} />;
+  return (
+    <PartShell
+      {...{ ...props, view, reviewing, zoom, percent, ways, stage, panel, said, choices }}
+      long={!!page.sheet}
+    />
+  );
 }
 
 export function ComponentCompare(props: PartProps & { before: Design | undefined }) {
