@@ -5,7 +5,6 @@ import { useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { Message } from '../../components/Message.js';
 import { ChecksView, type Former } from '../checks/ChecksView.js';
-import { NoPicture } from '../checks/Detail.js';
 import { LineFold } from '../checks/LineFold.js';
 import { counted, type ScreenRef } from '../checks/problems.js';
 import { useSides } from '../sides/context.js';
@@ -172,12 +171,10 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
             </Message>
           }
           onScreen={(screen) => (
-            <div className="ck-pane">
-              <h2>{screen.title}</h2>
-              <NoPicture>
-                {screen.note ? 'Not all of this screen was checked.' : 'Nothing found on this screen.'}
-              </NoPicture>
-            </div>
+            <Message
+              art={screen.note ? undefined : 'empty'}
+              title={screen.note ? 'Not all of this screen was checked' : 'Nothing found on this screen'}
+            />
           )}
           show={(problem, place) => showProblem(at, problem, place)}
           former={former}

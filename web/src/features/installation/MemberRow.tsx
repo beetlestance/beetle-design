@@ -1,6 +1,8 @@
+import { Fragment } from 'react';
+import { Link } from 'react-router-dom';
 import { Avatar } from '../../components/Avatar.js';
 import { Picker, type Option } from '../../components/Picker.js';
-import { memberLabel, organisationsText, when, type Member } from './member-data.js';
+import { memberLabel, organisationRole, when, type Member } from './member-data.js';
 
 export interface MemberActions {
   give: (member: Member, opener: HTMLElement) => void;
@@ -57,7 +59,7 @@ interface Props {
 
 const roles: Option<'admin' | 'none'>[] = [
   { value: 'admin', name: 'Admin', help: 'Every organisation. Their organisation and project roles are cleared.' },
-  { value: 'none', name: 'None', help: 'Only organisation and project roles. A former Admin has none left.' },
+  { value: 'none', name: 'Set by organisation', help: 'Only the roles they have in each organisation and project.' },
 ];
 
 /** The installation role: the Owner's to give; fixed text for everyone else. */
@@ -76,7 +78,7 @@ function InstallationRole({ member, owner, actions }: Props) {
         />
       ) : (
         <span className="ac-fixed" title="Only the Owner changes an Admin">
-          {member.installation ? 'Admin' : 'None'}
+          {member.installation ? 'Admin' : 'Set by organisation'}
         </span>
       )}
     </>
@@ -85,7 +87,21 @@ function InstallationRole({ member, owner, actions }: Props) {
 
 function Organisations({ member }: { member: Member }) {
   if (member.status === 'blocked') return <span className="dim">No access, at the next sign-in too</span>;
-  return <span>{member.installation ? 'Every organisation' : organisationsText(member)}</span>;
+  if (member.installation) return <span>Every organisation</span>;
+  // Their role there is changed on that organisation's own Members.
+  return (
+    <span>
+      {member.organisations.map((organisation, i) => (
+        <Fragment key={organisation.id}>
+          {i > 0 && ' · '}
+          <Link className="ac-link" to={`/organisations/${encodeURIComponent(organisation.id)}`}>
+            {organisation.name}
+          </Link>
+          {`: ${organisationRole(organisation)}`}
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
 /** Allow again for the blocked; Block for whoever this person may block, never themselves. */

@@ -39,9 +39,13 @@ export function when(at: string | null): string {
   return day.format(date);
 }
 
+/** A person's role in one of their organisations. */
+export const organisationRole = ({ role }: Member['organisations'][number]) =>
+  role ? roleNames[role] : 'chosen projects';
+
 /** A person's roles, organisation by organisation. */
 export const organisationsText = (member: Pick<Member, 'organisations'>) =>
-  member.organisations.map((o) => `${o.name}: ${o.role ? roleNames[o.role] : 'chosen projects'}`).join(' · ');
+  member.organisations.map((o) => `${o.name}: ${organisationRole(o)}`).join(' · ');
 
 export const problemOf = (error: unknown): string =>
   error instanceof ApiError ? error.message : 'Beetle Design is not answering.';
