@@ -433,16 +433,14 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   Headings, state rows and implementation-only cases share the [row window](#home-featureshome).
   Each mounted state names its screen even when the heading is outside the window.
   Resizing or zooming invalidates measured heights. Scroll geometry is read once per frame.
-  The Matrix draws only visible cells, including partial rows. It tracks cells within 160 px
-  above and below the viewport to know when to draw them. A pool of image slots (`pool.ts`,
-  `FramePool.tsx`) grows to the visible count. The grid requests up to eight images at once
+  Each Matrix cell owns one image. `matrixImages.ts` assigns sources to visible cells
+  and removes them as they leave. The grid requests up to eight images at once
   (two on a small machine or touch-only device), starting near the middle and favouring the
   scroll direction. Widths round up in 128 px steps at up to twice the CSS width, capped at
   the original. The magnifier requests the original. Repeated movements faster than 2,500 px/s
-  pause new requests. After 600 ms without scrolling the pool releases offscreen slots.
-  Switching to Review or Checks unmounts the pool. Returning to the same version restores
-  scroll coordinates. Checks can use this same image for a plain screen. Highlighting and
-  scrolling to a part, isolated components and custom Break UI fixtures still use live frames.
+  pause new requests. Returning to the same version restores scroll coordinates.
+  Checks can show a saved screen with its finding outlined. Isolated components and
+  custom Break UI fixtures still use live frames.
   A profile the screen does not claim is "Not
   claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
@@ -502,7 +500,10 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   away above the resolved ones. Comments on screens the version no longer has are behind a line at
   the foot of the states.
 - **Comments from earlier versions**, still in place, moved or gone, say where they are from, with
-  **See it as it was** beside it and a small still picture of that version with the part outlined. A
+  **See it as it was** beside it and a small still picture of that version with the part outlined.
+  Visible historical comments ask the worker to locate the saved file, element ID and optional
+  list row on the original version, state, profile, skin and viewport. The browser scales the
+  outline with the image and revokes its object URL when the picture leaves. A
   direction's checkpoints have no names, and a comment on the Stylesheet has no picture.
 - **Hand off vN** (`handoff/`), under a named version in the picker: a dialog with each screen's
   [status](designs.md#handoff) (an approved screen that changed later reads **Changed since approval**), what is still open, states that do not load, the **Notes for the builder** in one line
@@ -764,7 +765,7 @@ with the first `load` of a design version under a number (`shared`), and later l
 (`features/design/sharing.ts`). A frame that does not hold it, because its page is new, draws nothing,
 answers `unshared` and is sent them again. The frame parses its styles again only when they change.
 
-A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: an old version's small picture, the design beside a
+A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: the design beside a
 screenshot) is sent only what its screen can use
 (`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
 that can apply, as written (a rule is left out only when every selector of it names a class or id

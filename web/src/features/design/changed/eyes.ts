@@ -1,5 +1,11 @@
 /* The worker's single sandbox fills the viewport for screenshot capture. */
-import { parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../../frame/protocol.js';
+import {
+  type Revealed,
+  parseFromFrame,
+  type FromFrame,
+  type LoadPayload,
+  type ToFrame,
+} from '../../../../frame/protocol.js';
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
@@ -92,6 +98,13 @@ export class Eyes {
     const { hash } = await told;
     if (hash === null) throw new Error('The page could not be read.');
     return hash;
+  }
+
+  async focus(anchor: Revealed) {
+    const reply = this.answer('focused', ANSWER_MS);
+    this.post({ bd: 1, type: 'focus', key: this.key, anchor });
+    const { rects, scrolled } = await reply;
+    return { rects, scrolled };
   }
 
   close() {

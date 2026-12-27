@@ -48,6 +48,18 @@ export const designPreviewRequestSchema = {
     "width": {
       "type": "string",
       "pattern": "^[1-9][0-9]{0,3}$"
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^((screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html|tokens\\.json|styles/motion\\.css)$"
+    },
+    "element": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"
+    },
+    "row": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}$"
     }
   }
 } as const;

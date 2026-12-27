@@ -4,7 +4,7 @@
 import { triggered } from './address.js';
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { detailOf, partsShown, pointedAt } from './inspect.js';
-import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
+import { focusPart, elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
 import { picturesReady, seenHash } from './seen.js';
 import {
@@ -284,10 +284,12 @@ function inspected(message: Extract<ToFrame, { type: 'parts' | 'details' }>) {
 }
 
 /** Questions about where elements are and how the page is drawn. */
-function asked(message: Extract<ToFrame, { type: 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>) {
+function asked(message: Extract<ToFrame, { type: 'focus' | 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>) {
   const path = shown?.screenPath ?? '';
   if (message.type === 'measure') void measured(message).catch(() => undefined);
   else if (message.type === 'see') void looking(message);
+  else if (message.type === 'focus')
+    say({ bd: 1, type: 'focused', key: message.key, ...focusPart(path, message.anchor) });
   else if (message.type === 'reveal') reveal(path, message.anchor);
   else if (message.type === 'rects')
     say({ bd: 1, type: 'rects', key: message.key, rects: rectsOf(path, message.anchors) });

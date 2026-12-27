@@ -17,7 +17,7 @@ import { resultOf, type Results } from './checkStore.js';
 import type { StyleProblem } from './stylesInUse/problems.js';
 import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
-import { LivePicture } from './LivePicture.js';
+import { LivePicture, SavedPicture } from './LivePicture.js';
 import { drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
@@ -67,10 +67,9 @@ function showCheck(at: At, finding: Finding, place: string): Shown {
   return {
     at: title,
     picture: (
-      <LivePicture
+      <SavedPicture
         key={job.key}
         preview={screenPreview(design, job)}
-        drawing={drawingOf(design, { screen, state, profile, skin })}
         viewport={viewport}
         anchor={found?.anchor ?? finding.anchors[0]}
         title={`${title}, with the part marked`}
@@ -170,8 +169,14 @@ function showCopy(at: At, { at: screen, anchor }: Extract<ComponentProblem, { so
   return {
     at: title,
     picture: (
-      <LivePicture
-        drawing={drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+      <SavedPicture
+        preview={screenPreview(design, {
+          screen,
+          state,
+          profile,
+          viewport: widest,
+          skin: design.file.skins[0]?.id ?? '',
+        })}
         viewport={widest}
         anchor={anchor}
         title={`${title}, with the copy marked`}
@@ -226,9 +231,15 @@ function showSpot(at: At, spot: Spot): Shown {
   return {
     at: title,
     picture: (
-      <LivePicture
+      <SavedPicture
         key={spot.id}
-        drawing={drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+        preview={screenPreview(design, {
+          screen,
+          state,
+          profile,
+          viewport: widest,
+          skin: design.file.skins[0]?.id ?? '',
+        })}
         viewport={widest}
         anchor={anchor}
         title={`${title}, with the part marked`}

@@ -3,7 +3,7 @@ import { type archive, digest } from './images.js';
 import type { chrome } from './chrome.js';
 
 export type Session = {
-  browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture'>;
+  browser: Pick<Awaited<ReturnType<typeof chrome>>, 'draw' | 'capture' | 'focus'>;
   setup: string;
   images: ReturnType<typeof archive>;
   signal: AbortSignal;
@@ -17,7 +17,7 @@ export function surface(
   side: string,
   previous?: string,
 ) {
-  const key = JSON.stringify([width, height, Object.entries(payload).map(([name, value]) => [name, inputHash(value)])]);
+  const key = surfaceKey(payload, { width, height });
   const draw = () => session.browser.draw(side, payload, { width, height });
   return session.images.image(key, session.setup, draw, session.browser.capture, side === 'preview' ? null : previous);
 }
@@ -36,6 +36,22 @@ function inputHash(value: unknown) {
 // Addresses are for preview reads only. Comparisons always derive the full payload key.
 export function address(session: Session, version: string, q: Omit<DesignPreviewRequest, 'width'>) {
   return digest(
-    JSON.stringify([session.setup, version, q.direction, q.screen, q.state, q.profile, q.skin, q.viewport]),
+    JSON.stringify([
+      session.setup,
+      version,
+      q.direction,
+      q.screen,
+      q.state,
+      q.profile,
+      q.skin,
+      q.viewport,
+      q.file,
+      q.element,
+      q.row,
+    ]),
   );
+}
+
+export function surfaceKey(payload: object, { width, height }: { width: number; height: number }) {
+  return JSON.stringify([width, height, Object.entries(payload).map(([name, value]) => [name, inputHash(value)])]);
 }

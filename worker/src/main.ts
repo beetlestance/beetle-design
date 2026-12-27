@@ -75,6 +75,10 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
         signal.throwIfAborted();
         return browser.draw(side, payload, size);
       },
+      async focus(anchor) {
+        signal.throwIfAborted();
+        return (await ensure(scope)).focus(anchor);
+      },
       async capture() {
         signal.throwIfAborted();
         return (await ensure(scope)).capture();

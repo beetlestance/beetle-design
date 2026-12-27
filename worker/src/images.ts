@@ -1,3 +1,4 @@
+import type { DesignPreviewMarks } from '@beetle-design/contracts';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
@@ -64,27 +65,49 @@ export function archive(path: string) {
       },
     };
   };
-  // Two fixed-length hexadecimal digests per entry, one MiB of ASCII keys and values.
-  // Never keep a PNG or a version alive here. An evicted image is a normal miss.
-  const addresses = new Map<string, string>();
-  function remember(address: string, id: string) {
-    addresses.delete(address);
-    addresses.set(address, id);
-    if (addresses.size * 128 > 1024 * 1024) {
+  return {
+    image,
+    ...previewIndex((id) => {
+      const entry = get.get(id) as Stored | undefined;
+      if (entry?.png) touch.run(Date.now(), id);
+      return entry?.png;
+    }),
+  };
+}
+function previewIndex(read: (id: string) => Uint8Array | null | undefined) {
+  // Keep only digests and optional overlay geometry in the preview index.
+  type Address = { id: string; marks?: DesignPreviewMarks | undefined; bytes: number };
+  const addresses = new Map<string, Address>();
+  let used = 0;
+  function forget(key: string) {
+    used -= addresses.get(key)?.bytes ?? 0;
+    addresses.delete(key);
+  }
+  function remember(address: string, id: string, marks?: DesignPreviewMarks) {
+    forget(address);
+    const bytes = 128 + (marks ? JSON.stringify(marks).length * 2 : 0);
+    addresses.set(address, { id, marks, bytes });
+    used += bytes;
+    while (used > 1024 * 1024) {
       const oldest = addresses.keys().next().value;
-      if (oldest) addresses.delete(oldest);
+      if (!oldest) break;
+      forget(oldest);
     }
   }
   function lookup(address: string) {
-    const id = addresses.get(address);
-    if (!id) return;
-    const entry = get.get(id) as Stored | undefined;
-    if (!entry?.png) return;
-    touch.run(Date.now(), id);
-    remember(address, id);
-    return entry.png;
+    const known = addresses.get(address);
+    if (!known) return;
+    const png = read(known.id);
+    if (!png) {
+      forget(address);
+      return;
+    }
+
+    addresses.delete(address);
+    addresses.set(address, known);
+    return { png, marks: known.marks };
   }
-  return { image, remember, lookup };
+  return { remember, lookup };
 }
 const raw = async (image: Image) =>
   sharp(await image.pixels(), { limitInputPixels: 8000000 })

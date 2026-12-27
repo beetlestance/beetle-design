@@ -1,10 +1,10 @@
 /* Reading a design (D2): its versions, and every file of one version. Session or token required (the
    caller registers these inside the browser scope); Viewers read too. */
-import { checkDesignPreviewRequest } from '@beetle-design/contracts';
+import { checkDesignPreviewRequest, type DesignPreviewRequest } from '@beetle-design/contracts';
 import { renderPreview } from '../../application/render-preview.js';
 import type { FastifyInstance } from 'fastify';
 import { missingFiles } from '../../application/missing-files.js';
-import { readDesign, readDesignFiles } from '../../application/design.js';
+import { readDesign } from '../../application/design.js';
 import { readFiles, type WorkspaceDeps } from '../../application/direction-files.js';
 import { peopleOf, type Directory } from '../../domain/people.js';
 import { directionRefusal, placeOf } from './design-http.js';
@@ -30,7 +30,7 @@ export function designRoutes(
       reply.header('Cache-Control', 'private, no-store');
       const query = checkDesignPreviewRequest(request.query);
       const { project, version } = request.params;
-      if (!query.ok || !projectPathPattern.test(project) || directionRefusal(request))
+      if (!query.ok || !projectPathPattern.test(project) || directionRefusal(request) || !validPreview(query.value))
         return reply.code(400).send(error('invalid_request', 'Invalid preview location.'));
       const stop = new AbortController();
       reply.raw.once('close', () => stop.abort());
@@ -38,6 +38,7 @@ export function designRoutes(
         const result = await renderPreview(deps, { ...placeOf(request), version, query: query.value }, stop.signal);
         if (!result.ok)
           return reply.code(result.failure.status).send(error(result.failure.error, result.failure.message));
+        if (result.marks) reply.header('X-Preview-Marks', JSON.stringify(result.marks));
         return reply.type('image/png').send(result.value);
       } catch {
         return reply.code(503).send(error('preview_unavailable', 'Preview unavailable.'));
@@ -64,19 +65,22 @@ export function designRoutes(
       const refused = directionRefusal(request);
       if (refused) return reply.code(400).send(refused);
       const place = placeOf(request);
-      const preview = (request.query as { preview?: unknown }).preview === 'first' && place.direction === undefined;
       const { since, markup } = request.query as { since?: unknown; markup?: unknown };
-      if (since !== undefined && !preview && place.direction === undefined) {
+      if (since !== undefined && place.direction === undefined) {
         const result = await missingFiles(deps, place.project, request.params.version, since, markup === '1');
         if (!result.ok)
           return reply.code(result.failure.status).send(error(result.failure.error, result.failure.message));
         return result.value;
       }
-      const read = preview
-        ? await readDesignFiles(deps, place.project, request.params.version, true)
-        : await readFiles(deps, place, request.params.version);
+      const read = await readFiles(deps, place, request.params.version);
       if (!read.ok) return reply.code(read.failure.status).send(error(read.failure.error, read.failure.message));
       return read.value;
     },
   );
+}
+
+function validPreview(q: DesignPreviewRequest) {
+  const page = [q.screen, q.profile, q.viewport, q.state];
+  if (!page.some(Boolean)) return !q.file && !q.element && !q.row;
+  return page.every(Boolean) && (q.file ? !!q.element : !q.element && !q.row);
 }

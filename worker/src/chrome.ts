@@ -1,3 +1,4 @@
+import { checkDesignPreviewMarks } from '@beetle-design/contracts';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -86,6 +87,23 @@ function launch(signal: AbortSignal) {
   });
   return { child, close };
 }
+function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: string) {
+  return async (functionDeclaration: string, ...args: unknown[]) => {
+    const result = await send(
+      'Runtime.callFunctionOn',
+      {
+        objectId,
+        functionDeclaration,
+        arguments: args.map((value) => ({ value })),
+        awaitPromise: true,
+        returnByValue: true,
+      },
+      session,
+    );
+    if (result.exceptionDetails) throw new Error('Renderer operation failed');
+    return (result.result as { value: unknown }).value;
+  };
+}
 export async function chrome(driver: string, signal: AbortSignal) {
   const { child, close } = launch(signal);
   try {
@@ -106,6 +124,7 @@ export async function chrome(driver: string, signal: AbortSignal) {
     }
     const target = await send('Runtime.evaluate', { expression: driver + '\n;beetleDesignFrame' }, session);
     const objectId = field((target.result as { objectId: unknown }).objectId);
+    const call = driverCall(send, session, objectId);
     const sent = new Map<string, unknown>();
     let size = '';
     let frames = 0;
@@ -131,22 +150,21 @@ export async function chrome(driver: string, signal: AbortSignal) {
           sent.has(side) && sent.get(side) === Reflect.get(payload, 'components')
             ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
             : payload;
-        const result = await send(
-          'Runtime.callFunctionOn',
-          {
-            objectId,
-            functionDeclaration: 'function(side,json,size){return this.draw(side,JSON.parse(json),size)}',
-            arguments: [{ value: side }, { value: JSON.stringify(args) }, { value: { width, height } }],
-            awaitPromise: true,
-            returnByValue: true,
-          },
-          session,
+        const result = await call(
+          'function(side,json,size){return this.draw(side,JSON.parse(json),size)}',
+          side,
+          JSON.stringify(args),
+          { width, height },
         );
-        if (result.exceptionDetails) throw new Error('Incomplete drawing');
         sent.set(side, Reflect.get(payload, 'components'));
-        const hash = field((result.result as { value: unknown }).value);
+        const hash = field(result);
         if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
         return hash;
+      },
+      async focus(anchor: { file: string; id: string; row?: number }) {
+        const marks = checkDesignPreviewMarks(await call('function(anchor){return this.focus(anchor)}', anchor));
+        if (!marks.ok) throw new Error('Invalid preview marks');
+        return marks.value;
       },
       // Read the composited frame before the next draw replaces it.
       async capture() {

@@ -99,7 +99,7 @@ interface Links {
 
 /** `checked`, `looked` and `explained` are the check page's answers and `seen` the comparer's
     (changed/eyes.ts); a pinch answers nothing. */
-type OfChecks = 'checked' | 'looked' | 'explained' | 'seen';
+type OfChecks = 'checked' | 'looked' | 'explained' | 'seen' | 'focused';
 type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' }>;
 type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | OfChecks }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
@@ -141,7 +141,7 @@ function answered(message: Answer, links: Links) {
   ask();
 }
 
-const OF_CHECKS: readonly string[] = ['checked', 'looked', 'explained', 'seen'] satisfies OfChecks[];
+const OF_CHECKS: readonly string[] = ['checked', 'looked', 'explained', 'seen', 'focused'] satisfies OfChecks[];
 const isAnswer = (message: FromFrame & { key: number }): message is Answer => !OF_CHECKS.includes(message.type);
 
 interface Heard {

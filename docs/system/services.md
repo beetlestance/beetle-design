@@ -296,14 +296,17 @@ requires the same fingerprint before using and caching the image.
 
 A project reader's session can request `GET /projects/{project}/design/versions/{version}/preview`
 with `skin` and a maximum pixel `width`. Add `screen`, `state`, `profile` and `viewport` for a
-specific view, and `direction` for a variant. The backend reads the authorized version and
+specific view, and `direction` for a variant. The backend resolves the authorized manifest and
 returns a private, no-store PNG. The worker holds one parsed preview version for up to 15 idle
-seconds. A one MiB index of digest pairs locates recently drawn states without parsing
+seconds. A one MiB index of digest pairs and optional element rectangles locates recently drawn states without parsing
 their files again. A missing index entry or an evicted PNG falls back to the saved design.
 It uses the same drawing key and original PNG as comparison. Missing pixels are
 captured at the saved viewport. Smaller sizes are generated on demand and never replace the
 original. A preview cannot write comparison results. One Chromium process serves both jobs,
 switching projects with a fresh profile and taking preview work between comparison steps.
+The worker asks for blob contents only on an input miss. A marked preview locates its
+element once, scrolls if needed and returns up to 32 outline rectangles. When the page
+moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
 The backend bounds the preview queue to 32 and skips disconnected waiters.
 
 A different fingerprint can still match only for paint geometry differences with identical

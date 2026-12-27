@@ -1,8 +1,9 @@
+import { screenPreview } from '../preview.js';
 /* A warning of Styles in use looked at: two near colours touching, or a state that has the style,
    with one element marked. */
 import type { Shown } from '../../checks/Detail.js';
-import { LivePicture } from '../LivePicture.js';
-import { drawingOf, stateName } from '../model.js';
+import { SavedPicture } from '../LivePicture.js';
+import { stateName } from '../model.js';
 import { carried, checksPath, screenPath } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import type { InState } from './inUse.js';
@@ -46,9 +47,9 @@ function showState({ workspace, params }: At, states: InState[], place: string):
   return {
     at: title,
     picture: (
-      <LivePicture
+      <SavedPicture
         key={job.key}
-        drawing={drawingOf(workspace.design, { screen, state, profile, skin })}
+        preview={screenPreview(workspace.design, job)}
         viewport={viewport}
         anchor={anchor}
         title={`${title}, with the element marked`}

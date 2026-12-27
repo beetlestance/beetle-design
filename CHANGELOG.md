@@ -5,7 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
-- Home, design Matrix and plain screen previews in Checks reuse the comparison worker's PNGs.
+- Home, design Matrix, earlier Review comments and saved screen previews in Checks reuse
+  the comparison worker's PNGs. The design files route no longer supports `?preview=first`.
+  Use the version's `/preview` endpoint for a picture.
   Thumbnails are scaled from the saved viewport, and the magnifier requests the original.
 
 - A required, isolated Chromium worker now compares saved design versions. Review and Variants
