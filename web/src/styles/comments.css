@@ -69,8 +69,8 @@
   height: 36px;
 }
 .ap-approve .ico {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .ap-approved {
   display: flex;
@@ -186,8 +186,8 @@
   margin-left: 0;
 }
 .panel-x .ico {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 /* A note under a list: what it leaves out. */
 .empty-note {
@@ -228,7 +228,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  color: var(--mute);
+  color: var(--body);
 }
 .cm-copy:hover {
   color: var(--ink);
@@ -278,6 +278,15 @@
   color: var(--body);
   font-size: var(--font-size-12);
 }
+/* A note too long to follow who wrote it takes a line of its own. */
+.cm-res {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+.cm-res b {
+  font-weight: bolder;
+}
 /* A comment's history: the earlier steps fold behind one quiet line; then the reply or the reason
    being written. */
 .cm-said {
@@ -295,7 +304,7 @@
   right: 0;
   width: 26px;
   height: 26px;
-  color: var(--mute);
+  color: var(--body);
 }
 .cm-res .icon-btn.cm-reword:hover {
   color: var(--ink);
@@ -317,6 +326,13 @@
   color: var(--body);
   font: var(--weight-regular) var(--font-size-12)/1.4 var(--sans);
   cursor: pointer;
+}
+/* The fold over a comment's older steps is a small pill of its own. */
+.cm-fold.cm-earlier {
+  padding: 0 var(--space-8);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--ink);
 }
 .cm-fold:hover {
   background: var(--hover);
@@ -341,7 +357,11 @@
   flex: none;
   width: 26px;
   height: 26px;
-  color: var(--mute);
+  color: var(--body);
+}
+.cm-reply .ico {
+  width: 14px;
+  height: 14px;
 }
 .cm-reply:hover,
 .cm-reply[aria-expanded='true'] {
@@ -378,9 +398,9 @@
   position: absolute;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
   border-radius: var(--pill);
   background: var(--pin);
   color: var(--brand-ink);
@@ -442,8 +462,8 @@
 /* On a screenshot: up and right of its point, the lower left edge touching it, kept on the picture. */
 .pin.at-point {
   margin: 0;
-  left: clamp(2px, calc(var(--x) - 3px), calc(100% - 24px));
-  top: clamp(2px, calc(var(--y) - 19px), calc(100% - 24px));
+  left: clamp(2px, calc(var(--x) - 3px), calc(100% - 26px));
+  top: clamp(2px, calc(var(--y) - 21px), calc(100% - 26px));
 }
 /* Where the comment box must not go (useBesideChosen.ts); nothing to see. */
 .pin-chosen,
@@ -455,6 +475,7 @@
   pointer-events: none;
   background: var(--info);
   color: var(--bg);
+  font-size: var(--font-size-16);
 }
 
 .rv-composer {
@@ -476,9 +497,20 @@
   align-items: center;
   gap: var(--space-8);
 }
+.dz-composer label {
+  font-weight: var(--weight-strong);
+}
 .rv-composer h2 {
   margin: 0;
   font-size: var(--font-size-13);
+}
+.rv-composer label {
+  font-weight: var(--weight-strong);
+}
+/* The field stands close under its label. */
+.rv-composer label + textarea {
+  margin-top: calc(-1 * var(--space-4));
+  min-height: 76px;
 }
 .rv-composer .cm-check {
   margin: 0;
@@ -602,8 +634,34 @@ body:has(> .banner) .rv-saved {
   align-items: stretch;
   gap: var(--space-4);
 }
-.link-refused .saved-link input {
+.link-refused .saved-link {
+  position: relative;
+  box-sizing: border-box;
   width: 232px;
+  padding: var(--space-10) var(--space-14) var(--space-14);
+  border-radius: var(--r-lg);
+}
+.link-refused .saved-link > .banner-dot {
+  display: none;
+}
+.link-refused .saved-link label {
+  flex: 1;
+  gap: var(--space-6);
+}
+.link-refused .saved-link label > span {
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
+}
+.link-refused .saved-link input {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--r-sm);
+  font: var(--font-size-13) var(--sans);
+}
+.link-refused .saved-link .icon-btn {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
 }
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {
@@ -632,4 +690,31 @@ body:has(> .banner) .rv-saved {
   margin: 0;
   color: var(--body);
   font-size: var(--font-size-12);
+}
+.pn-where.is-none {
+  font-size: var(--font-size-13);
+}
+.rv-comments .icon-btn.panel-x + .icon-btn.panel-x {
+  margin-left: calc(-1 * var(--space-4));
+}
+/* The folds at the list's end: a line of words, filled only under the pointer. */
+.rv-comments .dz-gone {
+  min-height: 32px;
+  padding: var(--space-4) var(--space-6);
+}
+.rv-comments .dz-gone[aria-expanded='true']:not(:hover) {
+  background: none;
+  color: var(--body);
+}
+.rv-comments .dz-gone > .st-chev {
+  width: 14px;
+}
+/* The reason an older version or a draft takes no decision is said over the comments already. */
+.rv-comments:has(> .cm-decision.is-closed) .ap-said.is-why {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

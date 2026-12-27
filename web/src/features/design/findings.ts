@@ -99,3 +99,13 @@ export function elementOf(f: Finding): string {
 export const SEVERITY_TONE = { error: 'is-fail', warning: 'is-warn', notice: 'is-info' } as const;
 
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** How many findings each page of a state has, by `skin/viewport`. */
+export function byPage(jobs: CheckJob[], results: Results): ReadonlyMap<string, number> {
+  const pages = new Map<string, CheckJob[]>();
+  for (const job of jobs) {
+    const page = `${job.skin}/${job.viewport.id}`;
+    pages.set(page, [...(pages.get(page) ?? []), job]);
+  }
+  return new Map([...pages].map(([page, own]) => [page, findingsOf(own, results).length]));
+}

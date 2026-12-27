@@ -1,5 +1,48 @@
 /* Inspect: its outlines over the live page and its lines in the right panel; and a part named in
    words wherever something is on one. */
+/* Margin outside the chosen part and padding inside it. The numbers stand on a solid ground of the
+   same colour, to be read over any page. */
+.ins-band {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+}
+.ins-band.is-margin {
+  background: var(--band-margin);
+}
+.ins-band.is-pad {
+  background: var(--band-pad);
+}
+.ins-px {
+  padding: 0 3px;
+  border-radius: var(--radius-4);
+  color: var(--cap-light-strong);
+  font: var(--weight-strong) var(--font-size-12) / 12px var(--sans);
+  white-space: nowrap;
+}
+.is-margin > .ins-px {
+  background: var(--band-margin-solid);
+}
+.is-pad > .ins-px {
+  background: var(--band-pad-solid);
+}
+.ins-px.is-beside {
+  translate: calc(100% + 8px) 0;
+}
+.ins-px.is-under {
+  translate: 0 calc(100% + 2px);
+}
+.ins-px.is-below {
+  translate: 0 calc(100% + 4px);
+}
+/* Past the strip's own side, clear of the part's content. */
+.ins-px.is-right {
+  translate: calc(100% + 2px) 0;
+}
+.ins-px.is-left {
+  translate: calc(-100% - 2px) 0;
+}
 .ins-hl {
   position: absolute;
   border: 1.5px solid var(--info);
@@ -91,11 +134,10 @@
   display: flex;
   flex-direction: column;
   flex: none;
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--ring-strong);
+  gap: var(--space-10);
 }
 .ins-group h3 {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }
@@ -108,7 +150,7 @@
   margin: 0;
   padding: var(--space-2) 0;
   border: 0;
-  border-radius: var(--radius-4);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
   font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
@@ -165,9 +207,12 @@ button.ins-row:hover {
   cursor: copy;
 }
 /* The component a part is drawn by, and the screens that use it (UsedBy). */
+.ins-group.ins-used {
+  gap: 0;
+}
 .ins-used ul {
   margin: 0;
-  padding: 0 0 0 var(--space-14);
+  padding: 0 0 0 var(--space-24);
   list-style: none;
 }
 .ins-used.is-flat ul {
@@ -182,11 +227,12 @@ button.ins-row:hover {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 100%;
-  min-height: var(--space-32);
-  padding: 0;
+  width: calc(100% + 2 * var(--space-10));
+  min-height: 34px;
+  margin-inline: calc(-1 * var(--space-10));
+  padding: var(--space-4) var(--space-10);
   border: 0;
-  border-radius: var(--radius-4);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
   font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);

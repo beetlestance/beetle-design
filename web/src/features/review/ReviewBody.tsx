@@ -11,7 +11,7 @@ import { CaseMissing, type CaseSide } from './CaseSide.js';
 import { CompareBody } from './compare/CompareBody.js';
 import type { useComparing } from './compare/useComparing.js';
 import type { GuideState } from './Guide.js';
-import type { ReviewModel } from './model.js';
+import type { ReviewModel, Shot } from './model.js';
 import { ShotPins } from './ReviewOverlays.js';
 import { PicturesCleared, Stage, StageNote } from './Stage.js';
 import { AllReviewed, UnknownCase, type Finished } from './StageCards.js';
@@ -68,9 +68,18 @@ function Opening() {
 /** The stage: the case and its comparison, or why there is none. */
 export function Body({ state }: { state: ScreenState }) {
   const { model, sel, prefs, work, compare, finished } = state;
-  const pins = (place: boolean) => (
-    <ShotPins work={work} shot={sel.shot} place={place} linked={state.links.target} onShow={state.links.show} />
-  );
+  const pins = (place: boolean, of: Shot | undefined = sel.shot) => {
+    const other = of !== undefined && of.id !== sel.shot?.id;
+    return (
+      <ShotPins
+        {...{ work, place, other }}
+        shot={of}
+        linked={state.links.target}
+        onShow={state.links.show}
+        onPlace={other ? () => sel.pickShot(of) : undefined}
+      />
+    );
+  };
   if (finished)
     return (
       <StageNote surround={prefs.surround}>

@@ -4,9 +4,15 @@ import type { ReactNode } from 'react';
 import type { Status } from '../features/review/reviewState.js';
 import { counted, standingSaid } from './words.js';
 
-export function StandingLine({ status, children }: { status: Status; children: ReactNode }) {
+export function StandingLine(props: {
+  status: Status;
+  /** It says why no decision is taken here. */
+  closed?: boolean;
+  children: ReactNode;
+}) {
+  const { status, closed, children } = props;
   return (
-    <p className={`cm-decision is-${status}`}>
+    <p className={`cm-decision is-${status}${closed ? ' is-closed' : ''}`}>
       <span className="cm-dot" aria-hidden="true" />
       <span>{children}</span>
     </p>

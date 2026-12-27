@@ -8,20 +8,63 @@
 }
 .rv-comments > .dz-gone {
   flex: none;
+  min-height: 32px;
+  padding: var(--space-4) var(--space-6);
+}
+/* Open, it says so with its chevron; only the pointer fills it. */
+.rv-comments > .dz-gone[aria-expanded='true']:not(:hover) {
+  background: none;
+  color: var(--body);
 }
 .pn-gone h3 {
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
+/* A comparison that failed or a screenshot that is missing: a card each, its dot on the title. */
+.finds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.find {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--r-sm);
+  background: var(--hover);
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
+}
+.find > .banner-dot {
+  width: 8px;
+  height: 8px;
+}
+.find b {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+.find b + span {
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+/* Drawn as a line of text; pointed at or focused, the underline shows it can be pressed. */
 .fd-show {
   border: 0;
   background: none;
   padding: 0;
   color: inherit;
   font: inherit;
-  text-decoration: underline;
   cursor: pointer;
+}
+.fd-show:hover,
+.fd-show:focus-visible {
+  text-decoration: underline;
 }
 .fd-show[aria-pressed='true'] {
   color: var(--ink);
@@ -34,4 +77,9 @@
   align-items: center;
   height: 36px;
   white-space: nowrap;
+}
+
+/* A review that could not be read: in the middle of the panel, not beside Screen and State. */
+.msg.cm-unread p {
+  color: var(--fail);
 }

@@ -5,7 +5,9 @@ import type { ReactNode } from 'react';
 const ARC = 'M24 46a24 24 0 0 1 48 0Z';
 const bar = <rect x="14" y="52" width="68" height="6" rx="3" fill="currentColor" fillOpacity="0.45" />;
 const solid = <path d={ARC} fill="currentColor" fillOpacity="0.16" />;
-const dashed = <path d={ARC} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 5" />;
+const dashed = (
+  <path d={ARC} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 5" />
+);
 
 const accent = (d: string, width = 3) => (
   <path d={d} fill="none" stroke="var(--brand)" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />

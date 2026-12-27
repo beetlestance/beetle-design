@@ -15,10 +15,9 @@ import { useFit } from '../../design/useFit.js';
 import { AgainstStage, type PageTalk } from './AgainstStage.js';
 import { DesignTalking } from './DesignTalking.js';
 import { StatePick } from './StatePick.js';
-import { useAgainst } from './useAgainst.js';
+import { useAgainst, type DesignSide } from './useAgainst.js';
 import { VersionPick } from './VersionPick.js';
 
-const GAP = 16;
 /** The size to fit while nothing is known. */
 const UNKNOWN = { width: 1280, height: 800 };
 /** Up to a small desktop the two pages stand one above the other, as sides.css does. */
@@ -134,17 +133,51 @@ function NoPage({ model, sel, failed }: { model: ReviewModel; sel: Selection; fa
   );
 }
 
+/** The design's version on view has no such state. */
+const Absent = ({ side }: { side: DesignSide }) => (
+  <div className="stage-note">
+    <Message title={side.reason ?? ''}>
+      <p>{side.detail}</p>
+    </Message>
+  </div>
+);
+
+/** What stands on the stage: both sides, or why there is no comparison. */
+function Stood(props: {
+  model: ReviewModel;
+  sel: Selection;
+  side: CaseSide;
+  stage: StageState;
+  scale: number;
+  state: ScreenState;
+  slot: HTMLElement | null;
+}) {
+  const { model, sel, side, stage, scale, state, slot } = props;
+  const { page, against } = stage;
+  if (!page) return <NoPage model={model} sel={sel} failed={against.failed} />;
+  // Alone is the screenshot by itself, which needs nothing of the design.
+  if (page.side.absent && state.against.mode !== 'alone') return <Absent side={page.side} />;
+  return (
+    <Page
+      {...{ model, page, stage, scale, state, slot }}
+      onOpen={side.open}
+      missing={<CaseGap side={side} sel={sel} model={model} />}
+    />
+  );
+}
+
 /** The stage, in Review's place for the screenshot: both sides at one scale. */
 export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSide }) {
   const { model, sel, prefs, zoom } = state;
   const { mode } = state.against;
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const stage = useStage(model, side, sel);
-  const { viewport, page, against } = stage;
+  const { viewport } = stage;
   // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
   const noShot = !sel.shot || model.revision.cleared !== undefined;
   const beside = (mode === 'beside' || noShot) && !window.matchMedia(STACKED).matches;
-  const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
+  // Each gets half of what the gap between them leaves.
+  const fit = useFit(viewport.width, viewport.height, beside ? 2 : 1);
   const scale = zoom.zoom ?? { fit: fit.scale, width: fit.wide, actual: 1 }[prefs.size];
   // Pages can be larger than the stage: it scrolls.
   const panned = zoom.zoom !== undefined || prefs.size !== 'fit';
@@ -152,14 +185,7 @@ export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSid
     <>
       <div className={`rv-stage is-against surround-${prefs.surround}${panned ? ' is-panned' : ''}`}>
         <div className="dz-fit" ref={fit.ref}>
-          {page && (
-            <Page
-              {...{ model, page, stage, scale, state, slot }}
-              onOpen={side.open}
-              missing={<CaseGap side={side} sel={sel} model={model} />}
-            />
-          )}
-          {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
+          <Stood {...{ model, sel, side, stage, scale, state, slot }} />
         </div>
       </div>
       <div ref={setSlot} className="sd-talk" />

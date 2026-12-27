@@ -23,10 +23,11 @@ function Access({ facts }: { facts: Facts }) {
   if (facts.access === 'network')
     return (
       <SetRow label="Access">
-        <b>Network</b> · <code>{facts.origin}</code>
-        <p className="dim">
-          Set in <code>.env</code>. Change it there and restart Beetle Design.
-        </p>
+        <b>Network</b>
+        <div>
+          <code>{facts.origin}</code>
+        </div>
+        <p className="dim">Set in .env. Change it there and restart Beetle Design.</p>
       </SetRow>
     );
   return (
@@ -45,7 +46,7 @@ function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
     <SetRow label="Sign-in provider">
       <b>{provider.host}</b>
       <p className="dim">
-        <code>{provider.issuer}</code> · client <code>{provider.clientId}</code>
+        {provider.issuer} · client {provider.clientId}
       </p>
       <p className="dim">Nobody has a password here. Everyone signs in with it; each needs a verified email.</p>
     </SetRow>

@@ -28,5 +28,6 @@ async function axeNotice() {
 
 const frame = await inlineScript('frame/worker.ts', await axeNotice());
 const driver = await inlineScript('driver.ts');
-const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${closedPolicy([frame])}"><body><script>${frame.code}</script></body>`;
+// The page is titled and names its language, so the checks do not report the renderer's own page.
+const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Design frame</title><meta http-equiv="Content-Security-Policy" content="${closedPolicy([frame])}"><body><script>${frame.code}</script></body>`;
 await writeFile('dist/worker/driver.js', driver.code + '\n;beetleDesignFrame.start(' + JSON.stringify(html) + ');');

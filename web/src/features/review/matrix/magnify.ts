@@ -35,16 +35,27 @@ export function loupeOffset(point: Point, image: Size, box: Size): Point {
   return { x: axis(point.x, image.width, box.width), y: axis(point.y, image.height, box.height) };
 }
 
-/** The loupe's size: at most 560 × 420, and never more than about half the window. */
+/** The loupe with its frame: at most 560 × 420, and never more than about half the window. */
 export function loupeSize(win: Size): Size {
   return { width: Math.round(Math.min(560, win.width * 0.45)), height: Math.round(Math.min(420, win.height * 0.6)) };
 }
 
-/** Where the loupe goes: beside the tile, on the right when it fits, else on the left, inside
-    the window; so it never covers the tile being read. */
+/** The frame's border in matrix.css. */
+const FRAME = 6;
+
+/** The room inside the frame, where the image is placed: its centre is the loupe's. */
+export const loupeRoom = ({ width, height }: Size): Size => ({ width: width - 2 * FRAME, height: height - 2 * FRAME });
+
+/** Where the loupe goes: beside the tile, on the right when it fits, else on the left; where
+    neither side has the room, under the tile or over it. Inside the window, so it does not
+    cover the tile being read. */
 export function placeLoupe(tile: Rect, box: Size, win: Size, gap = 16): Point {
+  const inWindow = (n: number, size: number, room: number) => clamp(n, gap, Math.max(gap, room - size - gap));
   const right = tile.x + tile.width + gap;
-  const x = right + box.width <= win.width - gap ? right : Math.max(gap, tile.x - gap - box.width);
-  const y = clamp(tile.y, gap, Math.max(gap, win.height - box.height - gap));
-  return { x, y };
+  const left = tile.x - gap - box.width;
+  const beside = right + box.width <= win.width - gap ? right : left;
+  if (beside >= gap) return { x: beside, y: inWindow(tile.y, box.height, win.height) };
+  const under = tile.y + tile.height + gap;
+  const y = under + box.height <= win.height - gap ? under : tile.y - gap - box.height;
+  return { x: inWindow(tile.x, box.width, win.width), y: inWindow(y, box.height, win.height) };
 }

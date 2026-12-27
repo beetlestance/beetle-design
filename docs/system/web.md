@@ -65,7 +65,7 @@ neither.
   to check, something not decided or an approval not yet compared with the version the card shows;
   **Changes requested**; **Approved** (everything is);
   **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
-- An organisation with no project says "No projects in <name> yet.", with **Add project** for its
+- An organisation with no project says "No projects yet", with **Add project** for its
   Admin. A new project goes into the open organisation; the dialog says so, and the push command
   names it with `--organisation` when it is not the default. The dialog has three cards: With
   your agent (the MCP address, the command for Claude Code or Codex, a first request), Command line (install,
@@ -165,7 +165,8 @@ menu.
 **Messages** (`components/Message.tsx`, `styles/message.css`): every empty, loading, not-found,
 refused and not-answering state is a drawing or the mark, a title, a line and one or two buttons,
 centred in the space between the visible parts; in a panel it is small and has no drawing. Sign-in,
-consent, not-found and a refused upload are one such message in the middle of the window.
+consent, not-found and a refused upload are one such message in the middle of the window. A signed-out page
+has no Docs link in its top bar.
 
 **No access yet** (`components/NoAccess.tsx`): a person with no role sees this, their name, email
 and **Sign out** on every route.
@@ -230,12 +231,13 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   comments of every state of the screen, each naming its state, and every state's findings; the
   status line speaks for the whole screen, and the foot says "N of M states are approved" over
   [**Approve N states**](review.md#review-screen), which `a` presses too. A comment on another
-  state is shown there with **Show <shot>**. While comparing with the design the one pair of tabs
+  state is shown there with **Show <shot>**, or by its underlined state name. While comparing with the design the one pair of tabs
   governs both sides' comments, and the foot's screen approval covers the screenshots only. Gone
   screens' comments have their own view of the panel, without the tabs.
 - **The panel's head**, the same on both sides and on components, Stylesheet pages and variants
   (`features/design/PanelTabs.tsx`, `styles/panel-head.css`): the tabs are words on a row with a line
-  across the panel, the open one underlined; Export and × stay at its end. **Screen**/**State** is a
+  across the panel, the open one underlined; Export and × stay at its end, and the row stays while the
+  panel scrolls. Findings shows 0 when nothing was found, – before a check and … while one runs. **Screen**/**State** is a
   small switch at the right end of the first line under them (status, "N resolved", the **Design**
   heading, a findings title, "Checking…", an error), which wraps beside it; with no such line the
   switch has the row to itself. It scrolls with the list. In Tab order it follows the tabs. A status
@@ -255,10 +257,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
 - **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a
   16 px grid; nearest box within 16 px). Boxes are buttons opening the finding's details. A shot
-  with run `evidence` shows baseline and **Actual · this run** in Beside, Alone, Swipe and Difference.
+  with run `evidence` shows baseline and **Actual · this run** (the changed regions are outlined on
+  Actual only) in Beside, Alone, Swipe and Difference.
   A `known-issue` case with no shot is "Not captured".
 - **Pins**: by click, or **Place pin** in the comment box (arrows 10 px, Shift 1 px in image
-  pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
+  pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`; a message above the dock
+  names the keys), in Beside and Alone only.
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
   A pin stands up and right of its point, its lower left edge touching it, kept on the picture.
@@ -269,7 +273,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (right, else left, above, below) between the top and bottom bars, clear of the side panels
   where a side allows, else over one; with no side free, in the corner farthest from the pressed
   point (`useBesideChosen.ts`, `place.ts`, shared with a finding's details). On a screenshot it
-  keeps 60 px around the point clear; on a design, the element's box.
+  keeps 60 px around the point clear; on a design, the element's box. It is drawn outside the
+  stage, so it is above the side panels where it has to cover one.
+  A screenshot's image that fails says so in its place, with **Retry**. A review that cannot be read
+  is said in the middle of the Comments tab, and in a banner when the installation does not answer.
 - **Accessibility**: opening another case is announced ("State 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`. It rings the part it explains and dims nothing; the open panel stays, so the picture keeps its size.
@@ -293,7 +300,8 @@ the flow's start instead. Other projects' phone designs and screenshots, and the
 
 From 768 px, screens are arranged by their own width with CSS container queries, three ways: wide
 (1240 px and more), medium (1000 to 1239 px: the right panel stands under the picture, the Matrix
-stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are in
+stacks) and upright tablet (below 1000 px: the bottom bar wraps; while comparing or with variants
+picked its groups stand closer, to keep one line). The limits are in
 `components/arrangement.ts`; queries repeat the numbers.
 
 ## Matrix and Checks
@@ -301,10 +309,11 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 - **Matrix** (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin ×
   viewport across; thumbnails at Fit or a step (rows just beyond the screen are loaded ahead,
   and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
-  unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
+  unscanned and missing. A section's name opens Review on its first state. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), review state, skins, viewports, screens and **Changed since** (not shown with one
-  revision), all in the link. A link that asks for Changed since where there is one revision says
+  revision, nor when Before is chosen and nothing changed), all in the link. Off, the group says
+  how many shots changed since the previous revision, which it compares for that. A link that asks for Changed since where there is one revision says
   so in the grid's place. The chosen surround fills the window behind the bars and the panel.
   The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row where the first is full.
@@ -316,12 +325,14 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 - Both sides' Matrix use one filter panel and one set of tools (`sides/MatrixPanel.tsx`,
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
-  chip off) and shows Content, off; the column, section and state names stand alike on both.
+  chip off); the column, section and state names stand alike on both. A design's cell counts the
+  findings of its own theme and size.
   A long name is cut inside its chip, so the panel never
   scrolls sideways; the hover label tells it whole while it is cut (`cutTip`).
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
-  warnings) and missing screenshots (broken). Under the list, folded: not scanned, changed in run,
+  warnings) and missing screenshots (broken; a state missing in every theme and size is one place).
+  Under the list, folded: not scanned, changed in run,
   not captured, known issues, not in the case list, no board, no screenshot and not in the design.
   `view=findings` and `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a
   `finding=` or `cell=` link opens its problem or screen.
@@ -329,8 +340,9 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 ### The Checks list
 
 On a design, the panel's screens are inset rows, the chosen one ringed; a warning's word is amber as
-its mark is; and while the checks run a bar says how many states are opened, then how many
-combinations are checked.
+its mark is; the severity filters show only where something was found; and while the checks run a bar says how many states are opened, then how many
+combinations are checked. Under the list: what could be noted and is no problem, a fold each, its
+lines links, then on a design the browser it was checked in.
 
 Both sides draw `features/checks` (`ChecksView.tsx`; `problems.ts` is the shape) and give it their
 screens, problems and how to show one, so switching sides moves no shared control. It stands in
@@ -344,6 +356,11 @@ Review's frame, three panels (below 1240 px the list stands over the problem):
 - **The problem**: its picture with the part marked (the screenshot, or the live page drawn still),
   and at the foot, always in view, the place it is seen in (previous, next, or a menu of every place) and
   **Open in Review**.
+
+A break's picture also carries the numbered marks of the other findings seen on the same page, the open one
+lit; pressing one opens its finding, and no page is drawn again for the marks (`design/breakUi/breakShot.tsx`).
+An unused component is drawn at its real size. On the implementation's side, choosing a screen with states that
+were not scanned says so over the list, in place of the line under it.
 
 The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link. There is no grid.
 
@@ -418,8 +435,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   is off: the design is a live page, so there are no pixels to compare. Swipe and Opacity float a
   slider between the Design and Implementation icons above their button (`ShareRange`); Swipe's is the divider's place from the left. A pair of
   pictures stands in the middle of the stage's height. The caption names the version built from, and a newer one
-  approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
-  pixel verdict.
+  approved since. The swipe divider drags, jumps to a press and moves with the arrow keys, and each side is named
+  in its bottom corner. There is no pixel verdict.
 - **Comments** (`against/DesignTalking.tsx`). In Beside, and in any way of comparing where there is
   no screenshot, a press on the design's page comments on the design as in its own Review: the element
   pressed, the same comment box, saved at the version, screen, state, skin and viewport on view. A press
@@ -477,7 +494,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   of screens starts under its name, with a rule above every one but what opens the grid
   (`MatrixGroupHead.tsx`); screens without a group have no heading. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
-  stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
+  stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size, centred on the pointer, beside the cell, or
+  under or over it where neither side has the room. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
   Headings, state rows and implementation-only cases share the [row window](#home-featureshome).
   Each mounted state names its screen even when the heading is outside the window.
@@ -506,7 +524,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen, or those the filter lists. Each approved state is marked approved, with its open
   comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
-  (`p`), Compare and the three [modes](#comment-inspect-and-play). In Play, a
+  (`p`), Compare and the three [modes](#comment-inspect-and-play). With nothing to view it stays, dimmed
+  and inert. A Viewer's Matrix says "Viewer · read only" at the end of the top bar. In Play, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
@@ -518,7 +537,7 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   lists and Approve follow the tab. State lists the comments made on the state on view or answered there by a
   fix, numbered as their pins are; one on a state the screen has no more is on its default state. Screen lists
   those of every state, each naming its state, with that state's numbers; its findings are Break UI's
-  and how many the checks found on each state. The page shows the pins of its own state on both. A component, a
+  and how many the checks found on each state; State has Break UI too, under its checks. The page shows the pins of its own state on both. A component, a
   Stylesheet page and a variant have no such tabs. The selected one (`?comment=`) shows its element and tag, offset,
   screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
   its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
@@ -633,8 +652,9 @@ are off; a variant alone has no Inspect. With a [component](#components-in-revie
 
 - **Comment** (`c`, the default): a press pins a comment.
 - **Inspect** (`d`, `?inspect=1`): the frame tells the part under the pointer and the one pressed,
-  which the page outlines and names with its size; with one chosen, another under the pointer shows
-  the distance between them. The right panel shows its text, spacing, look, content, behaviour and,
+  which the page outlines and names with its size; the chosen one's margin is shaded round it and its
+  padding inside it, each side with its length (`InspectBands.tsx`), and with it, another under the
+  pointer shows the distance between them, and the shading is left out while it does. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
   one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
@@ -788,7 +808,8 @@ design is the head, whatever `version` says, and picks are used onto it.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,
   without a screen on the first one that differs.
 - One poll of the list (every 10 s where only the count is said); a variant's files are read again
-  only when its head changes. Only the columns near the window are drawn.
+  only when its head changes. Only the columns near the window are drawn. While any variant's files are
+  read for the first time, a banner says "Opening the variants".
 
 ### The frame (`web/frame`)
 
@@ -958,12 +979,12 @@ them. An old `?try=` link opens the screen as designed.
 `features/design/breaking` has the values, the findings (`findings.ts`) and [the run](#the-run) behind
 `store.ts`; `features/design/breakUi` has its screens. It is the design's own: a direction has none.
 
-- **In Findings**: "11 fields, not tried yet" with **Break it**; while it runs, the fields done, a bar
-  and **Stop**; then the findings as **Broken**, **Ugly** and **Fragile**, each with the field, what
-  happens and the sizes, numbered; **What held up**, folded (open when nothing broke): a line for each
+- **In Findings**, on **Screen** and, under the checks, on **State**: "11 fields, not tried yet" with
+  **Break it**; while it runs, the fields done, a bar and **Stop**; then the findings as **Broken**,
+  **Ugly** and **Fragile**, each with the field, what happens and the sizes, numbered; **What held up**,
+  folded (open when nothing broke): a line for each
   field of data with what fits, and one each for the navigation's words and the other labels (`held.ts`);
-  **Break again**.
-  It is above the checks once it has run, below them before. While marks are asked for, a line says how many
+  **Break again**, beside the count of what broke. While marks are asked for, a line says how many
   of the findings listed for the size or condition on the board are marked: the number of numbers there.
   Under a condition without marks it says how many are listed for it.
 - **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
@@ -1316,7 +1337,8 @@ opens its page. The page's **Approve** stands at the foot of the comments panel 
 also `a`; [designs](designs.md#approving-components-and-pages)).
 
 A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
-panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). A press on
+panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). Until the page
+is approved, a line over its comments says where it stands. A press on
 an item comments on it, a press beside them on the page; on Icons and Artwork only items take
 comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
 gone comments.

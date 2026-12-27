@@ -1,36 +1,44 @@
 /* The MCP sign-in consent screen (docs/design/reference/access-consent-*): a message with the
    choices and facts set left in it. Tokens only. */
 .msg.consent {
+  gap: var(--space-12);
   width: min(496px, 100%);
+  padding: var(--space-32);
 }
 .msg.consent h1 {
   max-width: 16em;
+  margin-top: var(--space-8);
+  font-size: var(--font-size-24);
   text-wrap: balance;
+}
+.msg.consent > p {
+  max-width: 46ch;
+  text-wrap: wrap;
+}
+.msg.consent > .quiet {
+  color: var(--mute);
+  font-size: var(--font-size-12);
 }
 .msg.consent b {
   font-weight: var(--weight-strong);
 }
-.consent-warning {
+.msg.consent > .consent-warning {
   align-self: stretch;
-  margin: var(--space-4) 0 0;
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--r);
-  box-shadow: inset 0 0 0 1px var(--warn);
+  max-width: 100%;
+  padding: var(--space-10);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   color: var(--ink);
-  font-size: var(--font-size-13);
-  text-align: left;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
-.consent-warning b {
-  font-weight: var(--weight-strong);
-}
-.consent-choices,
-.consent-facts {
+.msg.consent > .consent-choices,
+.msg.consent > .consent-facts {
   align-self: stretch;
   min-width: 0;
   text-align: left;
 }
-.consent-choices {
+.msg.consent > .consent-choices {
   display: grid;
   gap: var(--space-10);
   margin: var(--space-8) 0 0;
@@ -48,7 +56,7 @@
   font-size: var(--font-size-12);
   font-weight: var(--weight-regular);
 }
-.consent-facts {
+.msg.consent > .consent-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-4) var(--space-16);
@@ -58,8 +66,9 @@
 .consent-facts dt {
   color: var(--body);
 }
-.consent-facts dd {
+.msg.consent .consent-facts dd {
   margin: 0;
+  font-weight: var(--weight-regular);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -73,7 +82,7 @@
     Menlo,
     monospace;
 }
-.consent-answer {
+.msg.consent > .consent-answer {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-self: stretch;

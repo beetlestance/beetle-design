@@ -2,7 +2,7 @@ import { MarkedPreview } from './MarkedPreview.js';
 import { sized } from './preview.js';
 /* A problem's picture on the design: the page drawn live but still, scaled into the panel, with the
    part marked. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { anchorKey, type Anchor, type Rect } from '../../../frame/protocol.js';
 import { NoPicture } from '../checks/Detail.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
@@ -18,6 +18,9 @@ export interface Picture {
   anchor: Anchor | undefined;
   row?: number | undefined;
   title: string;
+  /** More parts to ask the page for, and what is drawn over it in place of the one mark. */
+  anchors?: Anchor[] | undefined;
+  over?: ((rects: Record<string, Rect[]>, scale: number) => ReactNode) | undefined;
 }
 
 function useWidth() {
@@ -49,7 +52,7 @@ const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
   return result && !result.ok ? result.reason : undefined;
 };
 
-export function LivePicture({ drawing, viewport, anchor, row, title }: Picture) {
+export function LivePicture({ drawing, viewport, anchor, row, title, anchors, over }: Picture) {
   const [width, measure] = useWidth();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const [result, setResult] = useState<FrameResult>();
@@ -68,12 +71,16 @@ export function LivePicture({ drawing, viewport, anchor, row, title }: Picture) 
             title={title}
             inert
             still
-            anchors={anchor && [anchor]}
+            anchors={anchors ?? (anchor && [anchor])}
             reveal={anchor && { ...anchor, row }}
             onRects={setRects}
             onResult={setResult}
           />
-          <Marks rects={(anchor && rects[anchorKey(anchor)]) || []} row={row} scale={scale} />
+          {over ? (
+            over(rects, scale)
+          ) : (
+            <Marks rects={(anchor && rects[anchorKey(anchor)]) || []} row={row} scale={scale} />
+          )}
         </div>
       )}
     </div>
@@ -85,7 +92,7 @@ export function SavedPicture({
   viewport,
   anchor,
   title,
-}: Omit<Picture, 'drawing' | 'row'> & { preview: string | undefined }) {
+}: Omit<Picture, 'drawing' | 'row' | 'anchors' | 'over'> & { preview: string | undefined }) {
   const [width, measure] = useWidth();
   const [failed, setFailed] = useState(false);
   if (!preview || failed) return <NoPicture>Preview unavailable</NoPicture>;

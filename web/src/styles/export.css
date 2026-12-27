@@ -1,6 +1,7 @@
 .dialog.ex {
   width: min(1180px, 100%);
-  max-height: calc(100dvh - 128px);
+  height: min(760px, calc(100dvh - 48px));
+  max-height: none;
   gap: 0;
   padding: var(--space-16) 0 0;
   overflow: hidden;
@@ -31,17 +32,17 @@
 }
 .ex-pick {
   overflow: auto;
-  padding: var(--space-12) var(--space-14) var(--space-16) var(--space-20);
+  padding: var(--space-14) var(--space-20);
   box-shadow: inset -1px 0 0 var(--ring);
 }
 .ex-group {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  margin: var(--space-4) 0 var(--space-6);
-  font-size: var(--font-size-12);
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
-  color: var(--body);
+  color: var(--ink);
 }
 .ex-group > :first-child {
   flex: 1;
@@ -51,9 +52,9 @@
   color: var(--mute);
 }
 .btn.ex-mini {
-  height: 24px;
-  padding: 0 var(--space-10);
-  font-size: var(--font-size-12);
+  height: 28px;
+  padding: 0 var(--space-12);
+  font-size: var(--font-size-13);
 }
 .ex-disclose {
   display: inline-flex;
@@ -63,7 +64,7 @@
   border: 0;
   background: none;
   color: var(--body);
-  font: var(--weight-strong) var(--font-size-12) var(--sans);
+  font: var(--weight-strong) var(--font-size-13) var(--sans);
   text-align: left;
   cursor: pointer;
 }
@@ -78,24 +79,24 @@
   padding: 0;
 }
 .ex-case h3 {
-  margin: var(--space-12) 0 var(--space-4);
+  margin: var(--space-8) 0 var(--space-4);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .ex-item {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr);
   gap: var(--space-8);
-  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-6);
+  padding: var(--space-7) var(--space-4);
   border-radius: var(--r-sm);
 }
 .ex-item:hover {
   background: var(--hover);
 }
 .ex-item input {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   margin: var(--space-2) 0 0;
   accent-color: var(--ink);
 }
@@ -107,25 +108,9 @@
   font-size: var(--font-size-13);
   cursor: pointer;
 }
-.ex-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  font-size: var(--font-size-12);
-}
 .ex-ref {
   font-weight: var(--weight-strong);
   color: var(--ink);
-}
-.ex-status {
-  color: var(--body);
-}
-.ex-by {
-  margin-left: auto;
-  overflow: hidden;
-  color: var(--mute);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ex-text {
   display: -webkit-box;
@@ -136,8 +121,7 @@
   overflow-wrap: anywhere;
 }
 .ex-where {
-  font-size: var(--font-size-12);
-  color: var(--mute);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .ex-warn-line {
@@ -168,7 +152,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
-  padding: var(--space-12) var(--space-20) var(--space-16);
+  padding: var(--space-14) var(--space-20);
 }
 .ex-prevhead {
   display: flex;
@@ -188,17 +172,19 @@
 }
 .ex-prevhead .seg button {
   height: 28px;
+  padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--pill);
   background: none;
-  color: var(--body);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--ink);
   font: var(--font-size-13) var(--sans);
   cursor: pointer;
 }
 .ex-prevhead .seg button[aria-pressed='true'] {
-  background: var(--float);
-  color: var(--ink);
-  box-shadow: var(--shadow-thumb);
+  background: var(--press);
+  font-weight: var(--weight-strong);
+  box-shadow: var(--edge-field);
 }
 .ex-leaves {
   margin: 0;
@@ -236,7 +222,6 @@
   padding: var(--space-14) var(--space-16);
   border-radius: var(--r);
   background: var(--track);
-  box-shadow: inset 0 0 0 1px var(--ring);
 }
 .ex-markdown {
   font: var(--weight-regular) var(--font-size-12)/1.6 var(--mono);
@@ -308,11 +293,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-10);
-  margin: var(--space-10) var(--space-20) 0;
-  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14);
+  margin: var(--space-10) var(--space-16) 0;
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--r);
   background: var(--track);
-  font-size: var(--font-size-13);
+  font-size: var(--font-size-12);
 }
 .ex-note p {
   flex: 1;

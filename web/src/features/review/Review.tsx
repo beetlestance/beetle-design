@@ -133,7 +133,7 @@ function Loaded({ project, params }: { project: string; params: URLSearchParams 
   const signIn = signInCode(query.error);
   if (signIn)
     return (
-      <Chrome>
+      <Chrome docs={false}>
         <main className="page">
           <SignIn link ended={signIn === 'session_ended'} />
         </main>

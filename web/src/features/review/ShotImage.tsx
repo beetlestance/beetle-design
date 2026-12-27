@@ -6,15 +6,23 @@ import { Message } from '../../components/Message.js';
 /** One image at review size. The box keeps the image's aspect ratio (`--w` and `--h`, set by the
     figure), so nothing moves when the image arrives; the thumbnail shows until it has loaded.
     `children` draw over the image, in the image's own proportions (finding boxes, comment pins). */
-export function ShotImage(props: { picture: Picture; alt: string; size: Size; children?: ReactNode }) {
-  const { picture, alt, size, children } = props;
+export function ShotImage(props: {
+  picture: Picture;
+  alt: string;
+  size: Size;
+  /** The one screenshot on the stage: a failure has room for the drawing. */
+  alone?: boolean;
+  children?: ReactNode;
+}) {
+  const { picture, alt, size, alone, children } = props;
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [thumbFailed, setThumbFailed] = useState(false);
   if (state === 'failed')
     return (
       <div className={`shot-box size-${size} stage-note`}>
         <Message
-          small
+          small={!alone}
+          art="noload"
           role="alert"
           title="The image could not be loaded"
           actions={

@@ -272,6 +272,26 @@ function atRest<T>(el: Element, read: (style: CSSStyleDeclaration) => T): T {
   }
 }
 
+const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+
+function sidesOf(s: CSSStyleDeclaration) {
+  const read = (property: (side: (typeof SIDES)[number]) => string) =>
+    SIDES.map((side) => Number.parseFloat(property(side)) || 0);
+  return {
+    margin: read((side) => s[`margin${side}`]),
+    border: read((side) => s[`border${side}Width`]),
+    padding: read((side) => s[`padding${side}`]),
+  };
+}
+
+/** A transform or a zoom draws the part at another size than its styles count in. */
+function zoomOf(el: Element, width: number): number {
+  const own = el instanceof HTMLElement ? el.offsetWidth : 0;
+  const zoom = own > 0 ? width / own : 1;
+  // `offsetWidth` is rounded to a whole pixel.
+  return Math.abs(zoom - 1) * own > 1 ? zoom : 1;
+}
+
 function pathOf(el: Element, screenPath: string): PartRef[] {
   const out: PartRef[] = [];
   for (let at = el.parentElement?.closest('[data-id]'); at; at = at.parentElement?.closest('[data-id]'))
@@ -289,17 +309,16 @@ export function detailOf(payload: LoadPayload, part: PartRef): PartDetail | null
   document.body.append(probe);
   try {
     const named = namer(payload, probe);
-    const drawn = atRest(el, (s) => [
-      ...textRows(el, s, named),
-      ...spacingRows(s, named),
-      ...lookRows(s, named),
-      ...contentRows(el, s),
-    ]);
+    const { drawn, sides } = atRest(el, (s) => ({
+      drawn: [...textRows(el, s, named), ...spacingRows(s, named), ...lookRows(s, named), ...contentRows(el, s)],
+      sides: sidesOf(s),
+    }));
     const { width, height } = el.getBoundingClientRect();
     return {
       ...part,
       width: Math.round(width),
       height: Math.round(height),
+      box: { ...sides, zoom: zoomOf(el, width) },
       path: pathOf(el, payload.screenPath),
       rows: [...drawn, ...behaviourRows(el, rules, named, probe)],
     };

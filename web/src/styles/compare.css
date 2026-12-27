@@ -104,6 +104,39 @@
 .cmp-chip b {
   font-weight: var(--weight-strong);
 }
+/* In a pair the captions are plain, and what differs is the strong part. */
+:is(.rv-pair, .rv-stage.is-comparing) .rv-fig figcaption {
+  font-weight: var(--weight-regular);
+}
+/* An ambiguous slot's captures, a row for each: in the middle of the stage, from its top once
+   they are taller. */
+.rv-stage:has(> .cmp-grid) {
+  display: flex;
+  flex-direction: column;
+}
+.rv-stage:has(> .cmp-grid) > .cmp-over {
+  margin-top: auto;
+}
+.cmp-grid {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-bottom: auto;
+}
+/* What an ambiguous slot is, over its pair. */
+.cmp-over {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 var(--space-12);
+  font-size: var(--font-size-13);
+  color: var(--cap-strong);
+}
+.cmp-over .cmp-chip {
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+}
 /* In a caption the chip is plain text, at its right end. */
 .rv-fig figcaption .cmp-chip {
   height: auto;
@@ -312,7 +345,7 @@ button.cmp-region-n:hover {
 }
 
 /* Matrix: Changed since in the panel, rings and flags, dimmed unchanged tiles and the removed
-   rows; the change counts lead the counts row and the rest wrap to a second line. */
+   rows; the change counts lead the counts row. */
 .cmp-hint {
   margin: var(--space-6) var(--space-2) 0;
   font-size: var(--font-size-12);
@@ -326,17 +359,22 @@ button.cmp-region-n:hover {
 }
 .cmp-legend {
   display: grid;
-  gap: var(--space-4);
-  margin: var(--space-10) 0 0;
+  gap: var(--space-2);
+  margin: var(--space-8) 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--font-size-12);
   color: var(--body);
 }
 .cmp-legend li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  line-height: 18px;
+}
+.cmp-legend .cmp-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-6);
+  vertical-align: 1px;
 }
 .cmp-legend b {
   color: var(--ink);
@@ -345,19 +383,10 @@ button.cmp-region-n:hover {
 .cmp-legend .dim {
   color: var(--mute);
 }
-/* Below a wide window the counts stand closer. */
-@container screen (width < 1240px) {
-  .mx .mx-tools .mx-counts {
-    gap: var(--space-4) var(--space-12);
-  }
-}
 .cmp-count {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-6);
-}
-.mx-tools .vsep {
-  align-self: center;
+  gap: 5px;
 }
 .mx-flags .k-changed,
 .mx-flags .k-added,
@@ -388,32 +417,31 @@ button.cmp-region-n:hover {
   color: var(--mute);
 }
 .mx-grid.is-changes .mx-cell.chg-unchanged img {
-  opacity: 0.25;
+  opacity: 0.3;
 }
 .mx-cell.chg-changed::after,
 .mx-cell.chg-added::after,
 .mx-cell.chg-ambiguous::after {
   z-index: 1;
-  box-shadow: inset 0 0 0 2.5px var(--warn);
+  box-shadow: inset 0 0 0 3px var(--warn);
 }
 .mx-cell.chg-added::after {
-  box-shadow: inset 0 0 0 2.5px var(--ok);
+  box-shadow: inset 0 0 0 3px var(--ok);
 }
 .mx-cell.chg-ambiguous::after {
-  box-shadow: inset 0 0 0 2.5px var(--cmp-ambiguous);
+  box-shadow: inset 0 0 0 3px var(--cmp-ambiguous);
 }
 .mx-cell.chg-removed {
   background: transparent;
 }
 .mx-cell.chg-removed img {
   opacity: 0.7;
-  border-radius: var(--r-sm);
-  outline: 1.5px dashed var(--fail);
-  outline-offset: -1.5px;
-  transform: scale(0.94);
 }
 .mx-cell.chg-removed::after {
+  z-index: 1;
   box-shadow: none;
+  outline: 2px dashed var(--fail);
+  outline-offset: -2px;
 }
 .cmp-flag {
   position: absolute;
@@ -460,4 +488,7 @@ button.cmp-region-n:hover {
   .rv-stage.is-comparing .rv-pair .rv-fig {
     --share: 100%;
   }
+}
+.rv-path .cmp-pick:not(.is-icon) {
+  gap: var(--space-6);
 }

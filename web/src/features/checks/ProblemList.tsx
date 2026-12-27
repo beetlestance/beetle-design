@@ -66,7 +66,7 @@ export function ProblemList(props: ListProps) {
     <section className="ck-list" aria-label="Problems">
       <h2 className="ck-head">{headingOf(props)}</h2>
       {run}
-      <Chips {...props} />
+      {props.here.length > 0 && <Chips {...props} />}
       <div className="ck-scroll">
         {notes}
         <ol className="ck-probs">

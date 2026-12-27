@@ -32,7 +32,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
       aria-label={`Comments on ${parts ? 'what' : 'screens that'} ${parts ? 'is' : 'are'} gone`}
     >
       <div className="thread-head">
-        <h2>{parts ? 'Gone' : 'Gone screens'}</h2>
+        <h2>{parts ? 'Gone' : gone.length === 1 ? 'On a screen that is gone' : 'On screens that are gone'}</h2>
         <button
           type="button"
           className="icon-btn panel-x"

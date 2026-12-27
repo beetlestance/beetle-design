@@ -28,6 +28,8 @@ export function ShotPins(props: {
   asks?: boolean;
   /** Before a click pins a comment. */
   onPlace?: (() => void) | undefined;
+  /** A capture beside the one on screen: it shows no draft, and a click on it takes the comment. */
+  other?: boolean;
 }) {
   const { work, shot, place = true, linked, onShow } = props;
   const pinned = useResolvedPin();
@@ -40,15 +42,15 @@ export function ShotPins(props: {
     <PinLayer
       shot={shot}
       pins={pins}
-      draft={work.composer?.pin}
+      draft={props.other ? undefined : work.composer?.pin}
       linked={linked}
       onShow={onShow}
       place={place && (props.asks === true || !work.readOnly)}
-      placing={work.placing}
+      placing={props.other ? undefined : work.placing}
       onPoint={(pin: Pin | undefined) => {
         work.placing.cancel();
         if (!work.readOnly) props.onPlace?.();
-        work.compose(pin);
+        work.compose(pin, shot);
       }}
     />
   );
@@ -98,7 +100,10 @@ function actionsOf({ work, links, onShot }: PanelProps, caseId: string): Actions
   };
 }
 
-const retryOf = ({ work }: PanelProps) => (isUnread(work) ? () => void work.review.refetch() : undefined);
+const unreadOf = ({ work }: PanelProps) => ({
+  onRetry: isUnread(work) ? () => void work.review.refetch() : undefined,
+  why: work.review.error?.message,
+});
 
 /** The right panel about the whole screen. */
 function ScreenPanels(props: PanelProps & { whole: WholeScreen }) {
@@ -121,7 +126,7 @@ function ScreenPanels(props: PanelProps & { whole: WholeScreen }) {
       people={work.people}
       caseId={item?.id ?? ''}
       actionsOf={(caseId) => actionsOf(props, caseId)}
-      onRetry={retryOf(props)}
+      {...unreadOf(props)}
       onFindings={() => onPanel('findings')}
     />
   );
@@ -159,7 +164,7 @@ function RightPanel(props: PanelProps) {
       shot={shot}
       design={design}
       scope={scope}
-      onRetry={retryOf(props)}
+      {...unreadOf(props)}
       onFindings={() => onPanel('findings')}
       onExport={onExport}
       onClose={onClose}

@@ -61,7 +61,8 @@ function Notes({ workspace, plan }: { workspace: ReadyWorkspace; plan: CheckedPl
     <>
       {!plan.finished && <Going plan={plan} label={label} waiting={waiting?.screen.title} />}
       {missed && (
-        <div className="ck-note" role="alert">
+        <div className="ck-note ck-missed" role="alert">
+          <span className="ck-sev" aria-hidden="true" />
           {counted(plan.unchecked, 'combination')} could not be checked.
           <button type="button" className="btn ghost" onClick={() => retry(workspace.design.versionId)}>
             Check again
@@ -69,10 +70,15 @@ function Notes({ workspace, plan }: { workspace: ReadyWorkspace; plan: CheckedPl
           <div>{`${missed.screen.title} · ${stateName(missed.state.id)} · not checked`}</div>
         </div>
       )}
-      {plan.finished && (
-        <p className="ck-note">{`Checked in ${foundIn(plan.results.values())}. Another browser may differ.`}</p>
-      )}
     </>
+  );
+}
+
+/** Which browser found what is listed, once every check is done. */
+function CheckedIn({ plan }: { plan: CheckedPlan }) {
+  if (!plan.finished) return null;
+  return (
+    <p className="ck-note ck-checked">{`Checked in ${foundIn(plan.results.values())}. Another browser may differ.`}</p>
   );
 }
 
@@ -93,6 +99,7 @@ function NotInDesign({ workspace }: { workspace: ReadyWorkspace }) {
   return (
     <LineFold
       title="Not in the design"
+      listed
       lines={lines}
       note={<p className="ck-note">The implementation has it; the design does not.</p>}
     />
@@ -167,6 +174,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={
             <>
+              <CheckedIn plan={plan} />
               <SortedList workspace={workspace} />
               <NotInDesign workspace={workspace} />
             </>

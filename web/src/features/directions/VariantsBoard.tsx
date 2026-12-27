@@ -1,9 +1,11 @@
 /* Today's design and the open variants side by side, or one of them alone, with what is asked before
    one is closed. An Admin picks here which variant a screen is taken from. */
 import { onAScreen } from '@beetle-design/contracts';
+import { useIsFetching } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useProjectRole } from '../../app/account.js';
 import type { People } from '../../app/people.js';
+import { Banner } from '../../components/Banner.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
@@ -249,6 +251,15 @@ function Foot({ common, closed, openClosed }: { common: Common; closed: Directio
   );
 }
 
+/** Said while any variant's files are read for the first time. */
+function Opening({ project }: { project: string }) {
+  const reading = useIsFetching({
+    queryKey: ['direction-files', project],
+    predicate: (query) => query.state.data === undefined,
+  });
+  return reading > 0 && <Banner tone="info">Opening the variants</Banner>;
+}
+
 export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[]; page: number | undefined }) {
   const { closed, page, ...rest } = props;
   const kept = useKept(4);
@@ -273,6 +284,7 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
       </div>
       {!view.alone && <Foot {...{ common, closed, openClosed }} />}
       {dialogs}
+      {!view.closed && <Opening project={common.today.project} />}
     </>
   );
 }

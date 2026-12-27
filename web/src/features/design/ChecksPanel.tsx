@@ -1,5 +1,5 @@
 /* Review's Findings panel: what the checks found on the combination on view or, for the whole screen,
-   Break UI's and how many each state has. A finding of Break UI that is open takes the panel. */
+   how many each state has, with the screen's Break UI on both. A finding of Break UI that is open takes the panel. */
 import { useRef, useState, type ReactNode } from 'react';
 import { BreakPart } from './breakUi/BreakPart.js';
 import { FindingView } from './breakUi/FindingView.js';
@@ -63,7 +63,16 @@ export function ChecksPanel(props: {
           />
         </FindingsPanel>
       ) : (
-        <DesignChecks {...{ title, checked, reviewing, frame }} version={design.versionId} />
+        <DesignChecks
+          {...{ title, checked, reviewing, frame }}
+          version={design.versionId}
+          // Break UI is the design's own: a direction has its checks alone.
+          below={
+            workspace.direction ? null : (
+              <BreakPart at={{ design, screen, focus, onOpen: open }} breaks={breaks} onState />
+            )
+          }
+        />
       )}
     </>
   );

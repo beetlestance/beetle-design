@@ -1,11 +1,13 @@
 /* Upload screenshots: the Playwright import dialog and its refusal (ImportDialog.tsx), drawn as
    the approved upload-* states. Neutral chrome (decision 012). */
 .dialog.is-wide.import-dialog {
-  width: min(560px, 100%);
-  gap: 0;
-}
-.import-dialog .sheet-head {
-  margin-bottom: var(--space-14);
+  width: min(600px, 100%);
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-20);
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--ring),
+    var(--shadow-float);
 }
 .im-file {
   display: flex;
@@ -32,8 +34,7 @@
 }
 .im-fields {
   display: grid;
-  gap: var(--space-14);
-  margin-top: var(--space-16);
+  gap: var(--space-12);
 }
 .im-field {
   display: grid;
@@ -52,18 +53,19 @@
   display: none;
 }
 .im-status > .quiet {
-  margin: var(--space-16) 0 0;
-  font-size: var(--font-size-13);
+  margin: 0;
+  font-size: var(--font-size-14);
 }
 .im-result {
-  margin-top: var(--space-18);
-  padding: var(--space-14) var(--space-16);
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12);
   border-radius: var(--r);
   box-shadow: inset 0 0 0 1px var(--ring-strong);
 }
 .im-sum {
   margin: 0;
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -72,33 +74,35 @@
   --list-rest: 360px;
   display: grid;
   gap: var(--space-6);
-  margin: var(--space-10) 0 0;
-  padding-left: var(--space-18);
-  font-size: var(--font-size-13);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-14);
   color: var(--body);
 }
-.im-notes li::marker {
-  color: var(--mute);
-}
 .im-problem {
-  margin-top: var(--space-14);
+  margin: 0;
 }
 .im-foot {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-8);
-  margin-top: var(--space-18);
 }
 .im-under {
-  margin: var(--space-10) 0 0;
-  font-size: var(--font-size-12);
+  margin: 0;
+  font-size: var(--font-size-14);
 }
 .im-refused {
   display: flex;
   align-items: baseline;
-  margin: var(--space-16) 0 0;
-  font-size: var(--font-size-13);
-  line-height: 1.6;
-  color: var(--ink);
+  margin: 0;
+  font-size: var(--font-size-14);
+  line-height: 1.5;
+  color: var(--body);
+}
+.im-refused code {
+  padding: 0;
+  background: none;
+  font: inherit;
 }

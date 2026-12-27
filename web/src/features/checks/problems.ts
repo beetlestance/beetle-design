@@ -24,6 +24,8 @@ export interface Problem {
   /** The line under it in the list: its screen, state and how many places. */
   where: string;
   places: Place[];
+  /** Problems that share a picture have one; the view of it stays between them. */
+  together?: string | undefined;
 }
 
 export interface ScreenRef {

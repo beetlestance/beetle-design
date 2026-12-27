@@ -218,14 +218,14 @@ button.dz-back {
   cursor: ew-resize;
   touch-action: none;
 }
-/* White with a dark edge, so the line shows on any page. */
+/* The line and its knob in the information colour, with a dark edge so that they show on any page. */
 .sd-split {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: #ffffff;
+  background: var(--info);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
@@ -236,30 +236,40 @@ button.dz-back {
   position: absolute;
   top: 50%;
   left: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   transform: translate(-50%, -50%);
-  border-radius: var(--pill);
-  background: #ffffff;
-  color: #171717;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.25),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border-radius: 50%;
+  background: var(--info);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 .sd-split:focus-visible .sd-knob {
   box-shadow:
     0 0 0 2px #ffffff,
     0 0 0 4px var(--focus);
 }
-.sd-knob .ico {
-  width: 14px;
-  height: 14px;
+/* Which side is which, in the bottom corners. */
+.sd-side {
+  position: absolute;
+  bottom: var(--space-8);
+  left: var(--space-8);
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-4);
+  background: var(--info);
+  color: var(--bg);
+  font-size: var(--font-size-12);
+  pointer-events: none;
 }
-.sd-range {
+.sd-side.is-right {
+  right: var(--space-8);
+  left: auto;
+}
+.sd-range.sd-range {
   width: 96px;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--info);
+}
+/* 11 px between the sides and the views, as between the pill's other groups. */
+.rv-tabs .sd-sep {
+  margin: 0 3px;
 }

@@ -56,20 +56,24 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
   comparing, "vs v1" (`ComparePicker.tsx`) stands after it: earlier revisions newest first, the first
   marked previous, **More revisions**, **Stop comparing**. Keyboard: Enter, Space, ↓ open;
   arrows, Home, End; Escape returns. The right panel stays open, so comments and Approve (both on
-  After) are at hand. Below 1240 px Before stands above After, and the panel, which would cover
-  them, starts closed.
+  After) are at hand. Below 1240 px Before stands above After, and they scroll in the space over
+  the panel, which stands under them.
 - **Region numbers** (`Regions.tsx`) stand left of their box, level with its middle.
 - **Review** (`useComparing.ts`, `CompareBody.tsx`): a chip at the end of the dock
   (`CompareStatus.tsx`) with the kind and one fact (region count, "most of the image differs", "no
   visible difference", size change). What needs a sentence or an action (regions refused, failed or
   busy, with **Retry**; which capture of an ambiguous pair) stands with the pictures.
   Numbered outlines on After in Beside and Alone; a number opens Swipe at 1:1 there. Added and
-  removed captures show "No capture" on the missing side; ambiguous ones offer which capture.
+  removed captures show "No capture" on the missing side and say which they are in the caption.
+  An ambiguous pair shows every capture of both sides in Beside, Before in the left column and
+  After in the right, each with its own pins (`CaptureGrid.tsx`); Alone and After offer which one.
+  A comparison that could not be loaded leaves the ways of comparing in the dock, disabled.
   Not-here, failed, same-revision and slow states have their own cards. Comments, pins and
   decisions act on After.
 - **Dock** (`modes.ts`; Beside, Alone, Swipe, Both skins, Difference): `b` steps through the modes that can show the capture. Swipe
   (`Swipe.tsx`, an ARIA slider, ←/→ 5 %) and Diff (`Diff.tsx`, `diffPixels.ts`: After at 30 %
-  brightness, differing pixels amber; sizes aligned top, the missing part hatched).
+  brightness, differing pixels amber; sizes aligned top, the missing part hatched; After stands
+  beside it, and the Diff caption counts the regions).
 - **Matrix** (`ChangedSince.tsx`, `changes.ts`): **Changed since** keeps cases with a changed,
   added or ambiguous capture; those cells are ringed and flagged, others dimmed; Before-only
   captures form a last section. Flags come from the index; no hidden cell loads an image.

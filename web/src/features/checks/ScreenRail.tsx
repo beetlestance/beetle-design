@@ -48,7 +48,7 @@ export function ScreenRail(props: {
     <aside className="dz-rail st-tree ck-rail" aria-label="Screens">
       <ul>
         {top && (
-          <li>
+          <li className="ck-top">
             <button type="button" className="dz-st st-row" aria-current={top.current} onClick={top.onPick}>
               <span className="dz-stname">{top.label}</span>
             </button>

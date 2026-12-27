@@ -23,7 +23,7 @@
 }
 .msg-art {
   flex: none;
-  color: var(--body);
+  color: var(--ink);
 }
 .page .msg h1,
 .msg h1 {
@@ -82,12 +82,17 @@
   gap: var(--space-8);
   padding-top: var(--space-8);
 }
+/* On the stage the message stands beside the panels and is not the whole page: its title is smaller. */
+.stage-note .msg h1 {
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
+}
 /* On the stage a message takes the surround's colours. */
 .stage-note .msg {
   color: var(--cap-strong);
 }
 .stage-note .msg :is(p, .msg-art) {
-  color: var(--cap);
+  color: inherit;
 }
 .surround-dark .stage-note .msg .btn:not(.ghost) {
   background: var(--cap-dark-strong);
@@ -172,4 +177,11 @@
 }
 .gate[hidden] {
   display: none;
+}
+/* The sign-in card's line fills its width, as the consent card's does. */
+.msg.sign-card > p {
+  text-wrap: wrap;
+}
+.too-small .msg h1 {
+  font-size: var(--font-size-16);
 }

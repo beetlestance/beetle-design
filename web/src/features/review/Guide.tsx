@@ -157,6 +157,7 @@ function Keys({ keys }: { keys: Step['keys'] }) {
   const lines = keys
     .map(([key, does]) => ({ key, does, caps: key.split(' ').flatMap((k) => capsOf(k, settings) ?? []) }))
     .filter((line) => line.caps.length > 0);
+  if (lines.length === 0) return null;
   return (
     <ul className="guide-keys">
       {lines.map(({ key, does, caps }) => (
@@ -204,10 +205,10 @@ export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?
         Guide
       </h2>
       <div id="guide-step" aria-live="polite">
+        <h3 className="guide-title">{step.title}</h3>
         <p className="guide-count">
           Step {at + 1} of {guide.steps.length}
         </p>
-        <h3 className="guide-title">{step.title}</h3>
         {!onReview && REVIEW_ONLY.has(step.part) && <p className="guide-where">On the Review screen.</p>}
         <p>{step.text}</p>
         <Keys keys={step.keys} />

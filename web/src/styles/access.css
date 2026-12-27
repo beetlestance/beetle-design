@@ -47,6 +47,13 @@
   font-size: var(--font-size-13);
   text-align: center;
 }
+/* Under a button or a heading, help keeps both their margins. */
+.ac-bar + .ac-help {
+  padding-top: var(--space-12);
+}
+.ac-h2 + .ac-help {
+  padding-top: var(--space-10);
+}
 .ac-help.is-over {
   text-align: left;
 }
@@ -60,6 +67,9 @@
 }
 .ac-row:last-child {
   box-shadow: none;
+}
+.ac-row.ac-none {
+  padding: var(--space-12) var(--space-16);
 }
 .ac-row > * {
   min-width: 0;
@@ -194,15 +204,13 @@
 .dialog.ac-sheet h2 {
   font-weight: var(--weight-strong);
 }
-.dialog.ac-sheet .sheet-close {
-  font-size: var(--font-size-13);
-}
 .dialog.ac-sheet .vw-input {
   background: var(--bg);
 }
 .ac-form {
   display: grid;
   gap: var(--space-14);
+  padding: var(--space-2);
 }
 .ac-form p {
   margin: 0;
@@ -224,6 +232,22 @@
 .ac-field .vw-input {
   flex: none;
   width: 100%;
+}
+.ac-field .ac-drop {
+  height: 32px;
+}
+/* What a move keeps stands apart from the lists of who changes. */
+.ac-form p.ac-after {
+  margin-block: 1em;
+}
+/* A move nobody here may make is a short notice. */
+.dialog.ac-sheet.is-blocked {
+  width: min(480px, 100%);
+  padding: var(--space-20);
+  font-size: var(--font-size-14);
+}
+.ac-sheet.is-blocked .up-problem {
+  font-size: var(--font-size-14);
 }
 .ac-grid.dialog-list {
   --list-rest: 520px;
@@ -266,8 +290,12 @@
   field-sizing: content;
   max-width: 280px;
   height: 32px;
-  padding: 0 var(--space-32) 0 var(--space-12);
+  padding: 0 var(--space-32) 0 var(--space-10);
   border-radius: var(--pill);
+}
+/* Clear filters ends its row. */
+.ac-sub > .ac-clear {
+  margin-left: auto;
 }
 .ac-select .ico {
   position: absolute;
