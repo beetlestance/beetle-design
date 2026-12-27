@@ -1,5 +1,7 @@
 /* A menu beside the left panel opens as the mouse rests on its row, with no press, and closes as the
-   mouse leaves both the row and the card. The keyboard's place does not move until a press or a key. */
+   mouse leaves both the row and the card. Only a mouse that moved there opens one: a button that
+   came under a resting pointer, as the bar's do when Play adds to it, would otherwise open a card
+   unasked, and the next press on a live page would be lost to it. The keyboard's place does not move until a press or a key. */
 import { useEffect, useRef, type Dispatch, type PointerEvent, type RefObject, type SetStateAction } from 'react';
 import type { Start } from './MenuCard.js';
 
@@ -44,10 +46,16 @@ interface Hovered {
 export function useHoverOpen({ on, open, setOpen, button, card }: Hovered) {
   const timer = useRef<number>(undefined);
   const stop = () => window.clearTimeout(timer.current);
+  /** One opening for each visit of the button: none after a press, or a close. */
+  const spent = useRef(false);
+  const press = () => {
+    stop();
+    spent.current = true;
+  };
   useEffect(() => stop, []);
   useWhileOpen(open, setOpen);
-  if (!on) return { stop, row: {}, card: {} };
-  const leave = () => {
+  if (!on) return { press, row: {}, card: {} };
+  const close = () => {
     stop();
     if (open !== undefined && open !== 'hover') return;
     timer.current = window.setTimeout(() => {
@@ -55,14 +63,22 @@ export function useHoverOpen({ on, open, setOpen, button, card }: Hovered) {
       setOpen((now) => (now === 'hover' ? undefined : now));
     }, LEAVE_MS);
   };
-  const enter = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+  const rest = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse' || event.buttons !== 0 || spent.current) return;
     stop();
-    timer.current = window.setTimeout(() => setOpen((now) => now ?? 'hover'), REST_MS);
+    timer.current = window.setTimeout(() => {
+      spent.current = true;
+      setOpen((now) => now ?? 'hover');
+    }, REST_MS);
+  };
+  const leave = () => {
+    spent.current = false;
+    close();
   };
   return {
-    stop,
-    row: { onPointerEnter: enter, onPointerLeave: leave },
-    card: { onPointerEnter: stop, onPointerLeave: leave },
+    press,
+    // Still on the button after coming back from the card: it stays.
+    row: { onPointerEnter: stop, onPointerMove: rest, onPointerLeave: leave },
+    card: { onPointerEnter: stop, onPointerLeave: close },
   };
 }
