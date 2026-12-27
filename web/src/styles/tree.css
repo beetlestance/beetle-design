@@ -110,16 +110,6 @@
   width: 16px;
   height: 16px;
 }
-.st-badge {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 var(--space-4);
-  border-radius: var(--pill);
-  background: var(--ink);
-  color: var(--float);
-  font: var(--weight-strong) var(--font-size-12)/18px var(--sans);
-  text-align: center;
-}
 .st-search {
   flex: none;
   width: 100%;

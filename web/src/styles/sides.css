@@ -259,6 +259,13 @@ button.dz-back {
 .sd-gap .sd-frame {
   min-height: 0;
 }
+/* Takes no box of its own: what is in it stands where Review's panels and comment box do. */
+.sd-talk {
+  display: contents;
+}
+.sd-pinned {
+  position: relative;
+}
 .sd-shot {
   display: block;
   width: 100%;

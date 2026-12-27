@@ -10,7 +10,8 @@ import { COLOUR_USES, nameOf, uses } from './words.js';
 export const STYLES_ROW = 'bd styles';
 
 export type StyleProblem = Problem & { source: 'style' } & (
-    { what: 'twins'; pair: [Value, Value]; theme: string } | { what: 'state'; states: InState[] }
+    | { what: 'twins'; pair: [Value, Value]; theme: string; heading: string; sum: string }
+    | { what: 'state'; states: InState[] }
   );
 
 /** States a warning shows a picture of. */
@@ -36,13 +37,17 @@ interface Twins {
 
 function twinProblem(key: string, { pair, use, theme, named }: Twins): StyleProblem {
   const [one, other] = pair;
+  const names = `${nameOf(one)} and ${nameOf(other)}`;
+  const used = `${uses(one.count + other.count)} in ${counted(statesOf(pair), 'state')}`;
   return {
     ...base(`twins:${key}`),
     what: 'twins',
     pair,
     theme,
-    title: `${nameOf(one)} and ${nameOf(other)} are near twins`,
-    where: `Two ${use.toLowerCase()} colours${named} · ${uses(one.count + other.count)} in ${counted(statesOf(pair), 'state')}`,
+    title: `${names} are near twins`,
+    where: named ? `${used}, ${named.trim()}` : used,
+    heading: `${names} look the same`,
+    sum: `Two ${use.toLowerCase()} colours${named}, ${used}`,
     places: [],
   };
 }

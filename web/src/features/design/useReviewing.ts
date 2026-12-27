@@ -68,6 +68,8 @@ export interface Host {
   panel: Panel;
   setPanel: (next: Panel) => void;
   goTo: (screen: string, change: Change) => void;
+  /** Where the chosen comment is kept when it is not the link. */
+  selection?: { selected: string | undefined; select: (placed: Placed, panel?: Panel) => void } | undefined;
 }
 
 /** Where the state on view stands: its status, its approval, and whether that did not carry to the
@@ -165,7 +167,7 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
     if (host) return host.goTo(spot.screen, next);
     void navigate(screenPath(project, spot.screen) + carried(search, next));
   };
-  return { selected: params.get('comment') ?? undefined, select };
+  return host?.selection ?? { selected: params.get('comment') ?? undefined, select };
 }
 
 /** A comment's pin, on the content set on view; none for one on a list's row that is not there. */

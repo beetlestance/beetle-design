@@ -1,10 +1,10 @@
 /* The comment box of a design's Review: pinned to the element pressed on the frame, or one chosen
    from the list. */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { Icon } from '../../components/Icon.js';
 import { MenuButton } from '../../components/Menu.js';
-import { useFocusWhileOpen } from '../review/Composer.js';
+import { useFocusWhileOpen, useUnsent, type Unsent } from '../review/Composer.js';
 import { useBesideChosen } from '../review/useBesideChosen.js';
 import { tagOf } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
@@ -87,19 +87,19 @@ function Problems({ reviewing }: { reviewing: Reviewing }) {
 }
 
 /** The text, and the box's field: focus returns to it after a press on the frame. */
-function useText(hit: Hit | undefined) {
-  const [text, setText] = useState('');
+function useText(hit: Hit | undefined, kept: Unsent | undefined) {
+  const [text, setText] = useUnsent(kept);
   const field = useFocusWhileOpen<HTMLTextAreaElement>();
   const pressed = hit && `${anchorKey(hit)} ${hit.fx} ${hit.fy}`;
   useEffect(() => field.current?.focus(), [pressed, field]);
   return { text, setText, field };
 }
 
-export function DesignComposer(props: Picking) {
+export function DesignComposer(props: Picking & { kept?: Unsent | undefined }) {
   const { reviewing, elements } = props;
   const { draft } = reviewing.writing;
   const hit = draft?.hit;
-  const { text, setText, field } = useText(hit);
+  const { text, setText, field } = useText(hit, props.kept);
   const form = useRef<HTMLFormElement>(null);
   const style = useBesideChosen(form, hit !== undefined);
   const trimmed = text.trim();

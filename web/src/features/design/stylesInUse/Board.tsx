@@ -17,16 +17,20 @@ function Head({ inUse }: { inUse: InUse }) {
   return (
     <header className="su-head">
       <h2>Styles in use</h2>
-      <p className="su-meta" role="status">
-        {done
-          ? `${counted(read, 'state')} · ${counted(elements, 'element')}`
-          : `Reading ${read + missed} of ${counted(total, 'state')} · ${counted(elements, 'element')} so far`}
-      </p>
-      {!done && <progress className="bk-bar" aria-label="States read" max={total} value={read + missed} />}
-      <p className="su-meta">
-        <span className="su-nt" aria-hidden="true" />
-        not a token
-      </p>
+      <div className="su-reading">
+        <p className="su-meta" role="status">
+          {done
+            ? `${counted(read, 'state')} · ${counted(elements, 'element')}`
+            : `Reading ${read + missed} of ${counted(total, 'state')} · ${counted(elements, 'element')} so far`}
+        </p>
+        {!done && <progress className="bk-bar" aria-label="States read" max={total} value={read + missed} />}
+      </div>
+      {inUse.values.some((v) => v.token === '') && (
+        <p className="su-meta">
+          <span className="su-nt" aria-hidden="true" />
+          not a token
+        </p>
+      )}
     </header>
   );
 }

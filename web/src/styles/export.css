@@ -5,9 +5,6 @@
   padding: var(--space-16) 0 0;
   overflow: hidden;
 }
-.dialog-scrim.is-sheet:has(.dialog.ex) {
-  padding-top: 72px;
-}
 .ex-top {
   display: flex;
   align-items: flex-start;
@@ -339,12 +336,9 @@
   flex: 1;
   color: var(--body);
 }
-/* A short window (640 × 400 and the like): the sheet starts near the top and its note and foot are
+/* A short window (640 × 400 and the like): the sheet is taller and its note and foot are
    tighter, so the body, which scrolls, keeps most of the height and the foot never sits over it. */
 @media (max-height: 520px) {
-  .dialog-scrim.is-sheet:has(.dialog.ex) {
-    padding-top: var(--space-16);
-  }
   .dialog.ex {
     max-height: calc(100dvh - 32px);
   }

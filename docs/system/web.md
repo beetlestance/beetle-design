@@ -70,7 +70,9 @@ neither.
   names it with `--organisation` when it is not the default. The dialog has three cards: With
   your agent (the MCP address, the command for Claude Code or Codex, a first request), Command line (install,
   sign in, push; Create a token) and Upload a .zip (read by `home/upload` and sent like a push;
-  Playwright output opens the [import dialog](imports.md#staged-imports)).
+  Playwright output opens the [import dialog](imports.md#staged-imports)). While the dialog follows an
+  upload, the uploads panel is hidden: it would say the same.
+- Every dialog stands in the middle of the window where it fits.
 - An unknown `/projects/sample/...` link points to `_sample` with the same query.
 
 ## Shared look
@@ -269,7 +271,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), review state, skins, viewports, screens and **Changed since** (not shown with one
-  revision), all in the link. The chosen surround fills the window behind the bars and the panel.
+  revision), all in the link. A link that asks for Changed since where there is one revision says
+  so in the grid's place. The chosen surround fills the window behind the bars and the panel.
   The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row where the first is full.
   The bar is as tall as its rows and the grid starts right under it. Below
@@ -281,7 +284,7 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
   chip off) and shows Content, off; the column, section and state names stand alike on both.
-  A long name is cut inside its chip, there and among a problem's places in Checks, so neither panel
+  A long name is cut inside its chip, so the panel never
   scrolls sideways; the hover label tells it whole while it is cut (`cutTip`).
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
@@ -302,7 +305,8 @@ Review's frame, three panels (below 1240 px the list stands over the problem):
   where it occurs, in three severities that are also filters: **Broken**, **Error**, **Warning**.
   Break UI's run button and progress are at its top.
 - **The problem**: its picture with the part marked (the screenshot, or the live page drawn still),
-  its places to choose between, and **Open in Review**.
+  and at the foot, always in view, the place it is seen in (previous, next, or a menu of every place) and
+  **Open in Review**.
 
 The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link. There is no grid.
 
@@ -310,7 +314,9 @@ The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link.
 
 A design's Checks has one more entry, above its screens (`page=styles`; `features/design/stylesInUse`). The board
 takes the list's and the problem's place; choosing a value (`value=text:#555555`) opens the screens and states that
-use it at the right (below 1240 px, under the board), each leading to Review on that state. Review's link form marks
+use it at the right (below 1240 px, under the board), each leading to Review on that state: rows of 36 px, a name
+cut with a hover label telling it whole, states indented under their screen. In each kind tokens come first. The
+"not a token" key shows only where some value is none. Review's link form marks
 findings only, so no element is marked there.
 
 **The reading.** No page is drawn for it: the check frame reads it in the run it already makes, at the widest size
@@ -338,7 +344,8 @@ weights and line heights) is not judged.
 
 **Its warnings**, once for the design, under **Styles**:
 
-- **Near twins**: two colours of the same use (text, background or border) less than 0.02 apart in OKLab, about the
+- **Near twins** (listed as "… are near twins", opened as "… look the same" with the two colours touching): two
+  colours of the same use (text, background or border) less than 0.02 apart in OKLab, about the
   least a person sees, and as see-through as each other. A pair of two tokens is the design's choice and is left.
   Judged in every theme; a pair is said once, for the theme shown if it has it.
 - **A font** whose stack no token gives, where the design has font tokens.
@@ -375,6 +382,17 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   the dock. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
+- **Comments** (`against/DesignTalking.tsx`). In Beside, and in any way of comparing where there is
+  no screenshot, a press on the design's page comments on the design as in its own Review: the element
+  pressed, the same comment box, saved at the version, screen, state, skin and viewport on view. A press
+  on the screenshot, also in Alone, comments on the implementation as in Review. Each picture has its own
+  open pins (resolved ones by the usual rule); a design pin opens the design's comments panel at that
+  comment, in the place of Review's. There is one comment box at a time, and pressing the other picture
+  takes the unsent text with it. Each side keeps its own rules; a press that cannot comment (a Viewer)
+  says why in the status line. Swipe and Opacity take no comments while there is a screenshot: Comment is
+  off in the dock with the reason, and `c` says it. `c` comments on the screenshot, else on the design.
+  Escape closes what is open over the comparison before it stops comparing; the design's comment box
+  closes by its own Escape or Cancel.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
   viewport, and writes nothing; one with no screenshot says "no screenshot". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the
@@ -407,7 +425,9 @@ The browser retains result indexes for three inactive projects and protects pend
 Break UI trims its in-memory run list to 200 entries when possible, keeping active jobs.
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports (Desktop,
-  Tablet, Phone) across for one content profile. At Fit the columns share the width in their
+  Tablet, Phone) across for one content profile. Each named [group](designs.md#groups-of-screens)
+  of screens starts under its name, with a rule above every one but what opens the grid
+  (`MatrixGroupHead.tsx`); screens without a group have no heading. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
@@ -679,7 +699,7 @@ where a page of two would be under about 300 px. A link with `direction=` alone 
 design is the head, whatever `version` says, and picks are used onto it.
 
 - The left panel is Review's: Theme, Content, the [Screens line](#the-screens-line), whose filter
-  here offers **All** and **Changed** and has no badge, the screens and states, previous and next. The states are those of today's design and of every open variant.
+  here offers **All** and **Changed**, the screens and states, previous and next. The states are those of today's design and of every open variant.
   **Changed** (on at first) lists the states at least one variant [changes](#what-differs), each saying
   which ("2 variants" when more than one), and previous and next go through them. A screen says how
   many open variants change it ("3 variants"), in Review too, not counting one found to change
@@ -1355,25 +1375,22 @@ it wait", asks about them again.
 A design's Review has one search field under **Theme** and **Content**, over every section, with the
 filter icon inside it at its right end (`features/design/useRail.ts`). What is typed and chosen
 applies to Screens, Components and Stylesheet together, is kept from page to page and is not in the
-link. Its menu counts the rows of all three, and there is no badge; filtered, the icon looks pressed
+link. Its menu counts the rows of all three; filtered, the icon looks pressed
 and the field says "Search in Changed". A section without a match shows 0 and, open, says so.
 Each heading's number is of the rows it lists, a screen's states each counted.
 The count at the panel's foot goes through the rows listed in the open section: `0`, with both
 arrows off, when there is none. A screen's compare view has this foot too; `j` and `k` walk the
 changes there, so its labels do not name them.
 
-A screenshot Review and Compare on variants have instead a line over their list: **Screens** and a
-filter icon (`components/ScreensLine.tsx`). The filter's menu, **Show**, opens
-beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
-**Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
-states. A choice with none is left out unless it is chosen. There, filtered, the line reads
-"Screens · Changed", and unfiltered, a badge counts the states with an open comment or a fix to check,
-not the comments on screens that are gone. The choice is not in the link.
+A screenshot Review and Compare on variants have the same field over their one list, held by the panel
+(`components/ScreenTree.tsx`). The filter's menu (`components/ScreensLine.tsx`), **Show**, opens beside the
+panel as Theme's does, by resting on the icon too: **All**, then **Open comments**, **Fixed, check it**,
+**Changed**, **Approve again** and **Not decided**, each with its number of states. A choice with none is left
+out unless it is chosen. The choice is not in the link.
 
-Under that line, as in the one field, a search leaves the screens and states whose names hold every word typed, within the
-choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
-Escape clears. Under the line, previous and next go through the choice, not the search, and the
-search is not kept.
+A search leaves the screens and states whose names hold every word typed, within the choice: a screen's name
+brings all its states, and "home add" its state. Enter goes to the first and Escape clears. Previous and next go
+through the choice, not the search, and the search is not kept.
 Pointing at the place between previous and next says what it counts: "over every screen", or "in this
 list" where the filter is on.
 
@@ -1385,8 +1402,7 @@ may add up to more than All: **Open comments** and **Fixed, check it** by its co
 not; **Changed** where it changed, from the named version before, or for a state whose approval did
 not carry, from the version approved; **Approve again** for such a state that did not
 change; **Not decided** where there is no decision. No state is listed as changed before the
-comparison has found it so. A screenshot Review has no "approve again". The badge counts a state
-with both an open comment and a fix once. A screen with a comment or a change that none of its states
+comparison has found it so. A screenshot Review has no "approve again". A screen with a comment or a change that none of its states
 holds is listed as one row.
 
 A row says one of these whatever the filter, the first that holds: an open comment (red, with the

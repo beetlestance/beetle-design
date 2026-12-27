@@ -16,6 +16,17 @@ export function useFocusWhileOpen<T extends HTMLElement>() {
   return ref;
 }
 
+/** An unsent text held outside its box, for a comment that moves to another one. */
+export type Unsent = { current: string };
+
+export function useUnsent(kept: Unsent | undefined) {
+  const [text, setText] = useState(() => kept?.current ?? '');
+  useEffect(() => {
+    if (kept) kept.current = text;
+  }, [kept, text]);
+  return [text, setText] as const;
+}
+
 interface PinProps {
   pin: Pin | undefined;
   /** A point is being placed from the keyboard. */
@@ -60,10 +71,11 @@ export function Composer(
     saving: boolean;
     onSend: (text: string) => Promise<boolean>;
     onClose: () => void;
+    kept?: Unsent | undefined;
   },
 ) {
   const { saving, onSend, onClose } = props;
-  const [text, setText] = useState('');
+  const [text, setText] = useUnsent(props.kept);
   const { field, button: placeButton } = useFocusAfterPlacing(props.placing, props.pin !== undefined);
   const trimmed = text.trim();
   const form = useRef<HTMLFormElement>(null);

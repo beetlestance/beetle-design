@@ -20,9 +20,9 @@ export function Ruler({ turns }: { turns: Turn[] }) {
   return (
     <section className="su-sec">
       <h3>Sizes the styles react to</h3>
-      <ul className="su-ruler" style={{ height: ends.length * LINE + 8 }}>
+      <ul className="su-ruler" style={{ height: ends.length * LINE + 12 }}>
         {marks.map((mark) => (
-          <li key={mark.px} style={{ left: `${mark.at}%`, paddingTop: mark.line * LINE + 12 }}>
+          <li key={mark.px} style={{ left: `${mark.at}%`, paddingTop: mark.line * LINE + 14 }}>
             <b>{mark.px}px</b>
             <span>{`${mark.rules} ${mark.rules === 1 ? 'rule' : 'rules'}`}</span>
           </li>

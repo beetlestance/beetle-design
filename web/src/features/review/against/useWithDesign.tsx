@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useSides } from '../../sides/context.js';
 import { WITH_PARAM } from '../../sides/links.js';
 import type { Tray } from '../Dock.js';
+import type { ScreenState } from '../ReviewBody.js';
 import { withChange } from '../ScreenTabs.js';
 
 export type AgainstMode = 'beside' | 'alone' | 'swipe' | 'opacity';
@@ -58,6 +59,16 @@ export function useWithDesign() {
 }
 
 export type WithDesign = ReturnType<typeof useWithDesign>;
+
+const OVERLAID = 'Comment in Beside: here the two pictures share one place';
+
+/** Why neither picture takes a comment: a press moves the divider, or lands on both at once. Without
+    a screenshot the design stands alone in every way of comparing. */
+export function commentOff({ against, sel, model }: ScreenState) {
+  const overlaid = against.mode === 'swipe' || against.mode === 'opacity';
+  const pictured = sel.shot !== undefined && model.revision.cleared === undefined;
+  return against.on && overlaid && pictured ? { name: `Comment: ${OVERLAID}`, why: OVERLAID } : undefined;
+}
 
 /** How strongly the implementation shows over the design. */
 export function OpacityRange({ value, onChange }: { value: number; onChange: (share: number) => void }) {
