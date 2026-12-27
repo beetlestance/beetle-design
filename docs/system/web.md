@@ -1076,6 +1076,14 @@ browser to match the full selector on candidate elements. Escaped, scope-sensiti
 ambiguous selectors keep document-wide matching. Neither measurements nor matching
 elements are reused across drawings.
 
+During the same stylesheet pass the worker collects selectors that can generate
+button `::before` or `::after` content. It queries their owners together and reads
+the computed pseudo-element styles on candidate buttons. Imported, scoped, nested,
+ambiguous or oversized selector sets fall back to direct reads. List markers are
+checked independently. For elements without boxes, the visibility check can follow
+ordinary `display: contents` wrappers to a visible layout parent. When an element
+might itself use `display: contents`, the worker still reads its style and children.
+
 The viewer reads unresolved names through `results/find` every three seconds while the project
 has comparison work. A difference settles that candidate immediately. A missing final answer
 or three failed reads leaves the state unconfirmed. Changing the view releases the subscription.

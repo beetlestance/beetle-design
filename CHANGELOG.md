@@ -10,7 +10,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   across changed screens. The worker reuses expanded screens and their content binding
   positions, reads version data in one pass and collects detached pages during long
   comparisons. It reads geometry and matches class-based interaction rules during the
-  fingerprint walk and skips screenshots that cannot affect a comparison.
+  fingerprint walk and skips screenshots that cannot affect a comparison. It groups
+  checks for generated button content and avoids redundant style reads on hidden elements.
   Install the new worker image and renderer-seccomp.json with Compose.
 
 ## 0.70.0

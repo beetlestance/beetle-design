@@ -180,7 +180,7 @@ function own(el: Element, { rect, style, visible }: Box, around: Around, going: 
   if (paint && rect.width > 0 && rect.height > 0) going.out.push(`p ${at} ${paint}`);
   const picture = pictureOf(el, style);
   if (picture) going.out.push(`i ${at} ${picture}`);
-  for (const pseudo of pseudoOf(el, style)) going.out.push(`${pseudo} ${at}`);
+  for (const pseudo of pseudoOf(el, style, going.boxes.generated.needed(el))) going.out.push(`${pseudo} ${at}`);
   for (const rule of going.interactions(el, style)) going.out.push(`h ${at} ${rule}`);
 }
 

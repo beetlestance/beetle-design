@@ -114,10 +114,12 @@ function reachOf(list: string): Reach[] {
   return found;
 }
 
+const splitSelectors = (list: string) => split(list, ',');
 function read(rules: CSSRuleList, parent: string, out: Answering[], boxes: Boxes) {
   for (const rule of rules) {
     if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) continue;
     boxes.rule(rule, Boolean(parent));
+    boxes.generated.rule(rule, Boolean(parent), splitSelectors);
     if (rule instanceof CSSStyleRule) {
       const selector = under(rule.selectorText, parent);
       const reach = reachOf(selector);
