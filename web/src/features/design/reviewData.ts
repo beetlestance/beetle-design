@@ -14,6 +14,7 @@ import {
   type DesignResponse,
   type DesignReviewResponse,
   type DesignSortRequest,
+  type ReplyRef,
 } from '@beetle-design/contracts';
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
 import { useLive } from '../live/useLive.js';
@@ -113,13 +114,8 @@ export function useApproveParts(project: string) {
   });
 }
 
-export function useReviewWrites(project: string, direction?: string) {
-  const client = useQueryClient();
-  const onSettled = () => {
-    // A direction's comment counts come with the list of directions.
-    if (direction !== undefined) void client.invalidateQueries({ queryKey: ['directions', project] });
-    return client.invalidateQueries({ queryKey: ['design-review', project] });
-  };
+/** What is written of comments; `onSettled` reads the review again. */
+function useCommentWrites(project: string, direction: string | undefined, onSettled: () => Promise<void>) {
   const comments = `${pathOf(project)}/comments`;
   const add = useMutation({
     mutationFn: async (request: DesignCommentRequest) =>
@@ -141,10 +137,26 @@ export function useReviewWrites(project: string, direction?: string) {
       write(inDirection(`${comments}/${id}`, direction), await json('PATCH', { text }), checkDesignComment),
     onSettled,
   });
+  const reword = useMutation({
+    mutationFn: async ({ id, ...reply }: ReplyRef & { id: string; text: string }) =>
+      write(inDirection(`${comments}/${id}/reply`, direction), await json('PATCH', reply), checkDesignComment),
+    onSettled,
+  });
   const remove = useMutation({
     mutationFn: (id: string) => deletePath(inDirection(`${comments}/${id}`, direction)),
     onSettled,
   });
+  return { add, move, edit, reword, remove };
+}
+
+export function useReviewWrites(project: string, direction?: string) {
+  const client = useQueryClient();
+  const onSettled = () => {
+    // A direction's comment counts come with the list of directions.
+    if (direction !== undefined) void client.invalidateQueries({ queryKey: ['directions', project] });
+    return client.invalidateQueries({ queryKey: ['design-review', project] });
+  };
+  const { add, move, edit, reword, remove } = useCommentWrites(project, direction, onSettled);
   const decide = useMutation({
     mutationFn: async ({ screen, state, request }: Decide) => {
       const path = `${pathOf(project)}/decisions/${screen}`;
@@ -180,8 +192,21 @@ export function useReviewWrites(project: string, direction?: string) {
   const undo = (id: string, onUndone: () => void) => {
     unsort.mutateAsync(id).then(onUndone, () => undefined);
   };
-  const all = [add, move, edit, remove, decide, sort, unsort];
+  const all = [add, move, edit, reword, remove, decide, sort, unsort];
   const error = all.find((m) => m.error)?.error ?? null;
   const reset = () => all.forEach((m) => m.reset());
-  return { add, move, edit, remove, decide, sort, unsort, undo, error, reset, saving: all.some((m) => m.isPending) };
+  return {
+    add,
+    move,
+    edit,
+    reword,
+    remove,
+    decide,
+    sort,
+    unsort,
+    undo,
+    error,
+    reset,
+    saving: all.some((m) => m.isPending),
+  };
 }

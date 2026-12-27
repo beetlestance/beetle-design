@@ -38,6 +38,7 @@ function Comments({ model, work, links, list }: PanelProps & { list: GoneComment
           onMove={(c, to, reason) => work.move(c, to, reason, caseId)}
           onReply={(c, text) => work.reply(c, text, caseId)}
           onRewrite={(c, text) => work.rewrite(c, text, caseId)}
+          onReword={(c, reply, text) => work.reword(c, reply, text, caseId)}
           onRemove={(c) => work.remove(c, caseId)}
           onShowShot={() => undefined}
           links={{ ...links, copy: undefined }}

@@ -155,6 +155,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`POST ${design}/comments/:id/resolve`]: judge,
   [`POST ${design}/comments/:id/reopen`]: judge,
   [`POST ${design}/comments/:id/reply`]: judge,
+  // The handler admits the reply's writer only, while the comment is not resolved.
+  [`PATCH ${design}/comments/:id/reply`]: judge,
   [`PUT ${design}/decisions/:screen`]: judge,
   [`DELETE ${design}/decisions/:screen`]: judge,
   [`PUT ${design}/approvals`]: judge,

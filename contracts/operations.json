@@ -729,6 +729,15 @@
       "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"
     },
     {
+      "name": "editDesignReply",
+      "method": "PATCH",
+      "path": "/projects/{project}/design/comments/{id}/reply",
+      "request": "design-reply-edit-request",
+      "response": "design-comment",
+      "status": 200,
+      "auth": "token, or session + csrf (Reviewer); the reply's writer only, while the comment is not resolved; ?direction=<id> for a direction"
+    },
+    {
       "name": "editDesignComment",
       "method": "PATCH",
       "path": "/projects/{project}/design/comments/{id}",

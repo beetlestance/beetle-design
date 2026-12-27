@@ -1,7 +1,7 @@
 /* The reviewer's changes to review.json, as edits that can be applied again to a newer copy of
    the file: after a 409 the screen refetches and re-applies the pending edit, or says plainly
    why it no longer fits. The installation checks the same rules (docs/system/review.md). */
-import type { ReviewFile } from '@beetle-design/contracts';
+import { repliesNamed, withWords, type ReplyRef, type ReviewFile } from '@beetle-design/contracts';
 import type { Shot } from './model.js';
 import { caseOf, isOpen, statusOf, type ReviewCase, type ReviewComment } from './reviewState.js';
 
@@ -98,6 +98,27 @@ export const replyComment = (caseId: string, commentId: string, text: string): R
     (comment) => (comment.status === 'resolved' ? 'That comment is now resolved, so it takes no reply.' : undefined),
     (comment) => ({ ...comment, history: said(comment, 'replied', text) }),
   );
+
+/** Why the reader's reply named can no longer be reworded; undefined when it can. */
+function rewordRefusal(comment: ReviewComment, reply: ReplyRef, you: string): string | undefined {
+  if (comment.status === 'resolved') return 'That comment is now resolved, so its replies can no longer be edited.';
+  const found = repliesNamed(comment, reply, you).length;
+  if (found === 0) return 'That reply is no longer there.';
+  return found > 1 ? 'Two replies were saved at that same moment, so neither can be edited.' : undefined;
+}
+
+/** New words for the reader's own reply; its place, stamps and every other step stay. */
+export const rewordReply =
+  (caseId: string, commentId: string, reply: ReplyRef, text: string): ReviewEdit =>
+  (file) => {
+    const you = file.you ?? '';
+    return changed(
+      caseId,
+      commentId,
+      (comment) => rewordRefusal(comment, reply, you),
+      (comment) => ({ ...comment, history: withWords(comment, repliesNamed(comment, reply, you)[0] ?? -1, text) }),
+    )(file);
+  };
 
 export const rewriteComment = (caseId: string, commentId: string, text: string): ReviewEdit =>
   changed(caseId, commentId, ownOpen('edited'), (comment) => ({ ...comment, text }));

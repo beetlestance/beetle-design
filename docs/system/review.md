@@ -106,9 +106,19 @@ A history holds 200 steps: a reply past that is refused, and a fix, reopening or
 the oldest. A reply never changes the status, ends no approval and starts no agent. Whoever may
 comment may reply, agents with **comment and decide** included. Deleting a comment deletes its history.
 
+While a comment is not resolved, whoever wrote a `replied` step, or a `reopened` step with words, may
+change its `text`, and nothing else of it (no fix note, no resolving). The status, the stamps, the
+order, the decisions and the other steps stay, no step or "edited" mark is added, and the earlier words
+are not kept. A step has no id: it is named by its `kind`, its `at` and its writer
+(`repliesNamed` in `contracts/src/history.ts`). Where two steps share all three, such as two replies sent
+in one `review.json` write, the panel offers no edit and the design's API refuses; a `review.json` write,
+which names a step by its place in the history it sends back, can still change them.
+
 In `review.json` a writer sends `history` back as read, or leaves it out. It may append
 `{ "kind": "replied", "text" }` and, in the write that moves `fixed` to `reopened`, one
-`{ "kind": "reopened", "text" }`; the installation stamps them (`domain/review-history.ts`).
+`{ "kind": "reopened", "text" }`; the installation stamps them (`domain/review-history.ts`). Of the
+steps sent back, it may change only the `text` of its own `replied` or `reopened` ones (not to blank), on a
+comment stored unresolved, in a write that leaves that comment's status.
 
 An earlier release does not know `history`: its page refuses a review that has one.
 
@@ -119,6 +129,9 @@ An earlier release does not know `history`: its page refuses a review that has o
   agent's reply is the last step of an unresolved comment, it reads "… asks, waiting for your answer".
 - **Reply** (`components/CommentAnswer.tsx`) is on every unresolved comment. **Reopen** asks
   "What is still wrong?", which may be left empty. Escape closes either box; ⌘ or Ctrl+Enter sends.
+- **Edit reply**, a pencil at the end of the reader's own reply or reopening words, opens them in the
+  box the comment's own **Edit** uses; one edit box is open on a comment at a time. Saving says nothing
+  on screen.
 - `useReview.ts` reads the review; `reviewEdits.ts` writes one edit at a time and on 409
   rereads and applies it once more or says why it no longer fits. A failed save is a banner
   with **Try again** (a comment's text stays in its box).

@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
+  resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.
+  Agents do the same with `edit_reply`, `design reply-edit` or in `review.json`.
+
 ## 0.78.0
 
 - In **Compare with design**, **Approve both** approves the screenshots and the design version beside them in

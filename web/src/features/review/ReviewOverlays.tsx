@@ -114,6 +114,7 @@ function RightPanel(props: PanelProps) {
       onMove={work.move}
       onReply={work.reply}
       onRewrite={work.rewrite}
+      onReword={work.reword}
       onRemove={work.remove}
       onShowShot={onShot}
       links={links}

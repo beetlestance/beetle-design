@@ -15,6 +15,7 @@ import {
   designNameRequestSchema,
   designOperationsRequestSchema,
   designReopenRequestSchema,
+  designReplyEditRequestSchema,
   designReplyRequestSchema,
   operations,
 } from '@beetle-design/contracts';
@@ -270,6 +271,14 @@ const judging: AgentTool[] = [
     description:
       'Replies to a comment that is not resolved; its status stays. While your reply is the last thing on it, the person is told you ask and wait for their answer.',
     body: designReplyRequestSchema,
+    query: { direction },
+  },
+  {
+    name: 'edit_reply',
+    operation: 'editDesignReply',
+    description:
+      'Rewrites a reply you wrote, or what you said was still wrong, while the comment is not resolved. kind and at are those of the step in the comment’s history.',
+    body: designReplyEditRequestSchema,
     query: { direction },
   },
   {
