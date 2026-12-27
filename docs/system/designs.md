@@ -633,7 +633,7 @@ query parameters plus the request schema from `contracts/`.
 | --- | --- |
 | read | `list_projects`, `list_directions`, `read_direction`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
 | edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen`, `start_direction`, `close_direction` |
-| comment and decide | `add_comment`, `reply_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision`, `approve_parts`, `clear_part_approvals` |
+| comment and decide | `add_comment`, `reply_comment`, `edit_reply`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision`, `approve_parts`, `clear_part_approvals` |
 
 - `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `edit_design`, the lock
   tools and the comment tools take an optional `direction`. There is no tool to use or remove one, and
@@ -746,6 +746,7 @@ Routes under `/api/v1/projects/{p}/design`:
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
 | `POST /comments/{id}/resolve`, `/reopen` `{ text? }` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`; `text` is what is still wrong); `resolve` also takes the caller's own open comment |
 | `POST /comments/{id}/reply` `{ text }` | Reviewer | A comment that is not resolved gets a reply; the status stays |
+| `PATCH /comments/{id}/reply` `{ kind, at, text }` | The reply's writer, Reviewer or above | [New words](review.md#history) for that `replied` or `reopened` step. 403 `not_author`, 404 `reply_not_found`; 422 once resolved or when two steps match |
 | `PUT /decisions/{screen}` `{ decision: "approved", version, state? }` | Reviewer | The decision, replacing that state's; without `state`, every one the screen has |
 | `DELETE /decisions/{screen}?state=` | Reviewer | 204, also when there was none; without `state`, every one the screen has. Withdrawing one state of a whole screen's decision turns it into one for each other state it covered (409 `review_changed` if it changed meanwhile) |
 

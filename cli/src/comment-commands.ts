@@ -4,6 +4,7 @@ import {
   designCommentRequestSchema,
   designFixRequestSchema,
   designReopenRequestSchema,
+  designReplyEditRequestSchema,
   designReplyRequestSchema,
 } from '@beetle-design/contracts';
 import type { Command } from './commands.js';
@@ -46,6 +47,14 @@ export const commentCommands: readonly Command[] = [
     body: designReplyRequestSchema,
     query: ['direction'],
     about: 'Replies to a comment',
+  },
+  {
+    words: 'design reply-edit',
+    operation: 'editDesignReply',
+    args: ['id'],
+    body: designReplyEditRequestSchema,
+    query: ['direction'],
+    about: 'Rewrites your own reply, named by the --kind and --at of its history step',
   },
   {
     words: 'design comment-edit',

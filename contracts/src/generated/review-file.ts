@@ -188,7 +188,7 @@ export const reviewFileSchema = {
       }
     },
     "step": {
-      "description": "One step of a comment's history. The installation writes fixed and resolved ones and stamps at and by. A writer adds a reply as { kind: replied, text } at the end, and with a reopening may add { kind: reopened, text } to say what is still wrong.",
+      "description": "One step of a comment's history. The installation writes fixed and resolved ones and stamps at and by. A writer adds a reply as { kind: replied, text } at the end, and with a reopening may add { kind: reopened, text } to say what is still wrong. While the comment is not resolved, a writer may also change the text of a replied or reopened step they wrote, and nothing else of it.",
       "type": "object",
       "additionalProperties": false,
       "required": [

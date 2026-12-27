@@ -68,15 +68,17 @@ export function OwnActions(props: {
   );
 }
 
-/** The comment's words, being changed by their author. */
+/** The words of a comment or of a reply, being changed by their author. */
 export function CommentEdit(props: {
+  /** The box's accessible name. */
+  label?: string;
   text: string;
   saving: boolean;
   /** Calls `done` once saved. */
   onSave: (text: string, done: () => void) => void;
   onDone: () => void;
 }) {
-  const { saving, onSave, onDone } = props;
+  const { label = 'Comment text', saving, onSave, onDone } = props;
   const [text, setText] = useState(props.text);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => field.current?.focus(), []);
@@ -99,7 +101,7 @@ export function CommentEdit(props: {
     <div className="cm-edit">
       <textarea
         ref={field}
-        aria-label="Comment text"
+        aria-label={label}
         value={text}
         maxLength={4000}
         rows={3}

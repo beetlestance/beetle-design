@@ -1,7 +1,8 @@
 /* One comment of screenshots: its number and status, its words, whom it is from, and what can be
    done with it. */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import type { ReplyRef } from '@beetle-design/contracts';
 import { useProjectRole } from '../../app/account.js';
 import { personOf, type People } from '../../app/people.js';
 import { AsItWas } from '../../components/AsItWas.js';
@@ -12,7 +13,7 @@ import { clearedOn, useRevisionName } from './revisions.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { CommentAnswers, ReplyButton, useAnswering, type Answering } from '../../components/CommentAnswer.js';
-import { CommentHistory } from '../../components/CommentHistory.js';
+import { CommentHistory, OWN_TEXT, useEditing } from '../../components/CommentHistory.js';
 import { commentLink } from './commentLink.js';
 import { blobUrl, type ReviewModel, type Shot } from './model.js';
 import { isOwnOpen } from './reviewEdits.js';
@@ -53,6 +54,8 @@ export interface Actions {
   onMove: (comment: ReviewComment, to: 'resolved' | 'reopened', reason?: string) => Promise<boolean>;
   onReply: (comment: ReviewComment, text: string) => Promise<boolean>;
   onRewrite: (comment: ReviewComment, text: string) => Promise<boolean>;
+  /** Changes the words of the reader's own reply. */
+  onReword: (comment: ReviewComment, reply: ReplyRef, text: string) => Promise<boolean>;
   onRemove: (comment: ReviewComment) => Promise<boolean>;
   onShowShot: (shot: Shot) => void;
   /** Copy link, and the comment a link opened. */
@@ -211,6 +214,16 @@ function Answers(props: Actions & { comment: ReviewComment; answering: Answering
   );
 }
 
+type Editing = ReturnType<typeof useEditing>;
+
+/** Rewording the reader's own replies; none for a Viewer. */
+function wordsOf({ readOnly, you, saving, onReword }: Actions, comment: ReviewComment, editing: Editing) {
+  if (readOnly) return undefined;
+  const onSave = (reply: ReplyRef, text: string, done: () => void) =>
+    void onReword(comment, reply, text).then((saved) => saved && done());
+  return { editing, you, saving, onSave };
+}
+
 /** The versions a comment names: the one it was made on, the one with its fix, and what is off. */
 function useVersionsOf(model: ReviewModel, c: ReviewComment) {
   const nameOf = useRevisionName(model.project.id);
@@ -233,7 +246,7 @@ export function CommentItem(
   } & Actions,
 ) {
   const { model, comment: c, n, current, people, readOnly, you, onShowShot, links } = props;
-  const [editing, setEditing] = useState(false);
+  const editing = useEditing();
   const { from, fixName, line } = useVersionsOf(model, c);
   const linked = links.target === c.id;
   const ref = useLinkFocus(links.focusId === c.id, links.onFocused);
@@ -259,13 +272,18 @@ export function CommentItem(
         onCopy={links.copy}
         own={
           <>
-            <Own {...props} onEdit={() => setEditing(true)} />
+            <Own {...props} onEdit={() => editing.setOpen(OWN_TEXT)} />
             {!readOnly && c.status !== 'resolved' && <ReplyButton answering={answering} n={n} />}
           </>
         }
       />
       {line && <p className="cm-check">{line}</p>}
-      <Words {...props} textId={textId} editing={editing && isOwnOpen(c, you)} onDone={() => setEditing(false)} />
+      <Words
+        {...props}
+        textId={textId}
+        editing={editing.open === OWN_TEXT && isOwnOpen(c, you)}
+        onDone={() => editing.done(OWN_TEXT)}
+      />
       <Was model={model} comment={c} revision={from.name} />
       <p className="cm-where">
         <Who person={personOf(people, c.by)} />
@@ -281,6 +299,7 @@ export function CommentItem(
             <FixedIn model={model} id={revision} />
           )
         }
+        words={wordsOf(props, c, editing)}
       />
       <Answers {...props} answering={answering} />
     </li>

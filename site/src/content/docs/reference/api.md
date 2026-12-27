@@ -218,6 +218,7 @@ with **Edit designs**. Browser writes need CSRF.
 | `PUT`, `DELETE /locks/{screen}` | Hold or release a screen |
 | `GET /review` | Comments, decisions, sorted breaks and each screen's status |
 | `POST /comments`, `PATCH`, `DELETE /comments/{id}`, `POST /comments/{id}/fix`, `/resolve`, `/reopen` | Comments; `fix` is for tokens |
+| `POST`, `PATCH /comments/{id}/reply` | Reply, or reword your own reply while the comment is not resolved |
 | `PUT`, `DELETE /decisions/{screen}` | Approve or withdraw: a screen, or one `state` of it |
 | `POST /sorted`, `DELETE /sorted/{id}` | Answer what Break UI found |
 

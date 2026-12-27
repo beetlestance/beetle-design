@@ -7,6 +7,9 @@ import {
   type DesignReviewResponse,
   type DesignSorted,
   type DesignSortRequest,
+  hasOwnWords,
+  historyOf,
+  repliesNamed,
 } from '@beetle-design/contracts';
 import {
   anchorProblems,
@@ -171,8 +174,22 @@ const noComment = () => fail(404, 'comment_not_found', 'No such comment here.');
 const notAuthor = () => fail(403, 'not_author', 'Only its author edits or deletes a comment.');
 const comment422 = (message: string) => refused('comment_refused', [{ path: '/', message }]);
 
+/** Why a reply could not be reworded: it is resolved, gone, someone else's or not the only one. */
+function replyRefusal(comment: DesignComment, { of, at }: Extract<CommentStep, { kind: 'editReply' }>, by: string) {
+  if (comment.status === 'resolved')
+    return comment422(`comment ${comment.id} is resolved; its replies can no longer be edited`);
+  if (repliesNamed(comment, { kind: of, at }, by).length > 1)
+    return comment422('two replies were saved at that same moment, so neither can be edited');
+  const theirs = historyOf(comment).some((s) => hasOwnWords(s) && s.kind === of && s.at === at);
+  return theirs
+    ? fail(403, 'not_author', 'Only the one who wrote a reply edits it.')
+    : fail(404, 'reply_not_found', 'That reply is no longer there.');
+}
+
 /** Why the step was not this writer's to take on this comment. */
-function stepRefusal(comment: DesignComment, kind: CommentStep['kind'] | 'delete', by: string) {
+function stepRefusal(comment: DesignComment, step: CommentStep | { kind: 'delete' }, by: string) {
+  if (step.kind === 'editReply') return replyRefusal(comment, step, by);
+  const { kind } = step;
   const rewrite = kind === 'edit' || kind === 'delete';
   if (rewrite && comment.by !== by) return notAuthor();
   const done = kind === 'delete' ? 'deleted' : commentSteps[kind];
@@ -213,7 +230,7 @@ export async function changeDesignComment(
   );
   if (result.kind === 'missing') return noComment();
   if (result.kind === 'closed') return directionClosed();
-  if (result.kind === 'refused') return stepRefusal(result.comment, step.kind, actor.name);
+  if (result.kind === 'refused') return stepRefusal(result.comment, step, actor.name);
   return { ok: true, value: result.comment };
 }
 
@@ -230,7 +247,7 @@ export async function deleteDesignComment(
   const result = await deps.designReviews.remove(at.project, id, removing, at.direction);
   if (result.kind === 'missing') return noComment();
   if (result.kind === 'closed') return directionClosed();
-  if (result.kind === 'refused') return stepRefusal(result.comment, 'delete', actor.name);
+  if (result.kind === 'refused') return stepRefusal(result.comment, { kind: 'delete' }, actor.name);
   return { ok: true, value: undefined };
 }
 

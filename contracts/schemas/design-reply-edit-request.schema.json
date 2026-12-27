@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-reply-edit-request.schema.json",
+  "title": "DesignReplyEditRequest",
+  "description": "A writer rewrites their own reply, or what they said was still wrong, on a comment that is not resolved. kind and at are those of the step in the comment's history. Only its text changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "at", "text"],
+  "properties": {
+    "kind": {
+      "enum": ["replied", "reopened"]
+    },
+    "at": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    }
+  }
+}
