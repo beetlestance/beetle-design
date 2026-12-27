@@ -278,11 +278,10 @@ function bindRow(b: Binding, copy: Element, { i, ids, rows }: Copy) {
 
 /** One copy of a list's markup per item; element ids get the item's index so they stay unique. The
     list element itself is bound with what is around it, so its own attributes work too. */
-function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<string>) {
+function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<string>, templates = [...list.children]) {
   const items = itemsOf(b, list, rows);
-  const templates = [...list.children];
   const chain = chainOf(list);
-  list.replaceChildren();
+  if (list.hasChildNodes()) list.replaceChildren();
   items.forEach((item: unknown, i) => {
     for (const template of templates) {
       const copy = template.cloneNode(true) as Element;
@@ -293,7 +292,8 @@ function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<stri
 }
 
 function bind(b: Binding, root: Element, targets?: Targets) {
-  for (const list of targets?.lists ?? outerLists(root)) bindList(b, list, [], new Set<string>());
+  const lists = targets?.lists ?? outerLists(root);
+  lists.forEach((list, i) => bindList(b, list, [], new Set<string>(), targets?.rows[i]));
   bindNode(b, root, [], targets?.bindings);
 }
 
@@ -359,14 +359,14 @@ export function draw(
   p: LoadPayload,
   templates?: Templates,
   lap: (name: string) => void = () => undefined,
-): { reason: string | null; reads: Read[]; byState: ByState | null } {
+): { reason: string | null; reads: Read[]; byState: ByState | null; partial: boolean } {
   document.documentElement.setAttribute('data-skin', p.skin);
   setStyles(tokensCss(p.tokens) + p.css);
   keepFor(p);
   adoptStyles(p.components, !!templates);
   const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], inner: 0, unsure: false };
   lap('styles');
-  const cached = templates?.clone(p);
+  let cached = templates?.clone(p);
   const root = cached?.root ?? parseBody(p.screen);
   lap(cached ? 'clone' : 'parse');
   const drawn = attempt(() => {
@@ -375,12 +375,13 @@ export function draw(
       expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
       for (const el of root.querySelectorAll(BANNED)) el.remove();
       lap('expand');
-      templates?.remember(p, root);
+      cached = templates?.remember(p, root);
       lap('remember');
     }
     bind(b, root, cached);
   });
   lap('bind');
+  const partial = drawn === null && templates?.compact(root, p, lap) === true;
   replacePage(root.childNodes, p.still === true);
   lap('replace');
   showCells(document.body);
@@ -389,7 +390,7 @@ export function draw(
   // What a list's own markup was bound to is not on the page.
   const effects = b.effects.filter((effect) => effect.el.isConnected);
   lap('open');
-  return { reason, reads: b.reads, byState: b.unsure ? null : { effects, close } };
+  return { reason, partial, reads: b.reads, byState: b.unsure ? null : { effects, close } };
 }
 
 export const render = (p: LoadPayload): string | null => draw(p).reason;

@@ -171,22 +171,26 @@ function changed(payload: LoadPayload, shared: number): boolean {
   return patch(shown, payload, drawn.reads) || rebind(shown, payload, drawn);
 }
 
+function cursor(payload: LoadPayload) {
+  return payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';
+}
+
 function redrawn(payload: LoadPayload, shared: number, lap?: (name: string) => void): string | null {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
   const motion = still(payload.still === true);
-  // Before the page is drawn again: the body outlives a drawing.
   clearConditions();
   lap?.('reset');
-  const { reason, reads, byState } = draw(payload, templates, lap);
+  const { reason, reads, byState, partial } = draw(payload, templates, lap);
   applyConditions(payload.conditions);
   lap?.('conditions');
   motion.held(lap);
   lap?.('hold');
   drawnAnew();
-  drawn = reason === null ? { shared, reads, byState } : undefined;
+  // Never reuse a reduced drawing or retain detached nodes through its bindings.
+  drawn = reason === null && !partial ? { shared, reads, byState } : undefined;
   window.scrollTo(0, scroll);
   over = '';
-  document.documentElement.style.cursor = payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';
+  document.documentElement.style.cursor = cursor(payload);
   lap?.('finish');
   return reason;
 }

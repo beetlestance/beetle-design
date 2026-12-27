@@ -3,7 +3,7 @@
 import { rulesOf, sheets } from './reduced.js';
 
 /** The text up to the bracket that closes one already open. */
-function inside(text: string, from: number): string {
+export function inside(text: string, from: number): string {
   let depth = 1;
   let quote = '';
   for (let i = from; i < text.length; i += 1) {

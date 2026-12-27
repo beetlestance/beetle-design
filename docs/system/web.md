@@ -893,6 +893,23 @@ stepping between states. Checks groups outstanding requests by viewport.
 
 ### Checks
 
+For a comparison the worker binds the whole inert template, then reduces inactive
+`data-when` branches before inserting them in the live document (`frame/state-page.ts`).
+It compiles dependencies from all themes and media rules for the version. A branch keeps
+the paths to possible `:has()` matches and the opening target. ID targets, form controls
+and resources stay intact. Unsupported dependencies, embedded styles and special viewing
+conditions keep the full drawing. The worker never patches another state onto a reduced
+drawing. Live Review, separate preview requests and Break UI fixtures use full pages.
+
+The worker indexes the first expanded page while counting its size. It keeps outer list
+templates separately from the page it clones, so an empty list needs no temporary row copies.
+The row binder fills nested lists and assigns IDs on each drawing. The index covers only
+elements outside those rows, including the list containers themselves.
+
+Visibility checks walk past branches whose root has both `hidden` and inline
+`display: none !important`. This keeps the full tree available for selectors, references
+and validation. Layout checks omit SVG descendants while the motion check includes them.
+
 The worker keeps a single live drawing. Each of the two immutable component dictionaries in
 the comparison frame can reuse its ordered component sheets (`frame/scoped.ts`). Their weak
 keys allow the sheets to be released with the dictionary. A cloned template and a new list

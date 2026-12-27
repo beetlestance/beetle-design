@@ -346,7 +346,9 @@ The parts of `draw.load` have the prefix `draw.load.`. A successful in-place cha
 | `prepare`, `reset` | Check for in-place reuse, then clear previous conditions and set up the still page |
 | `styles` | Set the theme and install the design and component sheets |
 | `parse`, `expand`, `remember` or `clone` | Make and index the template on a miss, or copy an existing template |
-| `bind`, `replace` | Bind rows and content, replace the DOM and release the old tree |
+| `bind` | Bind rows and content |
+| `compact` or `whole` | Time spent reducing inactive branches or deciding to keep the full page for comparison |
+| `replace` | Replace the DOM and release the old tree |
 | `open`, `conditions` | Position cells, open the state and apply viewing conditions |
 | `animationQuery`, `hold` | First animation lookup, which can force style and layout, then finish or pause animations |
 | `finish` | Restore scroll position and record the drawing |

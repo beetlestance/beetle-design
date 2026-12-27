@@ -30,7 +30,10 @@ export async function draw(
   const base = shared.get(side);
   if (!base) throw new Error('Missing version inputs');
   const from = performance.now();
-  const { reason, took } = await frame.load({ ...base, ...payload }, size);
+  const { reason, took } = await frame.load(
+    { ...base, ...payload, comparison: side === 'from' || side === 'to' },
+    size,
+  );
   const loaded = performance.now();
   const load = loaded - from;
   took.overhead = Math.max(0, load - Object.values(took).reduce((a, b) => a + b, 0));

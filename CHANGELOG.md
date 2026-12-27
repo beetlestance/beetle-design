@@ -5,6 +5,13 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Comparison sends fewer elements to browser layout on screens with many inactive states.
+  The worker keeps content that selectors, controls and accessible names can reference.
+
+- The worker copies list markup only for rows it fills. Layout and reduced motion checks
+  skip measuring descendants of inactive states while keeping them available to CSS and
+  accessible names.
+
 - The worker reuses component styles when switching between the two versions under comparison.
   List rows skip unrelated attributes during binding. Worker logs break page load time down
   into steps, including the first animation query that can trigger layout.

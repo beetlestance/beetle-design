@@ -114,7 +114,7 @@ export class Boxes {
 }
 
 // bindStates sets both properties. A hidden attribute alone is overridable.
-const inactive = (el: HTMLElement) =>
+export const inactive = (el: HTMLElement) =>
   el.hidden && el.style.display === 'none' && el.style.getPropertyPriority('display') === 'important';
 
 // A display:contents wrapper has no box. Follow ordinary wrappers to
