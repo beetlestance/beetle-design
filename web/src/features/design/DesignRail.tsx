@@ -183,6 +183,7 @@ function useRows(
       current: at.id === screen && s.id === current,
       ...shownAs(stood.status, facts, fault ?? by),
       count: stood.open,
+      blocked: failed,
       unread,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });

@@ -6,7 +6,7 @@ import { useTheme } from '../../components/Theme.js';
 import { Message } from '../../components/Message.js';
 import type { RailSection } from '../../components/RailSections.js';
 import { emptySaid, StateRow } from '../../components/ScreenTree.js';
-import { filtered, statesSaid, type TreeState } from '../../components/screenRows.js';
+import { filtered, nextWaiting, statesSaid, type TreeState } from '../../components/screenRows.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useComponentChanges } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
@@ -157,5 +157,5 @@ export function componentSection(rows: Listed[], { choice, query, since }: Found
           count: found.length,
           children: <ComponentList found={found} empty={emptySaid(query, choice, since, 'component')} />,
         };
-  return { section, found, steps: stepsOf(rows, found) };
+  return { section, found, steps: stepsOf(rows, found), next: nextWaiting(rows, found) };
 }

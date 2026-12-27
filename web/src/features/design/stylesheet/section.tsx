@@ -4,7 +4,7 @@ import type { DesignPartStand } from '@beetle-design/contracts';
 import { useTheme } from '../../../components/Theme.js';
 import type { RailSection } from '../../../components/RailSections.js';
 import { emptySaid, StateRow } from '../../../components/ScreenTree.js';
-import { filtered, statesSaid, type TreeState } from '../../../components/screenRows.js';
+import { filtered, nextWaiting, statesSaid, type TreeState } from '../../../components/screenRows.js';
 import type { Steps } from '../../../components/StateSteps.js';
 import { Message } from '../../../components/Message.js';
 import { rowSaid, waitingBy, type Waiting } from '../componentRows.js';
@@ -120,5 +120,5 @@ export function styleSection(rows: TreeState[], { choice, query, since }: Found)
           count: found.length,
           children: <PageList rows={found} empty={emptySaid(query, choice, since, 'page')} />,
         };
-  return { section, found, steps: stepsOf(found.length > 0 ? found : rows) };
+  return { section, found, steps: stepsOf(found.length > 0 ? found : rows), next: nextWaiting(rows, found) };
 }

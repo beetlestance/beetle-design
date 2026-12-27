@@ -25,12 +25,11 @@ export function useReviewKeys(keys: KeyMap): void {
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const action = pressedKeys(event)
-        .map((name) => current.current[name])
-        .find((a) => a !== undefined);
-      if (!action) return;
+      const name = pressedKeys(event).find((n) => current.current[n] !== undefined);
+      if (name === undefined) return;
       event.preventDefault();
-      action();
+      // Held down, Approve would go on through states nobody looked at.
+      if (!(event.repeat && name === 'a')) current.current[name]?.();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

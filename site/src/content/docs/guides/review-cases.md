@@ -41,7 +41,8 @@ are a good place to try it.
   comments button (with the number still open), the findings button (with the number found), the
   theme of the app and help. What cannot be opened is greyed and says why.
 - **Foot of the left panel:** previous, the place ("1 / 5") and next (`k`, `j`).
-- **Foot of the right panel:** **Approve** (`a`). The keys work with the panels closed too.
+- **Foot of the right panel:** **Approve** (`a`). It opens the next in the list that still needs an
+  approval; `k` goes back to undo one. The keys work with the panels closed too.
 - **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
 - **Bottom:** the view dock, in the middle of the window: the viewport, the variant if there is one, the size (fit and width
   icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`) and **Compare**,

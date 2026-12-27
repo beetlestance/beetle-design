@@ -1,8 +1,16 @@
 /* The one search and filter of a design's Review panel, over Screens, Components and Stylesheet, and
    the sections after Screens with the way through the open one's list. */
 import type { DesignReviewResponse } from '@beetle-design/contracts';
+import { useNextToApprove } from '../../components/approveNext.js';
 import type { Folding, More, OneFind } from '../../components/ScreenTree.js';
-import { choiceIn, pickChoice, type Choice, type Since, type TreeScreen } from '../../components/screenRows.js';
+import {
+  choiceIn,
+  nextState,
+  pickChoice,
+  type Choice,
+  type Since,
+  type TreeScreen,
+} from '../../components/screenRows.js';
 import { componentSection, toComponent, useComponentRows, useHeld } from './componentSection.js';
 import { partKey, partsIn, partsSaid, waitingOnParts } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
@@ -24,10 +32,13 @@ function useOthers(workspace: ReadyWorkspace) {
   return { components, style, rows, settling: components.settling || style.since?.settling === true };
 }
 
+/** The section of what is on the stage. */
+const stagedIn = (params: URLSearchParams) =>
+  params.has('style') ? 'stylesheet' : params.has('component') ? 'components' : 'screens';
+
 /** The section the link asks for, else that of what is on the stage. */
 function openOf(params: URLSearchParams, others: { id: string }[]) {
-  const onStage = params.has('style') ? 'stylesheet' : params.has('component') ? 'components' : 'screens';
-  const asked = params.get('list') ?? onStage;
+  const asked = params.get('list') ?? stagedIn(params);
   return others.find((s) => s.id === asked)?.id ?? 'screens';
 }
 
@@ -38,7 +49,10 @@ function sectionsOf({ components, style }: ReturnType<typeof useOthers>, params:
   const open = openOf(params, others);
   const at = open === 'components' ? listed.components : open === 'stylesheet' ? listed.stylesheet : undefined;
   const first = listed.components.found[0]?.onPick ?? listed.stylesheet.found[0]?.onPick;
-  return { others, open, steps: at?.steps, first };
+  const on = stagedIn(params);
+  // What is approved is on the stage, whichever section is open.
+  const next = on === 'screens' ? undefined : listed[on].next;
+  return { others, open, steps: at?.steps, first, next, onPart: on !== 'screens' };
 }
 
 /** One way from the end of the screens' list to the states that wait on parts instead: it opens the
@@ -71,7 +85,8 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
   const review = useDesignReview(workspace.project).data;
   const held = since && { ...since, settling: since.settling || lists.settling };
   const choice = choiceIn([...screens, ...lists.rows], chosen, held);
-  const { others, open, steps, first } = sectionsOf(lists, params, { choice, query, since: held });
+  const { others, open, steps, first, next, onPart } = sectionsOf(lists, params, { choice, query, since: held });
+  useNextToApprove((onPart ? next : nextState(screens, choice, query))?.onPick);
   const sections: Folding | undefined =
     others.length > 0 ? { open, others, onOpen: (id) => change({ list: id }) } : undefined;
   // What is on view stays in the open section's list: else its first match opens.

@@ -1,8 +1,10 @@
 /* The rows of Review's side panel, one a state with what holds of it, their filter and the way through
    what it leaves. */
+import { useNextToApprove } from '../../components/approveNext.js';
 import {
   choiceIn,
   countOf,
+  nextState,
   pickChoice,
   REASON_SHOWN,
   stepsThrough,
@@ -105,6 +107,7 @@ export function useCaseList(props: ListProps) {
   const { since, changed } = useSince(props);
   const screens = props.groups.map((group) => screenOf(props, group, changed));
   const choice = choiceIn(screens, props.filter, since);
+  useNextToApprove(nextState(screens, choice)?.onPick);
   /** All, or else what has open comments, or a fix to check. */
   const toggle = () => {
     const to = (['comment', 'fixed'] as const).find((c) => countOf(screens, c) > 0);
