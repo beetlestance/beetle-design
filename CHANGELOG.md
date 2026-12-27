@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.76.0
+
+- A comment can be added on any element of a large screen. On a screen that places more than 2,000
+  components, the server knew only the first 2,000 and refused a comment on the rest. It now counts
+  each level of nesting by itself, as the drawn screen does. The same count is used for a
+  component's uses, a screen's changes and the handoff.
+- **Make next version** asks in fewer words: the picks, what else they change, and that the variants
+  are closed. When a variant changed meanwhile, the title says the next version was not made.
+
 ## 0.75.0
 
 - A design's review panel has two tabs, **Screen** and **State**. Comments, Findings, their counts and

@@ -67,6 +67,7 @@ export interface ComponentUses {
 
 export type ComponentIndex = ReadonlyMap<string, ComponentUses>;
 
+/** As web/frame/expand.ts, which counts each level of nesting by itself. */
 const DEEPEST = 8;
 const MOST_PLACED = 2000;
 /** Uses of a kind kept, in case one cannot be drawn by itself. */
@@ -205,8 +206,8 @@ interface Building {
   fixture: unknown;
   rules: Rules;
   found: Map<string, { screens: Map<string, UsedOn>; kinds: Map<string, Kind> }>;
-  /** Uses read of the screen at hand. */
-  placed: number;
+  /** By depth, the uses read of the screen at hand. */
+  placed: number[];
 }
 
 /** A use as it is read: where, and what it says. */
@@ -274,9 +275,10 @@ export function isPiece(design: Design, name: string): boolean {
 
 function place(b: Building, use: Element, at: Context) {
   const name = use.getAttribute('name') ?? '';
-  b.placed += 1;
+  const placed = (b.placed[at.depth] ?? 0) + 1;
+  b.placed[at.depth] = placed;
   const root = templateRoot(b.design, name);
-  if (!root || at.depth >= DEEPEST || b.placed > MOST_PLACED) return;
+  if (!root || at.depth >= DEEPEST || placed > MOST_PLACED) return;
   const data = use.getAttribute('data');
   const chain = data === null ? at.chain : [...at.chain, data];
   const props = propsOf(use, at.props);
@@ -327,9 +329,9 @@ function build(design: Design, profile: string): ComponentIndex {
     kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };
   const found: Building['found'] = new Map(names.map((name) => [name, { screens: new Map(), kinds: new Map() }]));
-  const b: Building = { design, fixture: design.fixtures[profile], rules, found, placed: 0 };
+  const b: Building = { design, fixture: design.fixtures[profile], rules, found, placed: [] };
   for (const { id } of design.screens) {
-    b.placed = 0;
+    b.placed = [];
     const start = { screen: id, chain: [], list: null, times: 1, address: '', props: new Map(), depth: 0 };
     for (const el of parseMarkup(design.html[id] ?? '').children) visit(b, el, { ...start, given: new Map() });
   }
