@@ -102,6 +102,11 @@ Pieces every screen uses, so a screen only arranges them.
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
   Only a mouse that moved there opens such a menu, so a button that comes under a resting pointer (the
   bar widening under Play) opens none, and the next press on a live page reaches it.
+- `components/FloatingBar.tsx`: what the chosen tool adds (Play's controls, the slider of Swipe and
+  Opacity), in its own rounded bar 8 px above the bottom bar, centred on its button, kept within the
+  bar's width and 8 px short of the right panel, and next after the bar in the tab order. It hides
+  with an unpinned bar, and a banner stands above it.
+- A status banner (`components/Banner.tsx`) has its dot on the first line of its message.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
   It stands in the middle of the window on every view, designs and screenshots, and is never wider
@@ -256,8 +261,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
   `localStorage` `beetle-design.shortcuts`) turns each off or remaps it to a free letter; with
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
-  `data-labels`) puts a short name under each icon: tiles of one
-  height whose selected background holds icon and name, with a count on the icon's corner; the bars grow with them.
+  `data-labels`) puts each icon's name under it, on a strip 24 px high and as wide as its bar, out
+  from behind the top pill and the bottom bar. The bars keep their height and buttons widen to their
+  names. A chosen one of a group fills its segment; a button alone keeps its circle. The stage and
+  the right panel start lower, and a bar too wide for the window takes a second row.
 
 ## Window sizes
 
@@ -391,8 +398,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   its upload says it was built from, else the one approved for the state, else the newest named, else the
   head (`version=`), drawn with the `ideal` profile. It can be changed in the design's caption and in
   the top bar, which reads the implementation's version, "vs", and `design v2`. **Alone** is the screenshot by itself. **Difference**
-  is off: the design is a live page, so there are no pixels to compare. Swipe and Opacity add a
-  "Design, Implementation" slider to the dock (`ShareRange`); Swipe's is the divider's place from the left. A pair of
+  is off: the design is a live page, so there are no pixels to compare. Swipe and Opacity float a
+  slider between the Design and Implementation icons above their button (`ShareRange`); Swipe's is the divider's place from the left. A pair of
   pictures stands in the middle of the stage's height. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
@@ -622,7 +629,8 @@ are off; a variant alone has no Inspect. With a [component](#components-in-revie
   does nothing on the first. Comment and Inspect press as before; Inspect says **Goes to** under
   Behaviour, and that row opens the place.
 
-While Play is on, the bar has, after the modes (`features/design/{usePlay,PlayControls}.ts*`):
+While Play is on, a bar floats above its button (`features/design/{usePlay,PlayControls}.ts*`,
+[FloatingBar](#shared-look)) with:
 
 - **Back** (`u`), to the last place of this play; off when there is none. **Restart** (`o`), to the
   link's flow's start, else to the actor's, else to where this play started; off when already there.
@@ -647,12 +655,6 @@ With the focus in the page, a plain press of a letter, digit, `?`, `/`, `+`, `=`
 the viewer (`pressed`, `web/frame/play-protocol.ts`) and acts as the reader's shortcut would, by
 their settings; not with Ctrl, ⌘ or Alt, held down, or typed in a field or editable text. Tab, Enter,
 Space and the arrows stay the page's. Leaving Play gives the focus back to the viewer.
-
-The bar stays in one row: below 1100 px it leaves out the surround while Play is on, and below
-1000 px Fit, Width and 1:1 too. There a bar that also compares (on variants) leaves out the sizes
-(`v`), Focus, Pin and the names in the flow and View as menus. With View as, the bar also leaves out
-the sizes below 1240 px and cuts its two names short below 1440 px. A bar that still does not fit
-takes a second line below 1000 px and scrolls sideways above.
 
 A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
 the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,

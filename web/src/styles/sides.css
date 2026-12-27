@@ -259,15 +259,7 @@ button.dz-back {
   height: 14px;
 }
 .sd-range {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-8);
-  padding: 0 var(--space-8);
-  color: var(--body);
-  font-size: var(--font-size-12);
-}
-.sd-range input {
-  width: 140px;
+  width: 96px;
+  margin: 0;
   accent-color: var(--ink);
 }
