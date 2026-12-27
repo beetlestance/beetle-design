@@ -172,7 +172,7 @@
     white-space: nowrap;
   }
   :root[data-labels='on'] .rv-stage,
-  :root[data-labels='on'] .rv.dz > .dz-stage {
+  :root[data-labels='on'] .rv.dz > .dz-stage:where(:not(.is-talk)) {
     padding-bottom: 152px;
     --avail: calc(100dvh - var(--stage-top) - 152px - 30px);
   }

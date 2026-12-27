@@ -300,7 +300,8 @@ the flow's start instead. Other projects' phone designs and screenshots, and the
 
 From 768 px, screens are arranged by their own width with CSS container queries, three ways: wide
 (1240 px and more), medium (1000 to 1239 px: the right panel stands under the picture, the Matrix
-stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are in
+stacks) and upright tablet (below 1000 px: the bottom bar wraps; while comparing or with variants
+picked its groups stand closer, to keep one line). The limits are in
 `components/arrangement.ts`; queries repeat the numbers.
 
 ## Matrix and Checks

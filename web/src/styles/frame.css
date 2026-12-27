@@ -160,11 +160,35 @@
     overflow: visible;
   }
   .rv-stage,
-  .rv.dz > .dz-stage {
+  /* With the right panel docked the stage already ends above it (design.css). */
+  .rv.dz > .dz-stage:where(:not(.is-talk)) {
     padding-bottom: 132px;
   }
   .rv-stage {
     --avail: calc(100dvh - var(--stage-top) - 132px - 30px);
+  }
+  /* Comparing, or with variants picked, the groups stand closer and stay in one line. */
+  .rv-dock:has(.cmpbar.is-on, .vr-picks) {
+    gap: var(--space-4);
+  }
+}
+/* An upright tablet's width: the lines between the groups and some of their room are left out. */
+@container screen (width <= 860px) {
+  .rv-dock:has(.cmpbar.is-on, .vr-picks) {
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+  .rv-dock:has(.cmpbar.is-on, .vr-picks) .dock-sep {
+    display: none;
+  }
+  .rv-dock:has(.vr-picks) .swatches {
+    padding: 0;
+  }
+  .rv-dock .vr-picks {
+    gap: var(--space-2);
+  }
+  .rv-dock .vr-picks .btn {
+    padding-inline: var(--space-8);
   }
 }
 

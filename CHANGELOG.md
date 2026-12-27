@@ -28,7 +28,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - So do Findings, Compare (Difference now shows After beside it), Compare with design, Export comments,
   Keyboard shortcuts and the message for placing a pin by keyboard, which the comment box no longer covers.
 - Comparing shows every capture of an ambiguous pair side by side, and a failed image or review is said as
-  drawn. The comment box no longer opens behind the screen list on a narrow window.
+  drawn. The comment box no longer opens behind the screen list on a narrow window. On a tablet the right
+  panel stays while comparing, the pictures stand above it and the bottom bar keeps one line.
 - Comparing two versions of a design with nothing changed says "Nothing changed." once.
 - A dot beside wrapped text stands on the first line.
 - Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they
