@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment } from '../../components/Segment.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { Surrounds } from '../review/Dock.js';
 import { LoupeIcon } from '../review/matrix/LoupeIcon.js';
 import { FRAMES, type Frame, type Surround } from '../review/useViewPrefs.js';
@@ -115,7 +114,6 @@ export function MatrixBar(props: {
         onClick={props.onMagnifier}
       >
         <LoupeIcon />
-        <ShortLabel text="Magnifier" />
       </button>
       {props.extra}
       <Surrounds value={props.surround} onPick={props.onSurround} />

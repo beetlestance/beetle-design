@@ -2,7 +2,6 @@ import { tip } from '../../components/HoverLabel.js';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { ComparePicker } from './compare/ComparePicker.js';
 import { useCompareLink } from './compare/link.js';
 import { VersionPicker } from './VersionPicker.js';
@@ -23,7 +22,6 @@ export function PathBar(props: {
     <nav className="rv-path" aria-label="Path" data-part="path">
       <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
         <Icon name="home" />
-        <ShortLabel text="Projects" />
       </Link>
       <span className="crumb-sep" aria-hidden="true">
         /

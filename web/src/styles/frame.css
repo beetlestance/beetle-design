@@ -128,6 +128,10 @@
   border-radius: var(--pill);
   transform: translateX(-50%);
 }
+/* A group of the bar takes no box of its own. */
+.dock-part {
+  display: contents;
+}
 .rv-dock .dock-btn,
 .rv-dock .btn {
   flex: none;

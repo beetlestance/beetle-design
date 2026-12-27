@@ -16,8 +16,10 @@ export function Banner(props: BannerProps) {
   // At the end of the body, so that it stands by the window and not by the screen's own box.
   return createPortal(
     <div className={['banner', tone, className].filter(Boolean).join(' ')} role={tone === 'fail' ? 'alert' : 'status'}>
-      <StatusDot tone={tone} />
-      <div className="banner-text">{children}</div>
+      <div className="banner-text">
+        <StatusDot tone={tone} />
+        {children}
+      </div>
       {action}
     </div>,
     document.body,

@@ -17,6 +17,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - In the handoff dialog, each row's name, reason and badge no longer touch.
 - Comparing two versions of a design with nothing changed says "Nothing changed." once.
 - A dot beside wrapped text stands on the first line.
+- Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they
+  belong to. The bottom bar keeps its shape and width, and no longer drops controls while Play is on.
+- **Show labels** puts the names on a strip below the top bar and the bottom bar. The bars keep their
+  height, and a chosen one of a group fills its whole segment.
+- The dot of a banner stands on the first line of its message.
 
 ## 0.78.0
 
