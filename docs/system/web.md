@@ -1099,6 +1099,7 @@ sees the project. The name is a stamp (`stamp.ts`): the screen's page and compon
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
 (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins and `RUN`. Raise `RUN` in `frames.ts` when the worker
 or its checks change what a drawing would report. Both the viewer and renderer use it.
+Headless Shell uses generation 10 so results from generation 9 are recalculated on demand.
 
 After the first paint, a version asks once for every name of its checks and Break UI runs; Checks asks for readings. Coverage advances through
 pending combinations with a cursor and revisits skipped ones when saved results arrive.

@@ -12,7 +12,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The worker draws both versions side by side in sandboxed Chromium Headless Shell.
   It captures PNGs only for pixel comparisons and previews. Compose now allows two CPUs
   and 1 GiB of memory. Update the renderer seccomp profile alongside the image.
-  The first comparison and checks after upgrading recalculate saved results.
+  After upgrading, comparisons, Checks, Styles in use and Break UI use fresh results.
 
 - Accessibility checks spend less time scanning hidden menus and lists. The worker reuses
   parsed CSS selectors across drawings and keeps fewer hidden elements for axe to inspect.
@@ -34,8 +34,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - Accessibility checks spend less time reading styles on screens with many hidden states.
   Worker logs separate page preparation, rule execution and restoration.
-- When a preview or requested analysis is waiting, comparison leaves extra checks on the
-  drawing for the next pass over missing results or a direct request.
 
 ## 0.80.0
 
