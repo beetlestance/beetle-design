@@ -280,13 +280,18 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Edit reply: the pencil at the end of one's own reply, sized as the comment's own Edit. */
+/* Edit reply: the pencil ends the first line of one's own reply, sized as the comment's own Edit. */
+.cm-res:has(.cm-reword) {
+  position: relative;
+  padding-right: 30px;
+}
 .cm-res .icon-btn.cm-reword {
+  position: absolute;
+  top: calc((1lh - 26px) / 2);
+  right: 0;
   width: 26px;
   height: 26px;
-  margin: calc(-1 * var(--space-6)) 0 calc(-1 * var(--space-6)) var(--space-4);
   color: var(--mute);
-  vertical-align: middle;
 }
 .cm-res .icon-btn.cm-reword:hover {
   color: var(--ink);
