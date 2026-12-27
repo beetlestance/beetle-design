@@ -14,6 +14,8 @@ export interface Approving {
   why?: string | undefined;
   /** Said above Approve, such as what changed since the last approval. */
   said?: string[] | undefined;
+  /** Said beside Approve, such as how much of a screen is approved. */
+  beside?: string | undefined;
   /** The button's words where it approves more than what is on view. */
   label?: string | undefined;
   /** Said in place of who approved and when. */
@@ -23,7 +25,8 @@ export interface Approving {
   /** Nothing to approve yet, or a save is on its way. */
   off?: boolean;
   onApprove: () => void;
-  onUndo: () => void;
+  /** Left out where Undo would take back approvals made one at a time. */
+  onUndo?: (() => void) | undefined;
 }
 
 export const ApprovingContext = createContext<Approving | undefined>(undefined);
@@ -80,7 +83,7 @@ function Waiting({ onAsk, ...settles }: Settles & { onAsk: () => void }) {
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
-  const { approved, approvedAs, said, waiting, onUndo } = approving;
+  const { approved, approvedAs, beside, said, waiting, onUndo } = approving;
   return (
     <nav className={`ap-foot${said || waiting ? ' has-said' : ''}`} aria-label="Review">
       {said?.map((line) => (
@@ -95,12 +98,17 @@ export function ApproveFoot() {
             <span className="cm-dot" aria-hidden="true" />
             <span>{approvedAs ?? <Approved {...approved} />}</span>
           </span>
-          <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>
-            Undo
-          </button>
+          {onUndo && (
+            <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>
+              Undo
+            </button>
+          )}
         </p>
       ) : (
-        <Approve {...approving} />
+        <>
+          {beside !== undefined && <p className="ap-said ap-beside">{beside}</p>}
+          <Approve {...approving} />
+        </>
       )}
     </nav>
   );

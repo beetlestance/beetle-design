@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.75.0
+
+- A design's review panel has two tabs, **Screen** and **State**. Comments, Findings, their counts and
+  Approve are about the one that is open. State is the one on view. Screen lists the comments of
+  every state with the state's name, Break UI's findings and how many findings each state has.
+- **Approve** on the Screen tab approves every state that still waits, after asking.
+- `PUT /design/approvals` takes states without a component or page.
+
 ## 0.74.0
 
 - A comment on a design's screen shows, with its pin, only on the state it was made on, and where a

@@ -57,11 +57,8 @@ export function VariantsPanels(props: {
           version={workspace.design.versionId}
           checked={checked}
           reviewing={reviewing}
-          tabs={tabs}
-          ran={false}
-        >
-          {null}
-        </DesignChecks>
+          frame={{ tabs, onHide: () => reviewing.setPanel('none') }}
+        />
       )}
       {drawn && checked.runner}
       {reviewing.panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}

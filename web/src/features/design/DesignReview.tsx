@@ -35,7 +35,8 @@ import { toPage } from './stylesheet/section.js';
 import { StylesheetReview } from './stylesheet/StylesheetReview.js';
 
 export type { ReviewView };
-import { unresolvedHere, useReviewing, type Reviewing } from './useReviewing.js';
+import { useReviewing, type Reviewing } from './useReviewing.js';
+import { countsOf, useScoped } from './useScope.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -115,13 +116,13 @@ function Stage(props: {
   );
 }
 
-function useCommentKeys(reviewing: Reviewing) {
+function useCommentKeys(reviewing: Reviewing, approve: () => void) {
   // In full screen nothing of the panel is there to show what a key did.
   const keys = {
     t: () => reviewing.toggle('comments'),
     h: () => reviewing.toggle('checks'),
     c: reviewing.newComment,
-    a: reviewing.approve,
+    a: approve,
   };
   useReviewKeys(reviewing.play?.full ? {} : keys);
 }
@@ -152,8 +153,8 @@ type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs' | 'view'> & {
   percent: number;
   chrome: StageChrome;
   list: ReturnType<typeof useList>;
-  /** The Findings tab's count. */
-  counted: number | undefined;
+  /** The tabs' counts. */
+  counts: ReturnType<typeof countsOf>;
 };
 
 /** Around the stage: the list at the left, the panels at the right and the bar. */
@@ -174,8 +175,8 @@ function Around(props: AroundProps) {
         tabs={
           <PanelTabs
             tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
-            comments={unresolvedHere(reviewing)}
-            findings={props.counted}
+            comments={props.counts.comments}
+            findings={props.counts.findings}
             onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
           />
         }
@@ -196,9 +197,12 @@ function Screen({ workspace, screen }: ScreenProps) {
   const { look, state, run, inspect: inspecting } = view;
   const at = { screen, state, run, inspect: inspecting, look, play: view.play };
   const reviewing = useReviewing(workspace, at);
-  useCommentKeys(reviewing);
+  const scoped = useScoped(workspace, { screen, look }, reviewing);
+  useCommentKeys(reviewing, scoped.approve);
   const inspect = useModes(view, `${screen.id}/${state.id}`);
-  const marked = (reviewing.panel === 'checks' || reviewing.panel === 'none') && !run && !inspecting;
+  // Break UI's findings are listed for the whole screen, so they are marked beside that list alone.
+  const listed = reviewing.panel === 'checks' && scoped.whole !== undefined;
+  const marked = (listed || reviewing.panel === 'none') && !run && !inspecting;
   const breaks = useBreakLook(workspace, screen, { ...look, state, marked });
   const zoom = useBoardZoom(`${screen.id}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
@@ -219,7 +223,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     fixture: breaks.fixture,
     conditions: breaks.conditions,
   };
-  const counted = findingsCount(checked, breaks.left.length);
+  const counts = countsOf(scoped, reviewing, findingsCount(checked), breaks.left.length);
   const list = useList(workspace, screen, view);
   // In full screen only the page and the pill are there.
   const { full } = view.play;
@@ -232,7 +236,7 @@ function Screen({ workspace, screen }: ScreenProps) {
           screen={screen.id}
           at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
         >
-          <DesignTalk {...{ reviewing, checked }} broke={counted.broke} />
+          <DesignTalk {...{ reviewing, checked, counts }} />
         </DesignTop>
       )}
       <Stage
@@ -245,8 +249,8 @@ function Screen({ workspace, screen }: ScreenProps) {
         <FullPill play={view.play} />
       ) : (
         <Around
-          {...{ workspace, view, screen, checked, breaks, reviewing, elements, inspect, zoom, percent, chrome, list }}
-          counted={counted.tab}
+          {...{ workspace, view, screen, checked, breaks, reviewing, scoped, elements, inspect }}
+          {...{ zoom, percent, chrome, list, counts }}
         />
       )}
     </>

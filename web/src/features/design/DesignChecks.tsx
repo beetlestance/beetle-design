@@ -106,18 +106,18 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
   );
 }
 
-/** The panel's frame: its tabs, the way to hide it and what is on view. */
-export function FindingsPanel({
-  tabs,
-  onHide,
-  children,
-}: {
+interface Frame {
   tabs: ReactNode;
+  /** Over the tabs: whether the panel is about the screen or the state. */
+  scope?: ReactNode;
   onHide: () => void;
-  children: ReactNode;
-}) {
+}
+
+/** The panel's frame: its tabs, the way to hide it and what is on view. */
+export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { children: ReactNode }) {
   return (
     <section className="rv-comments dz-comments dz-checks" aria-label="Findings">
+      {scope}
       <div className="thread-head">
         {tabs}
         <button
@@ -167,23 +167,16 @@ export function DesignChecks(props: {
   version: string;
   checked: CheckedHere;
   reviewing: Reviewing;
-  /** The panel's tabs. */
-  tabs: ReactNode;
-  /** Break UI: before the checks once it has run, else after them. */
-  children: ReactNode;
-  ran: boolean;
+  frame: Frame;
 }) {
-  const { title, version, checked, reviewing, tabs, children, ran } = props;
-  const checks = <Checked checked={checked} version={version} reviewing={reviewing} />;
+  const { title, version, checked, reviewing, frame } = props;
   return (
-    <FindingsPanel tabs={tabs} onHide={() => reviewing.setPanel('none')}>
+    <FindingsPanel {...frame}>
       <div className="pn-case">
         <h2>{title}</h2>
       </div>
-      {ran && children}
-      {checks}
-      {!ran && children}
-      {!ran && <p className="pn-where">Checked in {foundIn([checked.result])}</p>}
+      <Checked checked={checked} version={version} reviewing={reviewing} />
+      <p className="pn-where">Checked in {foundIn([checked.result])}</p>
     </FindingsPanel>
   );
 }
