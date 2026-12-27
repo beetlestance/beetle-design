@@ -83,14 +83,16 @@ export interface ApproveParts {
   version: string | null;
   /** Approve them by themselves, settling no state. */
   alone?: boolean;
+  /** States approved in the same action. */
+  states?: { screen: string; states: string[] }[];
 }
 
-async function writeParts(project: string, { components, pages, version, alone }: ApproveParts) {
+async function writeParts(project: string, { components, pages, version, alone, states }: ApproveParts) {
   const path = `${pathOf(project)}/approvals`;
   if (version !== null)
     return void (await write(
       path,
-      await json('PUT', { version, components, pages, ...(alone && { alone }) }),
+      await json('PUT', { version, components, pages, ...(alone && { alone }), ...(states?.length && { states }) }),
       checkDesignApprovalsResponse,
     ));
   const query = new URLSearchParams({ components: components.join(','), pages: pages.join(',') });

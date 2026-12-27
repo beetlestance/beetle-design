@@ -1344,7 +1344,11 @@ difference; a page side by side or alone. Its panel is the part's own, with **Us
 a part that would settle states asks first: **Only Button** approves it alone, **Button and 5
 states** settles them too. Where states it changed wait on other parts, the question says so ("74 more
 also need Tag"), and so does the foot of the approved part ("74 states also need Tag"). A part that
-settles none yet is approved at once. **Undo** takes back either.
+has no state to take along is approved at once. **Undo** takes back either. States that wait on screens that use
+the part, where something else changed too, are offered with it (`partStates.ts`): the question counts them and says
+what else changed ("shared styles and 2 components"), and each gets an approval of its own. One with a
+comment not yet fixed is left to its screen. Once the part is approved, a line at the foot, "180 states using
+it wait", asks about them again.
 
 ### The Screens line
 

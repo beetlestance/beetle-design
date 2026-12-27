@@ -126,8 +126,8 @@ export async function readDesignReview(
   const stateStatuses = only(stands.stateStatuses);
   const lapsed = stands.lapsed.filter((id) => screen === undefined || id === screen);
   const lapsedStates = only(stands.lapsedStates);
-  const changes = here(stands.partChanges);
-  const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts: stands.parts, partChanges: changes };
+  const changes = { partChanges: here(stands.partChanges), mixedChanges: here(stands.mixedChanges) };
+  const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts: stands.parts, ...changes };
   const value = { comments, decisions, sorted, ...standings, people, you };
   return { ok: true, value: { ...value, gone: stands.gone.filter((g) => shown.has(g.comment)) } };
 }

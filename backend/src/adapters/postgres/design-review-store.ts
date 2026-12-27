@@ -142,15 +142,17 @@ type Parts = Pick<DesignReviewStore, 'approveParts' | 'clearParts'>;
 
 function parts(pool: pg.Pool): Parts {
   return {
-    approveParts: (projectId, approvals) =>
+    approveParts: (projectId, approvals, decisions) =>
       transaction(pool, async (sql) => {
         if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
         for (const a of approvals) await sql.query(q.approvePart, [projectId, partKey(a), JSON.stringify(a)]);
+        for (const d of decisions) await sql.query(q.decide, [projectId, decisionKey(d), JSON.stringify(d)]);
         return 'done';
       }),
-    clearParts: (projectId, keys) =>
+    clearParts: (projectId, keys, decisions) =>
       transaction(pool, async (sql) => {
         for (const key of keys) await sql.query(q.clearPart, [projectId, key]);
+        for (const d of decisions) await sql.query(q.clear, [projectId, decisionKey(d)]);
       }),
   };
 }

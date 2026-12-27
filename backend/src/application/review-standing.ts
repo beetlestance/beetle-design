@@ -11,6 +11,7 @@ import type { DesignVersion } from '../ports/design-store.js';
 import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 import type { CarryDeps } from './carried-approvals.js';
 import { readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
+import { mixedChanges } from './mixed-changes.js';
 import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { partStands } from './part-approvals.js';
 import { stateDecisions } from './state-decisions.js';
@@ -63,7 +64,7 @@ function addressesIn(files: ReadonlyMap<string, string>, at: string) {
 
 type Standing = Pick<
   DesignReviewResponse,
-  'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates' | 'parts' | 'partChanges'
+  'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates' | 'parts' | 'partChanges' | 'mixedChanges'
 > & {
   /** The approvals that came along with states that moved. */
   moved: Approvals['moved'];
@@ -134,7 +135,7 @@ async function standing(deps: StandingDeps, at: Place, review: Stored, version: 
     at.direction === undefined
       ? await partStands(deps, at.project, version.id, { approvals: review.parts, comments: review.comments })
       : [];
-  const { lapsed, moved, unasked } = approvals;
+  const { lapsed, moved, unasked, partChanges } = approvals;
   const holding = approvals.decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   const lapsedStates = Object.fromEntries(
     [...screens].flatMap(([screen, states]) => {
@@ -149,6 +150,11 @@ async function standing(deps: StandingDeps, at: Place, review: Stored, version: 
     lapsedStates,
     moved,
     parts,
-    partChanges: approvals.partChanges,
+    partChanges,
+    mixedChanges: await mixedChanges(deps, at.project, version.id, {
+      decisions: approvals.decisions,
+      lapsedStates,
+      partChanges,
+    }),
   };
 }

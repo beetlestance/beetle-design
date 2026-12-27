@@ -17,7 +17,8 @@
     "lapsed",
     "lapsedStates",
     "parts",
-    "partChanges"
+    "partChanges",
+    "mixedChanges"
   ],
   "properties": {
     "comments": {
@@ -248,6 +249,57 @@
               }
             },
             "description": "Those of them not approved as they are: approving them all makes the state's approval hold."
+          }
+        }
+      }
+    },
+    "mixedChanges": {
+      "type": "array",
+      "maxItems": 20000,
+      "description": "States approved at an earlier version, not in partChanges, on a screen that draws components or pages changed since: something else changed there too, so each needs an approval of its own.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["screen", "states", "by", "beside"],
+        "properties": {
+          "screen": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "states": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            }
+          },
+          "by": {
+            "type": "array",
+            "maxItems": 600,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "name"],
+              "properties": {
+                "kind": {
+                  "enum": ["component", "page"]
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                }
+              }
+            },
+            "description": "The components and pages of the version, changed since, that the screen draws."
+          },
+          "beside": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "enum": ["styles", "markup", "pieces", "removed", "content", "design", "states"]
+            },
+            "description": "What else changed: shared styles, the screen's own markup, private pieces, components that are gone, content, themes or sizes, or the screen's entry in states.json."
           }
         }
       }

@@ -3,6 +3,7 @@
    Styles: styles/comments.css. */
 import { createContext, useContext, useId } from 'react';
 import { when } from '../features/home/when.js';
+import { settledCount, type Settles } from './ApproveDialog.js';
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 
@@ -17,6 +18,8 @@ export interface Approving {
   label?: string | undefined;
   /** Said in place of who approved and when. */
   approvedAs?: string | undefined;
+  /** What is on view is approved, and states of screens that use it are not. */
+  waiting?: (Settles & { onAsk: () => void }) | undefined;
   /** Nothing to approve yet, or a save is on its way. */
   off?: boolean;
   onApprove: () => void;
@@ -59,17 +62,32 @@ function Approve({ why, off, label, onApprove }: Approving) {
   );
 }
 
+/** "180 states using it wait", and the button that asks about them. */
+function Waiting({ onAsk, ...settles }: Settles & { onAsk: () => void }) {
+  const count = settledCount(settles);
+  const states = count === 1 ? '1 state' : `${count} states`;
+  return (
+    <p className="ap-approved">
+      <span className="ap-who">{`${states} using it ${count === 1 ? 'waits' : 'wait'}`}</span>
+      <button type="button" className="btn ghost" aria-label={`Approve ${states} using it`} onClick={onAsk}>
+        Approve
+      </button>
+    </p>
+  );
+}
+
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
-  const { approved, approvedAs, said, onUndo } = approving;
+  const { approved, approvedAs, said, waiting, onUndo } = approving;
   return (
-    <nav className={`ap-foot${said ? ' has-said' : ''}`} aria-label="Review">
+    <nav className={`ap-foot${said || waiting ? ' has-said' : ''}`} aria-label="Review">
       {said?.map((line) => (
         <p key={line} className="ap-said">
           {line}
         </p>
       ))}
+      {waiting && <Waiting {...waiting} />}
       {approved ? (
         <p className="ap-approved">
           <span className="ap-who is-approved">
