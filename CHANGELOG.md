@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Installation's Members: a person without an installation role reads "Set by organisation" instead of "None", and
+  each of their organisations is a link to its own Members, where that role is changed.
+- Checks: a screen with no problems says so in the middle of the panel, for designs and implementations alike.
+
 ## 0.66.2
 
 - After a start, the backend prepares the review of the five designs worked on last, so that the first person to
