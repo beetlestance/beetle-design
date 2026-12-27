@@ -1,6 +1,6 @@
 {
   "name": "@beetle-design/contracts",
-  "version": "0.66.1",
+  "version": "0.66.2",
   "private": true,
   "sideEffects": false,
   "type": "module",
