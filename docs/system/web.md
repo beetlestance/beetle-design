@@ -1069,6 +1069,13 @@ blend, not hidden) is not counted, its shapes standing in its place. What lies b
 box that scrolls, where no scrolling brings it, is not counted either. A new screen or state is changed without drawing;
 so is every state where themes, sizes or direction changed. One difference settles a state.
 
+The fingerprint walk shares each box's geometry, visibility and overflow readings across
+clipping, accessible text and scroll checks. SVG groups pass their computed style to the
+shape reader. For interaction selectors with a required subject class, the walk asks the
+browser to match the full selector on candidate elements. Escaped, scope-sensitive and
+ambiguous selectors keep document-wide matching. Neither measurements nor matching
+elements are reused across drawings.
+
 The viewer reads unresolved names through `results/find` every three seconds while the project
 has comparison work. A difference settles that candidate immediately. A missing final answer
 or three failed reads leaves the state unconfirmed. Changing the view releases the subscription.

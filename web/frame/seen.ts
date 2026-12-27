@@ -28,6 +28,8 @@ interface Around {
 
 interface Going {
   scrollable: boolean;
+  x: number;
+  y: number;
   out: { push: (line: string) => void };
   interactions: Interactions;
   range: Range;
@@ -36,8 +38,8 @@ interface Going {
 
 const round = (v: number) => Math.round(v);
 
-const boxOf = (r: DOMRect) =>
-  `${round(r.left + window.scrollX)},${round(r.top + window.scrollY)},${round(r.width)},${round(r.height)}`;
+const boxOf = (r: DOMRect, origin: Going) =>
+  `${round(r.left + origin.x)},${round(r.top + origin.y)},${round(r.width)},${round(r.height)}`;
 
 /** Whether nothing of a box is left inside what cuts it. */
 const cutAway = (r: DOMRect, clip: Area | undefined) =>
@@ -96,24 +98,20 @@ const ofPage = (el: Element) => el === document.documentElement || el === docume
 
 const EVERYWHERE: Area = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
 
-/** The edges an element cuts at; undefined where it cuts at none. */
-function cutting(r: DOMRect, style: CSSStyleDeclaration): Area | undefined {
-  const [x, y] = [cuts(style.overflowX), cuts(style.overflowY)];
-  if (!x && !y) return undefined;
+// Share each box's layout and overflow reads between the fingerprint,
+// clipping, screen reader text and screenshot eligibility checks.
+function measure(el: Element, style: CSSStyleDeclaration) {
+  const { overflowX, overflowY, visibility } = style;
   return {
-    left: x ? r.left : EVERYWHERE.left,
-    right: x ? r.right : EVERYWHERE.right,
-    top: y ? r.top : EVERYWHERE.top,
-    bottom: y ? r.bottom : EVERYWHERE.bottom,
+    style,
+    rect: el.getBoundingClientRect(),
+    visible: visibility === 'visible',
+    x: cuts(overflowX),
+    y: cuts(overflowY),
+    scroll: scrolls(overflowX) || scrolls(overflowY),
   };
 }
-
-/** For a box that scrolls, how far back it can be scrolled; undefined for any other. */
-function scrolled(el: Element, r: DOMRect, style: CSSStyleDeclaration): Area | undefined {
-  if (ofPage(el) || !(scrolls(style.overflowX) || scrolls(style.overflowY))) return undefined;
-  const back = reachBack(el);
-  return { ...EVERYWHERE, left: r.left - back.x, top: r.top - back.y };
-}
+type Box = ReturnType<typeof measure>;
 
 const bothOf = (a: Area, b: Area): Area => ({
   left: Math.max(a.left, b.left),
@@ -122,52 +120,61 @@ const bothOf = (a: Area, b: Area): Area => ({
   bottom: Math.min(a.bottom, b.bottom),
 });
 
-/** Where an element leaves its insides to be seen, within what was so around it. */
-function clippedBy(el: Element, rect: DOMRect, style: CSSStyleDeclaration, was: Clip): Clip {
-  const cut = cutting(rect, style);
-  const back = scrolled(el, rect, style);
-  const clip = cut ? bothOf(was ?? EVERYWHERE, cut) : was;
-  return back ? bothOf(clip ?? EVERYWHERE, back) : clip;
+function cutting({ rect, x, y }: Box, was: Clip): Clip {
+  if (!x && !y) return was;
+  return bothOf(was ?? EVERYWHERE, {
+    left: x ? rect.left : EVERYWHERE.left,
+    right: x ? rect.right : EVERYWHERE.right,
+    top: y ? rect.top : EVERYWHERE.top,
+    bottom: y ? rect.bottom : EVERYWHERE.bottom,
+  });
 }
 
-/** What is inside this element is drawn with. A box that scrolls cuts nothing a reader can get to. */
-function within(el: Element, rect: DOMRect, style: CSSStyleDeclaration, around: Around): Around {
+/** Where an element leaves its insides to be seen, within what was so around it. */
+function clippedBy(el: Element, box: Box, was: Clip): Clip {
+  const clip = cutting(box, was);
+  if (!box.scroll || ofPage(el)) return clip;
+  const { rect } = box;
+  const back = reachBack(el);
+  return bothOf(clip ?? EVERYWHERE, { ...EVERYWHERE, left: rect.left - back.x, top: rect.top - back.y });
+}
+
+function within(el: Element, box: Box, around: Around): Around {
   // What is placed out of the flow is not cut by the boxes of the flow it left.
-  const loose = style.position === 'absolute' || style.position === 'fixed';
-  const own = effectsOf(style);
+  const position = box.style.position;
+  const loose = position === 'absolute' || position === 'fixed';
+  const own = effectsOf(box.style);
   return {
-    clip: clippedBy(el, rect, style, loose ? undefined : around.clip),
+    clip: clippedBy(el, box, loose ? undefined : around.clip),
     effects: own ? `${around.effects}[${own}]` : around.effects,
   };
 }
 
 /** A box a pixel or two high or wide that cuts all inside: text for a screen reader alone. */
-const spoken = (el: Element, style: CSSStyleDeclaration) =>
-  cuts(style.overflowX) &&
-  cuts(style.overflowY) &&
-  (el as HTMLElement).offsetWidth <= 2 &&
-  (el as HTMLElement).offsetHeight <= 2;
+const spoken = (el: Element, box: Box) =>
+  box.x && box.y && (el as HTMLElement).offsetWidth <= 2 && (el as HTMLElement).offsetHeight <= 2;
 
 const WORD = /\S+/g;
 
 /** Each word of a text node where it stands, so that how the text is split into nodes does not count. */
-function words(node: Text, set: string, around: Around, { range, out }: Going) {
+function words(node: Text, set: string, around: Around, going: Going) {
+  const { range, out } = going;
   for (const match of node.data.matchAll(WORD)) {
     range.setStart(node, match.index);
     range.setEnd(node, match.index + match[0].length);
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && !cutAway(r, around.clip));
     if (rects.length === 0) continue;
-    const at = rects.map((r) => `${boxOf(r)}${cutTo(r, around.clip)}`).join(' ');
+    const at = rects.map((r) => `${boxOf(r, going)}${cutTo(r, around.clip)}`).join(' ');
     out.push(`t ${match[0]} ${at} ${set}${around.effects}`);
   }
 }
 
 /** What the element itself draws or says. */
-function own(el: Element, rect: DOMRect, style: CSSStyleDeclaration, around: Around, going: Going) {
-  const box = boxOf(rect);
+function own(el: Element, { rect, style, visible }: Box, around: Around, going: Going) {
+  const box = boxOf(rect, going);
   const said = semanticsOf(el);
   if (said) going.out.push(`s ${said} ${box}`);
-  if (style.visibility !== 'visible' || cutAway(rect, around.clip)) return;
+  if (!visible || cutAway(rect, around.clip)) return;
   const at = `${box}${cutTo(rect, around.clip)}${around.effects}`;
   const paint = paintOf(el, style);
   if (paint && rect.width > 0 && rect.height > 0) going.out.push(`p ${at} ${paint}`);
@@ -184,20 +191,20 @@ function walk(el: Element, around: Around, going: Going) {
   if (going.boxes.hidden(el)) return;
   const style = getComputedStyle(el);
   if (style.display === 'none') return;
-  const rect = el.getBoundingClientRect();
-  if (!going.scrollable && (scrolls(style.overflowX) || scrolls(style.overflowY))) {
+  const box = measure(el, style);
+  if (!going.scrollable && box.scroll) {
     going.scrollable = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
   }
-  own(el, rect, style, around, going);
+  own(el, box, around, going);
   // A drawing's insides are read with its picture.
   if (el.localName === 'svg') return;
-  if (spoken(el, style)) return void going.out.push(`sr ${el.textContent.replace(/\s+/g, ' ').trim()}`);
-  inner(el, style, within(el, rect, style, around), going);
+  if (spoken(el, box)) return void going.out.push(`sr ${el.textContent.replace(/\s+/g, ' ').trim()}`);
+  if (el.firstChild) inner(el, box, within(el, box, around), going);
 }
 
 /** The element's children and its text. */
-function inner(el: Element, style: CSSStyleDeclaration, inside: Around, going: Going) {
-  if (style.visibility !== 'visible') {
+function inner(el: Element, { style, visible }: Box, inside: Around, going: Going) {
+  if (!visible) {
     for (const child of el.children) walk(child, inside, going);
     return;
   }
@@ -252,6 +259,8 @@ export function seenHash(): string {
   const boxes = new Boxes();
   const going: Going = {
     scrollable: false,
+    x: window.scrollX,
+    y: window.scrollY,
     out,
     boxes,
     interactions: interactionStyles(boxes),
