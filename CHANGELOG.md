@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.65.1
+
+- The newest named version can be approved again while a draft after it exists. Any save after naming a
+  version made it read only.
+- Setting one value in a JSON file of a design keeps a file written on one line that way. A large one
+  could be refused as larger than 256 KiB, for its new indentation alone.
+
 ## 0.65.0
 
 - A list's rows can carry their own attributes: `data-attr-*` also fills `data-<name>`, `name`,

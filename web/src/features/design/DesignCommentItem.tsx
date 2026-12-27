@@ -41,11 +41,11 @@ interface ItemProps {
   n?: number;
 }
 
-/** On an older version, which does not show the fix yet: the way to the newest one, at this comment. */
+/** On a version from before the fix, which does not show it yet: the way to the newest one, at this comment. */
 function SeeFix({ workspace, placed: { comment: c } }: ItemProps) {
   const [search] = useSearchParams();
   const fixed = workspace.answer.versions.find((v) => v.id === c.resolution?.version);
-  if (workspace.direction || !workspace.older || !fixed || fixed.seq <= workspace.version.seq) return null;
+  if (workspace.direction || !fixed || fixed.seq <= workspace.version.seq) return null;
   const now = { version: undefined, state: c.state, comment: c.id, panel: 'comments' };
   return (
     <>
