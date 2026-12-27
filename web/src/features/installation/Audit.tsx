@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { checkAuditResponse, type AuditResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
-import { Icon } from '../../components/Icon.js';
+import { Select } from '../../components/Select.js';
 import { useProjects } from '../home/useProjects.js';
 import { problemOf, when } from './member-data.js';
 import { Message } from '../../components/Message.js';
@@ -75,29 +75,6 @@ function useAudit(filters: Filters) {
     placeholderData: keepPreviousData,
     getNextPageParam: (page) => page.next ?? undefined,
   });
-}
-
-interface SelectProps {
-  label: string;
-  value: string;
-  options: [string, string][];
-  onChange: (value: string) => void;
-}
-
-function Select({ label, value, options, onChange }: SelectProps) {
-  return (
-    <label className="ac-select">
-      {label}
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map(([option, name]) => (
-          <option key={option} value={option}>
-            {name}
-          </option>
-        ))}
-      </select>
-      <Icon name="down" />
-    </label>
-  );
 }
 
 interface FiltersProps {

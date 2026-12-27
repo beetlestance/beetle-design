@@ -489,16 +489,6 @@
 .dz-others {
   align-self: flex-start;
 }
-.dz-el {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--body);
-}
-.dz-el select {
-  flex: 1;
-  min-width: 0;
-}
 
 /* Compare. */
 .dz-pair {
