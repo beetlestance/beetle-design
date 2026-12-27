@@ -1,6 +1,7 @@
 /* The attributes a component may fill per use, from the content or from a property of its use
    (`data-attr-<name>`), and the marks a state sets (`data-mark-<name>`). Both are closed: no event
-   handler, `style`, `src` or anything else is reachable through them. */
+   handler, `style`, `class`, `src` or anything else is reachable through them. */
+import { BACK, isMotionName, targetOf } from './links.js';
 
 export const ATTR_PREFIX = 'data-attr-';
 export const MARK_PREFIX = 'data-mark-';
@@ -17,12 +18,51 @@ export const drawnForKind = (only: string | null | undefined, kind: string | nul
 /** `data-attr-title="prop:label"` reads the use's `label`; without it, a content key. */
 export const PROP_PREFIX = 'prop:';
 
-const NAMED = 'role title alt placeholder value type disabled checked selected open tabindex for href'.split(' ');
+/** Where a press goes, how it moves and what it opens: filled by name, each with its own grammar. */
+const PRESSES = ['data-go', 'data-move', 'data-opens'];
 
-export const isFillable = (name: string) => /^aria-[a-z]+$/.test(name) || NAMED.includes(name);
+const NAMED = [
+  ...'role title alt placeholder value type disabled checked selected open tabindex for href'.split(' '),
+  ...'name readonly maxlength'.split(' '),
+  ...PRESSES,
+];
+
+/** `data-` names that are not free to fill: what a press does is filled by name (`PRESSES`), and the
+    rest the runtime or the viewer reads from a design's markup as written. */
+const KEPT_DATA = /^data-(go|move|opens|kind|style|piece|sheet)$/;
+
+const isDataFill = (name: string) => name.startsWith('data-') && !KEPT_DATA.test(name) && isMarkName(name.slice(5));
+
+export const isFillable = (name: string) => /^aria-[a-z]+$/.test(name) || NAMED.includes(name) || isDataFill(name);
+
+/** A property of a `bd-use` that `data-attr-<name>` on it may fill: any but what decides which
+    component is placed, what it reads, and where a press goes. */
+export const isFedProperty = (name: string) =>
+  !['name', 'data', 'kind', 'data-id', ...PRESSES].includes(name) && !/^data-(attr|bd|prop)(-|$)/.test(name);
 
 /** Attributes that are on by being there. */
-export const isBooleanAttribute = (name: string) => ['disabled', 'checked', 'selected', 'open'].includes(name);
+export const isBooleanAttribute = (name: string) =>
+  ['disabled', 'checked', 'selected', 'open', 'readonly'].includes(name);
+
+/** Attributes that say nothing when given no value, so an empty one takes them off. */
+export const emptyRemoves = (name: string) => name === 'maxlength' || PRESSES.includes(name);
+
+/** Attributes whose value has a grammar of its own. */
+export const isCheckedFill = (name: string) => emptyRemoves(name) || name === 'href';
+
+const GRAMMAR: Record<string, [ok: (value: string) => boolean, wanted: string]> = {
+  'data-go': [(v) => v === BACK || targetOf(v) !== undefined, 'a screen, screen.state or back'],
+  'data-move': [isMotionName, "a motion's name"],
+  'data-opens': [(v) => /^[A-Za-z0-9_-]{1,32}$/.test(v), 'a data-id'],
+  maxlength: [(v) => /^\d{1,9}$/.test(v), 'a whole number'],
+};
+
+/** Why a value may not be written into this attribute; undefined when it may. */
+export function fillValueProblem(name: string, value: string): string | undefined {
+  if (name === 'href') return isScriptUrl(value) ? 'gives a script URL' : undefined;
+  const rule = Object.hasOwn(GRAMMAR, name) ? GRAMMAR[name] : undefined;
+  return rule && !rule[0](value) ? `gives "${value.slice(0, 60)}", which is not ${rule[1]}` : undefined;
+}
 
 const TEXT =
   'title alt placeholder value aria-label aria-description aria-valuetext aria-roledescription aria-placeholder';
