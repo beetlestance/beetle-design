@@ -1,4 +1,4 @@
-/* Play (features/design/PlayControls): the bar's flow and speed, full screen, and the move a comment
+/* Play (features/design/PlayControls): its flow and speed, full screen, and the move a comment
    keeps. */
 .rv .play-pick {
   display: inline-flex;
@@ -14,50 +14,12 @@
   height: 14px;
 }
 .rv .play-pick[aria-disabled='true'],
-.rv .rv-dock .icon-btn[aria-disabled='true'],
+.rv .rv-dock-zone .icon-btn[aria-disabled='true'],
 .cm-move .icon-btn[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
 }
 
-/* The bar stays one row while Play is on: a narrow one leaves out what only changes how the page
-   is looked at, the surround (`g`) first, then Fit, Width and 1:1. One that compares as well has no
-   room for the sizes (`v`), Focus and Pin, or the flow's name either. */
-.dock-part {
-  display: contents;
-}
-@container screen (width < 1100px) {
-  .rv-dock:has(.is-playing) .is-surround {
-    display: none;
-  }
-}
-@container screen (width < 1000px) {
-  .rv-dock:has(.is-playing) .is-zoom {
-    display: none;
-  }
-  .rv-dock:has(.is-playing):has(.cmpbar.is-on) :is(.is-size, .is-view, .play-name) {
-    display: none;
-  }
-  .rv-dock:has(.is-playing):has(.cmpbar.is-on) {
-    gap: var(--space-4);
-  }
-}
-/* View as takes room of its own: with it, the sizes (`v`) go too, and long names are cut shorter. */
-@container screen (width < 1000px) {
-  .rv-dock:has(.play-pick.is-as) {
-    gap: var(--space-4);
-  }
-}
-@container screen (width < 1440px) {
-  .rv-dock:has(.play-pick.is-as) .play-name {
-    max-width: 96px;
-  }
-}
-@container screen (width < 1240px) {
-  .rv-dock:has(.play-pick.is-as) .is-size {
-    display: none;
-  }
-}
 .play-name {
   overflow: hidden;
   max-width: 140px;

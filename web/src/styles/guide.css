@@ -98,6 +98,49 @@
   }
 }
 
+/* What the chosen tool adds floats above the bar (components/FloatingBar), as wide as what it
+   holds; the bar keeps its shape. It hides with an unpinned bar. */
+.bar-float {
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  padding: var(--space-6);
+  border-radius: var(--space-24);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
+}
+.bar-float-in {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 36px;
+  padding: 0 var(--space-10);
+  border-radius: var(--space-18);
+  background: var(--press);
+  color: var(--body);
+}
+.bar-float-in.is-buttons {
+  padding: 0 var(--space-6);
+}
+.rv-dock-zone:has(> .bar-float) {
+  z-index: 10;
+}
+.rv-dock-zone.is-away:not(:focus-within) > .bar-float {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .rv-dock-zone.is-away:hover > .bar-float {
+    opacity: 1;
+  }
+}
+/* A banner stands over it. */
+body:has(.bar-float) .banner {
+  bottom: 144px;
+}
+
 /* The guide rings the part it explains. It dims nothing and lays no scrim: the screenshot, the
    open panel and the bars keep exactly their look (decision 012). */
 .rv[data-guide='path'] .rv-path,

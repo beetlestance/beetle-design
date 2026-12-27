@@ -46,133 +46,123 @@
   display: inline-flex;
 }
 
-/* Show labels: a short name under each icon; the pills and the dock grow, the stage keeps clear. */
+/* Show labels: names stand under both bars, on a strip that comes out from behind the bar, as wide
+   as it and 24 px high. The bars keep their height; what stands beside the top one moves down. */
 .short-label {
   display: none;
 }
-/* Each named button is one tile: its icon over its name, both inside its fill, and all as tall. The
-   bars grow to hold them, and what stands beside a bar moves with it. */
-:root[data-labels='on'] .rv {
-  --row2: calc(var(--edge) + 68px);
-  --stage-top: 88px;
-  --panel-bottom: 100px;
-  --tile: 44px;
-}
-:root[data-labels='on'] .short-label {
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone) .short-label {
   display: block;
-  font: var(--weight-regular) var(--font-size-12)/1 var(--sans);
-  white-space: nowrap;
-  color: inherit;
-}
-:root[data-labels='on'] :is(.rv-path, .rv-bar, .rv-dock) {
-  height: auto;
-  min-height: 56px;
-  border-radius: 18px;
-}
-:root[data-labels='on'] :is(.icon-btn, .crumb-home, .cmp-pick.is-icon, .seg button):has(> .short-label) {
-  display: inline-grid;
-  grid-template-rows: 16px 12px;
-  flex: none;
-  place-content: center;
-  place-items: center;
-  gap: 5px;
-  box-sizing: border-box;
-  width: auto;
-  min-width: 48px;
-  height: var(--tile, 44px);
-  padding: 0 var(--space-8);
-  border-radius: 12px;
-  line-height: 1;
-  text-decoration: none;
-}
-:root[data-labels='on'] :is(.icon-btn, .crumb-home, .cmp-pick.is-icon, .seg button):has(> .short-label) > .ico {
-  width: 16px;
-  height: 16px;
-}
-/* A group is as tall as its tiles, so that a chosen one fills it. */
-:root[data-labels='on'] .seg.tray:has(.short-label),
-:root[data-labels='on'] .rv-tabs .sd-toggle .seg:has(.short-label),
-:root[data-labels='on'] .cmpbar.is-on {
-  height: auto;
-  padding: 0;
-  border-radius: 12px;
-}
-:root[data-labels='on'] .rv-bar .tab {
-  height: var(--tile, 44px);
-  border-radius: 12px;
-}
-:root[data-labels='on'] .swatches:has(.short-label) {
-  display: inline-grid;
-  grid-template-columns: repeat(3, 16px);
-  grid-template-rows: 16px 12px;
-  place-content: center;
-  place-items: center;
-  gap: 5px var(--space-8);
-  height: var(--tile, 44px);
-  padding: 0 var(--space-8);
-}
-:root[data-labels='on'] .swatches:has(.short-label) .sw {
-  width: 16px;
-  height: 16px;
-}
-:root[data-labels='on'] .swatches .short-label {
-  grid-column: 1 / -1;
+  height: 0;
   color: var(--body);
+  font: var(--weight-regular) var(--font-size-12) / 0 var(--sans);
+  white-space: nowrap;
+  transform: translateY(29px);
+}
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone > .rv-dock) {
+  position: relative;
+  /* The bar stands where its zone puts it. */
+  inset: auto;
+  /* No stacking context of its own, so that the strip goes behind it. */
+  z-index: auto;
+  padding-inline: var(--space-16);
+  overflow: visible;
+}
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 0;
+  bottom: calc(-1 * var(--space-24));
+  left: 0;
+  border-radius: 0 0 var(--space-20) var(--space-20);
+  background: linear-gradient(var(--press), var(--press)), var(--float);
+  box-shadow: var(--shadow-float);
+}
+/* A named button is as wide as its name, its icon over it. */
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone) button:has(> .short-label) {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 36px;
+  padding: 0 var(--space-9);
+}
+/* A chosen one of a group fills its whole segment; a button that stands alone keeps its circle. */
+:root[data-labels='on']
+  :is(.rv-bar, .rv-dock-zone)
+  .icon-btn:has(> .short-label):is([aria-pressed='true'], .is-lit, .is-findings[aria-expanded='true']) {
+  background: none;
+  box-shadow: none;
+}
+:root[data-labels='on']
+  :is(.rv-bar, .rv-dock-zone)
+  .icon-btn:is([aria-pressed='true'], .is-lit, .is-findings[aria-expanded='true'])
+  > .ico {
+  box-sizing: content-box;
+  margin: calc(-1 * var(--space-7));
+  padding: var(--space-7);
+  border-radius: var(--pill);
+  background: var(--press);
+  box-shadow: var(--edge-field);
+}
+:root[data-labels='on'] .rv-dock-zone .icon-btn.dock-compare[aria-pressed='true'] > .ico {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--bg);
 }
 /* A count stands on its icon's corner. */
 :root[data-labels='on'] .talk > .count-dot {
-  top: 1px;
   right: auto;
-  left: calc(50% + 3px);
+  left: calc(50% + var(--space-4));
 }
-/* A bar with more than fits takes a second row. */
-:root[data-labels='on'] .rv-dock {
+/* A bar with more than fits takes a second row, with room for the first row's names. */
+:root[data-labels='on'] .rv-dock-zone > .rv-dock {
   flex-wrap: wrap;
   justify-content: center;
-  row-gap: var(--space-6);
-  overflow: visible;
+  row-gap: var(--space-24);
 }
-:root[data-labels='on'] .rv-stage,
-:root[data-labels='on'] .rv.dz > .dz-stage {
-  padding-bottom: 104px;
-  --avail: calc(100dvh - var(--stage-top) - 104px - 30px);
+:root[data-labels='on'] .rv {
+  --stage-top: 104px;
 }
-:root[data-labels='on'] .rv.dz > .dz-stage.vr-main {
-  bottom: 100px;
-  padding: 0;
+:root[data-labels='on'] .rv-comments {
+  top: calc(var(--row2) + var(--space-24));
 }
-@container screen (width >= 1240px) {
-  :root[data-labels='on'] .dz-stage.is-panned {
-    --clip-bottom: 88px;
+/* Compare's ways can take the bottom bar to a second row. */
+@media (width < 1600px) {
+  :root[data-labels='on'] .rv:has(.cmpbar.is-on) {
+    --panel-bottom: 152px;
   }
 }
-/* A tablet: the dock wraps to two rows, centred, and the pills take two rows: the path across the
-   top, then the screens and the review loop. */
+/* A tablet: the top pills take two rows, and the bottom bar may. */
 @container screen (width < 1240px) {
   :root[data-labels='on'] .rv > * {
-    --row2: calc(var(--edge) + 132px);
-    --stage-top: 152px;
-    --panel-bottom: 150px;
-    --sheet-top: min(calc(var(--edge) + 172px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
+    --row2: calc(var(--edge) + 140px);
+    --stage-top: 160px;
+    --panel-bottom: 152px;
+    --sheet-top: min(calc(var(--edge) + 180px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
+  }
+  :root[data-labels='on'] .rv-comments {
+    top: var(--row2);
   }
   :root[data-labels='on'] .rv.dz > .dz-stage.vr-main {
-    bottom: 146px;
+    bottom: 152px;
   }
   :root[data-labels='on'] .rv-bar {
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-  :root[data-labels='on'] .rv-dock .dock-sep {
-    display: none;
+    row-gap: var(--space-24);
+    height: auto;
+    border-radius: var(--r-lg);
   }
   :root[data-labels='on'] .tab {
     padding: 0 var(--space-8);
   }
   :root[data-labels='on'] .rv-loop {
     gap: var(--space-2);
-  }
-  :root[data-labels='on'] .rv-loop .vsep {
-    margin: 0 var(--space-2);
   }
   :root[data-labels='on'] .pos {
     white-space: nowrap;
@@ -181,6 +171,19 @@
   :root[data-labels='on'] .rv.dz > .dz-stage {
     padding-bottom: 152px;
     --avail: calc(100dvh - var(--stage-top) - 152px - 30px);
+  }
+}
+/* A phone: the top pill takes rows of its own. */
+@container screen (width < 700px) {
+  :root[data-labels='on'] .rv > * {
+    --row2: calc(var(--edge) + 260px);
+    --stage-top: 280px;
+  }
+  :root[data-labels='on'] .rv-tabs {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--space-24);
+    min-width: 0;
   }
 }
 

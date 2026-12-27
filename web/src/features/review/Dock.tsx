@@ -39,8 +39,8 @@ interface DockProps {
   /** While nothing is compared: what Compare starts, and, off, why it cannot. */
   start?: ReactNode;
   off?: ReactNode;
-  /** After them: what the comparison says, or its own control. */
-  status?: ReactNode;
+  /** The slider of Swipe and Opacity, floating above the bar. */
+  float?: ReactNode;
   /** A free zoom (pinch, ⌘ + scroll, + and −): while it applies no size is pressed. */
   zoom?: number | undefined;
   /** The scale the pictures are drawn at, said after the sizes. */
@@ -181,7 +181,6 @@ export function Surrounds({ value, onPick }: { value: Surround; onPick: (surroun
           onClick={() => onPick(key)}
         />
       ))}
-      <ShortLabel text="Surround" />
     </div>
   );
 }
@@ -204,7 +203,7 @@ function PinButton({ pinned, onPrefs }: { pinned: boolean; onPrefs: DockProps['o
       onClick={() => onPrefs({ dock: pinned ? 'auto' : 'pinned' })}
     >
       <PinIcon />
-      <ShortLabel text="Pin" />
+      <ShortLabel text="Pin the bar" />
     </button>
   );
 }
@@ -217,6 +216,7 @@ export function Dock(props: DockProps) {
   return (
     <div ref={zone} className={`rv-dock-zone ${away ? 'is-away' : ''}`} data-part="dock">
       <DockControls {...props} />
+      {props.float}
     </div>
   );
 }
@@ -282,7 +282,7 @@ export function FocusAndPin({
         onClick={onFocus}
       >
         <Icon name="focus" />
-        <ShortLabel text="Focus" />
+        <ShortLabel text="Focus mode" />
       </button>
       <PinButton pinned={pinned} onPrefs={onPrefs} />
     </span>
@@ -318,18 +318,11 @@ function BoardCompare({ tray }: { tray: Tray }) {
 
 /** The bar's Compare group: one icon until something is compared, then its ways growing to the
     right, against the design, Before, the board or the other theme. */
-function CompareGroup(
-  props: Pick<DockProps, 'lead' | 'start' | 'off' | 'status' | 'tray'> & { boards: Tray | undefined },
-) {
-  const { boards, tray, lead, start, off, status } = props;
+function CompareGroup(props: Pick<DockProps, 'lead' | 'start' | 'off' | 'tray'> & { boards: Tray | undefined }) {
+  const { boards, tray, lead, start, off } = props;
   if (lead) {
     const ways = tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />;
-    return (
-      <>
-        <CompareControl on={tray !== undefined} button={lead} ways={ways} />
-        {status}
-      </>
-    );
+    return <CompareControl on={tray !== undefined} button={lead} ways={ways} />;
   }
   // A board or both themes on the stage is a comparison already: its ways, and the icon stops it.
   if (boards && (boards.shown !== 'alone' || !start)) return <BoardCompare tray={boards} />;

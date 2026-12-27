@@ -1,11 +1,11 @@
-/* The bottom bar while Play is on (StageBar.tsx): Back, Restart, the design's flows, View as and Full screen;
-   after a move, Replay and its speed. In full screen, only Back and the way out stay. */
+/* Play's controls, floating above the bottom bar while it is on (StageBar.tsx): Back, Restart, the
+   design's flows, View as and Full screen; after a move, Replay and its speed. In full screen, only
+   Back and the way out stay. */
 import { useEffect, useRef } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, type IconName } from '../../components/Icon.js';
 import { MenuButton, type MenuEntry } from '../../components/Menu.js';
 import { useShortcutSettings } from '../../components/settings.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { ariaKey } from '../../components/shortcuts.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { unshown, useStillness } from './moves.js';
@@ -45,7 +45,6 @@ function BarButton({ label, icon, onPick, keys, off, hover, mark }: ButtonProps)
       onClick={() => off === undefined && onPick()}
     >
       <Icon name={icon} />
-      <ShortLabel text={label} />
     </button>
   );
 }
@@ -67,15 +66,13 @@ interface PickProps {
   hover: string;
   heading: string;
   entries: MenuEntry[];
-  /** Marks View as, which the bar makes room for (play.css). */
-  viewsAs?: boolean;
 }
 
 /** A menu of the bar that says what is chosen. */
-function Pick({ shown, label, hover, heading, entries, viewsAs }: PickProps) {
+function Pick({ shown, label, hover, heading, entries }: PickProps) {
   return (
     <MenuButton
-      className={viewsAs ? 'dock-select play-pick is-as' : 'dock-select play-pick'}
+      className="dock-select play-pick"
       aria-label={label}
       hover={hover}
       menu={{ heading, entries, place: 'above', rests: true }}
@@ -115,7 +112,6 @@ function ActorPick({ play }: { play: Play }) {
       label={`View as: ${actor.name}`}
       hover="View as"
       heading="View as"
-      viewsAs
       entries={entriesOf(actors, actor.id, viewAs)}
     />
   );

@@ -8,6 +8,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
   resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.
   Agents do the same with `edit_reply`, `design reply-edit` or in `review.json`.
+- Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they
+  belong to. The bottom bar keeps its shape and width, and no longer drops controls while Play is on.
+- **Show labels** puts the names on a strip below the top bar and the bottom bar. The bars keep their
+  height, and a chosen one of a group fills its whole segment.
+- The dot of a banner stands on the first line of its message.
 
 ## 0.78.0
 
