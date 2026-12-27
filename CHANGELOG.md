@@ -10,7 +10,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   open-comments filter. A design comment shows as soon as it is saved, and a design pin opens it in the
   same list. Elsewhere each side has only its own.
 - Swipe in Compare with design has the slider in the bar that Opacity has. It moves the same line.
-- Two pictures side by side stand in the middle of the stage's height.
+- Pictures being compared stand in the middle of the stage's height.
 - **Export comments** is an icon in the Comments tab, no longer at the foot of the left panel.
 - An approval carried from an earlier design version shows at the foot as approved, with its version
   and **Undo**. It used to ask for approval again.
