@@ -117,10 +117,11 @@ function OneScreen(props: { screen: ScreenRef; model: ReviewModel; group: Group 
   const unscanned = group ? unscannedOf(model, group) : [];
   const [first] = unscanned;
   const only = unscanned.length === 1 ? first?.name : undefined;
+  if (!screen.note) return <Message art="empty" title="Nothing found on this screen" />;
   return (
     <div className="ck-pane">
-      <h2>{screen.note ? `${only ?? screen.title} was not ${only ? '' : 'all '}scanned` : screen.title}</h2>
-      <NoPicture>{screen.note ? 'It may still have problems.' : 'Nothing found on this screen.'}</NoPicture>
+      <h2>{`${only ?? screen.title} was not ${only ? '' : 'all '}scanned`}</h2>
+      <NoPicture>It may still have problems.</NoPicture>
       {first?.item && (
         <div className="ck-go">
           <Link className="btn" to={reviewSearch(params, { case: first.item.id })}>
