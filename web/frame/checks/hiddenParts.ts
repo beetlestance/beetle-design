@@ -154,8 +154,7 @@ interface Keeping {
 function keeping({ hidden, selectors }: Page): Keeping {
   const whole = neededWhole(hidden);
   const some = new Set<Element>();
-  const looked = selectors.readable();
-  const found = looked.length ? [...document.body.querySelectorAll(looked.join(', '))] : [];
+  const found = selectors.matches(hidden);
   for (const el of [...whole, ...found]) {
     const part = partOf(el, hidden);
     for (let at: Element | null = el; part && at && at !== part && !some.has(at); at = at.parentElement) some.add(at);

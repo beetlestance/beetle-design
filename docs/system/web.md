@@ -934,9 +934,15 @@ hidden elements. It reads computed display for uncertain cases such as possible 
 wrappers, and checks each hidden root directly after removing descendants.
 
 axe reads every element, those in a `display: none` part too, so what is in those parts is taken out
-while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). What a `:has()` rule
-of the page looks for stays, as does what is named from outside, a label of a shown control, a
-repeated id, media, styles and a drawing's definitions. What is shown is read before and after; where
+while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). Hidden roots
+stay. For `:has(> ul)` only lists directly under a hidden root need to stay for that selector.
+Simple sibling selectors cannot reach into a hidden root. A sibling's direct child can, so
+the worker keeps matching children. More complex relationships keep matches throughout the
+tree. Parsed relative selectors are reused while the CSS rule and its selector text stay the
+same. Each drawing resolves its own elements and runs axe again.
+
+The worker also keeps what is named from outside, a label of a shown control, a
+repeated id, media, styles and a drawing's definitions. What is shown is read before and after. Where
 a box or a style differs, a hidden part comes to show or a transition starts, axe reads the whole page.
 
 | Check | Finds |
