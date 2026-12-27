@@ -7,6 +7,8 @@ import type { Problem } from './problems.js';
 
 /** A problem looked at in one of its places. */
 export interface Shown {
+  /** The heading, where it says more than the list's line. */
+  title?: string;
   /** "Inbox · default". */
   at: string;
   picture: ReactNode;
@@ -33,24 +35,26 @@ export function Detail({ problem, show }: { problem: Problem; show: (place: stri
         <Badge severity={problem.severity} />
         <span>{problem.kind}</span>
       </p>
-      <h2>{problem.title}</h2>
+      <h2>{shown.title ?? problem.title}</h2>
       <p className="ck-at">{shown.at}</p>
       {shown.picture}
       {shown.on}
-      <div className="ck-places" role="group" aria-label="Where it happens">
-        {problem.places.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            className="dz-chip"
-            aria-pressed={p.key === place}
-            {...cutTip(p.label)}
-            onClick={() => setPlace(p.key)}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      {problem.places.length > 0 && (
+        <div className="ck-places" role="group" aria-label="Where it happens">
+          {problem.places.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className="dz-chip"
+              aria-pressed={p.key === place}
+              {...cutTip(p.label)}
+              onClick={() => setPlace(p.key)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
       {shown.more}
       {shown.to !== undefined && (
         <div className="ck-go">

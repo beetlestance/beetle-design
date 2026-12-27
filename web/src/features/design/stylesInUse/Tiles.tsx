@@ -17,10 +17,18 @@ const LARGEST = 40;
 
 const px = (v: Value) => parseFloat(v.value) || 0;
 
-function Row(props: { values: Value[]; picking: Picking; className: string; art: (v: Value) => ReactNode }) {
-  const { values, picking, className, art } = props;
+interface RowProps {
+  values: Value[];
+  picking: Picking;
+  className: string;
+  art: (v: Value) => ReactNode;
+  /** Words on one baseline. */
+  base?: boolean;
+}
+
+function Row({ values, picking, className, art, base }: RowProps) {
   return (
-    <div className="su-row">
+    <div className={base ? 'su-row is-base' : 'su-row'}>
       {values.map((v) => (
         <Pick key={v.key} {...picking} value={v} className={className}>
           {art(v)}
@@ -54,15 +62,16 @@ function Sub({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Type({ of, picking, word }: Props) {
-  const sizes = of('size').sort((a, b) => px(b) - px(a));
-  const weights = of('weight').sort((a, b) => px(a) - px(b));
+  const sizes = tokensFirst(of('size').sort((a, b) => px(b) - px(a)));
+  const weights = tokensFirst(of('weight').sort((a, b) => px(a) - px(b)));
   return (
     <section className="su-sec">
       <h3>Type</h3>
       <Row
         values={sizes}
         picking={picking}
-        className="su-tile"
+        className="su-text"
+        base
         art={(v) => specimen({ fontSize: Math.min(px(v), LARGEST) }, word)}
       />
       <div className="su-pair">
@@ -70,20 +79,27 @@ export function Type({ of, picking, word }: Props) {
           <Row
             values={tokensFirst(of('family'))}
             picking={picking}
-            className="su-tile"
-            art={(v) => specimen({ fontFamily: v.value, fontSize: 30 }, 'Ag')}
+            className="su-text"
+            base
+            art={(v) => specimen({ fontFamily: v.value, fontSize: 32 }, 'Ag')}
           />
         </Sub>
         <Sub title="Weights">
           <Row
             values={weights}
             picking={picking}
-            className="su-tile"
+            className="su-text"
+            base
             art={(v) => specimen({ fontWeight: px(v), fontSize: 24 }, word)}
           />
         </Sub>
         <Sub title="Line height">
-          <Row values={of('line').sort((a, b) => px(b) - px(a))} picking={picking} className="su-tile" art={lines} />
+          <Row
+            values={tokensFirst(of('line').sort((a, b) => px(b) - px(a)))}
+            picking={picking}
+            className="su-tile"
+            art={lines}
+          />
         </Sub>
       </div>
     </section>
@@ -106,11 +122,11 @@ function Spacing({ of, picking }: Props) {
       <Row
         values={shown}
         picking={picking}
-        className="su-tile"
+        className="su-gap"
         art={(v) => <span className="su-space" style={{ width: Math.min(px(v), 56) }} aria-hidden="true" />}
       />
       {values.length > FEW && (
-        <button type="button" className="btn ghost" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className="btn plain" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Show fewer' : `Show all ${values.length}`}
         </button>
       )}

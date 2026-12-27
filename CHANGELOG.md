@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Styles in use matches the design more closely: taller rows where a value is used, states indented under their
+  screen, counts in small type, type specimens on one baseline, tokens first among sizes, and no "not a token"
+  key where every value is a token. A near twin opens as "… look the same".
+- A design's Matrix shows each group of screens under its name.
+- Matrix says so when a link asks for Changed since and the project has one revision, instead of an empty or
+  unfiltered grid.
+
 ## 0.69.0
 
 - Approving a component or Stylesheet page also offers the waiting states of screens that use it when something else

@@ -269,7 +269,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), review state, skins, viewports, screens and **Changed since** (not shown with one
-  revision), all in the link. The chosen surround fills the window behind the bars and the panel.
+  revision), all in the link. A link that asks for Changed since where there is one revision says
+  so in the grid's place. The chosen surround fills the window behind the bars and the panel.
   The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row where the first is full.
   The bar is as tall as its rows and the grid starts right under it. Below
@@ -310,7 +311,9 @@ The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link.
 
 A design's Checks has one more entry, above its screens (`page=styles`; `features/design/stylesInUse`). The board
 takes the list's and the problem's place; choosing a value (`value=text:#555555`) opens the screens and states that
-use it at the right (below 1240 px, under the board), each leading to Review on that state. Review's link form marks
+use it at the right (below 1240 px, under the board), each leading to Review on that state: rows of 36 px, a name
+cut with a hover label telling it whole, states indented under their screen. In each kind tokens come first. The
+"not a token" key shows only where some value is none. Review's link form marks
 findings only, so no element is marked there.
 
 **The reading.** No page is drawn for it: the check frame reads it in the run it already makes, at the widest size
@@ -338,7 +341,8 @@ weights and line heights) is not judged.
 
 **Its warnings**, once for the design, under **Styles**:
 
-- **Near twins**: two colours of the same use (text, background or border) less than 0.02 apart in OKLab, about the
+- **Near twins** (listed as "… are near twins", opened as "… look the same" with the two colours touching): two
+  colours of the same use (text, background or border) less than 0.02 apart in OKLab, about the
   least a person sees, and as see-through as each other. A pair of two tokens is the design's choice and is left.
   Judged in every theme; a pair is said once, for the theme shown if it has it.
 - **A font** whose stack no token gives, where the design has font tokens.
@@ -407,7 +411,9 @@ The browser retains result indexes for three inactive projects and protects pend
 Break UI trims its in-memory run list to 200 entries when possible, keeping active jobs.
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports (Desktop,
-  Tablet, Phone) across for one content profile. At Fit the columns share the width in their
+  Tablet, Phone) across for one content profile. Each named [group](designs.md#groups-of-screens)
+  of screens starts under its name, with a rule above every one but what opens the grid
+  (`MatrixGroupHead.tsx`); screens without a group have no heading. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.

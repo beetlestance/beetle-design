@@ -5,7 +5,7 @@ import { LivePicture } from '../LivePicture.js';
 import { drawingOf, stateName } from '../model.js';
 import { carried, checksPath, screenPath } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
-import type { InState, Value } from './inUse.js';
+import type { InState } from './inUse.js';
 import { NotToken } from './Pick.js';
 import type { StyleProblem } from './problems.js';
 import { nameOf, uses } from './words.js';
@@ -15,9 +15,11 @@ interface At {
   params: URLSearchParams;
 }
 
-function showTwins({ workspace, params }: At, pair: [Value, Value], theme: string, said: string): Shown {
+function showTwins({ workspace, params }: At, problem: StyleProblem & { what: 'twins' }): Shown {
+  const { pair, theme, heading, sum } = problem;
   return {
-    at: said,
+    title: heading,
+    at: sum,
     picture: (
       <div className="su-twins">
         {pair.map((v) => (
@@ -57,6 +59,4 @@ function showState({ workspace, params }: At, states: InState[], place: string):
 }
 
 export const showStyle = (at: At, problem: StyleProblem, place: string): Shown =>
-  problem.what === 'twins'
-    ? showTwins(at, problem.pair, problem.theme, problem.where)
-    : showState(at, problem.states, place);
+  problem.what === 'twins' ? showTwins(at, problem) : showState(at, problem.states, place);

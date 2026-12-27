@@ -1,6 +1,7 @@
 /* Where one value is used: by screen, then state, each with how many elements, and Review there. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { cutTip } from '../../../components/HoverLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import { counted } from '../../checks/problems.js';
 import { stateName } from '../model.js';
@@ -22,7 +23,9 @@ function States({ workspace, params, states }: { workspace: ReadyWorkspace; para
         return (
           <li key={job.key}>
             <Link className="su-line su-state" to={screenPath(workspace.project, screen.id) + to}>
-              <span>{stateName(state.id)}</span>
+              <span className="su-name-line" {...cutTip(stateName(state.id))}>
+                {stateName(state.id)}
+              </span>
               <span className="ck-count">{count}</span>
             </Link>
           </li>
@@ -30,7 +33,7 @@ function States({ workspace, params, states }: { workspace: ReadyWorkspace; para
       })}
       {states.length > FEW && !all && (
         <li>
-          <button type="button" className="btn ghost su-all" onClick={() => setAll(true)}>
+          <button type="button" className="btn plain su-all" onClick={() => setAll(true)}>
             Show all {states.length}
           </button>
         </li>
@@ -52,7 +55,9 @@ function Screen(props: { workspace: ReadyWorkspace; params: URLSearchParams; fir
         <span className="st-chev">
           <Icon name="next" />
         </span>
-        <span>{states[0]?.job.screen.title}</span>
+        <span className="su-name-line" {...cutTip(states[0]?.job.screen.title ?? '')}>
+          {states[0]?.job.screen.title}
+        </span>
         <span className="ck-count">{counted(states.length, 'state')}</span>
       </button>
       {open && <States {...at} states={states} />}
