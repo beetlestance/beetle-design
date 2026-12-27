@@ -29,10 +29,10 @@ function floorUnder(anchor: DOMRect) {
 }
 
 /** From the left edge of its control. A project card's menu ends where its button does, and the
-    account's no further right than the top bar's pill. */
+    account's and Help's no further right than the top bar's pill. */
 function leftOf(card: HTMLElement, anchor: HTMLElement, at: DOMRect) {
   const inCard = anchor.closest('.home-more') !== null;
-  const end = inCard ? at : anchor.closest('.chrome-tools')?.getBoundingClientRect();
+  const end = inCard ? at : anchor.closest('.chrome-tools, .rv-bar')?.getBoundingClientRect();
   const wanted = end ? Math.min(at.left, end.right - card.offsetWidth) : at.left;
   return within(wanted, EDGE, window.innerWidth - card.offsetWidth - EDGE);
 }
