@@ -1,11 +1,12 @@
 /* The design's side of Compare with design: a press on its page comments on the design as in the
-   design's own Review, at the version on view, and a pin opens the design's comments at it. */
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
+   design's own Review, at the version on view. Its comments are listed in Review's Comments tab, over
+   the implementation's, and a pin opens its own there. */
+import { useEffect, useImperativeHandle, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { DesignResponse } from '@beetle-design/contracts';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { READ_ONLY_SAID } from '../../../components/words.js';
-import { DesignComments } from '../../design/DesignComments.js';
+import { DesignPart } from '../../design/DesignComments.js';
 import { DesignComposer } from '../../design/DesignComposer.js';
 import type { Design, Look } from '../../design/model.js';
 import { useCoverage } from '../../design/useCoverage.js';
@@ -13,16 +14,13 @@ import { useReviewing, type Host } from '../../design/useReviewing.js';
 import { isOlder, type Version } from '../../design/versions.js';
 import type { ReadyWorkspace } from '../../design/workspace.js';
 import type { ScreenState } from '../ReviewBody.js';
-import type { Panel } from '../useLayers.js';
 import type { PageTalk } from './AgainstStage.js';
 import type { DesignSide } from './useAgainst.js';
 
 /** What Review's keys and the screenshot's side ask of the design's. */
 export interface DesignHand {
-  /** A comment box or card of the design is open. */
-  busy: () => boolean;
+  /** A comment box of the design is open. */
   composing: () => boolean;
-  closeCard: () => void;
   closeDraft: () => void;
   newComment: () => void;
 }
@@ -44,60 +42,52 @@ function workspaceOf({ state, answer, version, design }: Props, coverage: ReadyW
   return { project, answer, version, older, updated: false, design, problems: undefined, failed: false, coverage };
 }
 
-/** The design's comment chosen by its pin, shown in the design's panel in place of Review's, which
-    comes back when that panel is closed. */
-function useCard({ layers }: ScreenState) {
+/** The design's comment chosen by its pin or in the list, until the Comments tab closes or one of the
+    implementation's is chosen. */
+function useHost({ layers, links }: ScreenState): Host {
   const [picked, setPicked] = useState<string>();
   const { panel, setPanel } = layers;
+  const open = panel === 'comments';
+  const { target, unpick } = links;
   useEffect(() => {
-    if (panel) setPicked(undefined);
-  }, [panel]);
-  const open = panel === undefined && picked !== undefined;
-  const replaced = useRef<Panel>(undefined);
-  const close = () => setPicked(undefined);
-  const host: Host = {
+    if (!open || target !== undefined) setPicked(undefined);
+  }, [open, target]);
+  return {
     panel: open ? 'comments' : 'none',
-    setPanel: (next) => {
-      if (next !== 'none') return;
-      close();
-      setPanel(replaced.current);
-    },
+    setPanel: (next) => setPanel(next === 'comments' ? 'comments' : undefined),
     goTo: () => undefined,
     selection: {
       selected: picked,
       select: ({ comment }, to) => {
         if (to === 'none') return;
-        if (!open) replaced.current = panel;
-        setPanel(undefined);
+        unpick();
+        setPanel('comments');
         setPicked(comment.id);
       },
     },
   };
-  return { host, open, close };
 }
 
 /** The design's Review of the state on view, without its stage. */
 function useDesignReviewing(props: Props) {
   const { state, side, look } = props;
   const workspace = workspaceOf(props, useCoverage(undefined, false));
-  const card = useCard(state);
+  const host = useHost(state);
   const { screen, state: at, profile, skin } = look;
   const looked = { skin: { id: skin }, viewport: { id: side.viewport.id }, profile: { id: profile } };
-  const reviewing = useReviewing(workspace, { screen, state: at, run: false, look: looked }, card.host);
-  return { workspace, reviewing, card };
+  const reviewing = useReviewing(workspace, { screen, state: at, run: false, look: looked }, host);
+  return { workspace, reviewing };
 }
 
 export function DesignTalking(props: Props) {
   const { state, slot, design, children } = props;
-  const { work, designHand, unsent } = state;
-  const { workspace, reviewing, card } = useDesignReviewing(props);
+  const { work, designHand, designList, unsent } = state;
+  const { workspace, reviewing } = useDesignReviewing(props);
   const [elements, setElements] = useState<Anchor[]>([]);
   const { draft, pick, close } = reviewing.writing;
   const refused = () => work.say(READ_ONLY_SAID);
   useImperativeHandle(designHand, () => ({
-    busy: () => card.open || draft !== undefined,
     composing: () => draft !== undefined,
-    closeCard: card.close,
     closeDraft: close,
     newComment: () => (reviewing.readOnly ? refused() : reviewing.newComment()),
   }));
@@ -121,14 +111,8 @@ export function DesignTalking(props: Props) {
   return (
     <>
       {children(talk)}
-      {slot &&
-        createPortal(
-          <>
-            {card.open && <DesignComments workspace={workspace} reviewing={reviewing} />}
-            {draft && <DesignComposer {...{ design, reviewing, elements }} kept={unsent} />}
-          </>,
-          slot,
-        )}
+      {designList && createPortal(<DesignPart workspace={workspace} reviewing={reviewing} />, designList)}
+      {slot && draft && createPortal(<DesignComposer {...{ design, reviewing, elements }} kept={unsent} />, slot)}
     </>
   );
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Anchor, Rect } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { Message } from '../../components/Message.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from '../design/FrameMarks.js';
 import type { Kept } from '../design/kept.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
@@ -194,21 +195,32 @@ function Missing({ id, alone, onAlone }: ColumnProps) {
   return <Note action={open}>Not in this variant</Note>;
 }
 
-/** Why there is no page, or who is at work on it. */
+/** Why the page is not all there is to see: its variant lacks the screen, or does not change it. */
 function Notes(props: ColumnProps) {
   const { variant, at, same } = props;
-  const { workspace, failed, retry } = variant;
-  const retrying = (
-    <button type="button" className="btn ghost" onClick={retry}>
-      Retry
-    </button>
-  );
-  if (!workspace) return failed ? <Note action={retrying}>This could not be opened.</Note> : <Note>Opening…</Note>;
+  const { workspace } = variant;
+  if (!workspace) return null;
   return (
     <>
       {!placeIn(workspace.design, at) && <Missing {...props} />}
       {same && <Same {...same} />}
     </>
+  );
+}
+
+/** In the page's place while the variant's files are not there. */
+function NotOpen({ failed, retry }: Pick<ColumnProps['variant'], 'failed' | 'retry'>) {
+  const again = failed && (
+    <button type="button" className="btn ghost" onClick={retry}>
+      Retry
+    </button>
+  );
+  return (
+    <div className="vr-wait">
+      <Message small role={failed ? 'alert' : 'status'} actions={again}>
+        <p>{failed ? 'This could not be opened.' : 'Opening…'}</p>
+      </Message>
+    </div>
   );
 }
 
@@ -237,6 +249,7 @@ function Box(props: ColumnProps) {
       data-w={at.viewport.width}
       style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}
     >
+      {!workspace && <NotOpen {...variant} />}
       {workspace && place && near && <Page key={frame} {...props} workspace={workspace} {...place} width={width} />}
       {opensAlone(props) && (
         <button

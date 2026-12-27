@@ -82,7 +82,7 @@ show at the same size, one above the other in a window narrower than a desktop's
 
 - **Beside**: one next to the other.
 - **Alone**: the screenshot by itself.
-- **Swipe**: drag the line, press where it should go, or use the arrow keys.
+- **Swipe**: drag the line, press where it should go, use the arrow keys, or move the slider in the bar.
 - **Opacity**: fade the screenshot over the design, with the slider in the bar.
 
 **Difference** is off here: the design is a live page, not a picture, so its pixels cannot be compared.
@@ -93,7 +93,11 @@ skin and viewport. A state with no screenshot is marked **no screenshot**: the d
 with **No screenshot** beside it where the screenshot would be, also in Swipe and Opacity. A
 skin or viewport with no screenshot says **Not captured** the same way. Previous and next (`k` and `j`, or the left and
 right arrow keys; on the swipe line, the arrows move the line) go through every state and keep
-comparing, and comments, findings and **Approve** work as usual.
+comparing, and findings and **Approve** work as usual.
+
+A comment belongs to the picture you pin it on. While comparing, the **Comments** tab and the counts take
+both: comments on the design are under **Design**, those on the screenshot under **Implementation**.
+Otherwise each side shows only its own.
 
 `b` changes between the modes, `s` and `v` change the skin and viewport, and Escape goes back. The version
 of the design is the one the screenshots were built from, if their upload said so, and the caption tells you when a

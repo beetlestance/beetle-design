@@ -38,66 +38,6 @@ button.dz-back {
   font: var(--weight-regular) var(--font-size-13) var(--sans);
   cursor: pointer;
 }
-.sd-nothing {
-  --cap: var(--cap-dark);
-  --cap-strong: var(--cap-dark-strong);
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  min-width: 0;
-  height: 100%;
-}
-.sd-frame {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-8);
-  min-height: 200px;
-  padding: var(--space-16);
-  border-radius: var(--radius-4);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cap) 40%, transparent);
-  color: var(--cap);
-  font-size: var(--font-size-13);
-  line-height: 1.5;
-  text-align: center;
-}
-.sd-frame h2 {
-  margin: 0;
-  color: var(--cap-strong);
-  font-size: var(--font-size-16);
-  font-weight: var(--weight-strong);
-}
-.sd-frame p {
-  margin: 0 0 var(--space-8);
-}
-.sd-frame .btn {
-  display: inline-flex;
-  align-items: center;
-  background: var(--float);
-  color: var(--ink);
-  text-decoration: none;
-}
-.sd-frame .btn:hover {
-  background: var(--hover);
-}
-.sd-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-8);
-}
-.surround-mid .sd-nothing {
-  --cap: var(--cap-mid);
-  --cap-strong: var(--cap-mid-strong);
-}
-.surround-light .sd-nothing {
-  --cap: var(--cap-light);
-  --cap-strong: var(--cap-light-strong);
-}
-
 /* The implementation's Review: the screenshot stands beside the states. */
 .has-sides .rv-stage {
   padding-right: var(--space-24);
@@ -151,6 +91,15 @@ button.dz-back {
 .rv-stage.is-panned .dz-fit {
   width: max-content;
   min-width: 100%;
+  min-height: 100%;
+}
+/* Side by side, the pictures stand in the middle of the stage; from the top once they are taller. */
+.dz-fit:has(> :is(.sd-pairs, .dz-pair)) {
+  align-items: safe center;
+}
+.dz-fit > .stage-note {
+  flex: 1;
+  min-width: 0;
 }
 .sd-pairs {
   display: flex;
@@ -242,12 +191,9 @@ button.dz-back {
   color: var(--cap-dark);
   font-size: var(--font-size-13);
 }
-/* Where a screenshot would be: its frame draws its own edge. */
+/* Where a screenshot would be: words alone, with no edge round them. */
 .dz-fw.sd-gap {
   box-shadow: none;
-}
-.sd-gap .sd-frame {
-  min-height: 0;
 }
 /* Takes no box of its own: what is in it stands where Review's panels and comment box do. */
 .sd-talk {
@@ -324,8 +270,4 @@ button.dz-back {
 .sd-range input {
   width: 140px;
   accent-color: var(--ink);
-}
-.sd-wait {
-  color: var(--cap-dark);
-  font-size: var(--font-size-13);
 }

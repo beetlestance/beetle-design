@@ -9,7 +9,7 @@ export function UpgradeNotice() {
   return (
     <Banner
       className="upgrade-notice"
-      tone="warn"
+      tone="info"
       action={
         <button type="button" className="btn" onClick={() => window.location.reload()}>
           Reload

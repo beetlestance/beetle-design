@@ -1,7 +1,8 @@
 /* The Findings tab's Break UI part: the button, the run, the findings by level, numbered as their
    marks, and what held up. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { thisBrowser } from '../../../app/browser.js';
+import { tip } from '../../../components/HoverLabel.js';
 import { plural } from '../findings.js';
 import type { Design, ScreenDef } from '../model.js';
 import { isGoing, LEVELS, type ConditionId, type Finding, type ScreenResult } from '../breaking/findings.js';
@@ -17,9 +18,27 @@ interface At {
   onOpen: (finding: Finding) => void;
 }
 
+/** One short line, with what can be done about it at its right. */
+function Say(props: { children: ReactNode; more?: string | undefined; action?: string; onAct?: () => void }) {
+  const { children, more, action, onAct } = props;
+  return (
+    <div className="bk-line">
+      <span role="status" {...(more !== undefined && tip(more))}>
+        {children}
+      </span>
+      {action && (
+        <button type="button" className="btn ghost" onClick={onAct}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Head({ design, screen, result }: Pick<At, 'design' | 'screen'> & { result: ScreenResult }) {
   const going = isGoing(result);
-  const ran = result.state !== 'none';
+  // One that ended early has its Try again beside what is said of it.
+  const ran = going || result.state === 'done';
   return (
     <div className="bk-head">
       <h3>Break UI</h3>
@@ -37,14 +56,11 @@ function Head({ design, screen, result }: Pick<At, 'design' | 'screen'> & { resu
 }
 
 function NotTried({ design, screen, result }: Pick<At, 'design' | 'screen'> & { result: ScreenResult }) {
-  if (result.fields === 0) return <p className="bk-say">This screen shows no content fields.</p>;
+  if (result.fields === 0) return <Say>This screen shows no content fields</Say>;
   return (
-    <div className="bk-line">
-      <span role="status">{plural(result.fields, 'field')}, not tried yet</span>
-      <button type="button" className="btn ghost" onClick={() => startBreak(design, screen)}>
-        Break it
-      </button>
-    </div>
+    <Say action="Break it" onAct={() => startBreak(design, screen)}>
+      {plural(result.fields, 'field')}, not tried yet
+    </Say>
   );
 }
 
@@ -134,10 +150,10 @@ function Unknown({ result }: { result: ScreenResult }) {
   return (
     <>
       {result.unseen.length > 0 && (
-        <p className="bk-say">Not tried, because the screen does not show them: {result.unseen.join(', ')}.</p>
+        <Say more={result.unseen.join(', ')}>Not shown here: {result.unseen.join(', ')}</Say>
       )}
       {result.unknown.length > 0 && (
-        <p className="bk-say">Not understood in the schema, so not respected: {result.unknown.join(', ')}.</p>
+        <Say more={result.unknown.join(', ')}>Not understood in the schema: {result.unknown.join(', ')}</Say>
       )}
     </>
   );
@@ -187,7 +203,8 @@ function Running({ result }: { result: ScreenResult }) {
 
 function Ended({ at, breaks }: { at: At; breaks: BreakLook }) {
   const { result, left, sorted } = breaks;
-  if (result.state === 'failed') return <p className="bk-say">Not tried. {result.reason}</p>;
+  const again = { action: 'Try again', onAct: () => startBreak(at.design, at.screen) };
+  if (result.state === 'failed') return <Say {...again}>Not tried. {result.reason}</Say>;
   const clean = result.state === 'done' && left.length === 0;
   return (
     <>
@@ -200,7 +217,7 @@ function Ended({ at, breaks }: { at: At; breaks: BreakLook }) {
           <p className="bk-say">{result.tried}</p>
         </>
       ) : (
-        <p className="bk-say">{foundLine({ ...result, findings: left }, sorted)}</p>
+        <Say {...(result.state === 'stopped' && again)}>{foundLine({ ...result, findings: left }, sorted)}</Say>
       )}
       <AtSize design={at.design} breaks={breaks} />
     </>

@@ -9,7 +9,14 @@ import { Icon } from './Icon.js';
 
 export interface Approving {
   /** Set once what is on view is approved. */
-  approved?: { by?: string | undefined; at?: string | undefined } | undefined;
+  approved?:
+    | {
+        by?: string | undefined;
+        at?: string | undefined;
+        /** The earlier version it was approved at, and that it holds here: "v1 · unchanged". */
+        since?: string | undefined;
+      }
+    | undefined;
   /** Why it cannot be approved here: the button stays, off, with this said. */
   why?: string | undefined;
   /** Said above Approve, such as what changed since the last approval. */
@@ -31,11 +38,11 @@ export interface Approving {
 
 export const ApprovingContext = createContext<Approving | undefined>(undefined);
 
-/** "Approved" with its time beside it, and who approved under them. */
-const Approved = ({ by, at }: NonNullable<Approving['approved']>) => (
+/** "Approved" with its time beside it, and under them who approved and at which earlier version. */
+const Approved = ({ by, at, since }: NonNullable<Approving['approved']>) => (
   <>
     Approved {at && <time dateTime={at}>{when.format(new Date(at))}</time>}
-    {by && <span className="ap-by">{by}</span>}
+    {(by || since) && <span className="ap-by">{[by, since].filter(Boolean).join(' · ')}</span>}
   </>
 );
 

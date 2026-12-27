@@ -2,7 +2,8 @@ import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
 import { LinkField } from '../../components/LinkField.js';
 import type { Commenting } from './useCommenting.js';
-import { UNKNOWN_COMMENT } from './commentLink.js';
+import { StatusDot, type Tone } from '../../components/StatusDot.js';
+import { LINK_COPIED, UNKNOWN_COMMENT } from './commentLink.js';
 import { pointSentence } from './pinPlace.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import { newlyFixed, type SaveNote } from './useReview.js';
@@ -52,7 +53,7 @@ function Changed({ work }: { work: Commenting }) {
     n === 0 ? 'The review was changed elsewhere.' : `An agent marked ${n} comment${n === 1 ? '' : 's'} fixed.`;
   return (
     <Banner
-      tone="warn"
+      tone="info"
       action={
         <button type="button" className="btn ghost" disabled={review.isFetching} onClick={() => void review.refetch()}>
           Reload
@@ -67,19 +68,20 @@ function Changed({ work }: { work: Commenting }) {
 
 /** The status line's sentence: what was just said (a Viewer's refusal, Link copied), else the last
     save's result, else that the link names a comment the case does not have. */
-function sentenceOf(work: Commenting, links: CommentLinks): string | undefined {
+function sentenceOf(work: Commenting, links: CommentLinks): { text: string | undefined; tone: Tone } {
   const { note } = work.saver;
-  if (work.said) return work.said;
-  if (note?.tone === 'ok') return note.text;
-  return links.unknown ? UNKNOWN_COMMENT : undefined;
+  if (work.said) return { text: work.said, tone: work.said === LINK_COPIED ? 'info' : 'warn' };
+  if (note?.tone === 'ok') return { text: note.text, tone: 'info' };
+  return { text: links.unknown ? UNKNOWN_COMMENT : undefined, tone: 'warn' };
 }
 
-/** One banner at a time: a failed save, a review that could not be loaded, or one changed outside
+/** `unread`: the Comments tab says so itself. One banner at a time: a failed save, a review that could not be loaded, or one changed outside
     this browser, in that order. */
-function SaveBanner({ work }: { work: Commenting }) {
+function SaveBanner({ work, unread }: { work: Commenting; unread: boolean }) {
   const { note } = work.saver;
   if (note?.tone === 'fail') return <SaveFailed note={note} saver={work.saver} />;
   if (!work.review.isError) return <Changed work={work} />;
+  if (unread) return null;
   return (
     <Banner
       tone="fail"
@@ -98,16 +100,18 @@ function SaveBanner({ work }: { work: Commenting }) {
     that could not be loaded, or one changed outside this browser. Copy link and a link to a
     comment the case does not have say so in the same status line, above the dock. A pin placed
     from the keyboard has its point said there too, unseen: the hint by the point shows it. */
-export function SaveStatus({ work, links }: { work: Commenting; links: CommentLinks }) {
-  const ok = sentenceOf(work, links);
+export function SaveStatus(props: { work: Commenting; links: CommentLinks; unread: boolean }) {
+  const { work, links, unread } = props;
+  const { text: ok, tone } = sentenceOf(work, links);
   // Said but not shown: an approval, which its button says.
   const unseen = !ok || (ok === work.saver.note?.text && work.saver.note.quiet === true);
   const point = work.placing.point;
   return (
     <>
-      <SaveBanner work={work} />
+      <SaveBanner work={work} unread={unread} />
       <div className="rv-saved">
         <p role="status" className={unseen ? 'sr-only' : 'saved-ok'}>
+          {!unseen && <StatusDot tone={tone} />}
           {ok ?? (point && pointSentence(point))}
         </p>
         {links.field && <LinkField label="Copy the link" link={links.field} onClose={links.clearField} />}

@@ -10,7 +10,7 @@ import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
 import { drawingOf, type Design, type Drawing } from '../../design/model.js';
 import type { Picture } from '../model.js';
 import type { DesignSide } from './useAgainst.js';
-import type { AgainstMode } from './useWithDesign.js';
+import type { WithDesign } from './useWithDesign.js';
 import { Message } from '../../../components/Message.js';
 
 /** Commenting on the design's page. */
@@ -113,21 +113,22 @@ const KEYS: Record<string, (at: number) => number> = {
 
 const within = (at: number) => Math.max(0, Math.min(100, at));
 
-/** The design left of the handle, the screenshot right of it. */
-function Swipe({ drawn }: { drawn: Drawn }) {
+/** The design left of the handle, the screenshot right of it. The dock's slider moves the same line. */
+function Swipe({ drawn, comparing }: { drawn: Drawn; comparing: WithDesign }) {
   const box = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(50);
+  const at = comparing.swipe * 100;
+  const setAt = (next: number) => comparing.setSwipe(within(next) / 100);
   const move = (event: PointerEvent) => {
     const rect = box.current?.getBoundingClientRect();
-    if (rect?.width) setAt(within(((event.clientX - rect.left) / rect.width) * 100));
+    if (rect?.width) setAt(((event.clientX - rect.left) / rect.width) * 100);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const step = KEYS[event.key];
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();
-    setAt((now) => within(step(now)));
+    setAt(step(at));
   };
   return (
     <div ref={box} className="dz-fw" data-w={drawn.width} style={sizeOf(drawn)}>
@@ -169,9 +170,7 @@ function Swipe({ drawn }: { drawn: Drawn }) {
 
 export function AgainstStage(props: {
   drawn: Drawn;
-  mode: AgainstMode;
-  /** The screenshot's share while fading, 0 to 1. */
-  opacity: number;
+  comparing: WithDesign;
   designCaption: ReactNode;
   implementationCaption: ReactNode;
   /** The combination on view, at the end of a pair's captions. */
@@ -179,7 +178,8 @@ export function AgainstStage(props: {
   /** In the screenshot's place when there is none. */
   missing: ReactNode;
 }) {
-  const { drawn, mode, opacity, designCaption, implementationCaption, look, missing } = props;
+  const { drawn, comparing, designCaption, implementationCaption, look, missing } = props;
+  const { mode, opacity } = comparing;
   const size = sizeOf(drawn);
   const key = `${drawn.side.version.id} ${drawn.side.look?.screen.id ?? ''}`;
   // Nothing to swipe or fade without a screenshot: every mode then shows the design and, beside it,
@@ -228,7 +228,7 @@ export function AgainstStage(props: {
         <span className="sd-right">{implementationCaption}</span>
       </figcaption>
       {mode === 'swipe' ? (
-        <Swipe key={key} drawn={drawn} />
+        <Swipe key={key} drawn={drawn} comparing={comparing} />
       ) : (
         <div className="dz-fw" data-w={drawn.width} style={size}>
           <Page key={key} drawn={drawn} inert />

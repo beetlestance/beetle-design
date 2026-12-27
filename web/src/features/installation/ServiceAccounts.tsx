@@ -5,7 +5,7 @@ import { useAccount } from '../../app/account.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { Message } from '../../components/Message.js';
 import { problemOf, when } from './member-data.js';
-import { MachineDialog, type Target } from './MachineDialog.js';
+import { MachineDialog, ONLY_YOURS, type Target } from './MachineDialog.js';
 import {
   permissionName,
   remove,
@@ -182,8 +182,6 @@ function useOpen() {
 const intro = (host: string) =>
   `Machine identities from ${host} (client credentials). No secret is stored here. A machine never comments or decides.`;
 
-const ONLY_YOURS = 'Register only a client you know to be one of your machines: a person’s token can appear here too.';
-
 function List({ accounts, open }: { accounts: Account[] | undefined; open: ReturnType<typeof useOpen> }) {
   const changed = useMachinesChanged();
   const [problem, setProblem] = useState('');
@@ -256,8 +254,6 @@ function Nothing({ data, onRegister }: { data: Accounts; onRegister: () => void 
   return (
     <Message art="empty" title="No service accounts yet" actions={<RegisterButton onRegister={onRegister} />}>
       <p>A machine reads and uploads. It never decides.</p>
-      {data.provider && <p>{intro(data.provider.host)}</p>}
-      <p>{ONLY_YOURS}</p>
     </Message>
   );
 }

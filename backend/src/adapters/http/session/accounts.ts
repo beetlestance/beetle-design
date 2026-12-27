@@ -42,6 +42,8 @@ export interface SessionOptions {
     ownerEmail: string;
     /** The issuer's host. */
     provider: string;
+    /** What the sign-in page calls the provider. */
+    signInName: string;
     sessionKey: string;
     emailHash(email: string): string;
   };

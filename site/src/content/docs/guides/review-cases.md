@@ -30,7 +30,7 @@ are a good place to try it.
   decided, green when approved, red when changes are requested and yellow when a fix waits for
   you, and blue when it changed; a word or the number of open comments says why it waits. The
   filter icon beside **Screens** lists only the open comments, the fixes to check, what changed or
-  what is not decided, and its badge counts the comments and fixes to look at. **Export comments** is at its foot. The first button of the dock hides
+  what is not decided, and its badge counts the comments and fixes to look at. The first button of the dock hides
   and shows the panel.
   In a design with components the panel has two headings, **Screens** and **Components**; one is
   open at a time, and the other stands as one line above or below it. A component picked stands
@@ -178,8 +178,8 @@ the screen against an earlier version, the implementation or its
 
 ## Export comments
 
-This is for screenshot projects. To take open feedback to a pull request or an issue, choose **Export comments** at the foot of
-the side panel, or press `e`. The open and reopened comments made on the
+This is for screenshot projects. To take open feedback to a pull request or an issue, choose the **Export comments** icon
+at the top of the right panel's **Comments** tab, or press `e`. The open and reopened comments made on the
 revision you are reviewing are chosen; comments from earlier revisions are under **From
 earlier revisions**, chosen only if you tick them, since they were made on an older
 screenshot. Fixed and resolved comments are never exported.
@@ -221,5 +221,5 @@ Until you choose a theme, Beetle Design follows your system's light or dark sett
   review. Review checks when the window regains focus and every 30 seconds; **Reload** reads
   it again, and a comment you are writing is kept.
 - **Beetle Design is not answering**: press **Retry** once the installation is back.
-- **Comments and decisions could not be loaded**: press **Retry**. Review works
-  without them.
+- **The comments could not be read** in the Comments tab: press **Retry**. The screenshots still work.
+- **The review could not be loaded**: press **Retry**; the line under it says why.

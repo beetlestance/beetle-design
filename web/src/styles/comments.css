@@ -159,6 +159,32 @@
 .rv-comments p {
   margin: 0;
 }
+/* While comparing with the design: its comments, then the implementation's. It draws no box while the
+   design has none. */
+.cm-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+.cm-side:empty {
+  display: none;
+}
+.cm-side h3,
+.cm-sidehead {
+  margin: var(--space-4) var(--space-4) 0;
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}
+/* Export comments and × stand together at the head's end. */
+.icon-btn.panel-x + .icon-btn.panel-x {
+  margin-left: 0;
+}
+.panel-x .ico {
+  width: 16px;
+  height: 16px;
+}
 /* A note under a list: what it leaves out. */
 .empty-note {
   padding: var(--space-12) var(--space-14);
@@ -507,6 +533,9 @@ body:has(> .banner) .rv-saved {
   bottom: 136px;
 }
 .saved-ok {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
   margin: 0;
   padding: var(--space-8) var(--space-14);
   border-radius: var(--r);

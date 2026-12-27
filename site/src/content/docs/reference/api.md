@@ -189,7 +189,7 @@ sessions are anyone's own. Writes need the CSRF header and the exact `Origin`.
   sign-ins.
 
 On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,
-`GET /api/v1/auth/oidc` answers anyone with the provider's host, how long a session lasts and
+`GET /api/v1/auth/oidc` answers anyone with the provider's name (`BEETLE_DESIGN_OIDC_NAME`, else its host), how long a session lasts and
 whether the owner has signed in yet,
 `{ "provider": "identity.example.com", "sessionHours": 8, "owned": true }`
 ([`sign-in-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/sign-in-response.schema.json)),

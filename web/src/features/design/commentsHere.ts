@@ -25,6 +25,10 @@ type OnState = Pick<Shown, 'screen' | 'state'> & { states: string[] };
 const shownOn = (placed: Placed, { screen, state, states }: OnState) =>
   onState(placed, screen, state) || strays(placed, states, state);
 
+/** The states of its screen a comment is listed on. */
+export const statesShowing = (placed: Placed, states: string[]) =>
+  states.filter((state) => shownOn(placed, { screen: placed.spot.screen, state, states }));
+
 /** A screen's comments by its states, each with the number its pin has on its own state; none for one
     on a part that is gone. */
 export function numbered(own: Placed[], screen: string, states: string[]) {

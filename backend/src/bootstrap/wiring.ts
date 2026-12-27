@@ -63,6 +63,7 @@ const oidcLogin = (options: Wiring) =>
     client: options.loginClient ?? oidcClient(options.oidc),
     ownerEmail: options.oidc.ownerEmail,
     provider: options.oidc.issuer.host,
+    signInName: options.oidc.name ?? options.oidc.issuer.host,
     sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
     emailHash: emailHashOf(options.oidc.clientSecret),
   };

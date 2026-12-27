@@ -31,6 +31,7 @@ import { OlderVersion } from './OlderVersion.js';
 import { askedId, DRAFT, isOlder } from './versions.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 import { Message } from '../../components/Message.js';
+import { NotLoaded } from '../../components/NotLoaded.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -149,10 +150,11 @@ function Nothing({ workspace }: { workspace: Workspace }) {
 }
 
 /** Nothing to draw yet: waiting, or why there never will be. */
-function Waiting({ project, code, pending }: { project: string; code: string | undefined; pending: boolean }) {
+function Waiting(props: { project: string; error: Error | null; pending: boolean; failed: ReactNode }) {
+  const { project, error, pending, failed } = props;
   const slow = useDelayed(pending);
   const [{ surround }] = useViewPrefs();
-  const missing = code === 'project_not_found';
+  const missing = error !== null && codeOf(error) === 'project_not_found';
   return (
     <Chrome>
       <main className={`dz-stage is-waiting surround-${surround}`}>
@@ -162,6 +164,7 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
               <p>Opening the design</p>
             </Message>
           )}
+          {!missing && failed}
           {missing && (
             <Message
               art="notfound"
@@ -211,7 +214,9 @@ function Design({ project, view }: { project: string; view: View }) {
         </main>
       </Chrome>
     );
-  const code = error ? codeOf(error) : undefined;
+  const busy = design.isFetching || files.isFetching;
+  const again = () => void Promise.all([design.refetch(), files.refetch()]);
+  const failed = error && <NotLoaded what="design" error={error} busy={busy} onRetry={again} />;
   return (
     <>
       {workspace ? (
@@ -222,26 +227,29 @@ function Design({ project, view }: { project: string; view: View }) {
           {workspace.coverage.runner}
         </div>
       ) : (
-        <Waiting project={project} code={code} pending={design.isPending} />
+        <Waiting project={project} error={error} pending={design.isPending} failed={failed} />
       )}
       <HoverLabel />
-      {code !== undefined && code !== 'project_not_found' && (
-        <Banner
-          tone="fail"
-          action={
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => void Promise.all([design.refetch(), files.refetch()])}
-            >
-              Retry
-            </button>
-          }
-        >
-          {code === 'unreachable' ? 'Beetle Design is not answering' : (error as Error).message}
-        </Banner>
-      )}
+      {workspace && error && <NotRead error={error} onRetry={again} />}
     </>
+  );
+}
+
+/** What is on view is kept, and reading it again failed. */
+function NotRead({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const code = codeOf(error);
+  if (code === 'project_not_found') return null;
+  return (
+    <Banner
+      tone="fail"
+      action={
+        <button type="button" className="btn ghost" onClick={onRetry}>
+          Retry
+        </button>
+      }
+    >
+      {code === 'unreachable' ? 'Beetle Design is not answering' : error.message}
+    </Banner>
   );
 }
 
