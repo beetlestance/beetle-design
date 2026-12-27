@@ -115,7 +115,7 @@ export function Composer(
         ref={field}
         value={text}
         maxLength={4000}
-        rows={4}
+        rows={3}
         onChange={(event) => setText(event.target.value)}
       />
       <div className="composer-foot">

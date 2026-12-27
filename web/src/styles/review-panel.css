@@ -8,6 +8,13 @@
 }
 .rv-comments > .dz-gone {
   flex: none;
+  min-height: 32px;
+  padding: var(--space-4) var(--space-6);
+}
+/* Open, it says so with its chevron; only the pointer fills it. */
+.rv-comments > .dz-gone[aria-expanded='true']:not(:hover) {
+  background: none;
+  color: var(--body);
 }
 .pn-gone h3 {
   margin: 0 0 var(--space-4);

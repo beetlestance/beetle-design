@@ -87,7 +87,7 @@
   color: var(--cap-strong);
 }
 .stage-note .msg :is(p, .msg-art) {
-  color: var(--cap);
+  color: inherit;
 }
 .surround-dark .stage-note .msg .btn:not(.ghost) {
   background: var(--cap-dark-strong);

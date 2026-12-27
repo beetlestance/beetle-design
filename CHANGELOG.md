@@ -18,6 +18,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Where a later comment ended an approval, the line above Approve says who had approved and when.
 - In a fix that does not show on the screenshot, only the title is yellow.
 - In the handoff dialog, each row's name, reason and badge no longer touch.
+- Comment pins are 24 px, and the new comment box, screenshot captions, folded comment lines and
+  messages on the stage match the design.
 - Comparing two versions of a design with nothing changed says "Nothing changed." once.
 - A dot beside wrapped text stands on the first line.
 - Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they

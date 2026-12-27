@@ -204,7 +204,7 @@ a.btn {
   resize: vertical;
 }
 .rv-composer textarea {
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
 }
 .dz-el select,
 .dock-select,
