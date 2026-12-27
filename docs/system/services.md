@@ -172,7 +172,7 @@ sign-in start. API clients, and `POST /api/v1/session`, keep the JSON 503.
 
 ## Memory
 
-The backend is run with 512 MB, of which Node takes about half for its heap. What it keeps to
+The backend is run with 512 MB, of which the image lets Node use 70 % for its heap. What it keeps to
 answer faster is bounded so that all of it together stays under about 80 MB. The caches of design
 review are bounded by the estimated bytes of what they hold, and keep only what was concluded from
 a version (hashes, verdicts, names, what a screen draws by address, what a file breaks), never a version that was

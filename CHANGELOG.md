@@ -6,8 +6,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## Unreleased
 
 - A design's comments and approvals are answered much faster once they have been read once.
-- The first such answer after a restart takes much less memory, so it is less held up by clearing memory, also
-  when two are asked at once. It is only a little faster by itself.
+- The first such answer after a restart takes less memory, and Node may use 70 % of the backend
+  container's memory instead of half, so that it no longer runs close to its limit.
 
 ## 0.66.0
 
