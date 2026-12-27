@@ -113,7 +113,8 @@ function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
   const gone = open.filter(({ comment }) => !model.shotById(comment.shot));
   return (
     <>
-      {open.length === 0 && (
+      {/* The fold of the resolved ones says it where there is one. */}
+      {open.length + resolved.length === 0 && (
         <Message small>
           <p>No open comments.</p>
         </Message>
@@ -133,7 +134,7 @@ interface HeadProps {
   onClose: () => void;
 }
 
-function PanelHead(props: { comments: number; findings: number } & HeadProps) {
+function PanelHead(props: { comments: number; findings: number | undefined } & HeadProps) {
   const { comments, findings, onFindings, onExport, onClose } = props;
   return (
     <div className="thread-head">
@@ -178,7 +179,7 @@ export function NoCommentsPanel(
   const { title, design, scope, ...head } = props;
   return (
     <section className="rv-comments" aria-label={`Comments on ${title}`}>
-      <PanelHead {...head} comments={design?.count.left ?? 0} findings={0} onFindings={() => undefined} />
+      <PanelHead {...head} comments={design?.count.left ?? 0} findings={undefined} onFindings={() => undefined} />
       {scope}
       <DesignSlot design={design} />
       {!design?.count.all && (

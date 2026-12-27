@@ -4,9 +4,14 @@
 /* The tabs' row, with a line across the whole panel under it. */
 .rv-comments .thread-head:has(> .pt-head) {
   box-sizing: border-box;
-  min-height: 40px;
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-12)) 0;
-  padding: 0 var(--space-12) 0 var(--space-16);
+  /* The tabs stay while the panel scrolls under them, its top padding included. */
+  position: sticky;
+  top: calc(-1 * var(--space-8));
+  z-index: 2;
+  min-height: 48px;
+  margin: calc(-1 * var(--space-8)) calc(-1 * var(--space-12)) 0;
+  padding: var(--space-8) var(--space-12) 0 var(--space-16);
+  background: var(--float);
   box-shadow: inset 0 -1px var(--ring-strong);
 }
 .rv-comments h2.pt-head {
@@ -117,4 +122,22 @@
   align-items: flex-start;
   padding-inline: var(--space-4);
   text-align: left;
+}
+/* An opened Break UI finding: its back line is the first line. */
+.rv-comments > .pt-scoperow + .bk-part {
+  margin-top: calc(-28px - var(--space-10)) !important;
+}
+.rv-comments > .pt-scoperow + .bk-part > .bk-head {
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  min-height: 28px;
+  margin-right: 126px;
+}
+.rv-comments > .pt-scoperow + .bk-part > .bk-head > .bk-back {
+  height: 28px;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+.rv-comments > .pt-scoperow + .bk-part > .bk-head > .dz-dim {
+  padding: 0;
 }

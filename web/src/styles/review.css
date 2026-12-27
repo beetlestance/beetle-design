@@ -217,6 +217,7 @@
 /* The scale of the picture and the viewport's width, in words beside the sizes. */
 .rv-dock .dz-dim {
   flex: none;
+  padding: 0;
   color: var(--body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -266,6 +267,11 @@
   flex: none;
   gap: var(--space-2);
 }
+/* Focus mode stays lit while the panels are away. */
+.rv-dock-zone .dock-pair .icon-btn:first-child[aria-pressed='true'] {
+  background: var(--press);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
 .dock-sep {
   flex: none;
   width: 1px;
@@ -310,6 +316,9 @@
   padding: 0 var(--space-6);
   font-size: var(--font-size-12);
 }
+.rv-dock .swatches {
+  padding: 0 var(--space-4);
+}
 .rv-dock .sw {
   width: 24px;
   height: 24px;
@@ -327,12 +336,7 @@
   color: var(--ink);
 }
 
-/* Comments are docked open on a wide window, so their button is not lit for them there; it is for
-   the comments on screens that are gone. */
-.rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
-  background: none;
-  color: var(--body);
-}
+/* Lit too for the comments on screens that are gone. */
 .rv-bar .talk.is-comments.is-lit {
   background: var(--press);
   color: var(--ink);

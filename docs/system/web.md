@@ -230,12 +230,13 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   comments of every state of the screen, each naming its state, and every state's findings; the
   status line speaks for the whole screen, and the foot says "N of M states are approved" over
   [**Approve N states**](review.md#review-screen), which `a` presses too. A comment on another
-  state is shown there with **Show <shot>**. While comparing with the design the one pair of tabs
+  state is shown there with **Show <shot>**, or by its underlined state name. While comparing with the design the one pair of tabs
   governs both sides' comments, and the foot's screen approval covers the screenshots only. Gone
   screens' comments have their own view of the panel, without the tabs.
 - **The panel's head**, the same on both sides and on components, Stylesheet pages and variants
   (`features/design/PanelTabs.tsx`, `styles/panel-head.css`): the tabs are words on a row with a line
-  across the panel, the open one underlined; Export and × stay at its end. **Screen**/**State** is a
+  across the panel, the open one underlined; Export and × stay at its end, and the row stays while the
+  panel scrolls. Findings shows 0 when nothing was found, – before a check and … while one runs. **Screen**/**State** is a
   small switch at the right end of the first line under them (status, "N resolved", the **Design**
   heading, a findings title, "Checking…", an error), which wraps beside it; with no such line the
   switch has the row to itself. It scrolls with the list. In Tab order it follows the tabs. A status
@@ -506,7 +507,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen, or those the filter lists. Each approved state is marked approved, with its open
   comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
-  (`p`), Compare and the three [modes](#comment-inspect-and-play). In Play, a
+  (`p`), Compare and the three [modes](#comment-inspect-and-play). With nothing to view it stays, dimmed
+  and inert. A Viewer's Matrix says "Viewer · read only" at the end of the top bar. In Play, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).

@@ -3,7 +3,7 @@
 
 export type Place = 'below' | 'above' | 'side';
 
-/** From the window's edge, from a bar, and from the panel. */
+/** From the window's edge, from a bar or the panel, and under the path for a card beside it. */
 const EDGE = 8;
 const GAP = 8;
 const NEAR = 4;
@@ -45,7 +45,7 @@ function underOrOver(card: HTMLElement, anchor: HTMLElement, place: 'below' | 'a
 /** Beside the panel, over the picture, the first row level with the control. */
 function beside(card: HTMLElement, anchor: HTMLElement) {
   const panel = (anchor.closest('.dz-rail') ?? anchor).getBoundingClientRect();
-  const left = panel.right + NEAR;
+  const left = panel.right + GAP;
   // A panel as wide as the window has no side to open at.
   if (left + card.offsetWidth > window.innerWidth - EDGE) return underOrOver(card, anchor, 'below');
   const bar = document.querySelector('.rv-path')?.getBoundingClientRect();

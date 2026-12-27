@@ -14,6 +14,7 @@ import { DesignMatrix } from './DesignMatrix.js';
 import { DesignReview } from './DesignReview.js';
 import { DesignTop } from './DesignTop.js';
 import { useDesign, useDesignFiles } from './data.js';
+import { IdleDock } from '../review/Dock.js';
 import { useViewPrefs } from '../review/useViewPrefs.js';
 import { useCoverage } from './useCoverage.js';
 import { useKeptForDesign } from './useKeptForDesign.js';
@@ -94,7 +95,7 @@ function Views({ workspace, view }: { workspace: ReadyWorkspace; view: View }) {
 }
 
 function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
-  const [{ surround }] = useViewPrefs();
+  const [prefs] = useViewPrefs();
   if (workspace.design)
     return (
       <>
@@ -105,11 +106,12 @@ function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
   return (
     <>
       <DesignTop workspace={workspace} view={view} />
-      <main id="design-main" className={`rv-main dz-stage is-norail surround-${surround}`}>
+      <main id="design-main" className={`rv-main dz-stage is-norail surround-${prefs.surround}`}>
         <div className="stage-note">
           <Nothing workspace={workspace} />
         </div>
       </main>
+      {view === 'review' && <IdleDock prefs={prefs} />}
     </>
   );
 }

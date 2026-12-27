@@ -104,19 +104,23 @@ function StateStatus(props: PanelProps) {
 }
 
 /** A draft or an older version, said over the comments as well as at the Approve it turns off. */
-const ClosedLine = ({ why }: { why: string }) => <StandingLine status="undecided">{why}</StandingLine>;
+const ClosedLine = ({ why }: { why: string }) => (
+  <StandingLine status="undecided" closed>
+    {why}
+  </StandingLine>
+);
 
 /** Where the state stands, and why it takes no decision. A variant takes none. */
 function Decided({ workspace, reviewing, whole }: PanelProps & { whole: Whole | undefined }) {
   return (
     <>
+      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
       {whole && whole.status !== 'approved' && (
         <StandingLine status={whole.status}>
           <Standing status={whole.status} n={whole.waits} />
         </StandingLine>
       )}
       {!whole && !workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
-      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
     </>
   );
 }
@@ -190,12 +194,8 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   // is nothing to press.
   const [params] = useQueryChange();
   const looking = reviewing.readOnly || params.has('against') || on === 'absent';
-  if (all > 0)
-    return (
-      <Message small>
-        <p>No open comments.</p>
-      </Message>
-    );
+  // With resolved ones only, their fold says it.
+  if (all > 0) return null;
   // Where the panel says it under the list, it is not said twice.
   if (said && !looking) return null;
   // How to start one stands where the first would.

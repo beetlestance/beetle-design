@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- The bars, the screen list, the right panel and its comment cards follow the drawing more closely, and
+  the panel's tabs stay in view while it scrolls.
 - A component or sheet on the stage no longer twitches back and forth between two sizes.
 - You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
   resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.

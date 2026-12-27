@@ -107,8 +107,8 @@
   background: var(--press);
 }
 .st-filter .ico {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .st-search {
   flex: none;
@@ -124,6 +124,7 @@
   padding-right: 36px;
 }
 .st-find .st-filter {
+  color: var(--body);
   position: absolute;
   top: 2px;
   right: 2px;
@@ -168,6 +169,9 @@
 }
 .dz-rail :is(.st-pick, .st-screen, .st-grouphead) {
   --row-start: var(--space-4);
+}
+.dz-rail .st-pick.st-row {
+  --row-start: var(--space-10);
 }
 .dz-rail .dz-gone.st-row {
   --row-start: var(--space-8);
@@ -215,12 +219,12 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 16px;
+  width: 14px;
 }
 .st-pick .ico {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--body);
 }
 .st-pick-name {
@@ -258,7 +262,7 @@
 .st-group + li:not(.st-group)::before {
   display: block;
   height: 1px;
-  margin-block: var(--space-4);
+  margin: var(--space-4) calc(-1 * var(--rail-pad));
   background: var(--ring);
   content: '';
 }
@@ -298,10 +302,10 @@
   transform: rotate(90deg);
 }
 .st-screen + ul {
-  margin: var(--space-2) 0 var(--space-4);
+  margin: 0 0 var(--space-4);
 }
 .dz-rail :is(.st-screen + ul, .st-states) .st-row {
-  --row-start: calc(var(--space-14) + var(--space-10));
+  --row-start: calc(var(--space-14) + var(--space-8));
 }
 .st-tree .dz-st {
   gap: var(--space-8);
@@ -309,8 +313,9 @@
 }
 /* A long note ("changed by Menu and Nav") is cut before the state's name is. */
 .st-tree .dz-stname {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   max-width: 70%;
+  margin-right: auto;
 }
 .st-tree .dz-fails {
   flex: 0 1 auto;
@@ -358,17 +363,26 @@
   align-items: center;
   gap: var(--space-2);
   margin: auto calc(-1 * var(--rail-pad)) calc(-1 * var(--rail-pad));
-  padding: var(--space-8) var(--rail-pad);
-  border-top: 1px solid var(--ring-strong);
+  padding: var(--space-8) var(--rail-pad) var(--space-10);
   background: var(--float);
 }
 .dz-rail > .st-foot.is-end + .st-steps {
   margin-top: 0;
 }
+.dz-rail > .st-steps::before {
+  position: absolute;
+  top: 0;
+  right: var(--space-10);
+  left: var(--space-10);
+  height: 1px;
+  background: var(--ring-strong);
+  content: '';
+}
 .st-steps .pos {
   line-height: 36px;
   min-width: 44px;
-  padding: 0;
+  padding: 0 var(--space-10);
+  color: var(--body);
   text-align: center;
   white-space: nowrap;
 }
@@ -383,7 +397,7 @@
   margin-inline: calc(-1 * var(--rail-pad));
 }
 .st-sec:first-child > .st-secbody {
-  padding-top: var(--space-6);
+  padding-top: var(--space-8);
 }
 .st-sec {
   display: flex;
@@ -460,9 +474,14 @@
   font-size: var(--font-size-12);
 }
 .st-line.is-head {
-  margin-block: var(--space-12) var(--space-8);
+  margin-block: var(--space-12) var(--space-10);
+}
+.dz-rail .st-line.is-head h2 {
+  color: var(--ink);
 }
 .st-line.is-head h2 span {
+  color: var(--body);
+  font-weight: var(--weight-strong);
   letter-spacing: normal;
 }
 .st-seccount {
@@ -514,4 +533,19 @@
   background: var(--hover);
   color: var(--ink);
   text-decoration: underline;
+}
+.st-find .st-filter:is(:hover, .is-on, [aria-expanded='true']) {
+  color: var(--ink);
+}
+/* Nothing found: said where the first row would stand, not in the middle. */
+.dz-rail .msg.is-small {
+  flex: none;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0 var(--space-8);
+  text-align: left;
+}
+.dz-rail .msg.is-small p {
+  margin: var(--space-8) 0 0;
+  text-wrap: wrap;
 }

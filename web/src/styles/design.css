@@ -136,7 +136,7 @@
   gap: var(--space-6);
   margin-left: auto;
   color: var(--cap-dark);
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-strong);
 }
 .dz-changed .cmp-dot {
   display: inline-block;
@@ -649,45 +649,59 @@ html:has(.dz-stage.surround-light),
   }
 }
 
-.cm-tools {
+/* The first line: status and where it is from, then the link and the icons at its right. What does
+   not fit takes a second line, never cut. */
+.cm-head {
+  flex-wrap: wrap;
+}
+.cm-end {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
   margin-left: auto;
-}
-.cm-head .cm-was {
-  margin-left: auto;
-}
-.cm-was + .cm-tools {
-  margin-left: 0;
 }
 .cm-tools .cm-own {
   margin-left: 0;
 }
-/* A design's card from another version keeps its first line one row: with every icon it stands
-   closer, where it is from is cut first, and the link only after it. */
-.dz-comments .cm-head:has(> .cm-was),
-.dz-comments .cm-head:has(> .cm-was) .dz-cm-head {
-  gap: var(--space-4);
+/* With the link, the icons stand side by side. */
+.rv-comments .cm-head:has(.cm-was),
+.rv-comments .cm-head:has(.cm-was) .dz-cm-head {
+  column-gap: var(--space-4);
 }
-.dz-comments .cm-head:has(> .cm-was) :is(.dz-cm-head, .cm-tools) {
-  flex: none;
-}
-.dz-comments .cm-head:has(> .cm-was) :is(.cm-tools, .cm-own) {
+.rv-comments .cm-head:has(.cm-was) :is(.cm-tools, .cm-own) {
   gap: 0;
 }
-.dz-comments .cm-head:has(> .cm-was) .cm-tools .icon-btn {
-  width: 24px;
-  height: 24px;
+/* The way to a comment's state or screenshot, in the words that say where it is. */
+.cm-head .cm-go {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--body);
+  font: var(--weight-regular) var(--font-size-12) var(--sans);
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.dz-comments .cm-head > .cm-from {
-  flex-shrink: 999;
-  min-width: 3ch;
+.cm-head .cm-go:hover {
+  color: var(--ink);
 }
-.dz-comments .cm-head > .cm-was {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Where exactly, on a comment's card: plain lines, the values in ink. */
+.cm .dz-where {
+  padding-top: 0;
+  box-shadow: none;
+  font-size: var(--font-size-13);
+}
+.cm .dz-where dt {
+  color: var(--body);
+}
+.cm .dz-where dd,
+.cm .dz-where code {
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: var(--weight-regular);
 }
 /* How a gone screen or element was: the old page, small and still. */
 .dz-then {

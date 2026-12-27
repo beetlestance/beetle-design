@@ -67,14 +67,23 @@
   border-radius: var(--pill);
 }
 .rv-path {
-  gap: var(--space-6);
+  gap: var(--space-8);
   max-width: 100%;
   padding-right: var(--space-8);
 }
 .rv-bar {
   flex: none;
-  gap: var(--space-4);
+  gap: 0;
   margin-left: auto;
+}
+.rv-viewer {
+  padding: 0 var(--space-8);
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: var(--font-size-12);
+  line-height: 20px;
+  white-space: nowrap;
 }
 .rv-tabs,
 .rv-loop,
