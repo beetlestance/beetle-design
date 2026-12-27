@@ -136,6 +136,11 @@
   --cap-mid-strong: #ffffff;
   --cap-light: #555555;
   --cap-light-strong: #141414;
+  /* Inspect's shading over the page, whatever the theme. */
+  --band-margin: rgb(230 140 30 / 30%);
+  --band-margin-solid: rgb(230 140 30);
+  --band-pad: rgb(47 158 90 / 30%);
+  --band-pad-solid: rgb(47 158 90);
   --stage-fail: #f09a94;
   --stage-warn: #e0c07a;
 }

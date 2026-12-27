@@ -30,25 +30,26 @@ const CSS = `
 .bd-sm-grid.is-art{grid-template-columns:repeat(auto-fill,minmax(${ART.width}px,1fr))}
 .bd-sm-grid.is-icons{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
 .is-icons .bd-sm-name{font-size:12px;font-weight:400;overflow-wrap:anywhere}
-.bd-sm-cell{display:flex;flex-direction:column;gap:4px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 120px}
+.bd-sm-cell{display:flex;flex-direction:column;gap:2px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 120px}
 .bd-sm-art{position:relative;display:flex;align-items:center;justify-content:center;width:${ART.width}px;height:${ART.height}px;overflow:hidden}
 .bd-sm-art>div{display:flex;flex:none;align-items:center;justify-content:center;width:${ART.width}px;contain:layout}
 .bd-sm-art>div>*{flex:none}
 .bd-sm-blank{position:absolute;font-size:12px}
 :where(.bd-sm-art svg[viewBox]:not([width])){width:${ART.width}px}
 .bd-sm-icon{display:flex;align-items:center;height:40px}
-.bd-sm-row{display:flex;align-items:center;gap:24px;min-height:80px;box-shadow:inset 0 -1px 0 ${LINE}}
+.bd-sm-row{display:flex;align-items:center;gap:24px;min-height:96px;box-shadow:inset 0 -1px 0 ${LINE}}
+.bd-sm-row.is-tight{min-height:68px}
 .bd-sm-stage{display:flex;flex:1;align-items:center;min-width:0;overflow:hidden;padding:12px}
-.bd-sm-facts{display:flex;flex-direction:column;gap:2px;width:200px;flex:none;overflow-wrap:anywhere}
-.bd-sm-name{font-weight:600;font-family:var(--font-family-code,ui-monospace,monospace)}
-.bd-sm-meta{font-size:12px}
+.bd-sm-facts{display:flex;flex-direction:column;gap:2px;width:180px;flex:none;overflow-wrap:anywhere}
+.bd-sm-name{font-size:13px;font-weight:600;font-family:var(--font-family-code,ui-monospace,monospace)}
+.bd-sm-meta{font-size:12px;color:color-mix(in srgb,currentColor 70%,transparent)}
 .bd-sm-changed{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--color-info,currentColor)}
 .bd-sm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bd-sm-swatch{height:56px;margin-bottom:4px;border-radius:8px;box-shadow:inset 0 0 0 1px ${LINE}}
-.bd-sm-track{position:relative;flex:1;height:24px;border-radius:12px;box-shadow:inset 0 0 0 1px ${LINE}}
+.bd-sm-track{position:relative;flex:1;height:24px;border-radius:12px;background:color-mix(in srgb,currentColor 9%,transparent)}
 .bd-sm-dot{position:absolute;top:4px;left:calc(100% - 20px);width:16px;height:16px;border-radius:50%;background:${ACCENT}}
 .bd-sm-sample{width:48px;height:48px;border-radius:8px;background:${ACCENT}}
-.bd-sm-play{flex:none;min-height:32px;padding:0 16px;border:0;border-radius:16px;background:transparent;box-shadow:inset 0 0 0 1px currentColor;color:inherit;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.bd-sm-play{flex:none;min-height:32px;padding:0 16px;border:0;border-radius:16px;background:var(--color-surface,transparent);box-shadow:inset 0 0 0 1px ${LINE};color:inherit;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .bd-sm-play:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @keyframes bd-sm-run{from{left:4px}}
 `;
@@ -161,13 +162,14 @@ export function boardOf(page: Page, changed: ReadonlySet<string>, art: Art): str
   const look = { artwork: ' is-art', icons: ' is-icons' }[page.id as string] ?? '';
   const grid = `bd-sm-grid${look}`;
   const shape = SHAPES[page.id];
+  const tight = page.id === 'spacing' ? ' is-tight' : '';
   const body = cells
     ? `<div class="${grid}">${cells.join('')}</div>`
     : shape
       ? page.items
           .map(
             (item, k) =>
-              `<div data-id="${cellId(k)}" class="bd-sm-row"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
+              `<div data-id="${cellId(k)}" class="bd-sm-row${tight}"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
           )
           .join('')
       : motions(page, changed);

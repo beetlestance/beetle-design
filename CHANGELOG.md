@@ -37,6 +37,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Break UI is on a design's Findings with **State** chosen again, under the state's checks.
 - Design review is closer to the approved design: changes as cards, looser Inspect rows, quieter
   Play choices, and lower-case "live" and "approved" in the version menu.
+- **Inspect** shades the chosen part's margin and padding, each side with its length.
 
 ## 0.78.0
 

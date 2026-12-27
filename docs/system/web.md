@@ -638,8 +638,9 @@ are off; a variant alone has no Inspect. With a [component](#components-in-revie
 
 - **Comment** (`c`, the default): a press pins a comment.
 - **Inspect** (`d`, `?inspect=1`): the frame tells the part under the pointer and the one pressed,
-  which the page outlines and names with its size; with one chosen, another under the pointer shows
-  the distance between them. The right panel shows its text, spacing, look, content, behaviour and,
+  which the page outlines and names with its size; the chosen one's margin is shaded round it and its
+  padding inside it, each side with its length (`InspectBands.tsx`), and with it, another under the
+  pointer shows the distance between them. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
   one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
@@ -793,7 +794,8 @@ design is the head, whatever `version` says, and picks are used onto it.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,
   without a screen on the first one that differs.
 - One poll of the list (every 10 s where only the count is said); a variant's files are read again
-  only when its head changes. Only the columns near the window are drawn.
+  only when its head changes. Only the columns near the window are drawn. While any variant's files are
+  read for the first time, a banner says "Opening the variants".
 
 ### The frame (`web/frame`)
 
@@ -1321,7 +1323,8 @@ opens its page. The page's **Approve** stands at the foot of the comments panel 
 also `a`; [designs](designs.md#approving-components-and-pages)).
 
 A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
-panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). A press on
+panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). Until the page
+is approved, a line over its comments says where it stands. A press on
 an item comments on it, a press beside them on the page; on Icons and Artwork only items take
 comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
 gone comments.

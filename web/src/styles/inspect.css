@@ -1,5 +1,44 @@
 /* Inspect: its outlines over the live page and its lines in the right panel; and a part named in
    words wherever something is on one. */
+/* Margin outside the chosen part and padding inside it. The numbers stand on a solid ground of the
+   same colour, to be read over any page. */
+.ins-band {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+}
+.ins-band.is-margin {
+  background: var(--band-margin);
+}
+.ins-band.is-pad {
+  background: var(--band-pad);
+}
+.ins-px {
+  padding: 0 3px;
+  border-radius: var(--radius-4);
+  color: var(--cap-light-strong);
+  font: var(--weight-strong) var(--font-size-12) / 12px var(--sans);
+  white-space: nowrap;
+}
+.is-margin > .ins-px {
+  background: var(--band-margin-solid);
+}
+.is-pad > .ins-px {
+  background: var(--band-pad-solid);
+}
+.ins-px.is-beside {
+  translate: calc(100% + 8px) 0;
+}
+.ins-px.is-under {
+  translate: 0 calc(100% + 2px);
+}
+.ins-px.is-below {
+  translate: 0 calc(100% + 4px);
+}
+.ins-px.is-left {
+  translate: calc(-100% - 2px) 0;
+}
 .ins-hl {
   position: absolute;
   border: 1.5px solid var(--info);
