@@ -5,6 +5,7 @@ import '../styles/compare.css';
 import '../styles/export.css';
 import '../styles/pin-place.css';
 import '../styles/design.css';
+import '../styles/panel-head.css';
 import '../styles/directions.css';
 import '../styles/design-checks.css';
 import '../styles/design-content.css';

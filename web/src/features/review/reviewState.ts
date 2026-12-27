@@ -3,6 +3,7 @@
 import type { ReviewFile } from '@beetle-design/contracts';
 import type { ReviewModel, Shot } from './model.js';
 
+export type { ReviewFile };
 export type ReviewCase = ReviewFile['cases'][string];
 export type ReviewComment = ReviewCase['comments'][number];
 export type CommentStatus = ReviewComment['status'];

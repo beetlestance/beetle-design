@@ -6,7 +6,7 @@ export const PRESS_TO_COMMENT = 'Press anywhere on the page to comment, or press
 /** What a Viewer is told when they try to comment or decide (`c`, `a`). */
 export const READ_ONLY_SAID = 'Read only: you are a Viewer on this project.';
 
-const counted = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'comment' : 'comments'}`;
+export const counted = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'comment' : 'comments'}`;
 
 /** Where a state stands, over its comments: "Changes requested · 2 open comments". `n` is its open
     comments while changes are asked, its fixed ones once they are to be checked. */

@@ -19,8 +19,7 @@ import type { Whole } from './useScope.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
 import { PressToComment } from '../../components/PressToComment.js';
-import { standingSaid } from '../../components/words.js';
-import { StandingLine } from '../../components/StandingLine.js';
+import { Standing, StandingLine } from '../../components/StandingLine.js';
 
 interface PanelProps {
   workspace: ReadyWorkspace;
@@ -85,7 +84,11 @@ function StateStatus(props: PanelProps) {
   if (status === 'approved') return reviewing.readOnly ? <Approval {...props} holds /> : null;
   const here = said.map((p) => p.comment);
   const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
-  const line = <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
+  const line = (
+    <StandingLine status={status}>
+      <Standing status={status} n={n} />
+    </StandingLine>
+  );
   if (!reviewing.lapsed || !decision) return line;
   const verdict = approvals.get(place) ?? 'differs';
   return (
@@ -107,7 +110,11 @@ const ClosedLine = ({ why }: { why: string }) => <StandingLine status="undecided
 function Decided({ workspace, reviewing, whole }: PanelProps & { whole: Whole | undefined }) {
   return (
     <>
-      {whole && whole.status !== 'approved' && <StandingLine status={whole.status}>{whole.said}</StandingLine>}
+      {whole && whole.status !== 'approved' && (
+        <StandingLine status={whole.status}>
+          <Standing status={whole.status} n={whole.waits} />
+        </StandingLine>
+      )}
       {!whole && !workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
       {reviewing.closed && <ClosedLine why={reviewing.closed} />}
     </>
@@ -123,7 +130,7 @@ interface Listed {
 
 /** The state's comments, or the whole screen's, in three parts, numbered as their pins are: those to deal with, those of
     them on parts that are gone, and the resolved ones. */
-function parted({ mine, earlier }: Reviewing, whole: Whole | undefined) {
+function parted({ mine, earlier }: Reviewing, whole: Pick<Whole, 'items'> | undefined) {
   const here: Listed[] = [
     ...mine.map((placed, i) => ({ placed, n: i + 1 })),
     ...earlier.map((placed) => ({ placed, n: undefined })),
@@ -200,7 +207,7 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   );
 }
 
-function List(props: PanelProps & { said: boolean; component: Alone; whole: Whole | undefined }) {
+function List(props: PanelProps & { said: boolean; component: Alone; whole: Pick<Whole, 'items'> | undefined }) {
   const { reviewing, said, component, whole } = props;
   if (reviewing.failed)
     return (
@@ -232,9 +239,9 @@ function List(props: PanelProps & { said: boolean; component: Alone; whole: Whol
 }
 
 /** The design's part of Review's Comments tab while the two are compared: the comments of the state on
-    view under their heading, and nothing where it has none. */
-export function DesignPart({ workspace, reviewing }: PanelProps) {
-  const { open, earlier, resolved } = parted(reviewing, undefined);
+    view, or of the whole screen, under their heading, and nothing where there is none. */
+export function DesignPart({ workspace, reviewing, whole }: PanelProps & { whole?: Pick<Whole, 'items'> | undefined }) {
+  const { open, earlier, resolved } = parted(reviewing, whole);
   const { writes, writing, failed } = reviewing;
   if (!failed && open.length + earlier.length + resolved.length === 0) return null;
   return (
@@ -246,7 +253,7 @@ export function DesignPart({ workspace, reviewing }: PanelProps) {
         </p>
       )}
       <KeepPictures>
-        <List {...{ workspace, reviewing }} whole={undefined} said={false} component={false} />
+        <List {...{ workspace, reviewing, whole }} said={false} component={false} />
       </KeepPictures>
     </>
   );
@@ -266,7 +273,7 @@ export function DesignComments(
   props: PanelProps & {
     /** The whole screen's comments, while the panel is about the screen. */
     whole?: Whole | undefined;
-    /** Over the tabs: whether the panel is about the screen or the state. */
+    /** Under the tabs: whether the panel is about the screen or the state. */
     scope?: ReactNode;
     /** In place of the title: the panel's tabs. */
     tabs?: ReactNode;
@@ -282,7 +289,6 @@ export function DesignComments(
   const n = unresolvedHere(reviewing);
   return (
     <section className="rv-comments dz-comments" aria-label="Comments">
-      {props.scope}
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
         <button
@@ -295,6 +301,7 @@ export function DesignComments(
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {props.scope}
       {variant && (
         <p className="vr-who">
           <b>

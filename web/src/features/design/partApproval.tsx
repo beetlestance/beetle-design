@@ -42,16 +42,14 @@ function openOn(review: DesignReviewResponse | undefined, components: readonly s
 }
 
 /** What the foot says above Approve: what was approved and has changed. */
-function saidAbove(stands: readonly DesignPartStand[], by: (actor: string) => string): string[] {
+function lapsedSaid(stands: readonly DesignPartStand[], by: (actor: string) => string): string | undefined {
   const lapsed = stands.filter((s) => s.approval && s.changed);
   const [first] = lapsed;
   // Which of a sheet's components; one alone, or a page, is what the panel is already about.
   const changed = stands.length > 1 ? `: ${lapsed.map((s) => titleOf(s.name)).join(', ')}` : '';
-  if (!first?.approval) return [];
+  if (!first?.approval) return undefined;
   const { decidedBy, decidedAt } = first.approval;
-  return [
-    `Approved · ${by(decidedBy)} · ${when.format(new Date(decidedAt))}. Changed since${changed}. Approve again to hand it off.`,
-  ];
+  return `Approved · ${by(decidedBy)} · ${when.format(new Date(decidedAt))}. Changed since${changed}. Approve again to hand it off.`;
 }
 
 /** What the foot says of an approved part whose states still wait on others. One approved by itself
@@ -71,12 +69,13 @@ function footOf(
   const by = (actor: string) => personOf(review.people, actor).name;
   const latest = stands.flatMap((s) => s.approval ?? []).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
   const approved = allApproved(stands) && latest ? { by: by(latest.decidedBy), at: latest.decidedAt } : undefined;
-  const said = approved ? alsoSaid(review, stands) : saidAbove(stands, by);
+  const said = approved ? alsoSaid(review, stands) : [];
   if (error !== undefined) said.push(error);
   return {
     approved,
     why,
     said: said.length > 0 ? said : undefined,
+    standing: approved ? undefined : lapsedSaid(stands, by),
     label: name && `Approve ${name} · ${stands.length}`,
   };
 }

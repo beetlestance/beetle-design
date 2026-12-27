@@ -3,10 +3,13 @@
    the implementation's, and a pin opens its own there. */
 import { useEffect, useImperativeHandle, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import type { DesignResponse } from '@beetle-design/contracts';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { READ_ONLY_SAID } from '../../../components/words.js';
+import { numbered } from '../../design/commentsHere.js';
 import { DesignPart } from '../../design/DesignComments.js';
+import { statesOf } from '../../design/places-named.js';
 import { isUnfixed } from '../../design/places.js';
 import { DesignComposer } from '../../design/DesignComposer.js';
 import type { Design, Look } from '../../design/model.js';
@@ -112,10 +115,18 @@ function approveDesign({ state, version, look }: Props, { writes }: Reviewing): 
   });
 }
 
+/** The design's comments on the whole screen, while the panel is about the screen. */
+function useWhole({ look }: Props, { own }: Reviewing) {
+  const [params] = useSearchParams();
+  if (params.get('scope') !== 'screen') return undefined;
+  return { items: numbered(own, look.screen.id, statesOf(look.screen)) };
+}
+
 export function DesignTalking(props: Props) {
   const { state, slot, design, children } = props;
   const { work, designHand, designList, unsent } = state;
   const { workspace, reviewing } = useDesignReviewing(props);
+  const whole = useWhole(props, reviewing);
   const [elements, setElements] = useState<Anchor[]>([]);
   const { draft, pick, close } = reviewing.writing;
   useSaysStand(props, reviewing);
@@ -147,7 +158,7 @@ export function DesignTalking(props: Props) {
   return (
     <>
       {children(talk)}
-      {designList && createPortal(<DesignPart workspace={workspace} reviewing={reviewing} />, designList)}
+      {designList && createPortal(<DesignPart {...{ workspace, reviewing, whole }} />, designList)}
       {slot && draft && createPortal(<DesignComposer {...{ design, reviewing, elements }} kept={unsent} />, slot)}
     </>
   );

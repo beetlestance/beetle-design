@@ -1,6 +1,6 @@
 /* What Review's right panel is about: the state on view, or its whole screen. The tab is in the link
    (`scope=screen`); comments, findings and Approve follow it. */
-import { standingSaid } from '../../components/words.js';
+import { ScopeTabs } from '../../components/ScopeTabs.js';
 import type { Status } from '../review/reviewState.js';
 import { numbered } from './commentsHere.js';
 import type { ScreenDef } from './model.js';
@@ -18,7 +18,8 @@ import type { ReadyWorkspace } from './workspace.js';
 export interface Whole {
   items: ReturnType<typeof numbered>;
   status: Status;
-  said: string;
+  /** The comments the status line counts: open ones, or fixed ones once they are to be checked. */
+  waits: number;
 }
 
 /** An open finding of Break UI is of the whole screen, whichever tab the link names. */
@@ -37,7 +38,7 @@ function wholeOf(screen: ScreenDef, own: Reviewing['own'], status: Status): Whol
   const waits = items.filter(({ placed: { comment } }) =>
     status === 'fixed' ? comment.status === 'fixed' : isUnfixed(comment),
   );
-  return { items, status, said: status === 'approved' ? '' : standingSaid(status, waits.length) };
+  return { items, status, waits: waits.length };
 }
 
 interface At {
@@ -73,17 +74,4 @@ export function countsOf({ whole, findings }: Scoped, reviewing: Reviewing, stat
     open: listed.filter((p) => isUnfixed(p.comment)).length,
     findings: whole ? findings.count + broke : state,
   };
-}
-
-function ScopeTabs({ onScreen, onPick }: { onScreen: boolean; onPick: (whole: boolean) => void }) {
-  return (
-    <div className="seg tray pt-scope" role="group" aria-label="What the panel is about">
-      <button type="button" aria-pressed={onScreen} onClick={() => !onScreen && onPick(true)}>
-        Screen
-      </button>
-      <button type="button" aria-pressed={!onScreen} onClick={() => onScreen && onPick(false)}>
-        State
-      </button>
-    </div>
-  );
 }

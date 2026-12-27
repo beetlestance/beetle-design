@@ -2,6 +2,7 @@
    then the words. Styles: styles/comments.css. */
 import type { ReactNode } from 'react';
 import type { Status } from '../features/review/reviewState.js';
+import { counted, standingSaid } from './words.js';
 
 export function StandingLine({ status, children }: { status: Status; children: ReactNode }) {
   return (
@@ -9,5 +10,17 @@ export function StandingLine({ status, children }: { status: Status; children: R
       <span className="cm-dot" aria-hidden="true" />
       <span>{children}</span>
     </p>
+  );
+}
+
+/** The words of a line that is not approved. Where comments are asked for and counted, the dot says
+    that changes are requested, and only a screen reader is told in words. */
+export function Standing({ status, n }: { status: Exclude<Status, 'approved'>; n: number }) {
+  if (status !== 'changes' || n === 0) return standingSaid(status, n);
+  return (
+    <>
+      <span className="sr-only">Changes requested: </span>
+      {counted(n, 'open')}
+    </>
   );
 }
