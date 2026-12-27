@@ -228,7 +228,7 @@ function EmptyMatrix(props: {
   const changes = filters.changed && cmp.on;
   const comparing = changes && (cmp.state === 'loading' || cmp.index?.changes === 0);
   if (props.model.cases.length > 0 && !comparing)
-    return <NoMatch model={props.model} filters={filters} onClear={props.onClear} />;
+    return <NoMatch model={props.model} surround={props.surround} filters={filters} onClear={props.onClear} />;
   return (
     <div className="mx-empty">
       <StageNote surround={props.surround}>

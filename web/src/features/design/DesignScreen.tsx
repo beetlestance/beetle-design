@@ -14,6 +14,7 @@ import { DesignMatrix } from './DesignMatrix.js';
 import { DesignReview } from './DesignReview.js';
 import { DesignTop } from './DesignTop.js';
 import { useDesign, useDesignFiles } from './data.js';
+import { useViewPrefs } from '../review/useViewPrefs.js';
 import { useCoverage } from './useCoverage.js';
 import { useKeptForDesign } from './useKeptForDesign.js';
 import { ChangedContext, ComponentChanges } from './changed/context.js';
@@ -92,6 +93,7 @@ function Views({ workspace, view }: { workspace: ReadyWorkspace; view: View }) {
 }
 
 function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
+  const [{ surround }] = useViewPrefs();
   if (workspace.design)
     return (
       <>
@@ -102,8 +104,10 @@ function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
   return (
     <>
       <DesignTop workspace={workspace} view={view} />
-      <main id="design-main" className="rv-main dz-page">
-        <Nothing workspace={workspace} />
+      <main id="design-main" className={`rv-main dz-stage is-norail surround-${surround}`}>
+        <div className="stage-note">
+          <Nothing workspace={workspace} />
+        </div>
       </main>
     </>
   );
@@ -122,6 +126,7 @@ function Nothing({ workspace }: { workspace: Workspace }) {
   return (
     <Message
       role="alert"
+      art="noload"
       level={1}
       title={problems ? 'This version cannot be shown' : 'This version could not be opened'}
       actions={
@@ -146,31 +151,34 @@ function Nothing({ workspace }: { workspace: Workspace }) {
 /** Nothing to draw yet: waiting, or why there never will be. */
 function Waiting({ project, code, pending }: { project: string; code: string | undefined; pending: boolean }) {
   const slow = useDelayed(pending);
+  const [{ surround }] = useViewPrefs();
   const missing = code === 'project_not_found';
   return (
     <Chrome>
-      <main className="page">
-        {slow && (
-          <Message role="status" going="Opening">
-            <p>Opening the design</p>
-          </Message>
-        )}
-        {missing && (
-          <Message
-            art="notfound"
-            level={1}
-            title="No design here"
-            actions={
-              <Link className="btn" to="/">
-                Back to Home
-              </Link>
-            }
-          >
-            <p>
-              There is no design <code>{project}</code> on this installation.
-            </p>
-          </Message>
-        )}
+      <main className={`dz-stage is-waiting surround-${surround}`}>
+        <div className="stage-note">
+          {slow && (
+            <Message role="status" going="Opening">
+              <p>Opening the design</p>
+            </Message>
+          )}
+          {missing && (
+            <Message
+              art="notfound"
+              level={1}
+              title="No design here"
+              actions={
+                <Link className="btn" to="/">
+                  Back to Home
+                </Link>
+              }
+            >
+              <p>
+                There is no design <code>{project}</code> on this installation.
+              </p>
+            </Message>
+          )}
+        </div>
       </main>
     </Chrome>
   );

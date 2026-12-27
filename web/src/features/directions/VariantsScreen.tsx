@@ -1,12 +1,17 @@
 /* Compare on variants: what it says while there is nothing to draw, else the variants. */
 import { useState, type ReactNode } from 'react';
 import { useProjectRole } from '../../app/account.js';
+import type { Mode, Off } from '../../components/Modes.js';
+import { useTheme } from '../../components/Theme.js';
 import { Message, type MessageProps } from '../../components/Message.js';
 import { CompareButton } from '../design/CompareButton.js';
-import { DesignDock } from '../design/DesignDock.js';
+import { DesignRail } from '../design/DesignRail.js';
 import { DesignTop } from '../design/DesignTop.js';
 import { NoScreen } from '../design/NoScreen.js';
-import { useQueryChange } from '../design/view.js';
+import { StageBar } from '../design/StageBar.js';
+import { useBoardZoom } from '../design/useBoardZoom.js';
+import { useStageChrome } from '../design/useStageChrome.js';
+import { lookOf, useQueryChange } from '../design/view.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { ClosedDialog } from './ClosedDialog.js';
@@ -15,21 +20,46 @@ import { useDirections, type Direction } from './data.js';
 import { defaultStateOf } from './model.js';
 import { useVariantsChanged } from './useVariantsChanged.js';
 import { useVariantsView, type VariantsView } from './useVariantsView.js';
+import { useTray } from './VariantsBar.js';
 import { VariantsReview } from './VariantsReview.js';
 
-/** A message in the stage's place, with the way out of Compare in the bar. */
+const NOTHING_TO_PRESS = 'there is no variant on view';
+const PRESS_OFF: Partial<Record<Mode, Off>> = {
+  comment: { name: `Comment: ${NOTHING_TO_PRESS}`, why: NOTHING_TO_PRESS },
+  inspect: { name: `Inspect: ${NOTHING_TO_PRESS}`, why: NOTHING_TO_PRESS },
+  play: { name: `Play: ${NOTHING_TO_PRESS}`, why: NOTHING_TO_PRESS },
+};
+
+/** A message on the stage, with the screens beside it and the bar Compare has, which has the way
+    out. */
 function Nothing(
   props: { workspace: ReadyWorkspace; screen: string; view: VariantsView; children?: ReactNode } & MessageProps,
 ) {
   const { workspace, screen, view, children, ...message } = props;
   useReviewKeys({ Escape: view.stop });
+  const [params] = useQueryChange();
+  const chrome = useStageChrome();
+  const { viewport } = lookOf(workspace.design, params, useTheme());
+  const zoom = useBoardZoom('variants');
+  const ways = useTray(view);
   return (
     <>
       <DesignTop workspace={workspace} view="review" screen={screen} />
-      <main id="design-main" className="rv-main dz-page">
-        <Message {...message}>{children}</Message>
+      <main id="design-main" className={`rv-main dz-stage ${chrome.classOf(false, false)}`}>
+        <div className="stage-note">
+          <Message {...message}>{children}</Message>
+        </div>
       </main>
-      <DesignDock groups={{ compare: <CompareButton workspace={workspace} on onStop={view.stop} /> }} />
+      {chrome.shown && <DesignRail workspace={workspace} screen={screen} current="" />}
+      <StageBar
+        workspace={workspace}
+        chrome={chrome}
+        size={{ current: viewport.id }}
+        zoom={{ zoom, scale: undefined }}
+        compare={<CompareButton workspace={workspace} on onStop={view.stop} ways={ways} />}
+        play={{ mode: 'comment', onMode: () => undefined, off: PRESS_OFF }}
+        playing={undefined}
+      />
     </>
   );
 }

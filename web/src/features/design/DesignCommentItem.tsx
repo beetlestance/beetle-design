@@ -5,11 +5,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { onAScreen, type DesignComment } from '@beetle-design/contracts';
 import { useProjectRole } from '../../app/account.js';
-import { copyText } from '../../app/files.js';
 import { personOf } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
-import { tip } from '../../components/HoverLabel.js';
-import { Icon } from '../../components/Icon.js';
+import { cutTip } from '../../components/HoverLabel.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { PartName } from '../../components/PartName.js';
 import { CommentAnswers, ReplyButton, useAnswering, type Answering } from '../../components/CommentAnswer.js';
@@ -17,6 +15,7 @@ import { CommentHistory } from '../../components/CommentHistory.js';
 import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
 import { commentRoute } from './commentRoute.js';
+import { CopyCommentLink } from './CopyCommentLink.js';
 import { templateRoot, variantSaid } from './componentUses.js';
 import { percent, tagOf } from './elements.js';
 import { listedAt, onRowSaid } from './listRows.js';
@@ -127,66 +126,57 @@ function Where({ workspace, placed: { spot, comment } }: ItemProps) {
   );
 }
 
-/** "from Notes, v1", for a comment made on another version or somewhere else, and the way to see it
-    as it was. A direction's checkpoints have no names. */
-function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
-  const [search] = useSearchParams();
-  if (workspace.direction || (c.version === workspace.design.versionId && !moved)) return null;
+/** Whether a comment was made on another version or somewhere else. A direction's checkpoints have
+    no names to say it with. */
+const fromElsewhere = ({ workspace, placed: { comment, moved } }: ItemProps) =>
+  !workspace.direction && (comment.version !== workspace.design.versionId || moved === true);
+
+/** "from Notes, v1". */
+function From(props: ItemProps) {
+  const {
+    workspace,
+    placed: { comment: c, moved, lacks },
+  } = props;
+  if (!fromElsewhere(props)) return null;
   const elsewhere = (moved || lacks) && onAScreen(c) ? `${titleOf(c.screen)}, ` : '';
+  const said = `from ${elsewhere}${labelOfId(workspace.answer.versions, c.version)}`;
+  return (
+    <span className="cm-from" {...cutTip(said)}>
+      {said}
+    </span>
+  );
+}
+
+/** The way to see it as it was. */
+function SeeThen(props: ItemProps) {
+  const {
+    workspace,
+    placed: { comment: c },
+  } = props;
+  const [search] = useSearchParams();
+  if (!fromElsewhere(props)) return null;
   const then = { version: c.version, state: c.state, comment: c.id, panel: 'comments' };
   return (
-    <>
-      <span className="cm-from">
-        from {elsewhere}
-        {labelOfId(workspace.answer.versions, c.version)}
-      </span>
-      <Link className="cm-was" to={commentRoute(workspace, search, { comment: c, screen: c.screen }, then)}>
-        See it as it was
-      </Link>
-    </>
+    <Link className="cm-was" to={commentRoute(workspace, search, { comment: c, screen: c.screen }, then)}>
+      See it as it was
+    </Link>
   );
 }
 
-/** A link to this comment in the version on view. */
-function CopyLink({ workspace, placed: { comment: c, spot, lacks }, n }: ItemProps) {
-  const [search] = useSearchParams();
-  const [said, setSaid] = useState<string>();
-  const copy = () => {
-    const at = {
-      comment: c.id,
-      state: lacks ? undefined : spot.state,
-      panel: lacks === 'screen' ? 'gone' : 'comments',
-    };
-    const screen = lacks === 'screen' ? workspace.design.file.entry : spot.screen;
-    const link = window.location.origin + commentRoute(workspace, search, { comment: c, screen }, at);
-    void copyText(link).then((ok) => setSaid(ok ? 'Link copied.' : `Copy this link: ${link}`));
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className="icon-btn cm-copy"
-        aria-label={n === undefined ? 'Copy link to comment' : `Copy link to comment ${n}`}
-        {...tip(said === 'Link copied.' ? said : 'Copy link')}
-        onClick={copy}
-        onBlur={() => setSaid(undefined)}
-      >
-        <Icon name={said === 'Link copied.' ? 'approve' : 'link'} />
-      </button>
-      <span className={said && said !== 'Link copied.' ? 'cm-link' : 'sr-only'} role="status">
-        {said}
-      </span>
-    </>
-  );
+/** Whether the reader may edit, delete or resolve it: their own while it is unresolved; an Admin
+    anyone's. */
+function useOwnTools({ placed: { comment: c }, reviewing }: ItemProps) {
+  const admin = useProjectRole() === 'admin';
+  return !reviewing.readOnly && (c.by === reviewing.you || admin) && isUnfixed(c);
 }
 
-/** Edit, delete and resolve, for the reader's own comment while it is open; an Admin resolves anyone's. */
+/** Edit, delete and resolve. */
 function Own(props: ItemProps & { onEdit: () => void }) {
   const { placed, reviewing, onEdit } = props;
   const c = placed.comment;
-  const admin = useProjectRole() === 'admin';
   const own = c.by === reviewing.you;
-  if (reviewing.readOnly || !(own || admin) || !isUnfixed(c)) return null;
+  const offered = useOwnTools(props);
+  if (!offered) return null;
   const { move, remove, saving } = reviewing.writes;
   return (
     <OwnActions
@@ -244,7 +234,7 @@ function Tools(props: ItemProps & { onEdit: () => void; answering: Answering }) 
     <span className="cm-tools">
       <Own {...props} />
       {!reviewing.readOnly && placed.comment.status !== 'resolved' && <ReplyButton answering={answering} n={n} />}
-      <CopyLink {...props} />
+      <CopyCommentLink {...props} />
     </span>
   );
 }
@@ -303,6 +293,8 @@ export function DesignCommentItem(props: ItemProps) {
   const textId = useId();
   const [editing, setEditing] = useState(false);
   const answering = useAnswering();
+  // With all its icons the head has no room for the link, which then stands under it.
+  const crowded = useOwnTools(props);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
@@ -325,10 +317,12 @@ export function DesignCommentItem(props: ItemProps) {
           <span className="cm-status">{STATUS[c.status]}</span>
         </button>
         <From {...props} />
+        {!crowded && <SeeThen {...props} />}
         <Tools {...props} answering={answering} onEdit={() => setEditing(true)} />
       </div>
       {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
       <Subject {...props} />
+      {crowded && <SeeThen {...props} />}
       {editing && isUnfixed(c) ? (
         <CommentEdit
           text={c.text}

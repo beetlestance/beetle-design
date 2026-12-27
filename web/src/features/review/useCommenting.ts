@@ -114,7 +114,8 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
       edit: addComment(input, newCommentId()),
       done: 'Comment saved.',
       what: 'The comment',
-      after: 'Your text is kept in the comment box.',
+      after: 'Your text is kept.',
+      plain: true,
     });
   };
   const approveCase = (confirmed = false) => {

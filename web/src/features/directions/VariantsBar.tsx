@@ -15,7 +15,7 @@ import type { Reviewing } from '../design/useReviewing.js';
 import type { Play } from '../design/usePlay.js';
 
 /** The ways of comparing, which `b` steps. Swipe and Difference need a variant to lay over. */
-function useTray(view: VariantsView) {
+export function useTray(view: VariantsView) {
   const name = view.against?.name ?? 'the variant';
   const options = liveModes(
     {

@@ -90,7 +90,7 @@ function AnswerBox(props: {
         <button type="button" className="btn ghost" onClick={onCancel}>
           Cancel
         </button>
-        <button type="button" className="btn" disabled={off} onClick={submit}>
+        <button type="button" className="btn ghost cm-resolve" disabled={off} onClick={submit}>
           {send}
         </button>
       </div>
