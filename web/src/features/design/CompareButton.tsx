@@ -16,7 +16,7 @@ import { toImplementation, WITH_PARAM, type DesignPlace } from '../sides/links.j
 import { decisionFor } from './decision.js';
 import { useDesignReview } from './reviewData.js';
 import { useQueryChange, withQuery } from './view.js';
-import { labelOfId, type Version } from './versions.js';
+import { DRAFT, labelOfId, type Version } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** The named version before the one on view, which Compare holds it against. */
@@ -69,7 +69,7 @@ function openingState({ design }: ReadyWorkspace, known: string[], { screen, pla
 /** Only a design that has had variants has this row. */
 function useVariantsRow(workspace: ReadyWorkspace, at: Compared): MenuRow[] {
   const { project, answer } = workspace;
-  const [, change] = useQueryChange();
+  const [params, change] = useQueryChange();
   const directions = useDirections(project, { every: 10_000 }).data?.directions ?? [];
   const seen = useSeen(project, answer.head.id);
   if (directions.length === 0) return [];
@@ -85,7 +85,9 @@ function useVariantsRow(workspace: ReadyWorkspace, at: Compared): MenuRow[] {
       status: here > 0 ? `${here} for this screen` : none,
       onPick: () => {
         const state = openingState(workspace, known, at);
-        change({ compare: 'variants', version: undefined, ...(state === undefined ? {} : { state }) }, false);
+        // Variants are held against the head: a draft followed is still followed on leaving them.
+        const version = params.get('version') === DRAFT ? DRAFT : undefined;
+        change({ compare: 'variants', version, ...(state === undefined ? {} : { state }) }, false);
       },
     },
   ];

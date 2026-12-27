@@ -159,8 +159,9 @@ bottom picks the size, and at its end says what a press on the page does: **Comm
 - **Approve** (`a`) applies to one screen, on a named version. A draft, an older version and a
   state that does not load cannot be approved. When a
   screen changed after you approved it, the panel names the files.
-- **Versions:** the version in the path lists the named ones and the latest draft. Older
-  versions are read only. From a named version you can
+- **Versions:** a design opens at its newest named version, or at the draft while none is named. The
+  version in the path lists the named ones and the latest draft; choose the draft to watch it as it
+  is saved. Older versions are read only. From a named version you can
   [compare](/guides/design-checks/#what-changed-between-two-versions) it or
   [hand it off](/guides/design-implementation/#hand-a-version-to-whoever-builds-it).
 - **Findings** (`h`) lists what [the checks](/guides/design-checks/) found on the page.

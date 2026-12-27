@@ -9,9 +9,9 @@ export interface Workspace {
   project: string;
   answer: DesignResponse;
   version: Version;
-  /** The version on view is neither the head nor the newest named one: it is read only. */
+  /** The link names a version that is neither the head nor the newest named one: it is read only. */
   older: boolean;
-  /** The head has just moved. */
+  /** The version followed has just moved. */
   updated: boolean;
   /** Undefined while the files are on their way, or when one is invalid. */
   design: Design | undefined;

@@ -8,8 +8,8 @@ import { useDrawnVersion } from '../../design/data.js';
 import type { Design, Look } from '../../design/model.js';
 import { decisionFor } from '../../design/decision.js';
 import { useDesignReview } from '../../design/reviewData.js';
-import { versionLabel, type Version } from '../../design/versions.js';
-import { versionFor, type Sides } from '../../sides/context.js';
+import { askedId, openedAt, versionLabel, type Version } from '../../design/versions.js';
+import type { Sides } from '../../sides/context.js';
 import { unmatched, type Pairing } from '../../sides/pairing.js';
 import type { ReviewModel } from '../model.js';
 import type { Selection } from '../useSelection.js';
@@ -28,7 +28,7 @@ function approvedFor(answer: DesignResponse, review: DesignReviewResponse | unde
 /** The version the screenshots say they were built from, else the one approved for this state, else the
     newest named one, else the head. */
 const defaultVersion = (answer: DesignResponse, built: Built | undefined, approved: Version | undefined) =>
-  built ?? approved ?? versionFor(answer, 'implementation');
+  built ?? approved ?? openedAt(answer);
 
 const numberOf = (name: string) => Number(name.slice(1));
 
@@ -123,14 +123,16 @@ function lookIn(design: Design, shown: Shown, profile: string | null) {
 const refOn = (pairing: Pairing | undefined, { item, absent }: Selection) =>
   absent ? absent.ref : item && pairing?.refOf(item.id);
 
-/** The version the link names, else the usual one for the screen, as it was read. */
+/** The version the link asks for, else the usual one for the screen, as it was read. */
 function useChosen({ project, answer }: Sides, ref: string | undefined, built: Built | undefined) {
   const [params] = useSearchParams();
   const review = useDesignReview(project).data;
   const approved = answer && approvedFor(answer, review, ref);
   const usual = answer && defaultVersion(answer, built, approved);
   const newer = newerThan(built, approved);
-  return { review, usual, built, newer, ...useDrawnVersion(project, answer, params.get('version') ?? usual?.id) };
+  const asked = params.get('version');
+  const id = asked === null ? usual?.id : askedId(answer, asked);
+  return { review, usual, built, newer, ...useDrawnVersion(project, answer, id) };
 }
 
 interface On {

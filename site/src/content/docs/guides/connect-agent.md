@@ -141,7 +141,8 @@ names where to start in `flows.json`:
 ```
 
 A flow's address is your installation's address followed by `/projects/PROJECT/design/flows/ID`, such as
-`/projects/mossy/design/flows/open-a-task`; `beetle-design design outline --project PROJECT` prints each. It opens Play
+`/projects/mossy/design/flows/open-a-task`; it plays the newest named version. With `?version=draft` it plays what was
+last saved, which is how `beetle-design design outline --project PROJECT` prints each. It opens Play
 on a computer. On a phone it shows only the prototype. Whoever opens it signs in and must be able to see the project;
 there are no public links.
 

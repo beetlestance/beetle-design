@@ -6,6 +6,33 @@ import type { ReadyWorkspace } from './workspace.js';
 export type Version = DesignResponse['head'];
 export type NamedVersion = Version & { name: string };
 
+/** What the address says of the version to follow the head as it is saved, a draft included. */
+export const DRAFT = 'draft';
+
+/** The newest named version among those listed, which are newest first. */
+export const newestNamed = (versions: readonly Version[]) => versions.find((v) => v.name !== null);
+
+/** The version a design opens at, when the address names none: the newest named, else the head. */
+export const openedAt = ({ versions, head }: DesignResponse) => newestNamed(versions) ?? head;
+
+/** The id of the version an address asks for (`asked`: its `version`); undefined until the versions
+    that say which have answered. */
+export function askedId(answer: DesignResponse | undefined, asked: string | null): string | undefined {
+  if (asked === DRAFT) return answer?.head.id;
+  return asked ?? (answer && openedAt(answer).id);
+}
+
+/** What an address says of a chosen version: nothing for the one a design opens at, `draft` for a head
+    ahead of it, else its id. */
+export function inAddress(answer: DesignResponse, { id }: Version): string | undefined {
+  if (id === openedAt(answer).id) return undefined;
+  return id === answer.head.id ? DRAFT : id;
+}
+
+/** What an address says to show the latest that holds what was saved at `seq`: the version a design
+    opens at when it does, else the draft. */
+export const latestWith = (answer: DesignResponse, seq: number) => (openedAt(answer).seq >= seq ? undefined : DRAFT);
+
 /** The newest named version before `version`, among those listed. */
 const namedBefore = (versions: readonly Version[], version: Version) =>
   versions.find((v) => v.name !== null && v.seq < version.seq);

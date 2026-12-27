@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 import type { DesignResponse } from '@beetle-design/contracts';
 import { useDesign, useDrawnVersion } from '../design/data.js';
 import type { Design } from '../design/model.js';
-import type { Version } from '../design/versions.js';
+import { askedId, type Version } from '../design/versions.js';
+import { askedVersion } from '../design/view.js';
 import type { ReviewModel } from '../review/model.js';
 import { useRevision } from '../review/useRevision.js';
 import { useSidesAnswer } from './data.js';
@@ -37,27 +38,20 @@ const Context = createContext<Sides>(ONE);
 
 export const useSides = () => useContext(Context);
 
-/** The design's version the implementation is held against without one in the link: the newest
-    named, else the head. The design's own views follow the head. */
-export function versionFor(answer: DesignResponse | undefined, side: Side): Version | undefined {
-  if (!answer) return undefined;
-  return (side === 'implementation' ? answer.versions.find((v) => v.name !== null) : undefined) ?? answer.head;
-}
-
 type Revision = ReturnType<typeof useRevision>;
 
 /** The design's version in the link; else, for the implementation, the one its upload says it was built
-    from, once that is known; else `versionFor`. */
-function versionIdFor(answer: DesignResponse | undefined, side: Side, named: string | null, revision: Revision) {
-  if (named !== null) return named;
-  if (side === 'design') return versionFor(answer, side)?.id;
-  return revision.isPending ? undefined : (revision.data?.revision.design ?? versionFor(answer, side))?.id;
+    from, once that is known; else the newest named one, or the head. */
+function versionIdFor(answer: DesignResponse | undefined, side: Side, asked: string | null, revision: Revision) {
+  if (asked !== null || side === 'design') return askedId(answer, asked);
+  if (revision.isPending) return undefined;
+  return revision.data?.revision.design?.id ?? askedId(answer, asked);
 }
 
-function useDesignSide(side: Side, both: boolean, named: string | null, at: { project: string; revision: Revision }) {
+function useDesignSide(side: Side, both: boolean, asked: string | null, at: { project: string; revision: Revision }) {
   const { project, revision } = at;
   const { data: answer, isError } = useDesign(project, both ? false : 'off');
-  const read = useDrawnVersion(project, answer, both ? versionIdFor(answer, side, named, revision) : undefined);
+  const read = useDrawnVersion(project, answer, both ? versionIdFor(answer, side, asked, revision) : undefined);
   return { ...read, answer, unread: isError || read.failed };
 }
 
@@ -76,7 +70,7 @@ export function SidesProvider(props: { project: string; side: Side; params: URLS
   const { project, side, params, children } = props;
   const { both, isPending, retry } = useBoth(project);
   const revision = useRevision(project, params.get('revision') ?? 'latest', both);
-  const { answer, version, design, unread } = useDesignSide(side, both, params.get('version'), { project, revision });
+  const { answer, version, design, unread } = useDesignSide(side, both, askedVersion(params), { project, revision });
   const model = revision.data;
   const failed = unread || revision.isError;
   const pairing = useMemo(() => (design && model ? pairSides(design, model) : undefined), [design, model]);

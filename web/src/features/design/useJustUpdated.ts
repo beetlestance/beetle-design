@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 
 const NEW_MS = 6000;
 
-/** True for a few seconds after the head moves while the page is open. */
-export function useJustUpdated(head: string | undefined): boolean {
-  const seen = useRef(head);
+/** True for a few seconds after the version on screen moves while the page is open: not when the
+    address asks for another one. */
+export function useJustUpdated(asked: string | null, shown: string | undefined): boolean {
+  const seen = useRef({ asked, shown });
   const [updated, setUpdated] = useState(false);
   useEffect(() => {
     const before = seen.current;
-    seen.current = head;
-    if (before === undefined || head === undefined || before === head) return undefined;
+    seen.current = { asked, shown };
+    if (before.asked !== asked || before.shown === undefined || shown === undefined || before.shown === shown)
+      return undefined;
     setUpdated(true);
     const timer = setTimeout(() => setUpdated(false), NEW_MS);
     return () => clearTimeout(timer);
-  }, [head]);
+  }, [asked, shown]);
   return updated;
 }

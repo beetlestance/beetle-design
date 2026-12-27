@@ -125,13 +125,13 @@ export interface ReviewBasis {
   review: Awaited<ReturnType<DesignReviewStore['read']>>;
 }
 
-/** What the head version says of the comments: where each screen stands, and those no screen shows. */
-async function atHead(
+/** What a version says of the comments: where each screen stands, and those no screen shows. */
+async function standingAt(
   deps: DesignReviewDeps,
   at: Place,
-  { head, review }: ReviewBasis,
+  { version, review }: { version: string; review: Stored },
 ): Promise<Outcome<Standing & Pick<DesignReviewResponse, 'gone'>>> {
-  const read = await readFiles(deps, at, head);
+  const read = await readFiles(deps, at, version);
   if (!read.ok) return read;
   const { files } = read.value;
   const texts = new Map(files.map((f) => [f.path, f.text]));
@@ -142,6 +142,17 @@ async function atHead(
     return missing ? [{ comment: c.id, missing }] : [];
   });
   return { ok: true, value: { gone, ...(await standing(deps, at, review, read.value.version)) } };
+}
+
+/** What the version a page shows says: approvals stand, and comments have their place, as they do
+    there. One that is not there is answered as the head. */
+async function standingShown(deps: DesignReviewDeps, at: Place, basis: ReviewBasis, version: string | undefined) {
+  const answer = async (id: string) => {
+    const found = await standingAt(deps, at, { version: id, review: basis.review });
+    return found.ok ? { ok: true as const, value: { ...found.value, answeredAt: id } } : found;
+  };
+  const asked = version === undefined ? undefined : await answer(version);
+  return asked?.ok ? asked : answer(basis.head);
 }
 
 /** Each screen's and state's status at a version: an approval that does not carry there counts for
@@ -200,14 +211,12 @@ export async function readDesignReview(
   if (gone) return gone;
   const basis = known ?? { head: 'head', review: await deps.designReviews.read(at.project, at.direction) };
   const { review } = basis;
-  const head = await atHead(deps, at, basis);
-  if (!head.ok) return head;
-  // An older version is asked for by the page that shows it: approvals stand as they do there.
-  const older = version === undefined ? undefined : await readFiles(deps, at, version);
-  const stands = older?.ok ? await standing(deps, at, review, older.value.version) : head.value;
+  const found = await standingShown(deps, at, basis, version);
+  if (!found.ok) return found;
+  const { answeredAt, ...stands } = found.value;
   const here = <T extends { screen: string }>(list: T[]) =>
     screen === undefined ? list : list.filter((x) => x.screen === screen);
-  const drawn = screen === undefined ? undefined : await componentsOn(deps, at, { version: basis.head, screen });
+  const drawn = screen === undefined ? undefined : await componentsOn(deps, at, { version: answeredAt, screen });
   // A screen's comments, with those on the components it draws.
   const ofScreen = (c: DesignComment) =>
     c.component === undefined ? onScreen(c, screen as string) : drawn?.has(componentFile(c.component)) === true;
@@ -233,7 +242,7 @@ export async function readDesignReview(
   const changes = here(stands.partChanges);
   const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts: stands.parts, partChanges: changes };
   const value = { comments, decisions, sorted, ...standings, people, you };
-  return { ok: true, value: { ...value, gone: head.value.gone.filter((g) => shown.has(g.comment)) } };
+  return { ok: true, value: { ...value, gone: stands.gone.filter((g) => shown.has(g.comment)) } };
 }
 
 /** The files of a version of the place; undefined when it has no such version. */

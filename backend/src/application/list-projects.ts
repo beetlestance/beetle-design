@@ -22,7 +22,7 @@ import {
 
 export interface ListDeps {
   projects: Pick<ProjectStore, 'list' | 'revisionRefs'>;
-  designs: Pick<DesignStore, 'design' | 'version' | 'namedCount'>;
+  designs: Pick<DesignStore, 'design' | 'version' | 'named'>;
   results: CarryDeps['results'];
   runtime: CarryDeps['runtime'];
   designReviews: Pick<DesignReviewStore, 'read'>;
@@ -50,24 +50,32 @@ async function progressOf(deps: ListDeps, project: string, manifestSha256: strin
   return reviewProgress(cases, await casesOf(deps, manifestSha256));
 }
 
-/** A screen's status at the head version, counted; comments on screens it no longer has still count
-    as open or fixed, since they still wait. */
+/** The version a project's statuses are counted at: the head, or for Home the one its card opens, the
+    newest named, else the head. */
+async function countedAt({ designs }: ListDeps, project: string, home: boolean) {
+  const named = home ? (await designs.named(project)).at(-1) : undefined;
+  return designs.version(project, named?.id ?? 'head');
+}
+
+/** A screen's status at that version, counted. Comments on screens it no longer has still count as open or fixed, since
+    they still wait. */
 async function designProgressOf(deps: ListDeps, project: string, home: boolean) {
-  const head = await deps.designs.version(project, 'head');
-  const [screens, review] = await Promise.all([screenStatesOf(deps, head), deps.designReviews.read(project)]);
+  const shown = await countedAt(deps, project, home);
+  const [screens, review] = await Promise.all([screenStatesOf(deps, shown), deps.designReviews.read(project)]);
   const progress = { ...noProgress, screens: screens.size, comparing: 0 };
   const decided = await stateDecisions(deps, project, review.decisions);
   const stored = { decisions: decided, comments: review.comments, parts: review.parts };
   const none = { decisions: [], lapsed: new Set<string>(), pending: new Set<string>() };
-  const { decisions, lapsed, pending } = head ? await approvalsAt(deps, project, head, stored) : none;
+  const { decisions, lapsed, pending } = shown ? await approvalsAt(deps, project, shown, stored) : none;
   const holding = decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   for (const [screen, status] of Object.entries(screenStandings(screens, review.comments, holding).statuses))
     if (status !== 'undecided') progress[status]++;
     else if (screens.get(screen)?.some((state) => pending.has(stateKey(screen, state)))) progress.comparing++;
   countComments(progress, review.comments);
-  if (!home || !head) return { design: progress };
-  const label = head.name ?? `v${(await deps.designs.namedCount(project)) + 1} draft`;
-  return { design: progress, head: { version: head.id, label, createdAt: head.createdAt } };
+  if (!home || !shown) return { design: progress };
+  // The head is shown unnamed only while no version has a name.
+  const label = shown.name ?? 'v1 draft';
+  return { design: progress, head: { version: shown.id, label, createdAt: shown.createdAt } };
 }
 
 async function latestOf(deps: ListDeps, { id, latest }: ProjectListing): Promise<ProjectSummary['latest']> {

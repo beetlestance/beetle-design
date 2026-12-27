@@ -1,8 +1,10 @@
 /* Which components are drawn from something else than at the last named version: the component's
-   own file differs, or one it places does, however far in. Styles and tokens are not looked at, so
-   that a change to them does not mark every component. */
+   own file differs, or one it places does, however far in. Where a press leads is left out, as for
+   screens. Styles and tokens are not looked at, so that a change to them does not mark every
+   component. */
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { leadsOf } from '@beetle-design/contracts/leads';
 import { filesQuery } from '../data.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
@@ -13,11 +15,17 @@ const placedIn = (source: string): string[] =>
     (use) => use.getAttribute('name') ?? '',
   );
 
+/** Each component's source as a reader sees it. */
+function seenIn({ components, html, css }: Design): Map<string, string> {
+  const own = Object.entries(components);
+  const { strip } = leadsOf({ components: own, screens: Object.values(html), css });
+  return new Map(own.map(([name, source]) => [name, strip(source)]));
+}
+
 /** Without an earlier design to read, every component is new to it, as every screen is. */
 function changedSince(now: Design, before: Design | undefined): Set<string> {
-  const changed = new Set(
-    Object.keys(now.components).filter((name) => before?.components[name] !== now.components[name]),
-  );
+  const was = before && seenIn(before);
+  const changed = new Set([...seenIn(now)].flatMap(([name, source]) => (was?.get(name) === source ? [] : [name])));
   const placed = new Map(Object.entries(now.components).map(([name, source]) => [name, placedIn(source)]));
   for (let grew = true; grew;) {
     grew = false;

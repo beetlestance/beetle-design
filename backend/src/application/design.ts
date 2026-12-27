@@ -32,11 +32,25 @@ export interface DesignOverview {
   editing: Lock[];
 }
 
+/** The newest versions, one of them a named one when the design has any: the page opens at it, however
+    many drafts were saved since. */
+async function listedVersions(designs: DesignStore, projectId: string) {
+  const { versions, total } = await designs.versions(projectId, listed);
+  if (total <= versions.length || versions.some((v) => v.name !== null)) return { versions, total };
+  const named = (await designs.named(projectId)).at(-1);
+  const found = named && (await designs.version(projectId, named.id));
+  if (!found) return { versions, total };
+  // A listed version carries no files.
+  const version: DesignVersion & { files?: unknown } = { ...found };
+  delete version.files;
+  return { versions: [...versions.slice(0, -1), version], total };
+}
+
 /** The design's head and its newest versions. */
 export async function readDesign(deps: DesignDeps, projectId: string): Promise<Outcome<DesignOverview>> {
   const project = await deps.designs.design(projectId);
   if (!project) return missing();
-  const { versions, total } = await deps.designs.versions(projectId, listed);
+  const { versions, total } = await listedVersions(deps.designs, projectId);
   const head = versions[0];
   if (!head) return missing();
   const editing = deps.locks?.held(projectId, deps.runtime.now()) ?? [];

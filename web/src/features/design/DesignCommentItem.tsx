@@ -28,7 +28,7 @@ import { isUnfixed, type Placed } from './places.js';
 import { namedPages, styleSaid } from './stylesheet/comments.js';
 import { ThenPicture } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
-import { labelOfId } from './versions.js';
+import { labelOfId, latestWith } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const STATUS = { open: 'Open', fixed: 'Fixed', resolved: 'Resolved', reopened: 'Reopened' } as const;
@@ -41,12 +41,12 @@ interface ItemProps {
   n?: number;
 }
 
-/** On a version from before the fix, which does not show it yet: the way to the newest one, at this comment. */
+/** On a version from before the fix, which does not show it yet: the way to one that does, at this comment. */
 function SeeFix({ workspace, placed: { comment: c } }: ItemProps) {
   const [search] = useSearchParams();
   const fixed = workspace.answer.versions.find((v) => v.id === c.resolution?.version);
   if (workspace.direction || !fixed || fixed.seq <= workspace.version.seq) return null;
-  const now = { version: undefined, state: c.state, comment: c.id, panel: 'comments' };
+  const now = { version: latestWith(workspace.answer, fixed.seq), state: c.state, comment: c.id, panel: 'comments' };
   return (
     <>
       {' '}
