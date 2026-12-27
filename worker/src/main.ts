@@ -27,17 +27,20 @@ function exclusive<T>(task: () => Promise<T> | T) {
 let product: string | undefined;
 let active: { scope: string; browser: Awaited<ReturnType<typeof chrome>> } | undefined;
 let idle: ReturnType<typeof setTimeout> | undefined;
+let closing = Promise.resolve();
+// The next browser waits for this, so that two never share the memory limit.
 function close() {
   clearTimeout(idle);
-  active?.browser.close();
+  if (active) closing = active.browser.close();
   active = undefined;
+  return closing;
 }
 async function ensure(scope: string) {
   if (active?.scope !== scope) {
-    close();
+    await close();
     const browser = await chrome(driver, new AbortController().signal);
     if (product && product !== browser.product) {
-      browser.close();
+      await browser.close();
       throw new Error('Renderer changed. Restart worker.');
     }
     active = { scope, browser };
@@ -65,7 +68,7 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
           signal.throwIfAborted();
           return await task();
         } catch (error) {
-          close();
+          await close();
           throw error;
         } finally {
           idle = setTimeout(close, 10000);

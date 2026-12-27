@@ -92,7 +92,7 @@ services:
     volumes: [render:/run/render, drawings:/cache]
     tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=134217728']
     cpus: 1
-    pids_limit: 160
+    pids_limit: 512
     mem_limit: 768m
     restart: unless-stopped
 
