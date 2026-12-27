@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- In **Compare with design**, **Approve both** approves the screenshots and the design version beside them in
+  one press. It used to approve only the screenshots and did not say so. Where only one side can be
+  approved, the button names it and the line above says why.
+
 ## 0.77.0
 
 - **Compare with design** lists the comments of both sides in the Comments tab, under **Design** and

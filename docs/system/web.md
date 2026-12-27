@@ -410,6 +410,14 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   off in the dock with the reason, and `c` says it. `c` comments on the screenshot, else on the design.
   Escape closes what is open over the comparison before it stops comparing; the design's comment box
   closes by its own Escape or Cancel.
+- **Approve** (`against/useApproveBoth.ts`; the button and `a`) reads **Approve both** and approves the
+  screenshots and the state of the design at the version on view. Where one side is approved already, or takes
+  no approval (a draft or older design version, an older implementation), the button names the side it
+  approves, "Approve design v24" or "Approve implementation", and the line above says how the other
+  stands. It asks once about the open comments of the sides it covers. The design is saved first: when that is
+  refused nothing is approved and the view stays. Once both are, the foot says "design v24 too" and **Undo**
+  takes both back; an approval that could only be the implementation's says "implementation only".
+  Outside this comparison Approve is that side's own.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
   viewport, and writes nothing; one with no screenshot says "no screenshot". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the

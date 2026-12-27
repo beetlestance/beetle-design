@@ -7,14 +7,16 @@ import type { DesignResponse } from '@beetle-design/contracts';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { READ_ONLY_SAID } from '../../../components/words.js';
 import { DesignPart } from '../../design/DesignComments.js';
+import { isUnfixed } from '../../design/places.js';
 import { DesignComposer } from '../../design/DesignComposer.js';
 import type { Design, Look } from '../../design/model.js';
 import { useCoverage } from '../../design/useCoverage.js';
 import { useReviewing, type Host } from '../../design/useReviewing.js';
-import { isOlder, type Version } from '../../design/versions.js';
+import { isOlder, versionLabel, type Version } from '../../design/versions.js';
 import type { ReadyWorkspace } from '../../design/workspace.js';
 import type { ScreenState } from '../ReviewBody.js';
 import type { PageTalk } from './AgainstStage.js';
+import type { DesignStand } from './useApproveBoth.js';
 import type { DesignSide } from './useAgainst.js';
 
 /** What Review's keys and the screenshot's side ask of the design's. */
@@ -23,6 +25,9 @@ export interface DesignHand {
   composing: () => boolean;
   closeDraft: () => void;
   newComment: () => void;
+  /** Approves the state at the version on view; false when it was not saved. */
+  approve: () => Promise<boolean>;
+  undo: () => void;
 }
 
 interface Props {
@@ -79,17 +84,48 @@ function useDesignReviewing(props: Props) {
   return { workspace, reviewing };
 }
 
+type Reviewing = ReturnType<typeof useDesignReviewing>['reviewing'];
+
+/** Tells Review's Approve how the design's side stands. */
+function useSaysStand({ state, answer, version }: Props, reviewing: Reviewing) {
+  const { setDesignStand } = state;
+  const { approved, why, said } = reviewing;
+  const label = versionLabel(answer.versions, version);
+  const open = said.filter((p) => isUnfixed(p.comment)).length;
+  useEffect(() => {
+    const stand: DesignStand = { label, approved, why, open };
+    setDesignStand(stand);
+    return () => setDesignStand(undefined);
+  }, [setDesignStand, label, approved, why, open]);
+}
+
+/** Saves the design's approval. It answers as soon as it is saved, before the review is read again. */
+function approveDesign({ state, version, look }: Props, { writes }: Reviewing): Promise<boolean> {
+  const request = { decision: 'approved' as const, version: version.id, state: look.state.id };
+  return new Promise((done) => {
+    writes.decide
+      .mutateAsync({ screen: look.screen.id, state: look.state.id, request, then: () => done(true) })
+      .catch((error: Error) => {
+        state.work.say(`Nothing was approved. ${error.message}`);
+        done(false);
+      });
+  });
+}
+
 export function DesignTalking(props: Props) {
   const { state, slot, design, children } = props;
   const { work, designHand, designList, unsent } = state;
   const { workspace, reviewing } = useDesignReviewing(props);
   const [elements, setElements] = useState<Anchor[]>([]);
   const { draft, pick, close } = reviewing.writing;
+  useSaysStand(props, reviewing);
   const refused = () => work.say(READ_ONLY_SAID);
   useImperativeHandle(designHand, () => ({
     composing: () => draft !== undefined,
     closeDraft: close,
     newComment: () => (reviewing.readOnly ? refused() : reviewing.newComment()),
+    approve: () => approveDesign(props, reviewing),
+    undo: reviewing.undo,
   }));
   const idle = !work.composer && !draft;
   useEffect(() => {

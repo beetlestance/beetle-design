@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from 'react';
 import { useDelayed } from '../../components/useDelayed.js';
 import { AgainstBody } from './against/AgainstBody.js';
 import type { DesignHand } from './against/DesignTalking.js';
+import type { DesignStand } from './against/useApproveBoth.js';
 import type { WithDesign } from './against/useWithDesign.js';
 import type { Unsent } from './Composer.js';
 import { CaseMissing, type CaseSide } from './CaseSide.js';
@@ -39,6 +40,8 @@ export interface ScreenState {
   against: WithDesign;
   /** The design's side of it, while it takes comments. */
   designHand: RefObject<DesignHand | undefined>;
+  /** Says how the design's side stands, for Approve; undefined while it takes none. */
+  setDesignStand: (stand: DesignStand | undefined) => void;
   /** Where the Comments tab lists the design's comments, while it is open and the two are compared. */
   designList: HTMLElement | null;
   /** The text of a comment that moves between the two pictures. */

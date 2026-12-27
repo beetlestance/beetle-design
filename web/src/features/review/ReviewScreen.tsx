@@ -27,6 +27,7 @@ import { useWithDesign } from './against/useWithDesign.js';
 import { useDesignCounts } from './against/useDesignCounts.js';
 import type { DesignBeside } from './CommentsPanel.js';
 import type { Unit } from '../sides/pairing.js';
+import { useApproveBoth, type DesignStand } from './against/useApproveBoth.js';
 import type { DesignHand } from './against/DesignTalking.js';
 import { DesignVersionInPath } from './against/VersionPick.js';
 import { comparingOf } from './comparingDock.js';
@@ -105,6 +106,9 @@ function useOld(model: ReviewModel, project: string, name: string): string | und
   return newest && newest.id !== model.revision.id ? `${name} is read only.` : undefined;
 }
 
+/** Why the implementation takes no approval here. */
+const whyNot = (locked: string | undefined, old: string | undefined) => (locked ? `${locked}.` : old);
+
 /** Leaves the "all reviewed" card for the first case. */
 const afterFinished = (finished: ReturnType<typeof useFinished>, open: () => void) => () => {
   finished?.dismiss();
@@ -146,18 +150,22 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const old = useOld(model, project, name);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
   const target = shown.removed ? { item: undefined, shot: undefined } : sel;
-  const work = useCommenting(model, project, { item: target.item, shot: target.shot, locked, old });
+  const designHand = useRef<DesignHand>(undefined);
+  const [stand, setDesignStand] = useState<DesignStand>();
+  const own = useCommenting(model, project, { item: target.item, shot: target.shot, locked, old });
+  const why = whyNot(locked, old);
+  const work = useApproveBoth({ work: own, item: target.item, why, on: against.on, stand, hand: designHand });
   useLinkOpensComments(work.readOnly, sel.asked, layers);
   const links = useCommentLinks(model, work, target.item, sel.comment, () => layers.setPanel('comments'));
   const [awake, wake] = useDockWake();
   const finished = useFinished(model, order.file, order.cases, sel.item?.id);
   const openFirst = steps.first && afterFinished(finished, steps.first);
-  const designHand = useRef<DesignHand>(undefined);
   const unsent = useRef('');
   const { designList, designOf, design } = useDesignBeside(against.on, order.units, steps.key);
   const state = {
     ...{
       designHand,
+      setDesignStand,
       designList,
       unsent,
       model,
@@ -189,7 +197,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
   });
   const onStep = list.steps?.onStep;
   const openGuide = useScreenKeys(state, onStep ? (by) => onStep(by > 0 ? 1 : -1) : steps.go, list.toggle);
-  return { state, order, steps, list, shown, locked, old, awake, openGuide, design };
+  return { state, order, steps, list, shown, locked, why, awake, openGuide, design };
 }
 
 type Screen = ReturnType<typeof useReviewScreen>;
@@ -208,16 +216,18 @@ function stepsOf({ order, steps, list, shown }: Screen): Steps {
   };
 }
 
-/** What the right panel's foot approves; a Viewer has no foot. */
-function approvingOf({ state, locked, old }: Screen): Approving | undefined {
+/** What the right panel's foot approves; a Viewer has no foot. While comparing with the design it is
+    both sides, or the one that waits. */
+function approvingOf({ state, why }: Screen): Approving | undefined {
   const { work } = state;
   if (work.readOnly) return undefined;
   const { decidedBy, decidedAt } = work.entry;
   const by = decidedBy && personOf(work.people, decidedBy).name;
+  const { approved, since, ...words } = work.both ?? { approved: work.status === 'approved', why };
   return {
-    approved: work.status === 'approved' ? { by, at: decidedAt } : undefined,
-    why: locked ? `${locked}.` : old,
-    off: !work.ready || work.saver.saving,
+    ...words,
+    approved: approved ? { by, at: decidedAt, since } : undefined,
+    off: !work.ready || work.saver.saving || work.busy,
     onApprove: () => work.approve(),
     onUndo: work.undo,
   };
