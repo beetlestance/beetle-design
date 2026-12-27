@@ -1,6 +1,7 @@
 /* The right panel for comments on screens that are gone: each under its old name, with the agent's
    note, how the screenshot was, and Resolve or Reopen. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { KeepPictures } from '../../components/AsItWas.js';
 import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { CommentItem } from './CommentItem.js';
@@ -72,10 +73,12 @@ export function GonePanel(props: PanelProps) {
       {list.length > 0 && (
         <p className="pn-where">{`${list.length} ${list.length === 1 ? 'comment' : 'comments'} on screens that are gone`}</p>
       )}
-      <Comments {...props} list={list} />
-      <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>
-        <Comments {...props} list={resolved} />
-      </ResolvedFold>
+      <KeepPictures>
+        <Comments {...props} list={list} />
+        <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>
+          <Comments {...props} list={resolved} />
+        </ResolvedFold>
+      </KeepPictures>
       <ApproveFoot />
     </section>
   );

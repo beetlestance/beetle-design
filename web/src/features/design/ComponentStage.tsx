@@ -1,7 +1,7 @@
 /* The component on the stage, or a sheet's components: their kinds, live, each named where there is
    more than one, and the pins of their comments. Fit fits the drawings, not the page: the frame keeps the viewport's width, so the design
    is the one of that size, and the stage shows the part of it that is drawn on. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { notesOf, SheetHeads, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
@@ -38,7 +38,7 @@ export interface ComponentStageProps {
 export interface Compared {
   /** The caption, in place of the component's own. */
   what: string;
-  note: string | undefined;
+  note: ReactNode;
   /** How many sides share the stage. */
   across: number;
   /** The largest Fit, so that both sides are drawn at one scale, and this side's own. */

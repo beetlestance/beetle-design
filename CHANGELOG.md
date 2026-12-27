@@ -3,6 +3,29 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.72.0
+
+- The design's Review, Checks and Matrix match their drawing in more places. Empty and error
+  messages stand on the chosen surround with their picture; a case the design lacks keeps its
+  comments; comparing variants with nothing to draw keeps the screens and the bar.
+- Comparing screenshots, with an earlier version or with the design, keeps the comments and Approve
+  panel open beside the pictures. Below 1240 px, where it would cover them, it starts closed.
+- A comment's picture of an earlier version, of a design or a screenshot, is folded behind **As it was**.
+- A long comparison is no longer stopped after 30 minutes, only when the render worker has said
+  nothing for five, and a try that saved results no longer counts toward the three. A state that
+  does not load is left out; since 0.71.0 it ended the whole comparison. A comparison that a save
+  replaces no longer makes the next one fail its first tries.
+- A Matrix cell whose picture cannot be drawn says so instead of showing a broken image.
+- A comment card's first line is one row. Copy link says so above the bottom bar, and a refused copy
+  offers the link at the top right.
+- The selected comment, element and pin are blue. Reply and Reopen are aligned left, errors are red,
+  and the Focus and Content icons no longer read as others.
+- A component being compared lists the screens that use it, and its regions count is marked.
+- Matrix column headings wrap, Members shows "Set by organisation" whole, and Break UI lists
+  "Empty" once.
+- A menu no longer opens under a pointer that has not moved, so the first press on a page in Play is
+  not lost to it, and the stray empty label under the bar is gone.
+
 ## 0.71.1
 
 - The render worker of 0.71.0 could not start Chromium, so no comparison, check or preview was

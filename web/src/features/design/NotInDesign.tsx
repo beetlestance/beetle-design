@@ -1,48 +1,105 @@
 /* What the implementation has and the design does not: the frame Review shows for such a case, and
    its rows in Matrix. */
+import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Message } from '../../components/Message.js';
 import { useTheme } from '../../components/Theme.js';
 import { useSides } from '../sides/context.js';
 import { toImplementation } from '../sides/links.js';
-import { Nothing } from '../sides/Nothing.js';
+import { TalkButtons } from '../sides/TalkButtons.js';
+import { useReviewKeys } from '../review/useReviewKeys.js';
+import { useViewPrefs } from '../review/useViewPrefs.js';
+import { DesignComments } from './DesignComments.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { DesignTop } from './DesignTop.js';
 import { cellSize } from './MatrixCell.js';
-import type { Design } from './model.js';
+import type { Design, ScreenDef } from './model.js';
+import { isUnfixed } from './places.js';
+import { defaultState } from './usePlay.js';
+import { useReviewing } from './useReviewing.js';
 import { DesignRail } from './DesignRail.js';
 import { carried, lookOf, screenPath } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; unit: Unit }) {
+interface Props {
+  workspace: ReadyWorkspace;
+  unit: Unit;
+}
+
+type Look = ReturnType<typeof lookOf>;
+
+interface Talk {
+  buttons: ReactNode;
+  panel: ReactNode;
+}
+
+const NO_TALK: Talk = { buttons: null, panel: false };
+
+function Shown({ workspace, unit, look, talk = NO_TALK }: Props & { look: Look; talk?: Talk | undefined }) {
   const sides = useSides();
   const { screen: id = '' } = useParams();
   const [params] = useSearchParams();
-  const { design, answer, version } = workspace;
-  const look = lookOf(design, params, useTheme());
+  const [{ surround }] = useViewPrefs();
+  const { answer, version } = workspace;
   const place = { key: unit.key, skin: look.skin.id, viewport: look.viewport.id };
   const label = versionLabel(answer.versions, version);
-  const group = sides.pairing?.groupOf(unit.key);
+  const beside = sides.pairing?.groupOf(unit.key)?.id ?? id;
   return (
     <>
-      <DesignTop workspace={workspace} view="review" screen={group?.id ?? id} at={place} />
-      <main id="design-main" className="rv-main dz-stage">
+      <DesignTop workspace={workspace} view="review" screen={beside} at={place}>
+        {talk.buttons}
+      </DesignTop>
+      <main id="design-main" className={`rv-main dz-stage surround-${surround}${talk.panel ? ' is-talk' : ''}`}>
         <h1 className="sr-only">{`${answer.project.name}: ${unit.name}`}</h1>
-        <Nothing
-          caption={`${unit.name} · not in the design`}
-          title="Not in the design"
-          text={`${unit.name} is implemented but not in ${label}.`}
-        >
-          <span className="sd-actions">
-            <Link className="btn ghost" to={toImplementation(sides, 'review', params, place)}>
-              See the implementation
-            </Link>
-          </span>
-        </Nothing>
+        <div className="stage-note">
+          <Message
+            art="empty"
+            title="Not in the design"
+            actions={
+              <Link className="btn" to={toImplementation(sides, 'review', params, place)}>
+                See the implementation
+              </Link>
+            }
+          >
+            <p>{`${unit.name} is implemented but not in ${label}.`}</p>
+          </Message>
+        </div>
       </main>
-      <DesignRail workspace={workspace} screen={group?.id ?? id} current={unit.key} />
+      <DesignRail workspace={workspace} screen={beside} current={unit.key} />
+      {talk.panel}
     </>
   );
+}
+
+/** The screen the design does have keeps its comments beside a case it does not. */
+function Commented(props: Props & { look: Look; screen: ScreenDef }) {
+  const { workspace, screen, look } = props;
+  const reviewing = useReviewing(workspace, { screen, state: defaultState(screen), run: true, look });
+  useReviewKeys({ t: () => reviewing.toggle('comments') });
+  const expanded = reviewing.panel === 'comments';
+  const buttons = (
+    <TalkButtons
+      comments={{
+        count: [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length,
+        expanded,
+        onToggle: () => reviewing.toggle('comments'),
+      }}
+      findings={{ expanded: false, why: 'this case is not in the design', onToggle: () => undefined }}
+    />
+  );
+  const panel = expanded && <DesignComments {...{ workspace, reviewing }} component="absent" />;
+  return <Shown {...props} talk={{ buttons, panel }} />;
+}
+
+export function NotInDesign({ workspace, unit }: Props) {
+  const sides = useSides();
+  const [params] = useSearchParams();
+  const look = lookOf(workspace.design, params, useTheme());
+  const group = sides.pairing?.groupOf(unit.key);
+  const screen = workspace.design.screens.find((s) => s.id === group?.id);
+  if (!screen) return <Shown {...{ workspace, unit, look }} />;
+  return <Commented key={screen.id} {...{ workspace, unit, look, screen }} />;
 }
 
 /** A case's row in Matrix: the columns, with nothing to draw. */

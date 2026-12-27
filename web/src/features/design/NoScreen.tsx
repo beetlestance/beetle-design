@@ -17,6 +17,7 @@ export function NoScreen({ workspace, id }: { workspace: ReadyWorkspace; id: str
       <main id="design-main" className={`rv-main dz-stage surround-${surround}`}>
         <div className="stage-note">
           <Message
+            art="notfound"
             level={1}
             title={`No screen “${id}” in this version`}
             actions={

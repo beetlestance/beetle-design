@@ -4,7 +4,7 @@ import { preview } from './preview.js';
 import type { Session } from './surface.js';
 import { createServer, type Socket } from 'node:net';
 import { readFileSync, unlinkSync } from 'node:fs';
-import { channel } from '@beetle-design/contracts/render';
+import { channel, QUIET_MS } from '@beetle-design/contracts/render';
 import { chrome } from './chrome.js';
 import { archive, digest } from './images.js';
 import { compare } from './compare.js';
@@ -96,7 +96,7 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
   };
 }
 
-let comparing = false,
+let comparing = Promise.resolve(),
   serving = false;
 async function run(socket: Socket) {
   const stop = new AbortController();
@@ -106,6 +106,8 @@ async function run(socket: Socket) {
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
   const open = () => openSession(scope, stop.signal);
+  // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
+  socket.setTimeout(QUIET_MS);
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'preview') {
@@ -118,15 +120,18 @@ async function run(socket: Socket) {
     }
     return;
   }
-  if (comparing) throw new Error('Busy');
-  comparing = true;
-  try {
-    await compare(wire, open, job);
-  } finally {
-    // Discard both sides before accepting a different version pair.
-    await exclusive(close);
-    comparing = false;
-  }
+  // A save replaces a running comparison: the next waits while the old one lets go of its pages.
+  const task = comparing.then(async () => {
+    stop.signal.throwIfAborted();
+    try {
+      await compare(wire, open, job);
+    } finally {
+      // Discard both sides before accepting a different version pair.
+      await exclusive(close);
+    }
+  });
+  comparing = task.catch(() => undefined);
+  await task;
 }
 try {
   unlinkSync(socketPath);

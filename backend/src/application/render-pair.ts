@@ -1,16 +1,18 @@
 import { saveAnalysis } from './render-analysis.js';
 import { createConnection } from 'node:net';
 import { checkDesignResults, checkDesignResultsFindRequest, COMPARE_RUN } from '@beetle-design/contracts';
-import { channel, type Channel } from '@beetle-design/contracts/render';
+import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
 import { differingFrom } from './carried-approvals.js';
 import { findDesignResults, keepDesignResults, type ResultDeps } from './design-results.js';
 import { readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
 
 export type Pair = Place & { version: string; against: string };
 type Deps = ResultDeps & WorkspaceDeps;
+/** One try of a queued job: what stops it, and what is told how many results were stored. */
+export type Job = { signal: AbortSignal; saved: (count: number) => void };
 
 /** Only the backend chooses a project, files, and hashes. The socket is never exposed via HTTP. */
-export async function renderPair(deps: Deps, pair: Pair, signal: AbortSignal, only?: Set<string>) {
+export async function renderPair(deps: Deps, pair: Pair, { signal, saved }: Job, only?: Set<string>) {
   const { project, version, against } = pair;
   const before = await readFiles(deps, { project }, against);
   const after = await readFiles(deps, pair, version);
@@ -25,6 +27,7 @@ export async function renderPair(deps: Deps, pair: Pair, signal: AbortSignal, on
     signal,
   });
   const wire = channel(socket);
+  socket.setTimeout(QUIET_MS);
   const allowed = new Map(screens.map((s) => [s.screen, s]));
   const valid = (name: string) => {
     const [type, run, old, next, id, state] = name.split('|');
@@ -34,19 +37,24 @@ export async function renderPair(deps: Deps, pair: Pair, signal: AbortSignal, on
   };
   try {
     await wire.send([before.value, after.value, { screens }, project]);
-    await receive(deps, project, wire, valid);
+    await receive(deps, { project, saved }, wire, valid);
   } finally {
     socket.destroy();
   }
 }
 
-async function receive(deps: Deps, project: string, wire: Channel, valid: (name: string) => boolean | undefined) {
+async function receive(
+  deps: Deps,
+  { project, saved }: { project: string; saved: Job['saved'] },
+  wire: Channel,
+  valid: (name: string) => boolean | undefined,
+) {
   let asked = new Set<string>();
   for (;;) {
     const message = await wire.read();
     if (message === 'done') return;
     if (isAnalysis(message)) {
-      await saveAnalysis(deps, project, message.analysis);
+      saved((await saveAnalysis(deps, project, message.analysis)).results.length);
       continue;
     }
     const lookup = checkDesignResultsFindRequest(message);
@@ -61,8 +69,9 @@ async function receive(deps: Deps, project: string, wire: Channel, valid: (name:
       const batch = checkDesignResults(message);
       if (!batch.ok || !batch.value.results.every((r) => asked.has(r.name) && /^worker\/[a-f0-9]{40}$/.test(r.browser)))
         throw new Error('Invalid worker result');
-      const saved = await keepDesignResults(deps, project, batch.value);
-      if (!saved.ok) throw new Error('Failed to store drawing');
+      const stored = await keepDesignResults(deps, project, batch.value);
+      if (!stored.ok) throw new Error('Failed to store drawing');
+      saved(batch.value.results.length);
     }
   }
 }

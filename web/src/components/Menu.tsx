@@ -78,7 +78,7 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
         {...(!shown && hover ? tip(hover) : {})}
         {...hovered.row}
         onClick={() => {
-          hovered.stop();
+          hovered.press();
           setOpen(open && open !== 'hover' ? undefined : 'first');
         }}
         onKeyDown={(event) => {

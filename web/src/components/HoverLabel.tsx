@@ -177,8 +177,9 @@ export function HoverLabel() {
     describe(target, true);
     return () => describe(target, false);
   }, [target]);
-  if (!target?.isConnected) return null;
-  const text = target.dataset.tip ?? '';
+  // A menu button drops its label as it opens: there is then nothing to say.
+  const text = target?.isConnected ? target.dataset.tip : undefined;
+  if (!target || !text) return null;
   const { label, keys, hint } =
     target.dataset.tipPlain === undefined ? parseTip(text) : { label: text, keys: [], hint: undefined };
   return (

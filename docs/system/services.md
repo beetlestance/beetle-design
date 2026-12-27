@@ -275,7 +275,11 @@ backend volume, including when the main store uses PostgreSQL. A newer save repl
 automatic work for that project after a 600 ms debounce. The queue reads the head against
 the preceding named version (otherwise the previous checkpoint), then earlier approved
 screens. Requests for version differences also schedule explicit pairs, including directions.
-The backend runs one job at a time, with a 30 minute deadline and two retries on failure.
+The backend runs one job at a time, with no limit on how long a job takes. It is stopped when nothing
+has arrived from the worker for five minutes; the worker sends what it has drawn about every two
+seconds, and says it is at work after a check that failed. A job is dropped after three tries in a
+row that saved no result: a try that saved any starts the count over, and the next one asks for
+those results instead of drawing them again.
 The queue persists IDs. The design and its saved results remain authoritative after a restore.
 
 The worker receives the two versions and candidate screens over a private Unix socket.

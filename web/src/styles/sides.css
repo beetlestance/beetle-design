@@ -48,16 +48,6 @@ button.dz-back {
   min-width: 0;
   height: 100%;
 }
-.sd-nothing-cap {
-  flex: none;
-  margin: 0;
-  height: 24px;
-  color: var(--cap-strong);
-  font: var(--weight-strong) var(--font-size-12)/24px var(--sans);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .sd-frame {
   flex: 1;
   display: flex;

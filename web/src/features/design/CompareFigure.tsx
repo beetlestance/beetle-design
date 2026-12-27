@@ -1,6 +1,6 @@
 /* One side of a live comparison: a design's page with the selected element outlined, and the
    figure Compare stands it in. */
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import type { Anchor, Measured, Rect } from '../../../frame/protocol.js';
 import { Message } from '../../components/Message.js';
 import { FrameMarks } from './FrameMarks.js';
@@ -84,7 +84,7 @@ export function ComparedPage(
 }
 
 export function CompareFigure(
-  props: ComparedSide & { label: string; note: string | undefined; viewport: Viewport; scale: number },
+  props: ComparedSide & { label: string; note: ReactNode; viewport: Viewport; scale: number },
 ) {
   const { label, note, ...page } = props;
   const { look, viewport, scale } = page;

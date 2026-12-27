@@ -1,6 +1,6 @@
 /* The design's side of Compare with design: a press on its page comments on the design as in the
    design's own Review, at the version on view, and a pin opens the design's comments at it. */
-import { useEffect, useImperativeHandle, useState, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { DesignResponse } from '@beetle-design/contracts';
 import type { Anchor } from '../../../../frame/protocol.js';
@@ -13,6 +13,7 @@ import { useReviewing, type Host } from '../../design/useReviewing.js';
 import { isOlder, type Version } from '../../design/versions.js';
 import type { ReadyWorkspace } from '../../design/workspace.js';
 import type { ScreenState } from '../ReviewBody.js';
+import type { Panel } from '../useLayers.js';
 import type { PageTalk } from './AgainstStage.js';
 import type { DesignSide } from './useAgainst.js';
 
@@ -43,7 +44,8 @@ function workspaceOf({ state, answer, version, design }: Props, coverage: ReadyW
   return { project, answer, version, older, updated: false, design, problems: undefined, failed: false, coverage };
 }
 
-/** The design's comment chosen by its pin, shown in the design's panel while Review's is closed. */
+/** The design's comment chosen by its pin, shown in the design's panel in place of Review's, which
+    comes back when that panel is closed. */
 function useCard({ layers }: ScreenState) {
   const [picked, setPicked] = useState<string>();
   const { panel, setPanel } = layers;
@@ -51,15 +53,21 @@ function useCard({ layers }: ScreenState) {
     if (panel) setPicked(undefined);
   }, [panel]);
   const open = panel === undefined && picked !== undefined;
+  const replaced = useRef<Panel>(undefined);
   const close = () => setPicked(undefined);
   const host: Host = {
     panel: open ? 'comments' : 'none',
-    setPanel: (next) => next === 'none' && close(),
+    setPanel: (next) => {
+      if (next !== 'none') return;
+      close();
+      setPanel(replaced.current);
+    },
     goTo: () => undefined,
     selection: {
       selected: picked,
       select: ({ comment }, to) => {
         if (to === 'none') return;
+        if (!open) replaced.current = panel;
         setPanel(undefined);
         setPicked(comment.id);
       },

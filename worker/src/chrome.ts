@@ -100,6 +100,8 @@ function launch(signal: AbortSignal) {
   signal.addEventListener('abort', stop, { once: true });
   return { child, close };
 }
+/** The page itself failed to draw: the browser is well, and other states can still be drawn. */
+export class DrawingFailed extends Error {}
 function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: string) {
   return async (functionDeclaration: string, ...args: unknown[]) => {
     const result = await send(
@@ -113,7 +115,7 @@ function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: st
       },
       session,
     );
-    if (result.exceptionDetails) throw new Error('Renderer operation failed');
+    if (result.exceptionDetails) throw new DrawingFailed('Renderer operation failed');
     return (result.result as { value: unknown }).value;
   };
 }

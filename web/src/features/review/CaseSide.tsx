@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useRevisionName } from './revisions.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { Message } from '../../components/Message.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useSides, type Sides } from '../sides/context.js';
 import { toDesign, WITH_PARAM, type CasePlace } from '../sides/links.js';
@@ -86,21 +87,29 @@ function missingOf({ side, sel, model }: Missing, version: string) {
   };
 }
 
-/** The frame for a state no case shows, or a case with no screenshot in the skin and viewport asked for. */
+/** In the page's place: a state no case shows, or a case with no screenshot in the skin and viewport asked for. */
 export function CaseMissing(props: Missing) {
   const [params] = useSearchParams();
   const { sides, at } = props.side;
   const version = useVersionName(props.model);
-  const { name, title, text, see } = missingOf(props, version);
+  const { title, text, see } = missingOf(props, version);
   return (
-    <Nothing caption={name} title={title} text={text}>
-      <span className="sd-actions">
-        {see}
-        <Link className={see ? 'btn ghost' : 'btn'} to={toDesign(sides, 'review', params, at)}>
-          See the design
-        </Link>
-      </span>
-    </Nothing>
+    <div className="stage-note">
+      <Message
+        art="empty"
+        title={title}
+        actions={
+          <>
+            {see}
+            <Link className={see ? 'btn ghost' : 'btn'} to={toDesign(sides, 'review', params, at)}>
+              See the design
+            </Link>
+          </>
+        }
+      >
+        <p>{text}</p>
+      </Message>
+    </div>
   );
 }
 
