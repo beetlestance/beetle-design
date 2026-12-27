@@ -53,19 +53,13 @@
   position: fixed;
   z-index: 8;
   bottom: 0;
-  /* Its left edge is fixed, so that Compare opening grows it to the right and nothing moves. */
-  --dock-left: max(var(--edge), calc(50% - 372px));
-  left: var(--dock-left);
-  max-width: calc(100% - var(--dock-left) - var(--edge));
+  /* As wide as the bar, in the middle of the window: unpinned, it takes the pointer only there. */
+  right: var(--edge);
+  left: var(--edge);
+  width: fit-content;
+  margin-inline: auto;
   padding-bottom: var(--space-32);
   pointer-events: none;
-}
-/* Below a wide desktop it starts further left: a bar with five ways of comparing, or with Play's
-   controls, still fits. */
-@container screen (width < 1440px) {
-  .rv-dock-zone {
-    --dock-left: max(var(--edge), calc(50% - 440px));
-  }
 }
 /* In the zone the dock is placed by it; Matrix's dock stands alone. */
 .rv-dock-zone > .rv-dock {
