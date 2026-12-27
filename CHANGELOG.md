@@ -3,47 +3,32 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.79.0
 
-- The bars, the screen list, the right panel and its comment cards follow the drawing more closely, and
-  the panel's tabs stay in view while it scrolls.
-- Matrix and Checks match the latest design: spacing, counts, fold lines, and what is said when nothing
-  is found. In Matrix a section's name opens Review, and a design's cells count their own findings.
-  A broken page shows its findings' numbers, and checks no longer report a missing title or language.
-- A component or sheet on the stage no longer twitches back and forth between two sizes.
-- You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
-  resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.
-  Agents do the same with `edit_reply`, `design reply-edit` or in `review.json`.
-- Comments, Findings, Changes and Uses are underlined tabs, and **Screen** or **State** is a small
-  switch at the end of the first line under them. Where open comments are counted, the status line no
-  longer repeats "Changes requested" beside its red dot.
+- The app follows the latest approved design on every screen: bars, screen list, right panel, comment
+  cards, menus, dialogs, messages, Matrix and Checks.
+- Comments, Findings, Changes and Uses are underlined tabs that stay in view, and **Screen** or **State**
+  is a small switch on the line under them.
 - Implementation Review has the **Screen** and **State** switch that Design review has. Screen lists
   the comments and findings of every state, says how many states are approved, and approves the
   rest in one press.
-- Where a later comment ended an approval, the line above Approve says who had approved and when.
-- In a fix that does not show on the screenshot, only the title is yellow.
-- In the handoff dialog, each row's name, reason and badge no longer touch.
-- Comment pins are 24 px, and the new comment box, screenshot captions, folded comment lines and
-  messages on the stage match the design.
-- So do Findings, Compare (Difference now shows After beside it), Compare with design, Export comments,
-  Keyboard shortcuts and the message for placing a pin by keyboard, which the comment box no longer covers.
-- Comparing shows every capture of an ambiguous pair side by side, and a failed image or review is said as
-  drawn. The comment box no longer opens behind the screen list on a narrow window. On a tablet the right
-  panel stays while comparing, the pictures stand above it and the bottom bar keeps one line.
-- Comparing two versions of a design with nothing changed says "Nothing changed." once.
-- A dot beside wrapped text stands on the first line.
+- You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
+  resolved, on comments of a design and of screenshots. Agents do the same with `edit_reply`,
+  `design reply-edit` or in `review.json`.
 - Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they
-  belong to. The bottom bar keeps its shape and width, and no longer drops controls while Play is on.
-- **Show labels** puts the names on a strip below the top bar and the bottom bar. The bars keep their
-  height, and a chosen one of a group fills its whole segment.
-- The dot of a banner stands on the first line of its message.
-- Home, Installation, organisation, sign-in and consent match the design more closely: dialogs, menus,
-  forms, the uploads and import panels, and their wording.
-- A signed-out page reached from a shared link no longer shows a Docs link.
-- Break UI is on a design's Findings with **State** chosen again, under the state's checks.
-- Design review is closer to the approved design: changes as cards, looser Inspect rows, quieter
-  Play choices, and lower-case "live" and "approved" in the version menu.
+  belong to. The bottom bar keeps its shape and no longer drops controls while Play is on.
+- **Show labels** puts the names on a strip below the top bar and the bottom bar.
 - **Inspect** shades the chosen part's margin and padding, each side with its length.
+- Comparing screenshots shows every capture of an ambiguous pair side by side, and Difference shows After
+  beside it. On a tablet the right panel stays while comparing and the pictures stand above it.
+- In Matrix, a section's name opens Review and a design's cells count their own findings. In Checks, a
+  broken page carries the numbers of all its findings.
+- Fixed: Break UI was missing from a design's Findings with **State** chosen.
+- Fixed: checks reported a missing title and language on every screen. That was the renderer's own page. All
+  design checks run again once after this update.
+- Fixed: a component or sheet on the stage twitched between two sizes, and the comment box could open
+  behind the screen list on a narrow window.
+- Where a later comment ended an approval, the line above Approve says who had approved and when.
 
 ## 0.78.0
 
