@@ -15,7 +15,7 @@ import {
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
-const ANSWER_MS = 30_000;
+export const ANSWER_MS = 30_000;
 
 export interface Size {
   width: number;

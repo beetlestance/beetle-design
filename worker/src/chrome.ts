@@ -1,3 +1,4 @@
+import { ANSWER_MS, type Driver } from '../../web/renderer.js';
 import { checkDesignPreviewMarks } from '@beetle-design/contracts';
 import { clocked, count, spent, timed } from './meter.js';
 import { spawn } from 'node:child_process';
@@ -40,10 +41,18 @@ function pipe(input: Writable, output: Readable) {
       }
     }
   });
-  return (method: string, params: object = {}, sessionId?: string) =>
+  return (method: string, params: object = {}, sessionId?: string, checking = false) =>
     new Promise<Reply['result']>((resolve, reject) => {
       const request = ++id;
-      const timer = setTimeout(() => finish(), 25000);
+      // Give Checks the same deadline as the frame. Other operations keep
+      // their shorter limit, including navigation and comparison draws.
+      const timer = setTimeout(
+        () => {
+          count(checking ? 'checkTimeouts' : 'browserTimeouts');
+          finish();
+        },
+        checking ? ANSWER_MS : 25_000,
+      );
       const finish = (reply?: Reply) => {
         clearTimeout(timer);
         pending.delete(request);
@@ -105,7 +114,7 @@ function launch(signal: AbortSignal) {
 /** The page itself failed to draw: the browser is well, and other states can still be drawn. */
 export class DrawingFailed extends Error {}
 function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: string) {
-  return async (functionDeclaration: string, ...args: unknown[]) => {
+  return async (functionDeclaration: string, args: unknown[], checking = false) => {
     const result = await send(
       'Runtime.callFunctionOn',
       {
@@ -116,12 +125,13 @@ function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: st
         returnByValue: true,
       },
       session,
+      checking,
     );
     if (result.exceptionDetails) throw new DrawingFailed('Renderer operation failed');
     return (result.result as { value: unknown }).value;
   };
 }
-import type { Driver } from '../../web/renderer.js';
+
 /** What the page says of its own time. */
 function parts(stage: string, took: Record<string, number> = {}) {
   for (const [name, ms] of Object.entries(took)) spent(`${stage}.${name}`, ms);
@@ -144,7 +154,11 @@ function operations(call: ReturnType<typeof driverCall>) {
   ): Promise<Awaited<ReturnType<(typeof Driver)[K]>>> {
     if (method === 'select' && last === args[0]) return undefined as Awaited<ReturnType<(typeof Driver)[K]>>;
     const result = await timed(stageOf(method), () =>
-      call('function(method,args){return this[method](...JSON.parse(args))}', method, JSON.stringify(args)),
+      call(
+        'function(method,args){return this[method](...JSON.parse(args))}',
+        [method, JSON.stringify(args)],
+        method === 'check',
+      ),
     );
     if (method === 'check') parts('check', (result as { took?: Record<string, number> }).took);
     if (method === 'select') last = args[0] as object;
@@ -200,7 +214,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
       const body = clocked('payload', () => JSON.stringify(args));
       count('payloadKiB', Math.round(body.length / 1024));
       const draw = 'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}';
-      const drawn = (await timed('draw', () => call(draw, side, body, { width, height }, loadOnly))) as Drawn;
+      const drawn = (await timed('draw', () => call(draw, [side, body, { width, height }, loadOnly]))) as Drawn;
       const { answer: result, load, read } = drawn;
       parts('draw.load', drawn.took);
       parts('draw', loadOnly ? { load } : { load, fingerprint: read });
@@ -213,7 +227,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
       return hash;
     },
     async focus(anchor: { file: string; id: string; row?: number }) {
-      const marks = checkDesignPreviewMarks(await call('function(anchor){return this.focus(anchor)}', anchor));
+      const marks = checkDesignPreviewMarks(await call('function(anchor){return this.focus(anchor)}', [anchor]));
       if (!marks.ok) throw new Error('Invalid preview marks');
       return marks.value;
     },
@@ -235,11 +249,13 @@ export async function chrome(driver: string, signal: AbortSignal) {
     // Previews, Checks and the new version share one page. A cache hit on the
     // old version needs no second context unless pixels are requested later.
     let previous: ReturnType<typeof page> | undefined;
-    const target = (side: string) => (side === 'from' ? (previous ??= page(send, driver)) : current);
+    const secondary = () => (previous ??= page(send, driver));
+    const target = (side: string) => (side === 'from' || side === 'break' ? secondary() : current);
     return {
       product,
       close,
-      inspect: current.inspect,
+      current,
+      secondary,
       focus: current.focus,
       async draw(...args: Parameters<typeof current.draw>) {
         return (await target(args[0])).draw(...args);

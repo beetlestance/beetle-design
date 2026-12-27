@@ -40,8 +40,9 @@ function said(rule: axe.Result, node: axe.NodeResult): { message: string; found:
   return { message: `${rule.help}.`, found: checks[0] ?? node.html };
 }
 
-const at = (target: unknown) => (typeof target === 'string' && document.querySelector(target)) || document.body;
-const elementOf = (node: axe.NodeResult): Element => at(node.target[0]);
+// The audit is confined to this document. Keep references while the hidden
+// branches are pruned instead of generating selectors and querying them again.
+const elementOf = (node: { element?: Element }): Element => node.element ?? document.body;
 
 /** The room WCAG 2.2 asks for around a target. */
 const ROOM = 24;
@@ -79,16 +80,18 @@ function meet(a: Element, b: Element): boolean {
     size, the space around it) is enough to pass. */
 const scrolledAway = (node: axe.NodeResult): boolean =>
   node.any.some(({ relatedNodes = [] }) => {
-    const near = relatedNodes.map((n) => at(n.target[0]));
+    const near = relatedNodes.map(elementOf);
     return near.length > 0 && !near.some((other) => meet(elementOf(node), other));
   });
 
-/** It reads inside `withoutHiddenInsides`, what it finds too: axe's selectors are of the page it read. */
+/** Resolve target spacing while the audited layout is still in place. */
 async function found(colourOnly: boolean): Promise<Problem[]> {
   const result = await axe.run(document, {
     ...(colourOnly ? COLOUR : RULES),
     resultTypes: ['violations'],
     iframes: false,
+    elementRef: true,
+    selectors: false,
   });
   return result.violations.flatMap((rule) =>
     rule.nodes

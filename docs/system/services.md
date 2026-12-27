@@ -296,7 +296,18 @@ The socket reader scans each incoming chunk once and joins a message at its newl
 Each version sends components, CSS, tokens and schema to the driver once. Chromium Headless Shell keeps
 separate browser contexts for the two sides. The current page also serves previews and
 checks between comparison steps. The earlier page opens only on a cache miss. Each
-page keeps its version's shared inputs. Per component dictionary it can clone the last
+page keeps its version's shared inputs.
+
+Between comparisons the second page can run Break UI while the first serves Checks,
+Styles in use and previews for the same project. Each page stays reserved through
+measurement or capture. A comparison or a project change waits for both pages to
+finish. A failed operation retires the browser once both pages are free. Concurrent
+jobs share the container CPU and memory counters, so their readings overlap.
+The worker allows a Checks call the same 30 seconds as its frame. Other browser
+commands keep their 25-second deadline. The worker records command timeouts under
+`counts.checkTimeouts` and `counts.browserTimeouts`. A timeout leaves the result missing.
+
+For each component dictionary the worker can clone the last
 screen's expanded, sanitized DOM when both source and path match. The clone precedes
 content and state binding, so every drawing still uses its own inputs. The size scan
 also records the positions of bindings and outer lists. Clones resolve those positions

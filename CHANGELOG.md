@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Break UI can work alongside Checks for the same project. Checks uses the elements
+  returned by axe and avoids measuring the page twice when no hidden content can be removed.
+  The worker now allows Checks the full 30 seconds the frame permits.
+
 - The worker draws both versions side by side in sandboxed Chromium Headless Shell.
   It captures PNGs only for pixel comparisons and previews. Compose now allows two CPUs
   and 1 GiB of memory. Update the renderer seccomp profile alongside the image.

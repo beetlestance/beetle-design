@@ -92,35 +92,33 @@ const idsNamedBy = (el: Element) =>
     .map((id) => id.replace(/^#/, ''))
     .filter(Boolean);
 
-/** axe reports an id that is named and used twice, hidden or not. */
-function repeatedIds(): Set<string> {
-  const seen = new Set<string>();
-  const twice = new Set<string>();
-  for (const { id } of document.querySelectorAll('[id]')) (seen.has(id) ? twice : seen).add(id);
-  return twice;
-}
-
 interface Link {
   from: Element;
   to: Element;
 }
 
-/** Each element that names another, with the one it names. */
-const linked = (): Link[] =>
-  [...document.body.querySelectorAll(NAMING)].flatMap((from) =>
-    idsNamedBy(from).flatMap((id) => {
+/** Preserve every duplicate and every reference to one, even when hidden.
+    Resolve names once for both duplicate detection and the dependency walk. */
+function linked(need: (element: Element) => void) {
+  const repeated = new Set<string>();
+  const seen = new Map<string, Element>();
+  for (const el of document.querySelectorAll('[id]')) {
+    const first = seen.get(el.id);
+    if (!first) seen.set(el.id, el);
+    else {
+      repeated.add(el.id);
+      need(first);
+      need(el);
+    }
+  }
+  const links: Link[] = [];
+  for (const from of document.body.querySelectorAll(NAMING))
+    for (const id of idsNamedBy(from)) {
+      if (repeated.has(id)) need(from);
       const to = document.getElementById(id);
-      return to ? [{ from, to }] : [];
-    }),
-  );
-
-/** Every element with a repeated id, or that names one. */
-function ofRepeatedIds(): Element[] {
-  const twice = repeatedIds();
-  if (twice.size === 0) return [];
-  const own = [...document.querySelectorAll('[id]')].filter((el) => twice.has(el.id));
-  const naming = [...document.body.querySelectorAll(NAMING)].filter((el) => idsNamedBy(el).some((id) => twice.has(id)));
-  return [...own, ...naming];
+      if (to) links.push({ from, to });
+    }
+  return links;
 }
 
 /** The elements inside hidden parts that stay with all that is in them: what an element outside
@@ -131,8 +129,7 @@ function neededWhole(hidden: Set<Element>): Set<Element> {
     if (partOf(el, hidden)) needed.add(el);
   };
   document.body.querySelectorAll(STAYS).forEach(need);
-  ofRepeatedIds().forEach(need);
-  const links = linked();
+  const links = linked(need);
   for (const { from, to } of links) if (from.localName === 'label' && !partOf(to, hidden)) need(from);
   // What is shown names, and what a kept element names, and so on.
   const read = (el: Element) => !partOf(el, hidden) || partOf(el, needed) !== undefined;
@@ -167,15 +164,21 @@ const canPrune = (el: Element, whole: Set<Element>) =>
 
 /** Takes out of an element what nothing asks for, noting how to put it back. Where no element
     stays, a space does, so that it does not come to match `:empty`. */
-function prune(el: Element, keep: Keeping, undo: (() => void)[]) {
+interface Edit {
+  parent: Element;
+  before: ChildNode[];
+  after: (ChildNode | string)[];
+}
+
+function planEdits(el: Element, keep: Keeping, edits: Edit[]) {
   if (!canPrune(el, keep.whole)) return;
   const nodes = [...el.childNodes];
   const staying = nodes.filter((node) => !(node instanceof Element) || keep.some.has(node));
   if (staying.length < nodes.length) {
-    el.replaceChildren(...(staying.some((node) => node instanceof Element) ? staying : [' ']));
-    undo.push(() => el.replaceChildren(...nodes));
+    const after = staying.some((node) => node instanceof Element) ? staying : [' '];
+    edits.push({ parent: el, before: nodes, after });
   }
-  for (const node of staying) if (node instanceof Element) prune(node, keep, undo);
+  for (const node of staying) if (node instanceof Element) planEdits(node, keep, edits);
 }
 
 /** What axe reads of an element's style, and what would show that another rule now matches it. */
@@ -217,22 +220,22 @@ const READ_OF_PSEUDO = ['content', 'display', 'position', 'width', 'height', 'co
 const styleRead = (style: CSSStyleDeclaration, names: string[]) =>
   names.map((name) => style.getPropertyValue(name)).join('|');
 
+// Pseudo-elements with no generated content have no box. A change to
+// generated content still changes the snapshot and triggers the full audit.
+function pseudo(el: Element, side: string) {
+  const style = getComputedStyle(el, side);
+  const content = style.content;
+  return content === 'none' || content === 'normal' ? content : styleRead(style, READ_OF_PSEUDO);
+}
+
 function lookOf(el: Element): string {
   const { x, y, width, height } = el.getBoundingClientRect();
   return [
     `${x} ${y} ${width} ${height}`,
     styleRead(getComputedStyle(el), READ),
-    styleRead(getComputedStyle(el, '::before'), READ_OF_PSEUDO),
-    styleRead(getComputedStyle(el, '::after'), READ_OF_PSEUDO),
+    pseudo(el, '::before'),
+    pseudo(el, '::after'),
   ].join('|');
-}
-
-/** Takes what it can out of the hidden parts, and gives back how to put it back. */
-function emptied(page: Page): () => void {
-  const keep = keeping(page);
-  const undo: (() => void)[] = [];
-  for (const part of page.hidden) prune(part, keep, undo);
-  return () => undo.forEach((back) => back());
 }
 
 /** Takes what it can out of the hidden parts, and gives back how to undo it; or undefined, with the
@@ -243,10 +246,18 @@ function emptied(page: Page): () => void {
     a part that is no longer hidden or a transition that starts gives up. */
 function leftOut(): (() => void) | undefined {
   const page = pageParts();
-  if (!page.hidden.size) return undefined;
+  if (![...page.hidden].some((el) => el.firstElementChild)) return;
+  const keep = keeping(page);
+  const edits: Edit[] = [];
+  for (const part of page.hidden) planEdits(part, keep, edits);
+  // With no edits there is no need to snapshot or remeasure the visible page.
+  if (!edits.length) return;
   const before = page.shown.map(lookOf);
   const moving = new Set(document.getAnimations());
-  const putBack = emptied(page);
+  const putBack = () => {
+    for (const edit of edits) edit.parent.replaceChildren(...edit.before);
+  };
+  for (const edit of edits) edit.parent.replaceChildren(...edit.after);
   const same =
     page.shown.every((el, i) => lookOf(el) === before[i]) &&
     [...page.hidden].every(hiddenByStyle) &&
