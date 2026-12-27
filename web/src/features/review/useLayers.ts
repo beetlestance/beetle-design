@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { WIDE_FROM } from '../../components/arrangement.js';
 import type { Choice } from '../../components/screenRows.js';
 
 const focused = () => (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -37,6 +38,15 @@ function useRightPanel() {
   };
   const togglePanel = (which: Panel) => setPanel(panel === which ? undefined : which);
   return { panel, setPanel, togglePanel };
+}
+
+/** Below a desktop the right panel stands under the pictures and would cover the second of a pair, so
+    it closes as a comparison starts; Comments in the top bar opens it again. */
+export function useRoomToCompare(comparing: boolean, { setPanel }: { setPanel: (panel: undefined) => void }) {
+  const close = useEffectEvent(() => setPanel(undefined));
+  useEffect(() => {
+    if (comparing && window.innerWidth < WIDE_FROM) close();
+  }, [comparing]);
 }
 
 /** The side panel, the right panel and focus mode; Export comments is a dialog over them. */

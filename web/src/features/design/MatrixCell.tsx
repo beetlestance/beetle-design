@@ -1,5 +1,5 @@
 /* The row window owns the cells; only visible images get a source. */
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useState } from 'react';
 import type { MatrixImages } from './matrixImages.js';
 import { Link } from 'react-router-dom';
 import type { Frame } from '../review/useViewPrefs.js';
@@ -36,6 +36,7 @@ export interface CellProps {
 function Cell(props: CellProps) {
   const { screen, profile, viewport, to, label, reference, frame, cell, images } = props;
   const src = screen.profiles.includes(profile) ? screenPreview(props.design, props) : undefined;
+  const [failed, setFailed] = useState<string>();
   const ref = useCallback(
     (image: HTMLImageElement | null) => {
       if (image && src) return images.watch(image, { src, viewport, frame });
@@ -48,16 +49,21 @@ function Cell(props: CellProps) {
     <div className="dz-cell is-idle" data-w={pageWidth} data-cell={cell} style={frame ? undefined : cellSize(viewport)}>
       {src ? (
         <>
-          <span className="dz-ph">Drawn when scrolled to</span>
-          <img
-            key={src}
-            ref={ref}
-            alt="Preview unavailable"
-            className="dz-cell-page"
-            style={{ objectFit: frame === 'crop' ? 'cover' : 'contain' }}
-            onLoad={images.finished}
-            onError={images.finished}
-          />
+          <span className="dz-ph">{failed === src ? 'No picture' : 'Drawn when scrolled to'}</span>
+          {failed !== src && (
+            <img
+              key={src}
+              ref={ref}
+              alt=""
+              className="dz-cell-page"
+              style={{ objectFit: frame === 'crop' ? 'cover' : 'contain' }}
+              onLoad={images.finished}
+              onError={() => {
+                setFailed(src);
+                images.finished();
+              }}
+            />
+          )}
           <Link className="dz-open" to={to} aria-label={`Open ${label}`} />
         </>
       ) : (
