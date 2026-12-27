@@ -1,5 +1,6 @@
 /* Compare, in the bar of a design's Review: what the screen on view can be held against, an earlier
-   version, the implementation or the variants. Filled while comparing, and pressed again it stops. */
+   version, the implementation or the variants. A component or Stylesheet page has only the earlier
+   version, so there a press compares. Filled while comparing, and pressed again it stops. */
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CompareControl } from '../../components/CompareControl.js';
@@ -113,6 +114,31 @@ function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Co
           <Icon name="board" />
           <ShortLabel text="Compare" />
         </MenuButton>
+      }
+    />
+  );
+}
+
+/** Compare on a component or Stylesheet page: with the named version before the one on view. */
+export function ComparePart({ workspace }: { workspace: ReadyWorkspace }) {
+  const { answer, version } = workspace;
+  const [, change] = useQueryChange();
+  const other = earlierThan(answer.versions, version)?.id;
+  if (other === undefined) return <CompareOff why="there is no earlier named version yet" />;
+  return (
+    <CompareControl
+      on={false}
+      button={
+        <button
+          type="button"
+          className="icon-btn dock-compare"
+          aria-label="Compare"
+          {...tip(`Compare with ${labelOfId(answer.versions, other)}`)}
+          onClick={() => change({ against: other, sel: undefined, panel: undefined }, false)}
+        >
+          <Icon name="board" />
+          <ShortLabel text="Compare" />
+        </button>
       }
     />
   );

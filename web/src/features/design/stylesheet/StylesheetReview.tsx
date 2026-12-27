@@ -1,11 +1,11 @@
 /* A Stylesheet page in Review: it stands on the stage in place of a screen, with its comments. It is
-   approved as a state is, and has neither Inspect, Play nor Compare. */
+   approved as a state is, and has neither Inspect nor Play. */
 import { useState } from 'react';
-import { CompareOff } from '../../../components/DockParts.js';
 import type { Mode, Off } from '../../../components/Modes.js';
 import type { Hit } from '../../../../frame/protocol.js';
 import { useReviewKeys } from '../../review/useReviewKeys.js';
 import { TalkButtons } from '../../sides/TalkButtons.js';
+import { ComparePart } from '../CompareButton.js';
 import { DesignComments } from '../DesignComments.js';
 import { DesignComposer } from '../DesignComposer.js';
 import { DesignRailOf, useDesignList } from '../DesignRail.js';
@@ -204,7 +204,7 @@ export function StylesheetReview(props: Props) {
         chrome={chrome}
         size={{ current: look.viewport.id }}
         zoom={{ zoom, scale: percent / 100 }}
-        compare={<CompareOff why="open a screen to compare it" />}
+        compare={<ComparePart workspace={workspace} />}
         play={{ mode: 'comment', onMode: () => undefined, off: OFF }}
         playing={undefined}
       />

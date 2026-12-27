@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.68.2
+
+- Compare works from the bottom bar of a component or Stylesheet page, against the version before.
+- The versions menu compares the draft with the newest named version, and comparing from it keeps the component or
+  page on view.
+
 ## 0.68.1
 
 - A page of components scrolls while two versions are compared, and zoomed in, its two sides no longer cover each
