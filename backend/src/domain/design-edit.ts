@@ -25,7 +25,12 @@ class Refusal extends Error {
   }
 }
 
-const jsonText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+/** As the file was written: one on a single line stays so, or a large one would pass the size limit
+    by its indentation alone. */
+const jsonText = (value: unknown, before: string) =>
+  before.trim().length < 3 || before.trim().includes('\n')
+    ? `${JSON.stringify(value, null, 2)}\n`
+    : JSON.stringify(value);
 
 function readFile(files: Map<string, string>, path: string): string {
   const text = files.get(path);
@@ -117,7 +122,7 @@ const pointerKeys = (pointer: string) =>
 
 function setJson(files: Map<string, string>, path: string, keys: string[], value: unknown): void {
   if (!path.endsWith('.json')) throw new Refusal(path, 'is not a JSON file');
-  files.set(path, jsonText(setIn(readJson(files, path), keys, value, path)));
+  files.set(path, jsonText(setIn(readJson(files, path), keys, value, path), readFile(files, path)));
 }
 
 /** An address (`m1/title`) names an element a component draws, which is written once for every use:
