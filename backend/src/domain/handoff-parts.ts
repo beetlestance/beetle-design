@@ -40,6 +40,7 @@ export interface Parts {
   problem?: string;
 }
 
+/** As web/frame/expand.ts, which draws one level of nesting at a time and counts each by itself. */
 const deepest = 8;
 const mostPlaced = 2000;
 
@@ -240,7 +241,8 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
     links: [],
     fed: [],
   };
-  let placed = 0;
+  /** By depth, the components placed there. */
+  const placed: number[] = [];
   const parsed = new Map<string, Element[]>();
   const elementsIn = (path: string, text: string) => {
     const known = parsed.get(path) ?? parse(text);
@@ -252,14 +254,15 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
   const rootOf = (name: string, depth: number): Element | undefined => {
     const path = `components/${name}.html`;
     const text = files.get(path);
-    placed += 1;
+    const beside = (placed[depth] ?? 0) + 1;
+    placed[depth] = beside;
     if (text === undefined) {
       parts.problem ??= `component "${name}" not found`;
       return undefined;
     }
     parts.components.add(path);
-    if (depth >= deepest || placed > mostPlaced) {
-      parts.problem ??= `components nest more than ${deepest} deep, or there are more than ${mostPlaced}`;
+    if (depth >= deepest || beside > mostPlaced) {
+      parts.problem ??= `components nest more than ${deepest} deep, or more than ${mostPlaced} are at one depth`;
       return undefined;
     }
     const root = elementsIn(path, text).find((e) => e.tag === 'template')?.children[0];

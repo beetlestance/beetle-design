@@ -286,9 +286,6 @@ function useMaking({ workspace, view, directions }: Props) {
   const dialog = asked && (
     <PicksDialog
       {...{ project, asked, variants, titleOf }}
-      unpicked={view.screens
-        .map((s) => s.id)
-        .filter((id) => !asked.request.picks[id] && view.open.some((d) => d.differs.includes(id)))}
       next={nextName(answer.versions)}
       onMade={made}
       onClose={() => setAsked(undefined)}
