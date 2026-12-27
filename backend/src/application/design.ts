@@ -7,7 +7,7 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignFileRef, DesignStore, DesignVersion } from '../ports/design-store.js';
 import type { Runtime } from '../ports/runtime.js';
 import { blobLock } from './blob-lock.js';
-import { boundedCache } from './bounded-cache.js';
+import { boundedCache, megabytes } from './bounded-cache.js';
 import type { DesignLocks, Lock } from './design-locks.js';
 import { inParallel } from './in-parallel.js';
 import { checkDesign } from './check-design.js';
@@ -58,7 +58,7 @@ export async function readDesign(deps: DesignDeps, projectId: string): Promise<O
 }
 
 /* File texts by hash: versions share most files, and a blob never changes. */
-const texts = boundedCache<string, string>(16 * 1024 * 1024, (text) => text.length * 2);
+const texts = boundedCache<string, string>(megabytes(32), (text) => text.length * 2);
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
 export async function textOf(deps: Pick<DesignDeps, 'blobs'>, sha256: string): Promise<string> {

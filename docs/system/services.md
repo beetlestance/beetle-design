@@ -173,7 +173,7 @@ sign-in start. API clients, and `POST /api/v1/session`, keep the JSON 503.
 ## Memory
 
 The backend is run with 512 MB, of which the image lets Node use 70 % for its heap. What it keeps to
-answer faster is bounded so that all of it together stays under about 80 MB. The caches of design
+answer faster is bounded so that all of it together stays under about 96 MB. The caches of design
 review are bounded by the estimated bytes of what they hold, and keep only what was concluded from
 a version (hashes, verdicts, names, what a screen draws by address, what a file breaks), never a version that was
 read: that holds every element and JSON value parsed from its files. So a parsed file keeps no more than is asked
@@ -182,7 +182,9 @@ of 360 files, needs up to about 100 MB while it is made; the first review answer
 versions, and two may be under way at once.
 
 The first review answer after a start is the slow one: it parses every version an approval was made at. Later
-ones answer from what was concluded.
+ones answer from what was concluded. So the backend works out the review of the five designs worked on last right
+after it starts listening, at the version each opens at (`application/prepare-reviews.ts`), and logs
+`reviews_prepared` when done. The cache of file texts holds 32 MB, enough for the versions one such answer reads.
 
 ## Live updates
 
