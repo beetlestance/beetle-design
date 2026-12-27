@@ -1,7 +1,7 @@
 /* One use drawn by itself. Where it stands it reads a list's row, the `data` around it and what the
    enclosing component says and gives its slots; here each is resolved as the frame would
    (frame/render.ts): slot content becomes what it says, and a row becomes content of its own. */
-import { drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
+import { drawnForKind, isBooleanAttribute, KIND_ATTR } from '@beetle-design/contracts/attributes';
 import type { LoadPayload } from '../../../frame/protocol.js';
 import { fillFromUse, setFilled } from '../../../frame/fill.js';
 import { contentOf, DesignError, reasonOf } from '../../../frame/render.js';
@@ -94,8 +94,23 @@ function bound(r: Resolving, copy: Element, at: Context) {
   for (const name of copy.getAttributeNames()) if (bind(r, copy, name, at)) copy.removeAttribute(name);
 }
 
+/** What a use takes from content, written on it as plain properties: here it reads no row. */
+function said(r: Resolving, use: Element, at: Context) {
+  for (const name of use.getAttributeNames()) {
+    const key = use.getAttribute(name) ?? '';
+    if (!name.startsWith(ATTR_PREFIX) || key.startsWith(PROP_PREFIX)) continue;
+    const value = needed(r, key, at);
+    use.removeAttribute(name);
+    const prop = name.slice(ATTR_PREFIX.length);
+    // As the frame has it: no value, no flag.
+    if (value !== null && !(isBooleanAttribute(prop) && (value === false || value === '')))
+      use.setAttribute(prop, String(value));
+  }
+}
+
 /** A use inside a slot's content: its `data` in full, and its own slots resolved. */
 function nested(r: Resolving, node: Element, copy: Element, at: Context) {
+  said(r, copy, at);
   const data = node.getAttribute('data');
   const chain = data === null ? at.chain : [...at.chain, data];
   const full = dataOf(r, chain, at);
@@ -114,7 +129,9 @@ function shell(r: Resolving, node: Element, at: Context): Element {
 function rows(r: Resolving, node: Element, copy: Element, at: Context) {
   const key = copy.getAttribute('data-each') ?? '';
   copy.removeAttribute('data-each');
-  const items = valueAt(r, key, { ...at, list: null });
+  bound(r, copy, at);
+  // A list in a row reads the row's own items.
+  const items = valueAt(r, key, at);
   for (const item of Array.isArray(items) ? items.slice(0, MOST_ROWS) : []) {
     const row = { ...at, list: { chain: at.chain, item } };
     copy.append(...childrenOf(r, node, row));
@@ -167,6 +184,9 @@ function resolve(p: LoadPayload, name: string, sample: Sample, k: number): Resol
   const data = dataOf(r, sample.chain, sample.at);
   if (data) use.setAttribute('data', data);
   for (const [prop, value] of sample.props) use.setAttribute(prop, value);
+  for (const { name: attribute, value } of sample.use.attributes)
+    if (attribute.startsWith(ATTR_PREFIX) && !value.startsWith(PROP_PREFIX)) use.setAttribute(attribute, value);
+  said(r, use, sample.at);
   for (const slot of sample.use.children) if (slot.localName === 'bd-slot') use.append(shell(r, slot, sample.at));
   r.out.markup = asWritten(use.outerHTML);
   return r.out;
