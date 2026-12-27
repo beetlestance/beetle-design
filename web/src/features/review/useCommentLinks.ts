@@ -16,7 +16,8 @@ export interface CommentLinks {
   /** The link to copy by hand, when the clipboard refused it. */
   field: string | undefined;
   clearField: () => void;
-  copy: (comment: ReviewComment) => void;
+  /** `caseId` for a comment of another state than the one on view. */
+  copy: (comment: ReviewComment, caseId?: string) => void;
   /** Opens the comments panel on one comment, as its pin does when clicked. */
   show: (id: string) => void;
   /** None of the implementation's is chosen: one of the design's is. */
@@ -56,12 +57,12 @@ export function useCommentLinks(
     setFocusId(asked);
   }, [found, asked, openComments]);
   const { say } = work;
-  const copy = (comment: ReviewComment) => {
-    if (!item) return;
+  const copy = (comment: ReviewComment, caseId = item?.id) => {
+    if (!caseId) return;
     const link = commentLink(window.location.origin, {
       project: model.project.id,
       revision: model.revision.id,
-      caseId: item.id,
+      caseId,
       shot: model.shotById(comment.shot) ? comment.shot : undefined,
       comment: comment.id,
     });

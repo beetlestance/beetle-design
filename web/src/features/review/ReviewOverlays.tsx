@@ -1,8 +1,9 @@
 import { ApproveDialog } from '../../components/ApproveDialog.js';
 import { useResolvedPin } from '../../components/resolved.js';
-import { CommentsPanel, NoCommentsPanel } from './CommentsPanel.js';
+import type { Actions } from './CommentItem.js';
+import { CommentsPanel, NoCommentsPanel, ScreenCommentsPanel } from './CommentsPanel.js';
 import { Composer, type Pin, type Unsent } from './Composer.js';
-import { FindingsPanel } from './FindingsPanel.js';
+import { FindingsPanel, ScreenFindingsPanel } from './FindingsPanel.js';
 import { GonePanel } from './GonePanel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
@@ -12,6 +13,7 @@ import type { ApprovingWork } from './against/useApproveBoth.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import type { Panel } from './useLayers.js';
+import type { Scope, WholeScreen } from './useScreenScope.js';
 
 /** Pins of the shot's comments over the screenshot, and, with `place`, the click that pins a new
     one (never for a Viewer). Shown once the review has loaded, since nothing can be written before.
@@ -73,22 +75,73 @@ interface PanelProps {
   /** While comparing with the design: its comments on the state. */
   design: DesignBeside | undefined;
   onExport: () => void;
+  /** Screen or State, and Approve for the screen. */
+  scope: Scope;
 }
 
 /** The review could not be read, and there is none from before. */
 const isUnread = ({ review }: Commenting) => review.isError && !review.data;
 
-/** The right panel: the case's comments or findings, or the comments on screens that are gone. */
+/** What is done with a comment of one case, whether or not it is the one on view. */
+function actionsOf({ work, links, onShot }: PanelProps, caseId: string): Actions {
+  return {
+    you: work.you,
+    saving: work.saver.saving,
+    readOnly: work.readOnly,
+    onMove: (comment, to, reason) => work.move(comment, to, reason, caseId),
+    onReply: (comment, text) => work.reply(comment, text, caseId),
+    onRewrite: (comment, text) => work.rewrite(comment, text, caseId),
+    onReword: (comment, reply, text) => work.reword(comment, reply, text, caseId),
+    onRemove: (comment) => work.remove(comment, caseId),
+    onShowShot: onShot,
+    links: { ...links, copy: (comment) => links.copy(comment, caseId) },
+  };
+}
+
+const retryOf = ({ work }: PanelProps) => (isUnread(work) ? () => void work.review.refetch() : undefined);
+
+/** The right panel about the whole screen. */
+function ScreenPanels(props: PanelProps & { whole: WholeScreen }) {
+  const { model, work, item, shot, panel, onPanel, finding, onFinding, onExport, design, whole } = props;
+  const scope = props.scope.tabs;
+  const onClose = () => onPanel(undefined);
+  if (panel === 'findings')
+    return (
+      <ScreenFindingsPanel
+        {...{ model, whole, scope, onClose }}
+        comments={whole.counts.comments + (design?.count.left ?? 0)}
+        selected={finding}
+        onComments={() => onPanel('comments')}
+        onShow={onFinding}
+      />
+    );
+  return (
+    <ScreenCommentsPanel
+      {...{ model, whole, shot, design, scope, onExport, onClose }}
+      people={work.people}
+      caseId={item?.id ?? ''}
+      actionsOf={(caseId) => actionsOf(props, caseId)}
+      onRetry={retryOf(props)}
+      onFindings={() => onPanel('findings')}
+    />
+  );
+}
+
+/** The right panel: the case's or the screen's comments or findings, or the comments on screens
+    that are gone. */
 function RightPanel(props: PanelProps) {
-  const { model, work, links, item, title, shot, panel, onPanel, onShot, finding, onFinding, onExport, design } = props;
+  const { model, work, links, item, title, shot, panel, onPanel, finding, onFinding, onExport, design } = props;
   const onClose = () => onPanel(undefined);
   if (panel === 'gone') return <GonePanel {...{ model, work, links, onClose }} />;
-  if (panel === 'comments' && props.absent) return <NoCommentsPanel {...{ title, design, onExport, onClose }} />;
-  if (!panel || !item) return null;
+  if (!panel) return null;
+  const { whole, tabs: scope } = props.scope;
+  if (whole) return <ScreenPanels {...props} whole={whole} />;
+  if (panel === 'comments' && props.absent) return <NoCommentsPanel {...{ title, design, scope, onExport, onClose }} />;
+  if (!item) return null;
   if (panel === 'findings')
     return (
       <FindingsPanel
-        {...{ model, item, title, onClose }}
+        {...{ model, item, title, scope, onClose }}
         comments={work.entry.comments.filter((c) => c.status !== 'resolved').length + (design?.count.left ?? 0)}
         selected={finding}
         onComments={() => onPanel('comments')}
@@ -97,27 +150,19 @@ function RightPanel(props: PanelProps) {
     );
   return (
     <CommentsPanel
+      {...actionsOf(props, item.id)}
       model={model}
       item={item}
       entry={work.entry}
       status={work.status}
-      you={work.you}
       people={work.people}
       shot={shot}
-      saving={work.saver.saving}
-      readOnly={work.readOnly}
       design={design}
-      onRetry={isUnread(work) ? () => void work.review.refetch() : undefined}
+      scope={scope}
+      onRetry={retryOf(props)}
       onFindings={() => onPanel('findings')}
       onExport={onExport}
       onClose={onClose}
-      onMove={work.move}
-      onReply={work.reply}
-      onRewrite={work.rewrite}
-      onReword={work.reword}
-      onRemove={work.remove}
-      onShowShot={onShot}
-      links={links}
     />
   );
 }
@@ -125,7 +170,8 @@ function RightPanel(props: PanelProps) {
 /** What opens over and beside the screenshot: the right panel, the comment popover, the approval
     check, and the save results. */
 export function ReviewOverlays(props: PanelProps) {
-  const { work, links } = props;
+  const { work, links, scope } = props;
+  const returnFocus = () => document.querySelector<HTMLElement>('.ap-foot .is-approve');
   return (
     <>
       <RightPanel {...props} />
@@ -147,7 +193,16 @@ export function ReviewOverlays(props: PanelProps) {
           open={work.asked}
           onApprove={() => work.approve(true)}
           onCancel={work.cancelApprove}
-          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
+          returnFocus={returnFocus}
+        />
+      )}
+      {scope.confirm.asking && (
+        <ApproveDialog
+          open={scope.confirm.open}
+          settles={scope.confirm.settles}
+          onApprove={scope.confirm.save}
+          onCancel={scope.confirm.cancel}
+          returnFocus={returnFocus}
         />
       )}
       <SaveStatus

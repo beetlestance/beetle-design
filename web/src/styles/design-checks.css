@@ -72,8 +72,9 @@
   text-align: left;
   cursor: pointer;
 }
+/* A dot beside words stands on their first line, however many lines they take. */
 .dz-find .dz-sev {
-  margin-top: var(--space-6);
+  margin-top: calc((1.45em - 8px) / 2);
 }
 .dz-findmsg {
   color: var(--ink);

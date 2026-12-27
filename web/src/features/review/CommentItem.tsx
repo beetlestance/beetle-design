@@ -86,6 +86,8 @@ function CommentHead(props: {
   comment: ReviewComment;
   n: number;
   current: Shot | undefined;
+  /** The state it is on, said in a whole screen's list. */
+  state?: string | undefined;
   /** The version it was made on, when that is not the one on screen. */
   from: string | undefined;
   /** The case it is on, under which that version has it. */
@@ -97,7 +99,7 @@ function CommentHead(props: {
   /** The author's actions, when the reader is its author and it is open, and Reply. */
   own: ReactNode;
 }) {
-  const { model, comment: c, n, current, from, caseId, check, onShowShot, onCopy, own } = props;
+  const { model, comment: c, n, current, from, caseId, check, onShowShot, onCopy, own, state } = props;
   const shot = model.shotById(c.shot);
   return (
     <div className="cm-head">
@@ -105,6 +107,7 @@ function CommentHead(props: {
         {n}
       </span>
       <span className="cm-status">{check ? `${STATUS[c.status]} · check it` : STATUS[c.status]}</span>
+      {state !== undefined && <span className="cm-from">{state}</span>}
       {from && <span className="cm-from">from {from}</span>}
       {shot && shot.id !== current?.id && (
         <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
@@ -235,6 +238,11 @@ function useVersionsOf(model: ReviewModel, c: ReviewComment) {
   return { from, fixName, line: checkLine(model, c, fix, fixName) };
 }
 
+/** What is off about its screenshot. For a fix that does not show here the status says to check it,
+    and the note is plain words. */
+const OffLine = ({ line, fix }: { line: string | undefined; fix: boolean }) =>
+  line ? <p className={fix ? 'cm-where' : 'cm-check'}>{line}</p> : null;
+
 export function CommentItem(
   props: {
     model: ReviewModel;
@@ -243,6 +251,7 @@ export function CommentItem(
     n: number;
     current: Shot | undefined;
     people?: People | undefined;
+    state?: string | undefined;
   } & Actions,
 ) {
   const { model, comment: c, n, current, people, readOnly, you, onShowShot, links } = props;
@@ -267,6 +276,7 @@ export function CommentItem(
         current={current}
         from={from.earlier ? from.name : undefined}
         caseId={props.caseId}
+        state={props.state}
         check={c.status === 'fixed' && line !== undefined}
         onShowShot={onShowShot}
         onCopy={links.copy}
@@ -277,7 +287,7 @@ export function CommentItem(
           </>
         }
       />
-      {line && <p className="cm-check">{line}</p>}
+      <OffLine line={line} fix={c.status === 'fixed'} />
       <Words
         {...props}
         textId={textId}

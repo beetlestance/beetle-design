@@ -146,6 +146,16 @@ An earlier release does not know `history`: its page refuses a review that has o
   ([the Screens line](web.md#the-screens-line)). When every case is approved or has
   changes requested: "All N cases reviewed".
 - **Undo** beside an approval writes the case without its decision.
+- The right panel has [the switch **Screen** or **State**](web.md#review-featuresreview)
+  (`scope=screen`). On Screen, **Approve N states** (`approveScreen` in `reviewEdits.ts`,
+  `useScreenScope.tsx`) approves, in one write of the file, every state of the screen that is not
+  approved and has a screenshot on the revision on screen, each on that revision. It always
+  asks first, saying how many comments are open. It is off where Approve is off for one state
+  (an older version, cleared pictures), and a Viewer has none. If, when the file is written,
+  another decision was saved for one of those states or a comment was opened on one that the
+  question did not count, nothing is written; a state approved meanwhile is left as it is. A state
+  with no screenshot is never approved, and is said beside "N of M states are approved". It has no
+  Undo: each state is undone on its own.
 - Authors show avatar and name (`app/people.ts`, `components/Avatar.tsx`; the token is `›_`).
 - **Comment links** (`commentLink.ts`, `useCommentLinks.ts`): Review's link plus
   `comment=<id>`. **Copy link** copies it for the revision on screen and says "Link copied."

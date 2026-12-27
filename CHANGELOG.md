@@ -9,6 +9,17 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - You can edit your own replies, and what you said was still wrong on reopening, while the comment is not
   resolved, on comments of a design and of screenshots. A pencil stands at the end of each such line.
   Agents do the same with `edit_reply`, `design reply-edit` or in `review.json`.
+- Comments, Findings, Changes and Uses are underlined tabs, and **Screen** or **State** is a small
+  switch at the end of the first line under them. Where open comments are counted, the status line no
+  longer repeats "Changes requested" beside its red dot.
+- Implementation Review has the **Screen** and **State** switch that Design review has. Screen lists
+  the comments and findings of every state, says how many states are approved, and approves the
+  rest in one press.
+- Where a later comment ended an approval, the line above Approve says who had approved and when.
+- In a fix that does not show on the screenshot, only the title is yellow.
+- In the handoff dialog, each row's name, reason and badge no longer touch.
+- Comparing two versions of a design with nothing changed says "Nothing changed." once.
+- A dot beside wrapped text stands on the first line.
 - Play's controls, and the slider of Swipe and Opacity, float above the bottom bar over the button they
   belong to. The bottom bar keeps its shape and width, and no longer drops controls while Play is on.
 - **Show labels** puts the names on a strip below the top bar and the bottom bar. The bars keep their

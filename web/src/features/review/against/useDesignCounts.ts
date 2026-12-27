@@ -28,8 +28,11 @@ function countsOf(design: Design, review: DesignReviewResponse): Map<string, Des
     if (!onAScreen(comment)) continue;
     const placed = placedIn(design, comment);
     if (placed.lacks === 'screen') continue;
-    for (const state of statesShowing(placed, states.get(placed.spot.screen) ?? [])) {
-      const ref = `${placed.spot.screen}/${state}`;
+    const shownOn = statesShowing(placed, states.get(placed.spot.screen) ?? []).map(
+      (s) => `${placed.spot.screen}/${s}`,
+    );
+    // And once for the screen, however many of its states show it.
+    for (const ref of shownOn.length > 0 ? [...shownOn, placed.spot.screen] : []) {
       const { all, left, open, fixed } = counts.get(ref) ?? NONE;
       counts.set(ref, {
         all: all + 1,
@@ -42,7 +45,8 @@ function countsOf(design: Design, review: DesignReviewResponse): Map<string, Des
   return counts;
 }
 
-/** The comments on a state of the design, by its `screen/state`; none while not `comparing`. */
+/** The comments on a state of the design, by its `screen/state`, or on a screen, by its id; none
+    while not `comparing`. */
 export function useDesignCounts(comparing: boolean): DesignCounts {
   const { project, design } = useSides();
   const review = useDesignReview(project, undefined, comparing).data;

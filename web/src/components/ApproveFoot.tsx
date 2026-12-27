@@ -6,6 +6,7 @@ import { when } from '../features/home/when.js';
 import { settledCount, type Settles } from './ApproveDialog.js';
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
+import { StandingLine } from './StandingLine.js';
 
 export interface Approving {
   /** Set once what is on view is approved. */
@@ -19,8 +20,12 @@ export interface Approving {
     | undefined;
   /** Why it cannot be approved here: the button stays, off, with this said above it. */
   why?: string | undefined;
-  /** Said above Approve, such as what changed since the last approval. */
+  /** Said above Approve, such as how the other side stands, or why a save failed. */
   said?: string[] | undefined;
+  /** An approval that no longer holds and what changed since, marked as the standing line is. */
+  standing?: string | undefined;
+  /** Who approved and when, of an approval that no longer holds; directly above Approve. */
+  before?: string | undefined;
   /** Said beside Approve, such as how much of a screen is approved. */
   beside?: string | undefined;
   /** The button's words where it approves more than what is on view. */
@@ -46,7 +51,7 @@ const Approved = ({ by, at, since }: NonNullable<Approving['approved']>) => (
   </>
 );
 
-function Approve({ why, off, label, onApprove }: Approving) {
+function Approve({ why, off, label, before, onApprove }: Approving) {
   const disabled = off === true || why !== undefined;
   const reason = useId();
   return (
@@ -56,6 +61,7 @@ function Approve({ why, off, label, onApprove }: Approving) {
           {why}
         </p>
       )}
+      {before !== undefined && <p className="ap-said ap-before">{before}</p>}
       {/* `aria-disabled` keeps it in the tab order, so that its reason can be read. */}
       <button
         type="button"
@@ -88,15 +94,16 @@ function Waiting({ onAsk, ...settles }: Settles & { onAsk: () => void }) {
 }
 
 /** Lines stand above the button, which then has a row of its own. */
-const hasLines = ({ said, waiting, approved, why }: Approving) =>
-  Boolean(said ?? waiting) || (!approved && why !== undefined);
+const hasLines = ({ said, standing, waiting, approved, why, before }: Approving) =>
+  Boolean(said ?? standing ?? waiting) || (!approved && (why ?? before) !== undefined);
 
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
-  const { approved, approvedAs, beside, said, waiting, onUndo } = approving;
+  const { approved, approvedAs, beside, said, standing, waiting, onUndo } = approving;
   return (
     <nav className={`ap-foot${hasLines(approving) ? ' has-said' : ''}`} aria-label="Review">
+      {standing !== undefined && <StandingLine status="undecided">{standing}</StandingLine>}
       {said?.map((line) => (
         <p key={line} className="ap-said">
           {line}

@@ -129,6 +129,10 @@
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
+.ap-before {
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
 
 .rv-composer,
 .saved-ok {

@@ -3,9 +3,8 @@ import { Guide, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { PathBar } from './PathBar.js';
 import { ReviewTalk } from './ReviewTalk.js';
-import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
+import { ApprovingContext } from '../../components/ApproveFoot.js';
 import type { Steps } from '../../components/StateSteps.js';
-import { personOf } from '../../app/people.js';
 import { useRevisionList } from './compare/data.js';
 import { useFinished } from './StageCards.js';
 import { caseReview, statusOf } from './reviewState.js';
@@ -20,6 +19,8 @@ import { useSelection, type Selection } from './useSelection.js';
 import { useCommentLinks } from './useCommentLinks.js';
 import { useScreenKeys } from './useScreenKeys.js';
 import { useViewPrefs } from './useViewPrefs.js';
+import { approvingOf } from './approving.js';
+import { CLEARED, useScopeOf } from './useScreenScope.js';
 import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock } from './Dock.js';
 import { useDockWake } from './useDockWake.js';
@@ -95,7 +96,7 @@ function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
 
 /** Why what is on view cannot be commented on or decided. */
 function lockedBy(name: string, sel: Selection, removed: boolean, cleared: boolean): string | undefined {
-  if (cleared && !removed) return 'Its pictures were cleared: comment and approve on a newer version';
+  if (cleared && !removed) return CLEARED;
   if (removed) return `Not in ${name}: comments and decisions belong to the revision under review`;
   return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
 }
@@ -119,13 +120,15 @@ const afterFinished = (finished: ReturnType<typeof useFinished>, open: () => voi
 const titleOf = (units: ReturnType<typeof useReviewOrder>['units'], key: string | undefined, sel: Selection) =>
   units.find((u) => u.key === key)?.name ?? sel.item?.title ?? '';
 
-/** While comparing with the design: its comments counted by state, and their place in the panel. */
+/** While comparing with the design: its comments counted by state and by screen, and their place
+    in the panel. */
 function useDesignBeside(on: boolean, units: Unit[], key: string | undefined) {
   const [designList, setDesignList] = useState<HTMLElement | null>(null);
   const designOf = useDesignCounts(on);
-  const count = designOf(units.find((u) => u.key === key)?.ref);
-  const design: DesignBeside | undefined = on ? { count, list: setDesignList } : undefined;
-  return { designList, designOf, design };
+  /** `screen`: count the whole screen's. */
+  const besideOn = (screen: string | undefined): DesignBeside | undefined =>
+    on ? { count: designOf(screen ?? units.find((u) => u.key === key)?.ref), list: setDesignList } : undefined;
+  return { designList, designOf, besideOn };
 }
 
 /** Everything Review's screen holds: the view, the screens and case, the layers, the guide, the
@@ -161,7 +164,9 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const finished = useFinished(model, order.file, order.cases, sel.item?.id);
   const openFirst = steps.first && afterFinished(finished, steps.first);
   const unsent = useRef('');
-  const { designList, designOf, design } = useDesignBeside(against.on, order.units, steps.key);
+  const { designList, designOf, besideOn } = useDesignBeside(against.on, order.units, steps.key);
+  const at = { groups: order.groups, key: steps.key, removed: shown.removed, old };
+  const { scope, screenRef, approving } = useScopeOf(model, at, work);
   const state = {
     ...{
       designHand,
@@ -171,7 +176,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
       model,
       sel,
       side,
-      work,
+      work: approving,
       links,
       layers,
       prefs,
@@ -197,7 +202,8 @@ function useReviewScreen(model: ReviewModel, project: string) {
   });
   const onStep = list.steps?.onStep;
   const openGuide = useScreenKeys(state, onStep ? (by) => onStep(by > 0 ? 1 : -1) : steps.go, list.toggle);
-  return { state, order, steps, list, shown, locked, why, awake, openGuide, design };
+  const design = besideOn(screenRef);
+  return { state, order, steps, list, shown, locked, why, awake, openGuide, design, scope };
 }
 
 type Screen = ReturnType<typeof useReviewScreen>;
@@ -213,23 +219,6 @@ function stepsOf({ order, steps, list, shown }: Screen): Steps {
     previous: at > 0 ? order.units[at - 1]?.name : undefined,
     next: at < 0 ? undefined : order.units[at + 1]?.name,
     onStep: steps.go,
-  };
-}
-
-/** What the right panel's foot approves; a Viewer has no foot. While comparing with the design it is
-    both sides, or the one that waits. */
-function approvingOf({ state, why }: Screen): Approving | undefined {
-  const { work } = state;
-  if (work.readOnly) return undefined;
-  const { decidedBy, decidedAt } = work.entry;
-  const by = decidedBy && personOf(work.people, decidedBy).name;
-  const { approved, since, ...words } = work.both ?? { approved: work.status === 'approved', why };
-  return {
-    ...words,
-    approved: approved ? { by, at: decidedAt, since } : undefined,
-    off: !work.ready || work.saver.saving || work.busy,
-    onApprove: () => work.approve(),
-    onUndo: work.undo,
   };
 }
 
@@ -264,6 +253,24 @@ function Side({ screen }: { screen: Screen }) {
   );
 }
 
+/** Comments and Findings in the top bar, counting what the panel is about. */
+function Talk({ screen }: { screen: Screen }) {
+  const { state, order, shown, steps, design, locked, scope } = screen;
+  return (
+    <ReviewTalk
+      model={state.model}
+      work={state.work}
+      layers={state.layers}
+      units={order.units}
+      current={shown.current ?? steps.key}
+      shown={shown.current}
+      design={design}
+      removed={shown.removed ? locked : undefined}
+      screen={scope.whole?.counts}
+    />
+  );
+}
+
 export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
   const screen = useReviewScreen(model, project);
   const { state, order, awake, openGuide } = screen;
@@ -284,22 +291,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           screens={<CaseScreens model={model} sel={sel} groups={order.groups} onMatrix={() => goScreen('matrix')} />}
           beside={against.on && <DesignVersionInPath model={model} sel={sel} />}
         />
-        <ScreenTabs
-          onGuide={openGuide}
-          at={side?.at}
-          talk={
-            <ReviewTalk
-              model={state.model}
-              work={state.work}
-              layers={layers}
-              units={order.units}
-              current={screen.shown.current ?? screen.steps.key}
-              shown={screen.shown.current}
-              design={screen.design}
-              removed={screen.shown.removed ? screen.locked : undefined}
-            />
-          }
-        />
+        <ScreenTabs onGuide={openGuide} at={side?.at} talk={<Talk screen={screen} />} />
       </header>
       {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />
@@ -333,12 +325,18 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
   );
 }
 
+/** What the panel's foot approves: the screen's states, or the state on view. */
+const footOf = ({ state, why, scope }: Screen) => (scope.whole ? scope.approving : approvingOf(state.work, why));
+
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
 function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
-  const { state, order, steps } = screen;
+  const { state, order, steps, scope } = screen;
   const { model, sel, work, links, layers, guide, compare, against } = state;
   const removed = Boolean(!against.on && compare.active && compare.link.removed);
   const title = titleOf(order.units, steps.key, sel);
+  // A comment of the whole screen's list may be on another state's screenshot.
+  const showShot = (shot: Parameters<typeof sel.pickShot>[0]) =>
+    shot.case === sel.item?.id ? sel.pickShot(shot) : sel.show({ case: shot.case, shot: shot.id });
   // A finding is outlined on the screenshot alone, so showing one stops comparing with the design.
   const showFinding = (shot: Parameters<typeof sel.pickShot>[0], key: string) =>
     sel.show({ case: shot.case, shot: shot.id, finding: key, [WITH_PARAM]: undefined });
@@ -356,7 +354,7 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
         </h1>
         <Body state={state} />
         <StageDock state={state} removed={removed} awake={awake} />
-        <ApprovingContext.Provider value={approvingOf(screen)}>
+        <ApprovingContext.Provider value={footOf(screen)}>
           <ReviewOverlays
             model={model}
             work={work}
@@ -367,7 +365,8 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
             shot={sel.shot}
             panel={layers.panel}
             onPanel={layers.setPanel}
-            onShot={sel.pickShot}
+            onShot={showShot}
+            scope={scope}
             finding={sel.finding}
             onFinding={showFinding}
             onExport={layers.openExport}

@@ -225,7 +225,24 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   the implementation; with the design, **Comments** lists both sides, [below](#design-and-implementation)): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with its picture behind **As it was**) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
-  screenshot" shows one). Gone screens' comments have their own view of it.
+  screenshot" shows one). With them is the switch **Screen** or **State**, the same as a design's
+  (`components/ScopeTabs.tsx`; `scope=screen`, State unless the link says). Screen lists the
+  comments of every state of the screen, each naming its state, and every state's findings; the
+  status line speaks for the whole screen, and the foot says "N of M states are approved" over
+  [**Approve N states**](review.md#review-screen), which `a` presses too. A comment on another
+  state is shown there with **Show <shot>**. While comparing with the design the one pair of tabs
+  governs both sides' comments, and the foot's screen approval covers the screenshots only. Gone
+  screens' comments have their own view of the panel, without the tabs.
+- **The panel's head**, the same on both sides and on components, Stylesheet pages and variants
+  (`features/design/PanelTabs.tsx`, `styles/panel-head.css`): the tabs are words on a row with a line
+  across the panel, the open one underlined; Export and × stay at its end. **Screen**/**State** is a
+  small switch at the right end of the first line under them (status, "N resolved", the **Design**
+  heading, a findings title, "Checking…", an error), which wraps beside it; with no such line the
+  switch has the row to itself. It scrolls with the list. In Tab order it follows the tabs. A status
+  that counts open comments says only "2 open comments" beside its dot; a screen reader also hears
+  "Changes requested".
+- **Foot** (`ApproveFoot.tsx`): who approved and when stands above Approve; where a later comment
+  ended the approval, "Approved by …, before a later comment" is directly above the button.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
   size and the scale in percent, surround, Focus and pin, **Compare**, then the variant if there is
   one. Compare (`components/CompareControl.tsx`) is one icon that, while comparing, is filled and
@@ -496,8 +513,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
-  button counts the open ones) is about the whole screen or the state on view, by its tabs **Screen** and
-  **State** (`scope=screen`; `useScope.tsx`), and under them has Comments and Findings. The counts, the
+  button counts the open ones) has the tabs Comments and Findings, and is about the whole screen or the
+  state on view, by its switch **Screen** or **State** (`scope=screen`; `useScope.tsx`). The counts, the
   lists and Approve follow the tab. State lists the comments made on the state on view or answered there by a
   fix, numbered as their pins are; one on a state the screen has no more is on its default state. Screen lists
   those of every state, each naming its state, with that state's numbers; its findings are Break UI's

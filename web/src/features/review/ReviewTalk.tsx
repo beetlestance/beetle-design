@@ -8,7 +8,13 @@ import type { ReviewModel } from './model.js';
 import type { Commenting } from './useCommenting.js';
 import type { useLayers } from './useLayers.js';
 
-export function ReviewTalk(props: {
+/** What the two buttons count, on the side of the panel on view: the screen's, else the state's. */
+function countsOf({ model, work, shown, design, screen }: Props) {
+  const own = screen ?? { open: work.open, findings: shown ? model.problemsOf(shown).findings.length : 0 };
+  return { comments: own.open + (design?.count.open ?? 0), findings: own.findings };
+}
+
+interface Props {
   model: ReviewModel;
   work: Commenting;
   layers: ReturnType<typeof useLayers>;
@@ -21,8 +27,13 @@ export function ReviewTalk(props: {
   design: DesignBeside | undefined;
   /** Why a removed capture takes no comments. */
   removed: string | undefined;
-}) {
-  const { model, work, layers, units, current, shown, design, removed } = props;
+  /** The whole screen's counts, while the panel is about the screen. */
+  screen: { open: number; findings: number } | undefined;
+}
+
+export function ReviewTalk(props: Props) {
+  const { layers, units, current, removed } = props;
+  const counts = countsOf(props);
   const index = units.findIndex((u) => u.key === current);
   const title = units[index]?.name;
   const news = useCaseNews(current ?? '', title ? caseNews(index + 1, units.length, title) : '');
@@ -30,14 +41,14 @@ export function ReviewTalk(props: {
   return (
     <TalkButtons
       comments={{
-        count: work.open + (design?.count.open ?? 0),
+        count: counts.comments,
         expanded: layers.panel === 'comments',
         lit: layers.panel === 'gone',
         why: removed,
         onToggle: () => layers.togglePanel('comments'),
       }}
       findings={{
-        count: shown ? model.problemsOf(shown).findings.length : 0,
+        count: counts.findings,
         expanded: layers.panel === 'findings',
         onToggle: () => layers.togglePanel('findings'),
       }}
