@@ -3,6 +3,7 @@
    is still loading, or the capture on show is one only Before has. Each keeps a way on. */
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ApiError } from '../../../app/api.js';
 import { useDelayed } from '../../../components/useDelayed.js';
 import type { ReviewModel } from '../model.js';
 import { clearedOn } from '../revisions.js';
@@ -60,9 +61,12 @@ function Failed({ cmp }: { cmp: Comparing }) {
       Retry
     </button>
   );
+  const { error } = cmp.query;
+  // An installation that does not answer is why it "could not be loaded"; another reason is given.
+  const reason = error instanceof ApiError && error.code !== 'unreachable' ? `${error.message} ` : '';
   return (
     <Card title="The comparison could not be loaded" actions={actions}>
-      <p>{(cmp.query.error as Error | null)?.message ?? 'Beetle Design is not answering.'}</p>
+      <p>{reason}The rest of the review is unaffected.</p>
     </Card>
   );
 }
@@ -110,7 +114,7 @@ function OpenPrevious({ cmp, entry }: { cmp: Comparing; entry: ChangeEntry }) {
   const [params] = useSearchParams();
   const search = withChange(params, { ...STOP, revision: cmp.before, case: entry.case, shot: entry.before?.shot });
   return (
-    <Link className="btn" to={`?${search.toString()}`}>
+    <Link className="btn ghost" to={`?${search.toString()}`}>
       Open previous capture
     </Link>
   );
@@ -123,8 +127,9 @@ export function RemovedStage(props: {
   entry: ChangeEntry;
   title: string;
   prefs: ViewPrefs;
+  onBack: () => void;
 }) {
-  const { model, cmp, entry, title, prefs } = props;
+  const { model, cmp, entry, title, prefs, onBack } = props;
   const { before: B, after: A } = cmp.labels;
   const capture = entry.before;
   if (!capture) return null;
@@ -139,7 +144,17 @@ export function RemovedStage(props: {
         </Figure>
         <Figure box={picture} common={common} caption={`After · ${A}`} note={<CompareChip cmp={cmp} removed />}>
           <div className="shot-box stage-note">
-            <Message small title="No capture" actions={<OpenPrevious cmp={cmp} entry={entry} />}>
+            <Message
+              title="No capture"
+              actions={
+                <>
+                  <OpenPrevious cmp={cmp} entry={entry} />
+                  <button type="button" className="btn" onClick={onBack}>
+                    Back to the case
+                  </button>
+                </>
+              }
+            >
               <p>
                 Comments and decisions belong to the revision under review, so there is nothing to comment on or decide.
               </p>

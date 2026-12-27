@@ -2,6 +2,7 @@
    uploaded scans found, each outlined on its screenshot when chosen. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
+import { StatusDot, type Tone } from '../../components/StatusDot.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import { useRunRegions } from './EvidenceStage.js';
 import { FindingDetails } from './FindingDetails.js';
@@ -18,24 +19,37 @@ const STATUS: Record<Case['status'], string> = {
   unlisted: 'Not in the case list',
 };
 
-/** A missing shot: "Missing in Dark Desktop · Light has it", or without a skin that has it
-    "Missing Dark Desktop". */
-function missingLine(model: ReviewModel, m: Problems['missing'][number]): string {
-  const where = `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`;
-  return m.has ? `Missing in ${where} · ${labelOf(model.skins, m.has)} has it` : `Missing ${where}`;
+/** One problem of the case: a dot, what is wrong, and under it what else is known. */
+function Problem({ tone, title, about }: { tone: Tone; title: string; about?: string | undefined }) {
+  return (
+    <li className="find">
+      <StatusDot tone={tone} />
+      <span>
+        <b>{title}</b>
+        {about && <span>{about}</span>}
+      </span>
+    </li>
+  );
 }
 
-/** "The comparison failed in Dark Desktop: 2 regions differ from the baseline." */
+/** A missing shot: "Missing in Dark Desktop", and "Light has it" where a skin has it. */
+function Missing({ model, m }: { model: ReviewModel; m: Problems['missing'][number] }) {
+  const where = `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`;
+  const about = m.has ? `${labelOf(model.skins, m.has)} has it` : undefined;
+  return <Problem tone="warn" title={`Missing in ${where}`} about={about} />;
+}
+
+/** "The comparison failed in Dark Desktop", "2 regions differ from the baseline." */
 function ChangedLine({ model, shot }: { model: ReviewModel; shot: Shot }) {
   const regions = useRunRegions(model, shot, model.evidence(shot)?.actual).data;
   const where = [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant];
   const n = regions?.outcome === 'compared' && !regions.mostDiffers ? regions.regions.length : undefined;
   const differ = regions?.mostDiffers
-    ? ': most of the image differs from the baseline'
+    ? 'Most of the image differs from the baseline.'
     : n
-      ? `: ${n} region${n === 1 ? '' : 's'} differ${n === 1 ? 's' : ''} from the baseline`
-      : '';
-  return <li>{`The comparison failed in ${where.filter(Boolean).join(' ')}${differ}.`}</li>;
+      ? `${n} region${n === 1 ? '' : 's'} differ${n === 1 ? 's' : ''} from the baseline.`
+      : undefined;
+  return <Problem tone="fail" title={`The comparison failed in ${where.filter(Boolean).join(' ')}`} about={differ} />;
 }
 
 function Facts({ model, item }: { model: ReviewModel; item: Case }) {
@@ -70,12 +84,12 @@ function Failed({ model, item }: { model: ReviewModel; item: Case }) {
   const { changed, missing } = model.problemsOf(item.id);
   if (changed.length + missing.length === 0) return null;
   return (
-    <ul className="rv-problems">
+    <ul className="finds">
       {changed.map((shot) => (
         <ChangedLine key={shot.id} model={model} shot={shot} />
       ))}
       {missing.map((m) => (
-        <li key={`${m.skin} ${m.viewport}`}>{missingLine(model, m)}</li>
+        <Missing key={`${m.skin} ${m.viewport}`} model={model} m={m} />
       ))}
     </ul>
   );
@@ -105,7 +119,7 @@ function Scans({ model, item }: { model: ReviewModel; item: Case }) {
     );
   if (open > 0) return <p className="pn-where">{`${open} of ${shots.length} screenshots were not scanned.`}</p>;
   if (model.problemsOf(item.id).findings.length > 0) return null;
-  return <p className="pn-where">The scans found nothing.</p>;
+  return <p className="pn-where is-none">The scans found nothing.</p>;
 }
 
 function Found({ model, item, selected, onShow }: { model: ReviewModel; item: Case } & Chosen) {

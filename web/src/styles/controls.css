@@ -96,6 +96,10 @@ a.btn {
 .dialog.is-approve {
   width: min(420px, 100%);
 }
+.dialog.is-approve .icon-btn.panel-x {
+  width: 36px;
+  height: 36px;
+}
 .ico {
   width: 18px;
   height: 18px;
@@ -204,7 +208,7 @@ a.btn {
   resize: vertical;
 }
 .rv-composer textarea {
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
 }
 .dz-el select,
 .dock-select,

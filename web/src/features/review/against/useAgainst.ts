@@ -43,6 +43,8 @@ export interface DesignSide {
   /** Undefined with the reason why the version has nothing to draw here. */
   look: Look | undefined;
   reason?: string;
+  /** What the reason rests on, where the reason itself is the heading. */
+  detail?: string;
 }
 
 /** The pair's screen and state in this version. */
@@ -109,9 +111,15 @@ function lookIn(design: Design, shown: Shown, profile: string | null) {
   const skin = design.file.skins.find((s) => s.id === shown.skin);
   const viewport = design.file.viewports.find((v) => v.id === shown.viewport);
   const own = viewport ?? { id: '', label: '', width: shown.size.width, height: shown.size.height };
-  const no = (reason: string) => ({ viewport: own, look: undefined, reason });
+  const no = (reason: string, detail?: string) => ({
+    viewport: own,
+    look: undefined,
+    reason,
+    ...(detail && { detail }),
+  });
   const at = stateIn(design, ref);
-  if (!at) return no(ref === undefined ? unmatched(shown.id) : 'This version does not have this state');
+  if (!at && ref === undefined) return no(unmatched(shown.id));
+  if (!at) return no('This version does not have this state', `No state of the design is named “${ref}”.`);
   const none = (axis: 'skin' | 'viewport') =>
     `No ${axis} of the design has the id “${ids[axis]}”. Use the design’s ${axis} ids and upload again.`;
   if (!skin) return no(none('skin'));

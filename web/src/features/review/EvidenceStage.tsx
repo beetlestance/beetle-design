@@ -38,15 +38,14 @@ function sidesOf({ model, item, shot, actual }: EvidenceProps): { baseline: Side
   };
 }
 
-function Baseline(props: EvidenceProps & { common: { width: number; height: number }; regions: ReactNode }) {
-  const { model, shot, prefs, highlight, pins, common, regions } = props;
+function Baseline(props: EvidenceProps & { common: { width: number; height: number } }) {
+  const { model, shot, prefs, highlight, pins, common } = props;
   const { baseline } = sidesOf(props);
   return (
     <Figure box={baseline.picture} common={common} caption={baseline.label}>
       <ShotImage key={baseline.picture.src} picture={baseline.picture} alt={baseline.alt} size={prefs.size}>
         <FindingMarks model={model} shot={shot} highlight={highlight} />
         {pins?.(true)}
-        {regions}
       </ShotImage>
     </Figure>
   );
@@ -79,9 +78,8 @@ function RunDiff(props: EvidenceProps) {
 export function EvidenceStage(props: EvidenceProps) {
   const { model, shot, actual, mode, prefs, pins } = props;
   const regions = drawnRegions(useRunRegions(model, shot, actual).data);
-  // Regions are in the Actual's pixels: drawn on the baseline only when the two are the same size.
-  const marks = (size: { width: number; height: number }) =>
-    size.width === actual.width && size.height === actual.height ? <RegionMarks regions={regions} size={size} /> : null;
+  // Where they differ is outlined on the Actual alone, in its own pixels.
+  const marks = <RegionMarks regions={regions} size={actual} />;
   const { baseline, run } = sidesOf(props);
   if (mode === 'diff')
     return (
@@ -98,14 +96,14 @@ export function EvidenceStage(props: EvidenceProps) {
   if (mode === 'alone')
     return (
       <div className="rv-single">
-        <Actual {...props} regions={marks(actual)} />
+        <Actual {...props} regions={marks} />
       </div>
     );
   const common = unionOf(shot, actual);
   return (
     <div className="rv-pair">
-      <Baseline {...props} common={common} regions={marks(shot)} />
-      <Actual {...props} common={common} regions={marks(actual)} />
+      <Baseline {...props} common={common} />
+      <Actual {...props} common={common} regions={marks} />
     </div>
   );
 }

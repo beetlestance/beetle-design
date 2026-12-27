@@ -136,7 +136,7 @@
   gap: var(--space-6);
   margin-left: auto;
   color: var(--cap-dark);
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-strong);
 }
 .dz-changed .cmp-dot {
   display: inline-block;

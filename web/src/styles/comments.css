@@ -378,9 +378,9 @@
   position: absolute;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
   border-radius: var(--pill);
   background: var(--pin);
   color: var(--brand-ink);
@@ -442,8 +442,8 @@
 /* On a screenshot: up and right of its point, the lower left edge touching it, kept on the picture. */
 .pin.at-point {
   margin: 0;
-  left: clamp(2px, calc(var(--x) - 3px), calc(100% - 24px));
-  top: clamp(2px, calc(var(--y) - 19px), calc(100% - 24px));
+  left: clamp(2px, calc(var(--x) - 3px), calc(100% - 26px));
+  top: clamp(2px, calc(var(--y) - 21px), calc(100% - 26px));
 }
 /* Where the comment box must not go (useBesideChosen.ts); nothing to see. */
 .pin-chosen,
@@ -455,6 +455,7 @@
   pointer-events: none;
   background: var(--info);
   color: var(--bg);
+  font-size: var(--font-size-16);
 }
 
 .rv-composer {
@@ -479,6 +480,14 @@
 .rv-composer h2 {
   margin: 0;
   font-size: var(--font-size-13);
+}
+.rv-composer label {
+  font-weight: var(--weight-strong);
+}
+/* The field stands close under its label. */
+.rv-composer label + textarea {
+  margin-top: calc(-1 * var(--space-4));
+  min-height: 76px;
 }
 .rv-composer .cm-check {
   margin: 0;
@@ -632,4 +641,7 @@ body:has(> .banner) .rv-saved {
   margin: 0;
   color: var(--body);
   font-size: var(--font-size-12);
+}
+.pn-where.is-none {
+  font-size: var(--font-size-13);
 }

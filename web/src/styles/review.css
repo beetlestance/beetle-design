@@ -64,13 +64,6 @@
   align-items: center;
   gap: var(--space-8);
 }
-/* The reference's close button: a small × at the panel's top right. */
-.rv-problems {
-  margin: 0;
-  padding-left: var(--space-18);
-  font-size: var(--font-size-13);
-  color: var(--body);
-}
 
 /* The stage: the surround and the screenshot. --avail is the height a fitted image may use. */
 .rv-main {
@@ -98,6 +91,18 @@
   background: var(--stage-light);
   --cap: var(--cap-light);
   --cap-strong: var(--cap-light-strong);
+}
+/* A message on the empty stage stands in the middle of what the bars and panels leave. */
+@container screen (width >= 1240px) {
+  .rv .rv-stage:has(> .stage-note) {
+    padding-block: 64px 80px;
+  }
+  .rv.has-sides:not(.is-focus) .rv-stage:has(> .stage-note) {
+    padding-inline: 256px 0;
+  }
+  .rv.has-sides:not(.is-focus):has(.rv-comments) .rv-stage:has(> .stage-note) {
+    padding-right: 376px;
+  }
 }
 .rv-single,
 .rv-pair {
@@ -155,8 +160,8 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-12);
-  height: 24px;
-  margin-bottom: var(--space-6);
+  height: 22px;
+  margin-bottom: var(--space-8);
   align-items: center;
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
@@ -380,6 +385,7 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 6px #000000;
 }
+.finding-box.is-open,
 .finding-box.is-current {
   box-shadow: inset 0 0 0 2px var(--fail);
   opacity: 1;
@@ -409,12 +415,6 @@
 .fd-rule {
   font: var(--weight-strong) var(--font-size-12) var(--mono);
   color: var(--ink);
-}
-.fd-close {
-  width: 28px;
-  height: 28px;
-  margin: -4px -4px -4px auto;
-  padding: 0;
 }
 .fd-msg {
   margin: var(--space-6) 0;
@@ -488,8 +488,8 @@
 .fd-pop {
   position: fixed;
   z-index: 8;
-  width: min(440px, calc(100vw - 32px));
-  padding: var(--space-4);
+  width: min(300px, calc(100vw - 32px));
+  padding: var(--space-12);
   overflow: auto;
   border-radius: var(--r-lg);
   background: var(--float);
@@ -497,6 +497,32 @@
     0 0 0 1px var(--ring-strong),
     var(--shadow-float);
 }
+/* Opened on its own box, it stands flat: no card in the card, and roomier controls. */
 .fd-pop .fd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: 0;
   background: none;
+}
+.fd-pop .fd-top {
+  gap: var(--space-8);
+}
+.fd-pop .fd-close {
+  width: 32px;
+  height: 32px;
+  margin: 0 0 0 auto;
+  font-size: var(--font-size-16);
+}
+.fd-pop :is(.fd-msg, .fd-boxed, .fd-unmeasured) {
+  margin: 0;
+  font-size: var(--font-size-13);
+}
+.fd-pop .fd-square {
+  display: none;
+}
+.fd-pop .fd-copy {
+  height: 32px;
+  padding: 0 var(--space-12);
+  font-size: var(--font-size-13);
 }

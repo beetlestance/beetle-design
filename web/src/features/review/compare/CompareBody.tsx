@@ -50,7 +50,7 @@ function Removed(props: CompareBodyProps) {
       </StageNote>
     );
   const title = before.data?.caseById(entry.case)?.title ?? entry.case;
-  return <RemovedStage model={model} cmp={cmp} entry={entry} title={title} prefs={prefs} />;
+  return <RemovedStage {...{ model, cmp, entry, title, prefs }} onBack={onLeaveRemoved} />;
 }
 
 export function CompareBody(props: CompareBodyProps) {

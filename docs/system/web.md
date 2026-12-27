@@ -256,10 +256,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
 - **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a
   16 px grid; nearest box within 16 px). Boxes are buttons opening the finding's details. A shot
-  with run `evidence` shows baseline and **Actual · this run** in Beside, Alone, Swipe and Difference.
+  with run `evidence` shows baseline and **Actual · this run** (the changed regions are outlined on
+  Actual only) in Beside, Alone, Swipe and Difference.
   A `known-issue` case with no shot is "Not captured".
 - **Pins**: by click, or **Place pin** in the comment box (arrows 10 px, Shift 1 px in image
-  pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
+  pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`; a message above the dock
+  names the keys), in Beside and Alone only.
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
   A pin stands up and right of its point, its lower left edge touching it, kept on the picture.
@@ -419,8 +421,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   is off: the design is a live page, so there are no pixels to compare. Swipe and Opacity float a
   slider between the Design and Implementation icons above their button (`ShareRange`); Swipe's is the divider's place from the left. A pair of
   pictures stands in the middle of the stage's height. The caption names the version built from, and a newer one
-  approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
-  pixel verdict.
+  approved since. The swipe divider drags, jumps to a press and moves with the arrow keys, and each side is named
+  in its bottom corner. There is no pixel verdict.
 - **Comments** (`against/DesignTalking.tsx`). In Beside, and in any way of comparing where there is
   no screenshot, a press on the design's page comments on the design as in its own Review: the element
   pressed, the same comment box, saved at the version, screen, state, skin and viewport on view. A press

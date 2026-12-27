@@ -18,7 +18,6 @@ import { StatePick } from './StatePick.js';
 import { useAgainst } from './useAgainst.js';
 import { VersionPick } from './VersionPick.js';
 
-const GAP = 16;
 /** The size to fit while nothing is known. */
 const UNKNOWN = { width: 1280, height: 800 };
 /** Up to a small desktop the two pages stand one above the other, as sides.css does. */
@@ -144,7 +143,8 @@ export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSid
   // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
   const noShot = !sel.shot || model.revision.cleared !== undefined;
   const beside = (mode === 'beside' || noShot) && !window.matchMedia(STACKED).matches;
-  const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
+  // Each gets half of what the gap between them leaves.
+  const fit = useFit(viewport.width, viewport.height, beside ? 2 : 1);
   const scale = zoom.zoom ?? { fit: fit.scale, width: fit.wide, actual: 1 }[prefs.size];
   // Pages can be larger than the stage: it scrolls.
   const panned = zoom.zoom !== undefined || prefs.size !== 'fit';

@@ -1,16 +1,12 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
-import { StatusDot } from '../../components/StatusDot.js';
+import { createPortal } from 'react-dom';
 import type { Pin } from './Composer.js';
 import type { Shot } from './model.js';
 import { PLACE_HINT, placeKey, pointSentence } from './pinPlace.js';
 import type { PinPlacing } from './usePinPlacing.js';
 
-/** Which side of the point the hint goes, so it stays on the image near its edges. */
-const hintSide = (pin: Pin, shot: Shot) =>
-  `${pin.x > shot.width * 0.6 ? 'is-left' : ''} ${pin.y > shot.height * 0.75 ? 'is-above' : ''}`;
-
 /** The movable point of a pin placed from the keyboard: a neutral crosshair that takes focus, with
-    a hint naming its place and keys. Its own keys (arrows, Enter, Escape) are handled here and go
+    a message above the dock naming its keys. Its own keys (arrows, Enter, Escape) are handled here and go
     no further, so they never reach Review's shortcuts; every other key does. The coordinates are
     said politely by Review's status line as the point moves. */
 export function PinPlacer({ shot, at, placing }: { shot: Shot; at: Pin; placing: PinPlacing }) {
@@ -48,13 +44,19 @@ export function PinPlacer({ shot, at, placing }: { shot: Shot; at: Pin; placing:
         style={style}
         onKeyDown={onKey}
       />
-      <div id={hint} className={`pin-hint ${hintSide(at, shot)}`} style={style}>
-        <b>
-          <StatusDot tone="info" />
-          {pointSentence(at)}
-        </b>
-        <span>{PLACE_HINT}</span>
-      </div>
+      <span id={hint} className="sr-only">
+        {pointSentence(at)}. {PLACE_HINT}
+      </span>
+      {/* Above the dock, not beside the point: the comment box would cover it there. */}
+      {createPortal(
+        <div className="banner" aria-hidden="true">
+          <span className="banner-text">
+            <span className="banner-dot is-info" />
+            Arrows move the pin, Enter places, Esc cancels
+          </span>
+        </div>,
+        document.body,
+      )}
     </>
   );
 }

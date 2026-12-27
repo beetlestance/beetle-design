@@ -5,13 +5,17 @@ import { useId, useRef, useState } from 'react';
 import { copyText, saveFile } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
+import { Icon } from '../../../components/Icon.js';
+import type { ReviewModel } from '../model.js';
+import { useRevisionName } from '../revisions.js';
+import { unitsOf, useScreenGroups } from '../screens.js';
 import { reportFileName, useExportList, useExportReport, type ExportItem, type ExportList } from './data.js';
-import { ExportPick, type Picking } from './ExportPick.js';
+import { ExportPick, type Names, type Picking } from './ExportPick.js';
 import { ExportPreview, type View } from './ExportPreview.js';
 
 export interface ExportDialogProps {
   project: string;
-  revision: string;
+  model: ReviewModel;
   onClose: () => void;
   returnFocus: () => HTMLElement | null;
 }
@@ -130,11 +134,21 @@ function useExport(project: string, revision: string) {
 
 type Flow = ReturnType<typeof useExport>;
 
-function PickPane({ flow }: { flow: Flow }) {
+/** The names the review uses: "v2" for a revision, "Inbox · default" for a case. */
+function useNames(model: ReviewModel): Names {
+  const version = useRevisionName(model.project.id);
+  const units = unitsOf(useScreenGroups(model));
+  return {
+    version: (revision) => version(revision.id, revision.label),
+    case: (id) => units.find((u) => u.item?.id === id)?.name ?? id,
+  };
+}
+
+function PickPane({ flow, names }: { flow: Flow; names: Names }) {
   const { listQuery, list } = flow;
   return (
     <section className="ex-pick" aria-label="Comments to export">
-      {list && <ExportPick list={list} picking={flow.picking} />}
+      {list && <ExportPick list={list} picking={flow.picking} names={names} />}
       {listQuery.isPending && (
         <p role="status" className="ex-quiet">
           Reading the comments
@@ -174,11 +188,12 @@ function Foot({ flow }: { flow: Flow }) {
   );
 }
 
-export function ExportDialog({ project, revision, onClose, returnFocus }: ExportDialogProps) {
+export function ExportDialog({ project, model, onClose, returnFocus }: ExportDialogProps) {
   const titleId = useId();
   const close = useRef<HTMLButtonElement>(null);
   const [view, setView] = useState<View>('markdown');
-  const flow = useExport(project, revision);
+  const flow = useExport(project, model.revision.id);
+  const names = useNames(model);
   const { list } = flow;
   return (
     <Dialog
@@ -193,7 +208,7 @@ export function ExportDialog({ project, revision, onClose, returnFocus }: Export
       <div className="ex-top">
         <div>
           <h2 id={titleId}>Export comments</h2>
-          <p className="ex-sub">{list ? `${list.project.name} · revision ${list.revision.label}` : project}</p>
+          <p className="ex-sub">{list ? `${list.project.name} · revision ${names.version(list.revision)}` : project}</p>
         </div>
         <button
           ref={close}
@@ -203,11 +218,11 @@ export function ExportDialog({ project, revision, onClose, returnFocus }: Export
           onClick={onClose}
           {...tip('Close (Escape)')}
         >
-          <span aria-hidden="true">×</span>
+          <Icon name="close" />
         </button>
       </div>
       <div className="ex-body">
-        <PickPane flow={flow} />
+        <PickPane flow={flow} names={names} />
         <ExportPreview
           view={view}
           onView={setView}

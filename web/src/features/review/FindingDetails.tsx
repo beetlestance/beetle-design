@@ -68,7 +68,7 @@ function FindingHead(props: {
       <code className="fd-rule">{finding.rule}</code>
       {place && <span className="dim">{place.filter(Boolean).join(' · ')}</span>}
       {onClose && (
-        <button type="button" className="btn ghost fd-close" onClick={onClose} aria-label="Close (Escape)">
+        <button type="button" className="icon-btn fd-close" onClick={onClose} aria-label="Close (Escape)">
           ×
         </button>
       )}
