@@ -43,10 +43,13 @@ function bandsOf(at: Rect, { margin, border, padding, zoom }: PartBox): Band[] {
   return [...sides('margin', at, margin), ...sides('pad', inner, padding)];
 }
 
-/** A short or narrow part writes opposite sides of one length once. */
+/** Padding writes opposite sides of one length once, and four of one length once, at the top. A
+    short or narrow part does the same for its margin. */
 function saidOpposite({ kind, side, px }: Band, part: Rect, sides: PartBox, scale: number): boolean {
+  if (kind === 'pad' && side === 1 && sides.padding.every((v) => v === px)) return true;
   const small = side % 2 === 0 ? part.h * scale < 40 : part.w * scale < 80;
-  return small && side >= 2 && (kind === 'pad' ? sides.padding : sides.margin)[side - 2] === px;
+  const once = kind === 'pad' || small;
+  return once && side >= 2 && (kind === 'pad' ? sides.padding : sides.margin)[side - 2] === px;
 }
 
 /** A strip too thin for two numbers has its padding's moved along it, clear of the margin's. */
@@ -57,18 +60,27 @@ function alongThin({ side, box }: Band, sides: PartBox, scale: number): string {
   return across ? ' is-beside' : ' is-under';
 }
 
-/** Where a side's number stands, as a class of its own; null for one that is not written. A short
-    part has its padding's numbers outside it. */
+/** Padding's number goes outside the part where writing it inside would cover the content: a
+    short part, or a side strip narrower than the number. */
+function outside({ side, box }: Band, part: Rect, scale: number): string {
+  const short = part.h * scale < 28;
+  if (side % 2 === 0) return short ? ' is-below' : '';
+  if (!short && box.w * scale >= 18) return '';
+  return side === 1 ? ' is-right' : ' is-left';
+}
+
+/** Where a side's number stands, as a class of its own; null for one that is not written. */
 function placeOf(band: Band, part: Rect, sides: PartBox, scale: number): string | null {
   if (saidOpposite(band, part, sides, scale)) return null;
   if (band.kind !== 'pad') return '';
-  if (part.h * scale < 28) return band.side % 2 === 0 ? ' is-below' : ' is-left';
-  return alongThin(band, sides, scale);
+  return outside(band, part, scale) || alongThin(band, sides, scale);
 }
 
 export function InspectBands({ at, scale, inspect }: { at: Rect; scale: number; inspect: Inspecting }) {
-  // What the frame last said may still be of the part chosen before.
-  const box = samePart(inspect.chosen, inspect.detail) ? inspect.detail?.box : undefined;
+  // What the frame last said may still be of the part chosen before. With a distance to another
+  // part being read, as drawn, the shading is left out.
+  const measuring = inspect.hover && !samePart(inspect.chosen, inspect.hover);
+  const box = !measuring && samePart(inspect.chosen, inspect.detail) ? inspect.detail?.box : undefined;
   if (!box) return null;
   return bandsOf(at, box).map((band) => {
     const place = placeOf(band, at, box, scale);

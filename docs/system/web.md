@@ -640,7 +640,7 @@ are off; a variant alone has no Inspect. With a [component](#components-in-revie
 - **Inspect** (`d`, `?inspect=1`): the frame tells the part under the pointer and the one pressed,
   which the page outlines and names with its size; the chosen one's margin is shaded round it and its
   padding inside it, each side with its length (`InspectBands.tsx`), and with it, another under the
-  pointer shows the distance between them. The right panel shows its text, spacing, look, content, behaviour and,
+  pointer shows the distance between them, and the shading is left out while it does. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
   one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes

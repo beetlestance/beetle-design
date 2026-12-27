@@ -36,6 +36,10 @@
 .ins-px.is-below {
   translate: 0 calc(100% + 4px);
 }
+/* Past the strip's own side, clear of the part's content. */
+.ins-px.is-right {
+  translate: calc(100% + 2px) 0;
+}
 .ins-px.is-left {
   translate: calc(-100% - 2px) 0;
 }
