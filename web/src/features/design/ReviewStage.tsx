@@ -25,19 +25,21 @@ type Viewport = Design['file']['viewports'][number];
 interface On {
   said?: string | undefined;
   conditions?: Condition[] | undefined;
+  /** Play, which says while it runs that the place is not drawn for the one viewed as. */
+  play?: Play;
 }
 
 const UNDER: Record<Condition, string> = { text200: 'Text at 200 %', rtl: 'Right to left' };
 
 /** With content that is not the design's own, the plain state goes without saying. */
-function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [] }: On): string {
+function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [], play }: On): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
-  const running = look.run ? ' · Running' : '';
+  const running = look.run ? ['Running', play?.notDrawn].filter(Boolean).map((word) => ` · ${word}`) : [];
   const size = sizeSaid(viewport.label, viewport.width);
   const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
   const on = [...(said === undefined ? [] : [said]), ...conditions.map((c) => UNDER[c])];
   const parts = [look.screen.title, ...state, ...on, skin, size];
-  return `${parts.join(' · ')}${running}`;
+  return `${parts.join(' · ')}${running.join('')}`;
 }
 
 /** What the caption says of the version on screen; a project with no screenshots says which side
@@ -189,7 +191,7 @@ export function ReviewStage(props: {
   /** Inspect, while it is on. */
   inspect?: Inspecting | undefined;
 }) {
-  const { workspace, look, viewport, said, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
+  const { workspace, look, viewport, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
   const { ref, scale } = useScale(viewport, props);
   const { result, setResult, rects, setRects, attempt, again } = useAnswer(look.screen.id);
   const drawing = drawingOf(workspace.design, look);
@@ -198,11 +200,7 @@ export function ReviewStage(props: {
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
-        <Caption
-          hidden={props.full}
-          workspace={workspace}
-          what={captionOf(workspace.design, look, viewport, { said, conditions: props.conditions })}
-        />
+        <Caption hidden={props.full} workspace={workspace} what={captionOf(workspace.design, look, viewport, props)} />
         <div
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={viewport.width}

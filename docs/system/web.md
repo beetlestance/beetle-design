@@ -100,8 +100,9 @@ Pieces every screen uses, so a screen only arranges them.
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
-  Its left edge stays put, so that Compare grows to the right (below 1240 px it starts further
-  left). The live design stages (Review, Compare, Compare on variants) use it through
+  It stands in the middle of the window on every view, designs and screenshots, and is never wider
+  than the window less both edges; unpinned, its zone is as wide as the bar, with the handle in the
+  middle. The live design stages (Review, Compare, Compare on variants) use it through
   `features/design/StageBar.tsx`, whose types require panel, size, zoom, surround, Focus and pin,
   Compare and the modes; one that does not apply is passed off, with its reason.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
@@ -583,8 +584,16 @@ are off; a variant alone has no Inspect.
 While Play is on, the bar has, after the modes (`features/design/{usePlay,PlayControls}.ts*`):
 
 - **Back** (`u`), to the last place of this play; off when there is none. **Restart** (`o`), to the
-  link's flow's start, else to where this play started; off when already there.
+  link's flow's start, else to the actor's, else to where this play started; off when already there.
 - The design's flows, a menu, only when it has any; choosing one starts it.
+- **View as**, a menu like the flows', only when the design names two or more
+  [actors](designs.md#prototype) (`features/design/actors.ts`). The button says the chosen one, the
+  first without a choice. The address keeps it (`as=<actor id>` beside `run=1`, also a flow's
+  address; an unknown id is ignored) until Play is left. Choosing one starts the play again at that
+  actor's start, with nothing to go back to. A link, or a flow's start, goes through the actor's
+  `places`; Back and `data-go="back"` return to the places really shown. On a place that is neither
+  the actor's start nor a value of `places`, the caption adds "Not drawn for <name>" after
+  "Running" (on variants, after the variant's name).
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back and Leave full screen. It is the app's own, not the browser's full screen.
 - Once a press has moved to another screen or state, **Replay** (`y`) and its speed, 1×, ½× or ¼×,
@@ -600,7 +609,9 @@ Space and the arrows stay the page's. Leaving Play gives the focus back to the v
 
 The bar stays in one row: below 1100 px it leaves out the surround while Play is on, and below
 1000 px Fit, Width and 1:1 too. There a bar that also compares (on variants) leaves out the sizes
-(`v`), Focus, Pin and the flow's name.
+(`v`), Focus, Pin and the names in the flow and View as menus. With View as, the bar also leaves out
+the sizes below 1240 px and cuts its two names short below 1440 px. A bar that still does not fit
+takes a second line below 1000 px and scrolls sideways above.
 
 A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
 the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,

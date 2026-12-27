@@ -11,6 +11,7 @@ import { Message } from '../../components/Message.js';
 import { SignIn } from '../../components/SignIn.js';
 import { useTheme } from '../../components/Theme.js';
 import { useTooSmall } from '../../components/TooSmall.js';
+import { viewing } from '../design/actors.js';
 import { useDesign, useDesignFiles } from '../design/data.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
 import { drawingOf, type Design, type Flow, type ParsedDesign } from '../design/model.js';
@@ -55,7 +56,10 @@ function Playing({ project, design, flow, place }: PlayingProps) {
     design,
     here: { screen: screen.id, state: state.id },
     run: true,
-    path: (to) => flowPath(project, flow.id) + carried(params, { screen: to.screen.id, state: to.state.id }),
+    path: (to) => {
+      const at = { screen: to.screen.id, state: to.state.id, as: params.get('as') ?? undefined };
+      return flowPath(project, flow.id) + carried(params, at);
+    },
   });
   // A press opened or closed something: the address says the state whose start that is.
   const opened = (id: string | null) => {
@@ -86,12 +90,15 @@ function Playing({ project, design, flow, place }: PlayingProps) {
   );
 }
 
-/** The flow and the place the address names in this design, its start where it names none. */
+/** The flow and the place the address names in this design; where it names none, the flow's start,
+    as the actor it names has it. */
 function namedIn(design: Design, id: string, params: URLSearchParams) {
   const flow = design.flows.find((f) => f.id === id);
   const screen = params.get('screen');
-  const written = screen === null ? flow?.start : [screen, params.get('state')].filter(Boolean).join('.');
-  const place = written === undefined ? undefined : placeOf(design, written);
+  const place =
+    screen === null
+      ? flow && viewing(design, params.get('as')).leadsTo(flow.start)
+      : placeOf(design, [screen, params.get('state')].filter(Boolean).join('.'));
   return flow && place && { flow, place };
 }
 
@@ -102,7 +109,7 @@ function Loaded({ project, id, design }: { project: string; id: string; design: 
   if (!named) return <Nothing title="No such flow" said={`This design has no flow “${id}”, or not that screen.`} />;
   const { flow, place } = named;
   if (small) return <Playing {...{ project, design, flow, place }} />;
-  const kept = { run: '1', state: place.state.id, flow: flow.id };
+  const kept = { run: '1', state: place.state.id, flow: flow.id, as: params.get('as') ?? undefined };
   return <Navigate replace to={screenPath(project, place.screen.id) + carried(params, kept)} />;
 }
 

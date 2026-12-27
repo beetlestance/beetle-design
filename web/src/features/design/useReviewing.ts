@@ -223,7 +223,7 @@ function useDraft(screen: string, { run, inspect }: Pick<Looked, 'run' | 'inspec
   };
 }
 
-const LEFT_PLAY: Change = { run: undefined, back: undefined };
+const LEFT_PLAY: Change = { run: undefined, as: undefined, back: undefined };
 
 /** How the screen on view was drawn, kept with a comment on it. */
 const seenAt = ({ look }: Looked) => ({
@@ -341,13 +341,13 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     if (at.play?.full) return;
     const move = at.run ? at.play?.last : undefined;
     if (move && !readOnly) writing.start(undefined, move);
-    else if (bare) change({ run: undefined, inspect: undefined });
+    else if (bare) change({ run: undefined, as: undefined, inspect: undefined });
     else if (!readOnly) writing.start();
   };
 
   /** Comments on a part Inspect has chosen. */
   const commentOn = (anchor: Anchor & { copy?: number }) => {
-    change({ run: undefined, inspect: undefined, panel: 'comments' });
+    change({ run: undefined, as: undefined, inspect: undefined, panel: 'comments' });
     writing.start({ file: anchor.file, id: anchor.id, fx: 0.5, fy: 0.5, row: anchor.copy });
   };
 

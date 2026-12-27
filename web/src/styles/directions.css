@@ -322,8 +322,7 @@
   margin-top: var(--space-4);
 }
 
-/* Below a desktop the bar says the picks shortly, and starts further left, so that it stays one
-   line that fits. */
+/* Below a desktop the bar says the picks shortly, so that it stays one line that fits. */
 @container screen (width < 1240px) {
   .vr-picks .vr-long {
     position: absolute;
@@ -332,9 +331,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .rv-dock-zone:has(.vr-picks) {
-    --dock-left: var(--edge);
   }
   .rv-dock:has(.vr-picks) {
     gap: var(--space-4);
