@@ -32,6 +32,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Home, Installation, organisation, sign-in and consent match the design more closely: dialogs, menus,
   forms, the uploads and import panels, and their wording.
 - A signed-out page reached from a shared link no longer shows a Docs link.
+- Break UI is on a design's Findings with **State** chosen again, under the state's checks.
+- Design review is closer to the approved design: changes as cards, looser Inspect rows, quieter
+  Play choices, and lower-case "live" and "approved" in the version menu.
 
 ## 0.78.0
 

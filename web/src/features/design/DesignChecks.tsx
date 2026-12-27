@@ -101,7 +101,9 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
           </section>
         ))}
       {dropped > 0 && <p className="empty-note">{dropped} more, the least severe, are not listed.</p>}
-      {clean.length > 0 && <p className="dz-clean">Nothing found: {clean.join(', ')}</p>}
+      {clean.length > 0 && (
+        <p className={findings.length > 0 ? 'dz-clean' : 'dz-clean is-none'}>Nothing found: {clean.join(', ')}</p>
+      )}
     </>
   );
 }
@@ -168,14 +170,17 @@ export function DesignChecks(props: {
   checked: CheckedHere;
   reviewing: Reviewing;
   frame: Frame;
+  /** Under the checks: the screen's Break UI. */
+  below?: ReactNode;
 }) {
-  const { title, version, checked, reviewing, frame } = props;
+  const { title, version, checked, reviewing, frame, below } = props;
   return (
     <FindingsPanel {...frame}>
       <div className="pn-case">
         <h2>{title}</h2>
       </div>
       <Checked checked={checked} version={version} reviewing={reviewing} />
+      {below}
       <p className="pn-where">Checked in {foundIn([checked.result])}</p>
     </FindingsPanel>
   );

@@ -347,7 +347,7 @@ export function VariantsReview(props: Props) {
       )}
       {dialog}
       {view.closed && direction && (
-        <Banner tone="warn">{`“${direction.name}” is ${direction.state} · read only.`}</Banner>
+        <Banner tone="info">{`“${direction.name}” is ${direction.state} · read only.`}</Banner>
       )}
     </>
   );

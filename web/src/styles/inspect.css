@@ -91,11 +91,10 @@
   display: flex;
   flex-direction: column;
   flex: none;
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--ring-strong);
+  gap: var(--space-10);
 }
 .ins-group h3 {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }
@@ -108,7 +107,7 @@
   margin: 0;
   padding: var(--space-2) 0;
   border: 0;
-  border-radius: var(--radius-4);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
   font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
@@ -165,9 +164,12 @@ button.ins-row:hover {
   cursor: copy;
 }
 /* The component a part is drawn by, and the screens that use it (UsedBy). */
+.ins-group.ins-used {
+  gap: 0;
+}
 .ins-used ul {
   margin: 0;
-  padding: 0 0 0 var(--space-14);
+  padding: 0 0 0 var(--space-24);
   list-style: none;
 }
 .ins-used.is-flat ul {
@@ -182,11 +184,12 @@ button.ins-row:hover {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 100%;
-  min-height: var(--space-32);
-  padding: 0;
+  width: calc(100% + 2 * var(--space-10));
+  min-height: 34px;
+  margin-inline: calc(-1 * var(--space-10));
+  padding: var(--space-4) var(--space-10);
   border: 0;
-  border-radius: var(--radius-4);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
   font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
