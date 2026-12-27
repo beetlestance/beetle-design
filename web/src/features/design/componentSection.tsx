@@ -29,6 +29,7 @@ export const toComponent = (name: string): Change => ({
   finding: undefined,
   break: undefined,
   run: undefined,
+  as: undefined,
   inspect: undefined,
 });
 

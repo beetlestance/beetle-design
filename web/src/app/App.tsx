@@ -53,8 +53,10 @@ function flowOf(pathname: string, search: string): string | undefined {
   const flow = params.get('flow');
   if (!playing?.project || !playing.screen || flow === null || params.get('run') !== '1') return undefined;
   const at = new URLSearchParams({ screen: playing.screen });
-  const state = params.get('state');
-  if (state !== null) at.set('state', state);
+  for (const name of ['state', 'as']) {
+    const value = params.get(name);
+    if (value !== null) at.set(name, value);
+  }
   return `${flowPath(playing.project, flow)}?${at.toString()}`;
 }
 

@@ -114,6 +114,7 @@ function useWays({ today, screen, focus, closed, alone, hold }: Stand) {
         one: next === 'alone' ? '1' : undefined,
         ...(next === 'alone' || leave ? { direction: leave ? undefined : focus } : {}),
         run: undefined,
+        as: undefined,
         back: undefined,
         ...another,
       });
@@ -123,7 +124,12 @@ function useWays({ today, screen, focus, closed, alone, hold }: Stand) {
       change({ direction: focus, one: '1', run: '1', way: undefined, back: alone ? undefined : 'all', ...another }),
     /** Ends Play, back to all of them where it was started there. */
     stopPlay: () =>
-      change({ run: undefined, back: undefined, ...(params.get('back') === 'all' ? { one: undefined } : {}) }),
+      change({
+        run: undefined,
+        as: undefined,
+        back: undefined,
+        ...(params.get('back') === 'all' ? { one: undefined } : {}),
+      }),
     go,
     /** Puts one in focus, its comments open. */
     onFocus: (id: string) => {
@@ -137,6 +143,7 @@ function useWays({ today, screen, focus, closed, alone, hold }: Stand) {
         one: undefined,
         way: undefined,
         run: undefined,
+        as: undefined,
         back: undefined,
         ...(closed ? { direction: undefined } : {}),
         ...another,

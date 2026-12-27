@@ -35,6 +35,16 @@ export interface Flow {
   start: string;
 }
 
+/** Someone Play can be viewed as: flows.json. */
+export interface Actor {
+  id: string;
+  name: string;
+  /** A screen, or screen.state. */
+  start: string;
+  /** By the place a link leads to, the one this actor is taken to. */
+  places?: Record<string, string> | undefined;
+}
+
 export interface Design {
   versionId: string;
   /** The project whose results are kept for it (results.ts). */
@@ -50,6 +60,7 @@ export interface Design {
   html: Record<string, string>;
   fixtures: Record<string, Record<string, unknown>>;
   flows: Flow[];
+  actors: Actor[];
 }
 
 export interface FileProblem {
@@ -143,10 +154,13 @@ function fixturesOf(files: Files, problems: FileProblem[]): Design['fixtures'] {
   );
 }
 
-/** A design need not have any. */
-function flowsOf(files: Files, problems: FileProblem[]): Flow[] {
-  if (!files.has('flows.json')) return [];
-  return [...(read(files, 'flows.json', checkDesignFlows, problems)?.flows ?? [])];
+/** flows.json's ways through and who takes them; a design need not have any. */
+function waysOf(files: Files, problems: FileProblem[]): Pick<Design, 'flows' | 'actors'> {
+  const written = files.has('flows.json') ? read(files, 'flows.json', checkDesignFlows, problems) : undefined;
+  return {
+    flows: [...(written?.flows ?? [])],
+    actors: [...((written?.actors ?? []) as readonly Actor[])],
+  };
 }
 
 export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
@@ -171,7 +185,7 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
     components: folder(files, 'components/', '.html'),
     html: folder(files, 'screens/', '.html'),
     fixtures,
-    flows: flowsOf(files, problems),
+    ...waysOf(files, problems),
   };
   return { ok: true, design };
 }

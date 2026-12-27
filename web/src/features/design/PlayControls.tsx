@@ -1,4 +1,4 @@
-/* The bottom bar while Play is on (StageBar.tsx): Back, Restart, the design's flows and Full screen;
+/* The bottom bar while Play is on (StageBar.tsx): Back, Restart, the design's flows, View as and Full screen;
    after a move, Replay and its speed. In full screen, only Back and the way out stay. */
 import { useEffect, useRef } from 'react';
 import { tip } from '../../components/HoverLabel.js';
@@ -60,24 +60,61 @@ const Back = ({ play, keys }: { play: Play; keys?: string | undefined }) => (
   />
 );
 
-function FlowPick({ play }: { play: Play }) {
-  const { flows, flow, pick } = play;
-  const entries: MenuEntry[] = flows.map((f) => ({
-    id: f.id,
-    name: f.name,
-    checked: f.id === flow?.id,
-    onPick: () => pick(f.id),
-  }));
+interface PickProps {
+  /** The chosen one's name, or what is picked from. */
+  shown: string;
+  label: string;
+  hover: string;
+  heading: string;
+  entries: MenuEntry[];
+}
+
+/** A menu of the bar that says what is chosen. */
+function Pick({ shown, label, hover, heading, entries }: PickProps) {
   return (
     <MenuButton
       className="dock-select play-pick"
-      aria-label={flow ? `Flow: ${flow.name}` : 'Flows'}
-      hover="Flow"
-      menu={{ heading: 'Flows', entries, place: 'above', rests: true }}
+      aria-label={label}
+      hover={hover}
+      menu={{ heading, entries, place: 'above', rests: true }}
     >
-      <span className="play-name">{flow?.name ?? 'Flows'}</span>
+      <span className="play-name">{shown}</span>
       <Icon name="down" />
     </MenuButton>
+  );
+}
+
+const entriesOf = (
+  list: readonly { id: string; name: string }[],
+  chosen: string | undefined,
+  onPick: (id: string) => void,
+): MenuEntry[] => list.map(({ id, name }) => ({ id, name, checked: id === chosen, onPick: () => onPick(id) }));
+
+function FlowPick({ play }: { play: Play }) {
+  const { flows, flow, pick } = play;
+  return (
+    <Pick
+      shown={flow?.name ?? 'Flows'}
+      label={flow ? `Flow: ${flow.name}` : 'Flows'}
+      hover="Flow"
+      heading="Flows"
+      entries={entriesOf(flows, flow?.id, pick)}
+    />
+  );
+}
+
+/** Who the play is viewed as, where the design names two or more. */
+function ActorPick({ play }: { play: Play }) {
+  const { actors, actor, viewAs } = play;
+  if (!actor) return null;
+  return (
+    <Pick
+      shown={actor.name}
+      label={`View as: ${actor.name}`}
+      hover="View as"
+      heading="View as"
+      entries={entriesOf(actors, actor.id, viewAs)}
+    />
   );
 }
 
@@ -93,6 +130,7 @@ export function PlayGroup({ play }: { play: Play }) {
         onPick={play.restart}
       />
       {play.flows.length > 0 && <FlowPick play={play} />}
+      <ActorPick play={play} />
       <BarButton label="Full screen" icon="fullScreen" keys="m" mark="full-screen" onPick={() => play.setFull(true)} />
     </>
   );
