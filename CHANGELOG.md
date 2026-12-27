@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- An approval of screenshots now ends when a newer revision looks different: a screenshot that
+  differs visibly, or one added or removed. Review says what changed and who approved before it,
+  Home and `review.json` follow the same rule, and `review.json` lists these cases under `lapsed`.
+  The screenshots are compared in the background after the upload; until then a case reads
+  comparing, not approved. Approvals made earlier are judged by the same rule, so some will no
+  longer read Approved. The database is upgraded on start, and an earlier release cannot open it.
+
 ## 0.79.0
 
 - The app follows the latest approved design on every screen: bars, screen list, right panel, comment

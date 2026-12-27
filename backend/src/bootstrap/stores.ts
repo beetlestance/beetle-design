@@ -3,6 +3,9 @@
 import type { ResultStore } from '../ports/result-store.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type pg from 'pg';
+import { postgresVerdictStore } from '../adapters/postgres/verdict-store.js';
+import { sqliteVerdictStore } from '../adapters/sqlite/verdict-store.js';
+import type { VerdictStore } from '../ports/verdict-store.js';
 import { postgresAccessStore } from '../adapters/postgres/access-store.js';
 import { postgresScreenshotStore } from '../adapters/postgres/screenshot-store.js';
 import { postgresBlobList } from '../adapters/postgres/blob-list.js';
@@ -76,6 +79,7 @@ export interface DataStores {
   blobList: BlobList;
   unusedBlobs: UnusedBlobRecords;
   screenshots: ScreenshotStore;
+  verdicts: VerdictStore;
   close(): Promise<void>;
 }
 
@@ -100,6 +104,7 @@ export function sqliteStores(db: DatabaseSync): DataStores {
     blobList: sqliteBlobList(db),
     unusedBlobs: sqliteUnusedBlobs(db),
     screenshots: sqliteScreenshotStore(db),
+    verdicts: sqliteVerdictStore(db),
     close: async () => db.close(),
   };
 }
@@ -125,6 +130,7 @@ export function postgresStores(pool: pg.Pool): DataStores {
     blobList: postgresBlobList(pool),
     unusedBlobs: postgresUnusedBlobs(pool),
     screenshots: postgresScreenshotStore(pool),
+    verdicts: postgresVerdictStore(pool),
     close: () => pool.end(),
   };
 }

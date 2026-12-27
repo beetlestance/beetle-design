@@ -152,7 +152,7 @@ async function check(deps: UploadDeps, upload: Upload, manifest: BundleManifest,
     return;
   }
   await deps.blobs.discard(upload.id);
-  deps.published?.();
+  deps.published?.(projectId);
 }
 
 function start(deps: UploadDeps, upload: Upload, manifest: BundleManifest, by: Publisher | undefined): SealJob {

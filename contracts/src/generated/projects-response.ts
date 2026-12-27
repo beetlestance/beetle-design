@@ -142,9 +142,15 @@ export const projectsResponseSchema = {
                       "changes",
                       "fixed",
                       "openComments",
-                      "fixedComments"
+                      "fixedComments",
+                      "comparing"
                     ],
                     "properties": {
+                      "comparing": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Undecided cases approved earlier whose newer screenshots are not yet compared."
+                      },
                       "approved": {
                         "type": "integer",
                         "minimum": 0

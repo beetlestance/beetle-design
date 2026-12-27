@@ -23,6 +23,8 @@ export interface Anchors {
   shots(revisionId: string): RevisionShots | undefined;
   /** The revision a resolution names, by id or by label (the newest with it); undefined when none. */
   revisionNamed(name: string): string | undefined;
+  /** The cases whose approval does not hold at `current` for how it looks there. */
+  lapsed?: ReadonlySet<string>;
 }
 
 /** A revision of the project by its id, else the newest with that label (`revisions` is oldest first). */

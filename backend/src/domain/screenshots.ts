@@ -1,6 +1,5 @@
 /* Which screenshots are kept (docs/system/services.md#old-screenshots): each project's newest
    versions, and any older one that a comment still waiting or an approval that counts refers to. */
-import { reviewStatus } from './review-status.js';
 import type { ReviewCase, ReviewFile } from './review.js';
 
 export type Keeping = 'newest' | 'all';
@@ -9,7 +8,8 @@ export type Keeping = 'newest' | 'all';
 export const keptVersions = 20;
 
 /** The revisions a project's review holds on to: those of each comment that is open, reopened or
-    fixed and not resolved (and of its fix), and those each approval that still counts was made on. */
+    fixed and not resolved (and of its fix), and those each approval not taken back was made on: newer
+    screenshots are compared with it, and one a comment ended counts again if the comment is deleted. */
 export function heldRevisions(file: ReviewFile): Set<string> {
   const held = new Set<string>();
   for (const entry of Object.values(file.cases)) {
@@ -18,7 +18,7 @@ export function heldRevisions(file: ReviewFile): Set<string> {
       held.add(comment.revision);
       if (comment.resolution) held.add(comment.resolution.revision);
     }
-    if (reviewStatus(entry, entry.comments) === 'approved' && entry.decidedOn) held.add(entry.decidedOn.revision);
+    if (entry.decision === 'approved' && entry.decidedOn) held.add(entry.decidedOn.revision);
   }
   return held;
 }

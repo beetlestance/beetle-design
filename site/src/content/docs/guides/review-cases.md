@@ -110,7 +110,8 @@ reopen it.
 
 A case's status follows from what is said:
 
-- **Approved**: you approved it, and nobody has commented or reopened a comment since.
+- **Approved**: you approved it, nobody has commented or reopened a comment since, and its
+  screenshots still look as approved.
 - **Changes requested**: a person's comment is open or reopened. To ask for changes, comment.
 - **Fixed, check it**: the fixes are in; resolve each or reopen it.
 - **Not decided**: nothing of these.
@@ -121,10 +122,14 @@ listed in the audit log without the words.
 
 **Approve** (`a`) asks first when the case still has open comments; they stay open. An approval
 records the revision and the case's screenshots it was made on. **Undo**, beside the approval at
-the foot of the panel, takes it back. Only the newest revision can be approved. It stays on the case in later
-revisions, and when a screenshot differs the comments panel says **The screenshot changed since
-you approved** and names the shots. Approve again to approve the revision you see. Fixes,
-resolutions and approvals name who made them
+the foot of the panel, takes it back. Only the newest revision can be approved.
+
+An approval holds in later revisions while the case's screenshots look the same as the ones you
+approved. When one looks different, or a screenshot, theme or viewport was added or removed, the
+case is no longer approved: above **Approve** it says what **Changed** and **Approved by** you,
+**before this change**. Right after an upload it can say **comparing** for a while; the screenshots
+are compared one at a time, after the upload. If two cannot be compared it says **Approve again**.
+Fixes, resolutions and approvals name who made them
 ([who did what](/guides/installation/#who-did-what)).
 
 ### Share a comment

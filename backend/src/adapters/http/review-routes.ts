@@ -25,10 +25,16 @@ interface Params {
 
 const path = '/api/v1/projects/:project/revisions/:revision/review.json';
 const error = (code: string, message: string) => ({ error: code, message });
-async function answer(reply: FastifyReply, deps: ReviewDeps, you: string, outcome: Outcome<StoredReview>) {
+async function answer(
+  reply: FastifyReply,
+  deps: ReviewDeps,
+  { params, you }: { params: Params; you: string },
+  outcome: Outcome<StoredReview>,
+) {
   if (!outcome.ok)
     return reply.code(outcome.failure.status).send(error(outcome.failure.error, outcome.failure.message));
-  return reply.header('ETag', etagOf(outcome.value.version)).send(await asAnswered(deps, outcome.value.file, you));
+  const through = { file: outcome.value.file, projectId: params.project, revisionId: params.revision };
+  return reply.header('ETag', etagOf(outcome.value.version)).send(await asAnswered(deps, through, you));
 }
 
 /** The audit row of a comment its author deleted, without its words. */
@@ -59,7 +65,7 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, session: Se
       // hand one account's answer to the next.
       const tag = read.ok ? etagOf(read.value.version) : undefined;
       if (tag && holds(request.headers['if-none-match'], tag)) return reply.header('ETag', tag).code(304).send();
-      return answer(reply, deps, actor, read);
+      return answer(reply, deps, { params: request.params, you: actor }, read);
     });
 
     scope.put<{ Params: Params }>(path, { bodyLimit: reviewLimits.bytes }, async (request, reply) => {
@@ -72,7 +78,7 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, session: Se
       return answer(
         reply,
         deps,
-        caller.actor,
+        { params: request.params, you: caller.actor },
         await writeReview(deps, {
           projectId: request.params.project,
           revisionId: request.params.revision,

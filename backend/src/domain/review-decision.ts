@@ -1,7 +1,7 @@
 /* A case's decision in a written review.json: the installation records when, by whom, and on which revision with which shots (decision 016). */
 import { decidedOn, sameShots, type Anchors, type DecidedOn } from './review-anchors.js';
 import type { Actor, ReviewCase } from './review.js';
-import { noRequestChanges, reviewStatus } from './review-status.js';
+import { caseStatus, noRequestChanges } from './review-status.js';
 
 export interface DecisionContext {
   actor: Actor;
@@ -55,16 +55,16 @@ function recordedOn(ctx: DecisionContext, caseId: string, sent: DecidedOn | unde
   return on;
 }
 
-/** An approval that something said since has ended, made again: sent without its stamps. */
-const approvesAgain = (stored: ReviewCase, sent: ReviewCase) =>
+/** An approval that no longer holds, made again: sent without its stamps. */
+const approvesAgain = (stored: ReviewCase, sent: ReviewCase, lapsed: boolean) =>
   sent.decision === 'approved' &&
   stored.decision === 'approved' &&
   sent.decidedAt === undefined &&
   sent.decidedBy === undefined &&
-  reviewStatus(stored, stored.comments) !== 'approved';
+  caseStatus(stored, lapsed) !== 'approved';
 
 export function mergeDecision(ctx: DecisionContext, caseId: string, stored: ReviewCase, sent: ReviewCase): Decision {
-  if (!redecides(stored, sent) && !approvesAgain(stored, sent)) {
+  if (!redecides(stored, sent) && !approvesAgain(stored, sent, ctx.anchors.lapsed?.has(caseId) === true)) {
     const stamped = sameStamp(sent.decidedAt, stored.decidedAt) && sameStamp(sent.decidedBy, stored.decidedBy);
     if (!stamped || !sameOn(stored.decidedOn, sent.decidedOn))
       ctx.problems.push(`Case ${caseId} changes decidedAt, decidedBy or decidedOn; the installation sets them.`);

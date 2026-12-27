@@ -324,7 +324,7 @@ append \`{ "kind": "replied", "text": "…" }\` to the comment's \`history\` in 
 your own may change, while the comment is not resolved (on a live design: \`edit_reply\`). \`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
 while it is open; in screenshot projects through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own open comment
 out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
-takes no new comment or approval (409 \`pictures_cleared\`). Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
+takes no new comment or approval (409 \`pictures_cleared\`). A screenshot approval holds only while newer screenshots look the same; \`lapsed\` in \`review.json\` says which do not. Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
 name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
 person saw it: another browser or system can lay the same page out differently. A comment with \`move\` was made while
 playing, right after a press moved the page: it is about going \`from\` one screen and state \`to\` another by

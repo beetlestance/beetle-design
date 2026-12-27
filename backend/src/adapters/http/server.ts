@@ -22,8 +22,8 @@ import { stagedImports } from '../../application/staged-imports.js';
 import { bodyDeadline } from './body-deadline.js';
 import { compareRoutes } from './compare-routes.js';
 import { comparisons } from '../../application/compare-revisions.js';
-import { regionService } from '../../application/changed-regions.js';
-import type { Rasters } from '../../ports/images.js';
+import type { RegionService } from '../../application/changed-regions.js';
+import type { LookApprovals } from '../../application/review.js';
 import { cliRoutes } from './cli-routes.js';
 import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
@@ -84,8 +84,10 @@ export interface ServerOptions {
   /** Which screenshots are kept, and clearing the rest. */
   clearing: Clearing;
   importer: Importer;
-  /** Pixel reads for changed regions. */
-  rasters: Rasters;
+  /** Changed regions, one computation at a time, shared with the background comparisons. */
+  regions: RegionService;
+  /** Which approvals newer screenshots have ended. */
+  looks: LookApprovals;
   /** A handoff's preview.html as the web build made it. */
   previewPage: string;
   /** The beetle-design command, with this installation's address in it. */
@@ -193,7 +195,7 @@ function compareDepsOf(options: ServerOptions) {
     compare: { projects: options.store, blobs: options.uploads.blobs, comparisons: comparisons() },
     regions: {
       projects: options.store,
-      regions: regionService({ blobs: options.uploads.blobs, rasters: options.rasters }),
+      regions: options.regions,
     },
   };
 }
@@ -230,6 +232,7 @@ function browserRoutes(
     designReviews: options.designReviews,
     results: options.results,
     runtime: clockOf(options.uploads),
+    looks: options.looks,
   };
   const standingOf = (request: FastifyRequest) => session.callerOf(request).standing;
   projectRoutes(scope, {
@@ -309,6 +312,8 @@ function openRoutes(app: FastifyInstance, { version, schema, cli }: ServerOption
   cliRoutes(app, cli);
 }
 
+const guardsOf = ({ guard, callerOf, refused }: Sessions) => ({ guard, callerOf, refused });
+
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
     logger: false,
@@ -353,6 +358,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const reviewDeps = {
     projects: options.store,
     reviews: options.reviews,
+    looks: options.looks,
     blobs: options.uploads.blobs,
     ...clockOf(options.uploads),
     directory: async (actors: Iterable<string>) => {
@@ -368,8 +374,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
   app.register(async (scope) => browserRoutes(scope, options, session, { compareDeps, exportDeps, designDeps }));
-  const { guard, callerOf, refused } = session;
-  const credentials = { guard, callerOf, refused, places: placesOf(options) };
+  const credentials = { ...guardsOf(session), places: placesOf(options) };
   uploadRoutes(app, options.uploads, credentials);
   const staged = stagedImports((context, error) => options.uploads.runtime.report(context, error));
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };

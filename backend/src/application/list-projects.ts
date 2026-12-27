@@ -9,6 +9,7 @@ import type { DesignStore } from '../ports/design-store.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import { screenStandings, stateKey } from '../domain/design-review.js';
 import type { CarryDeps } from './carried-approvals.js';
+import type { LookApprovals } from './review.js';
 import { approvalsAt } from './moved-approvals.js';
 import { screenStatesOf, stateDecisions } from './state-decisions.js';
 import type { ProjectListing, ProjectSummary } from '../domain/project.js';
@@ -28,6 +29,7 @@ export interface ListDeps {
   designReviews: Pick<DesignReviewStore, 'read'>;
   reviews: Pick<ReviewStore, 'read'>;
   blobs: Pick<BlobStore, 'read' | 'put'>;
+  looks: Pick<LookApprovals, 'lapses'>;
 }
 
 /* Manifests are content-addressed and never change, so the case ids of a few are kept by hash. */
@@ -43,11 +45,16 @@ async function casesOf(deps: ListDeps, manifestSha256: string): Promise<Readonly
   return ids;
 }
 
-async function progressOf(deps: ListDeps, project: string, manifestSha256: string): Promise<ReviewProgress> {
+async function progressOf(
+  deps: ListDeps,
+  project: string,
+  { id, manifestSha256 }: { id: string; manifestSha256: string },
+): Promise<ReviewProgress> {
   const cases = (await deps.reviews.read(project))?.file.cases;
   // Nothing decided or commented yet (or nothing readable): no manifest needs reading.
   if (typeof cases !== 'object' || cases === null || Object.keys(cases).length === 0) return noProgress;
-  return reviewProgress(cases, await casesOf(deps, manifestSha256));
+  const lapsed = await deps.looks.lapses(project, id, cases);
+  return reviewProgress(cases, await casesOf(deps, manifestSha256), lapsed);
 }
 
 /** The version a project's statuses are counted at: the head, or for Home the one its card opens, the
@@ -81,7 +88,10 @@ async function designProgressOf(deps: ListDeps, project: string, home: boolean) 
 async function latestOf(deps: ListDeps, { id, latest }: ProjectListing): Promise<ProjectSummary['latest']> {
   if (!latest) return null;
   const { manifestSha256, ...revision } = latest;
-  const [review, refs] = await Promise.all([progressOf(deps, id, manifestSha256), deps.projects.revisionRefs(id)]);
+  const [review, refs] = await Promise.all([
+    progressOf(deps, id, { id: latest.id, manifestSha256 }),
+    deps.projects.revisionRefs(id),
+  ]);
   return { ...revision, number: refs.length, review };
 }
 
