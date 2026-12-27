@@ -5,13 +5,16 @@ import {
   checkDesignStates,
   onAScreen,
   repliesFull,
+  repliesNamed,
   withSteps,
+  withWords,
   type DesignComment,
   type DesignDecision,
   type DesignFixRequest,
   type DesignReviewResponse,
   type DesignSorted,
   type DesignSortRequest,
+  type ReplyRef,
 } from '@beetle-design/contracts';
 import { elementsOf } from './design-html.js';
 import { partsOf } from './handoff-parts.js';
@@ -108,7 +111,9 @@ export type CommentStep =
   | { kind: 'resolve' }
   | { kind: 'reopen'; text?: string }
   | { kind: 'reply'; text: string }
-  | { kind: 'edit'; text: string };
+  | { kind: 'edit'; text: string }
+  /** `of`: the kind of the history step whose words change, made `at`. */
+  | { kind: 'editReply'; of: ReplyRef['kind']; at: string; text: string };
 
 const unfixed: readonly DesignComment['status'][] = ['open', 'reopened'];
 
@@ -123,6 +128,7 @@ export const commentSteps = {
   reopen: 'reopened',
   reply: 'replied to',
   edit: 'edited',
+  editReply: 'reworded',
 } as const satisfies Record<CommentStep['kind'], string>;
 
 type Writer = Pick<Actor, 'name' | 'settles'>;
@@ -133,6 +139,8 @@ const allowed: Record<CommentStep['kind'], (comment: DesignComment, by: Writer) 
   reopen: (c) => c.status === 'fixed',
   reply: (c) => c.status !== 'resolved' && !repliesFull(c),
   edit: (c, by) => isUnfixed(c) && c.by === by.name,
+  // Which reply, and whose it is, is checked where it is changed.
+  editReply: (c) => c.status !== 'resolved',
 };
 
 /** Only the author edits or deletes, and only while the comment is not fixed or resolved. */
@@ -142,7 +150,10 @@ type Entry = NonNullable<DesignComment['history']>[number];
 type Said = Pick<Entry, 'at' | 'by'>;
 
 /** What the step changes of the comment, and what its history keeps of it. */
-function taken(step: Exclude<CommentStep, { kind: 'edit' }>, said: Said): [Partial<DesignComment>, Entry] {
+function taken(
+  step: Exclude<CommentStep, { kind: 'edit' | 'editReply' }>,
+  said: Said,
+): [Partial<DesignComment>, Entry] {
   const { at, by } = said;
   if (step.kind === 'reply') return [{}, { kind: 'replied', ...said, text: step.text }];
   if (step.kind === 'resolve')
@@ -162,6 +173,18 @@ function taken(step: Exclude<CommentStep, { kind: 'edit' }>, said: Said): [Parti
   ];
 }
 
+/** The comment with one reply of the writer's reworded; its status, its other steps and everything
+    else stay. Undefined unless exactly one step of theirs is the one named. */
+function reworded(
+  comment: DesignComment,
+  { of, at, text }: Extract<CommentStep, { kind: 'editReply' }>,
+  writer: Writer,
+): DesignComment | undefined {
+  const [index, other] = repliesNamed(comment, { kind: of, at }, writer.name);
+  if (index === undefined || other !== undefined) return undefined;
+  return { ...comment, history: withWords<Entry>(comment, index, text) };
+}
+
 /** The comment after a step; undefined when the step is not this writer's to take now. */
 export function stepComment(
   comment: DesignComment,
@@ -171,6 +194,7 @@ export function stepComment(
 ): DesignComment | undefined {
   if (!allowed[step.kind](comment, writer)) return undefined;
   if (step.kind === 'edit') return { ...comment, text: step.text };
+  if (step.kind === 'editReply') return reworded(comment, step, writer);
   const [changes, entry] = taken(step, { at, by: writer.name });
   return { ...comment, ...changes, history: withSteps<Entry>(comment, entry) };
 }

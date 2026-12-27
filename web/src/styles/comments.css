@@ -280,6 +280,26 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Edit reply: the pencil ends the first line of one's own reply, sized as the comment's own Edit. */
+.cm-res:has(.cm-reword) {
+  position: relative;
+  padding-right: 30px;
+}
+.cm-res .icon-btn.cm-reword {
+  position: absolute;
+  top: calc((1lh - 26px) / 2);
+  right: 0;
+  width: 26px;
+  height: 26px;
+  color: var(--mute);
+}
+.cm-res .icon-btn.cm-reword:hover {
+  color: var(--ink);
+}
+.cm-res .cm-reword .ico {
+  width: 14px;
+  height: 14px;
+}
 .cm-fold {
   display: inline-flex;
   align-items: center;

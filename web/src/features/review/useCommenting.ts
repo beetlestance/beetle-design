@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReplyRef } from '@beetle-design/contracts';
 import { useReadOnly } from '../../app/account.js';
 import { READ_ONLY_SAID } from '../../components/words.js';
 import { goingOn } from '../../components/approveNext.js';
@@ -12,6 +13,7 @@ import {
   newCommentId,
   removeComment,
   replyComment,
+  rewordReply,
   rewriteComment,
   undoApproval,
 } from './reviewEdits.js';
@@ -56,6 +58,17 @@ function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | un
       after: 'The comment is as it was.',
     });
   };
+  // Said to a screen reader only: the new words are the news.
+  const reword = (comment: ReviewComment, ref: ReplyRef, text: string, of = item?.id) => {
+    if (!of) return Promise.resolve(false);
+    return saver.save({
+      edit: rewordReply(of, comment.id, ref, text),
+      done: 'Reply saved.',
+      quiet: true,
+      what: 'The change',
+      after: 'The reply is as it was.',
+    });
+  };
   const remove = (comment: ReviewComment, of = item?.id) => {
     if (!of) return Promise.resolve(false);
     return saver.save({
@@ -77,7 +90,7 @@ function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | un
         retry: true,
       });
   };
-  return { move, reply, rewrite, remove, undo };
+  return { move, reply, rewrite, reword, remove, undo };
 }
 
 /** The comment being written. It belongs to the shot it was started on; moving away drops it. */

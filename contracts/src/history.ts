@@ -58,3 +58,25 @@ export const withSteps = <S extends HistoryStep>(comment: Historied<S>, ...steps
 /** Whether the history has no room for this many replies. */
 export const repliesFull = (comment: Historied, adding = 1): boolean =>
   historyOf(comment).length + adding > historyLimit;
+
+/** A reply, or the words of a reopening, by the kind of its step and when it was made. Steps have no
+    id, and the oldest are left out, so a place in the history does not name one. */
+export interface ReplyRef {
+  kind: 'replied' | 'reopened';
+  at: string;
+}
+
+/** Whether a step holds words its writer may change: a reply, or what was said to be still wrong. */
+export const hasOwnWords = (step: HistoryStep): boolean =>
+  step.kind === 'replied' || (step.kind === 'reopened' && step.text !== undefined);
+
+/** Where in the history the steps are that `ref` names and `by` wrote. More than one cannot be told
+    apart, so none of them may be changed. */
+export const repliesNamed = (comment: Historied, ref: ReplyRef, by: string): number[] =>
+  historyOf(comment).flatMap((step, i) =>
+    hasOwnWords(step) && step.kind === ref.kind && step.at === ref.at && step.by === by ? [i] : [],
+  );
+
+/** The history with the words of one step changed, and nothing else. */
+export const withWords = <S extends HistoryStep>(comment: Historied<S>, index: number, text: string): S[] =>
+  historyOf(comment).map((step, i) => (i === index ? { ...step, text } : step));

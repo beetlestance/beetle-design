@@ -49,6 +49,7 @@ const directed = new Set(
     'GET /review',
     'POST /comments',
     'PATCH /comments/:id',
+    'PATCH /comments/:id/reply',
     'DELETE /comments/:id',
     'POST /comments/:id/fix',
     'POST /comments/:id/resolve',

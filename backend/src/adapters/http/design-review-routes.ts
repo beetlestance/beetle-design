@@ -8,6 +8,7 @@ import {
   checkDesignDecisionRequest,
   checkDesignFixRequest,
   checkDesignReopenRequest,
+  checkDesignReplyEditRequest,
   checkDesignReplyRequest,
   checkDesignSortRequest,
   type DesignComment,
@@ -69,6 +70,16 @@ function authorRoutes(scope: FastifyInstance, deps: DesignReviewDeps, session: D
     const body = checkDesignCommentEditRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
     const step: CommentStep = { kind: 'edit', text: body.value.text };
+    return answer(reply, await changeDesignComment(deps, placeOf(request), { id, step }, actor(request)));
+  });
+
+  scope.patch<Item>(`${design}/comments/:id/reply`, async (request, reply) => {
+    const { id } = request.params;
+    if (!commentPattern.test(id)) return bad(reply, 'Need a comment id.');
+    const body = checkDesignReplyEditRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    const { kind: of, at, text } = body.value;
+    const step: CommentStep = { kind: 'editReply', of, at, text };
     return answer(reply, await changeDesignComment(deps, placeOf(request), { id, step }, actor(request)));
   });
 

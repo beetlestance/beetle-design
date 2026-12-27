@@ -320,10 +320,10 @@ said), \`replied\` and \`resolved\`; read it before answering, the last reopenin
 ask the person or to explain, \`reply_comment\`: it never changes the status, and while yours is the last step on an
 unresolved comment they see that you ask and wait. No reply, comment or reopening starts an agent. In screenshot projects
 append \`{ "kind": "replied", "text": "…" }\` to the comment's \`history\` in \`review.json\`; with a \`reopened\` status,
-\`{ "kind": "reopened", "text": "…" }\` says what is still wrong. Send the earlier steps back unchanged.
-\`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
-while it is open. In screenshot projects the same holds through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own
-open comment out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
+\`{ "kind": "reopened", "text": "…" }\` says what is still wrong. Send earlier steps back as read; only the \`text\` of
+your own may change, while the comment is not resolved (on a live design: \`edit_reply\`). \`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
+while it is open; in screenshot projects through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own open comment
+out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
 takes no new comment or approval (409 \`pictures_cleared\`). Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
 name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
 person saw it: another browser or system can lay the same page out differently. A comment with \`move\` was made while

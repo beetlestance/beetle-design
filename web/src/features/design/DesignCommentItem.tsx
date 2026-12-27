@@ -1,7 +1,7 @@
 /* One comment of a design: what it says and where it is, with what its reader may do about it. Its
    author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened; any
    unresolved one is replied to. */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { onAScreen, type DesignComment } from '@beetle-design/contracts';
 import { useProjectRole } from '../../app/account.js';
@@ -11,7 +11,7 @@ import { cutTip } from '../../components/HoverLabel.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { PartName } from '../../components/PartName.js';
 import { CommentAnswers, ReplyButton, useAnswering, type Answering } from '../../components/CommentAnswer.js';
-import { CommentHistory } from '../../components/CommentHistory.js';
+import { CommentHistory, OWN_TEXT, useEditing } from '../../components/CommentHistory.js';
 import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
 import { commentRoute } from './commentRoute.js';
@@ -59,8 +59,10 @@ function SeeFix({ workspace, placed: { comment: c } }: ItemProps) {
 }
 
 /** What was done with it; a direction's checkpoints have no names to say. */
-function History(props: ItemProps) {
-  const { workspace, reviewing } = props;
+function History(props: ItemProps & { editing: ReturnType<typeof useEditing> }) {
+  const { workspace, reviewing, editing } = props;
+  const { you, writes, readOnly } = reviewing;
+  const { id } = props.placed.comment;
   return (
     <CommentHistory
       comment={props.placed.comment}
@@ -69,6 +71,16 @@ function History(props: ItemProps) {
         workspace.direction || version === undefined ? undefined : labelOfId(workspace.answer.versions, version)
       }
       fixLink={<SeeFix {...props} />}
+      words={
+        readOnly
+          ? undefined
+          : {
+              editing,
+              you,
+              saving: writes.saving,
+              onSave: (reply, text, done) => writes.reword.mutate({ id, ...reply, text }, { onSuccess: done }),
+            }
+      }
     />
   );
 }
@@ -294,7 +306,7 @@ export function DesignCommentItem(props: ItemProps) {
   const selected = reviewing.selected === c.id;
   const ref = useRef<HTMLLIElement>(null);
   const textId = useId();
-  const [editing, setEditing] = useState(false);
+  const editing = useEditing();
   const answering = useAnswering();
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' });
@@ -319,16 +331,16 @@ export function DesignCommentItem(props: ItemProps) {
         </button>
         <From {...props} />
         <SeeThen {...props} />
-        <Tools {...props} answering={answering} onEdit={() => setEditing(true)} />
+        <Tools {...props} answering={answering} onEdit={() => editing.setOpen(OWN_TEXT)} />
       </div>
       {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
       <Subject {...props} />
-      {editing && isUnfixed(c) ? (
+      {editing.open === OWN_TEXT && isUnfixed(c) ? (
         <CommentEdit
           text={c.text}
           saving={reviewing.writes.saving}
           onSave={(text, done) => reviewing.writes.edit.mutate({ id: c.id, text }, { onSuccess: done })}
-          onDone={() => setEditing(false)}
+          onDone={() => editing.done(OWN_TEXT)}
         />
       ) : (
         <p className="cm-text" id={textId}>
@@ -339,7 +351,7 @@ export function DesignCommentItem(props: ItemProps) {
         <Who person={personOf(reviewing.people, c.by)} />
         {` · ${when.format(new Date(c.at))}`}
       </p>
-      <History {...props} />
+      <History {...props} editing={editing} />
       {selected && <Details {...props} />}
       <Answers {...props} answering={answering} />
     </li>
