@@ -44,6 +44,7 @@ export * from './design-operations-response.js';
 export * from './design-outline-response.js';
 export * from './design-picks-request.js';
 export * from './design-picks-response.js';
+export * from './design-preview-request.js';
 export * from './design-reopen-request.js';
 export * from './design-reply-request.js';
 export * from './design-response.js';

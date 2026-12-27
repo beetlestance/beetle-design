@@ -323,6 +323,14 @@
       "auth": "session; a design project only (404 project_not_found otherwise)"
     },
     {
+      "name": "readDesignPreview",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/preview",
+      "response": "image/png or image/webp bytes",
+      "status": 200,
+      "auth": "session with project read access; design-preview-request query"
+    },
+    {
       "name": "readDesignFiles",
       "method": "GET",
       "path": "/projects/{project}/design/versions/{version}/files",

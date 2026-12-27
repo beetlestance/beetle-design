@@ -1,3 +1,4 @@
+import { screenPreview } from './preview.js';
 /* A design's problem looked at in one of its places: the picture, the part, and Review there. */
 import { partsOfPlace } from './breaking/findings.js';
 import { pageOf } from './breaking/store.js';
@@ -68,6 +69,7 @@ function showCheck(at: At, finding: Finding, place: string): Shown {
     picture: (
       <LivePicture
         key={job.key}
+        preview={screenPreview(design, job)}
         drawing={drawingOf(design, { screen, state, profile, skin })}
         viewport={viewport}
         anchor={found?.anchor ?? finding.anchors[0]}

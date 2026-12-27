@@ -36,6 +36,7 @@ export const projectOf = (request: FastifyRequest) => (request.params as { proje
 const directed = new Set(
   [
     'GET /versions/:version/files',
+    'GET /versions/:version/preview',
     'GET /outline',
     'GET /elements',
     'GET /search',

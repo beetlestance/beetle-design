@@ -6,6 +6,8 @@ It uses the shared contracts and the public renderer entry in web.
 
 - `src/main.ts` owns the socket, project scope and lazy browser lifetime.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
+- `src/surface.ts` keys original captures for both comparison and previews.
+- `src/preview.ts` selects saved states and scales cached PNGs without upscaling.
 - `src/chrome.ts` runs sandboxed Chromium over inherited pipes with a fresh profile.
 - `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.
 - `../tools/build-worker.ts` bundles the Node entry and the offline driver into dist/worker.

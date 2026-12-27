@@ -1,12 +1,12 @@
-/* The Matrix's magnifier over live cells: the page of one cell at its own size, beside it. The same
+/* The Matrix's magnifier over thumbnail cells: the page of one cell at its own size, beside it. The same
    keys and arithmetic as over screenshots; it takes no pointer events. */
 import { useEffect, useState } from 'react';
 import { useCellRect } from '../review/matrix/Magnifier.js';
 import { imagePoint, loupeOffset, loupeSize, placeLoupe, type Rect } from '../review/matrix/magnify.js';
 import type { LoupeState, PointerAt } from '../review/matrix/useLoupe.js';
 import type { Frame } from '../review/useViewPrefs.js';
-import { LiveFrame } from './LiveFrame.js';
-import { drawingOf, stateName, type Design } from './model.js';
+import { screenPreview, sized } from './preview.js';
+import { stateName, type Design } from './model.js';
 
 interface Loupe {
   open: LoupeState | null;
@@ -62,19 +62,17 @@ function Glass(props: {
   const at = pointer ? { x: pointer.x - rect.x, y: pointer.y - rect.y } : { x: rect.width / 2, y: 0 };
   const offset = loupeOffset(imagePoint(frame, rect, viewport, at), viewport, box);
   const place = placeLoupe(rect, box, win);
-  const drawing = drawingOf(design, { screen, state, profile, skin });
-  if (!drawing.ok || !screen.profiles.includes(profile)) return null;
+  const src = screenPreview(design, { screen, state, profile, skin, viewport });
+  if (!src || !screen.profiles.includes(profile)) return null;
   return (
     <div className="mx-loupe" aria-hidden="true" style={{ left: place.x, top: place.y, ...box }}>
       <div className="dz-loupe-page" style={{ left: offset.x, top: offset.y }}>
-        <LiveFrame
-          payload={drawing.payload}
+        <img
+          key={src}
+          src={sized(src, viewport.width, viewport.width)}
           width={viewport.width}
           height={viewport.height}
-          scale={1}
-          title={label}
-          inert
-          still
+          alt={label}
         />
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { sized } from './preview.js';
 /* A problem's picture on the design: the page drawn live but still, scaled into the panel, with the
    part marked. */
 import { useState } from 'react';
@@ -10,6 +11,7 @@ const TALLEST = 420;
 
 export interface Picture {
   drawing: Drawing;
+  preview?: string | undefined;
   viewport: Design['file']['viewports'][number];
   /** The part to mark; `row` is its copy in a list. */
   anchor: Anchor | undefined;
@@ -46,7 +48,7 @@ const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
   return result && !result.ok ? result.reason : undefined;
 };
 
-export function LivePicture({ drawing, viewport, anchor, row, title }: Picture) {
+export function LivePicture({ preview, drawing, viewport, anchor, row, title }: Picture) {
   const [width, measure] = useWidth();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const [result, setResult] = useState<FrameResult>();
@@ -57,19 +59,29 @@ export function LivePicture({ drawing, viewport, anchor, row, title }: Picture) 
     <div ref={measure} className="ck-shot">
       {drawing.ok && width > 0 && (
         <div className="ck-frame" style={{ width: viewport.width * scale, height: viewport.height * scale }}>
-          <LiveFrame
-            payload={drawing.payload}
-            width={viewport.width}
-            height={viewport.height}
-            scale={scale}
-            title={title}
-            inert
-            still
-            anchors={anchor && [anchor]}
-            reveal={anchor && { ...anchor, row }}
-            onRects={setRects}
-            onResult={setResult}
-          />
+          {preview && !anchor ? (
+            <img
+              src={sized(preview, viewport.width * scale, viewport.width)}
+              alt={title}
+              width={viewport.width * scale}
+              height={viewport.height * scale}
+              onError={() => setResult({ ok: false, reason: 'Preview unavailable', ms: 0 })}
+            />
+          ) : (
+            <LiveFrame
+              payload={drawing.payload}
+              width={viewport.width}
+              height={viewport.height}
+              scale={scale}
+              title={title}
+              inert
+              still
+              anchors={anchor && [anchor]}
+              reveal={anchor && { ...anchor, row }}
+              onRects={setRects}
+              onResult={setResult}
+            />
+          )}
           <Marks rects={(anchor && rects[anchorKey(anchor)]) || []} row={row} scale={scale} />
         </div>
       )}

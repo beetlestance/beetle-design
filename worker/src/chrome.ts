@@ -106,7 +106,7 @@ export async function chrome(driver: string, signal: AbortSignal) {
     }
     const target = await send('Runtime.evaluate', { expression: driver + '\n;beetleDesignFrame' }, session);
     const objectId = field((target.result as { objectId: unknown }).objectId);
-    const sent = new Set<string>();
+    const sent = new Map<string, unknown>();
     let size = '';
     let frames = 0;
     return {
@@ -127,9 +127,10 @@ export async function chrome(driver: string, signal: AbortSignal) {
         if (++frames % 12 === 0) await send('HeapProfiler.collectGarbage', {}, session);
         // Keep the function source fixed. Re-evaluating megabytes of new source
         // per drawing retains compiled scripts for the lifetime of the page.
-        const args = sent.has(side)
-          ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
-          : payload;
+        const args =
+          sent.has(side) && sent.get(side) === Reflect.get(payload, 'components')
+            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
+            : payload;
         const result = await send(
           'Runtime.callFunctionOn',
           {
@@ -142,7 +143,7 @@ export async function chrome(driver: string, signal: AbortSignal) {
           session,
         );
         if (result.exceptionDetails) throw new Error('Incomplete drawing');
-        sent.add(side);
+        sent.set(side, Reflect.get(payload, 'components'));
         const hash = field((result.result as { value: unknown }).value);
         if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
         return hash;

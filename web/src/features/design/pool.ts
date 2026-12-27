@@ -1,9 +1,7 @@
-/* A fixed pool of live pages for the design's Matrix. An `<iframe>` costs far more to make and to
-   let go of than to draw in, so scrolling gives the same ones other cells: as many as the grid can
-   show at once, in bounded batches, the middle of the grid first. */
+/* Bounded image slots serve the middle of the visible grid first. */
 import type { Frame } from '../review/useViewPrefs.js';
 import { workers } from './workers.js';
-import { ANSWER_MS, type FrameResult } from './LiveFrame.js';
+
 import { OUT_OF_VIEW, orderOf, placeOf, scrollSpeed } from './poolGeometry.js';
 import { emptySlot, holds, rankOf, samePlace, type CellSpec, type Slot } from './poolSlots.js';
 
@@ -63,20 +61,6 @@ function tell(pool: Pool) {
 
 const unbind = (pool: Pool, slot: Slot) => set(pool, slot, { cell: null, shown: false });
 
-/** Shows a slot two frames on, when its page has painted what it answered for, if it is still for
-    the same cell and drawing. */
-function reveal(pool: Pool, { id, cell, held }: Slot) {
-  if (!cell) return;
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const slot = pool.slots.find((s) => s.id === id);
-      if (!slot || slot.cell !== cell || slot.held?.turn !== held?.turn || slot.state !== 'drawn') return;
-      set(pool, slot, { shown: true });
-      tell(pool);
-    }),
-  );
-}
-
 /** The slot for a cell: one holding its drawing, then one of its size, screen and theme, then of its
     size; among equals an unused one, and none that another cell in `keep` has. */
 function choose(pool: Pool, spec: CellSpec, keep: ReadonlySet<Element>) {
@@ -101,10 +85,7 @@ function give(pool: Pool, { cell, spec }: Wanting, keep: ReadonlySet<Element>, m
     return false;
   }
   if (!mayDraw) return false;
-  const held = { ...spec, turn: (slot.held?.turn ?? 0) + 1 };
-  const next = set(pool, slot, { cell, held, shown: false, state: 'drawing' });
-  // A frame that did not answer is not asked again: another takes its place.
-  if (slot.state === 'silent') set(pool, next, { id: emptySlot().id });
+  set(pool, slot, { cell, held: spec, shown: false, state: 'drawing' });
   return true;
 }
 
@@ -157,6 +138,10 @@ function pump(pool: Pool) {
   const keep = new Set(wanted.map((w) => w.cell));
   fit(pool, keep);
   const still = !pool.speed.fast();
+  for (const slot of pool.slots) {
+    if (slot.state === 'drawing' && (!slot.cell || !keep.has(slot.cell)))
+      set(pool, slot, { ...emptySlot(), held: undefined });
+  }
   let drawing = pool.slots.filter((s) => s.state === 'drawing').length;
   for (const want of wanted) {
     if (pool.slots.some((s) => s.cell === want.cell)) continue;
@@ -250,20 +235,11 @@ function leave(pool: Pool, cell: Element) {
   later(pool);
 }
 
-function answered(pool: Pool, id: number, result: FrameResult) {
+function answered(pool: Pool, id: number, held: CellSpec) {
   const slot = pool.slots.find((s) => s.id === id);
-  if (!slot?.held) return;
-  // `ms` is the whole wait only when nothing came (LiveFrame.tsx). A page with a problem shows
-  // what could be drawn of it.
-  const silent = !result.ok && result.ms === ANSWER_MS;
-  const next = set(pool, slot, { state: silent ? 'silent' : 'drawn' });
-  if (!silent && !next.shown) {
-    // Only a reused page can still have another drawing on its surface.
-    if (slot.held.turn === 1 && slot.cell) {
-      set(pool, next, { shown: true });
-      tell(pool);
-    } else reveal(pool, next);
-  }
+  if (!slot || slot.held !== held) return;
+  set(pool, slot, { state: 'drawn', shown: !!slot.cell });
+  tell(pool);
   later(pool);
 }
 
@@ -285,7 +261,7 @@ export function createPool() {
     attach: (grid: HTMLElement) => attach(pool, grid),
     join: (cell: Element, spec: CellSpec) => join(pool, cell, spec),
     leave: (cell: Element) => leave(pool, cell),
-    answered: (id: number, result: FrameResult) => answered(pool, id, result),
+    answered: (id: number, held: CellSpec) => answered(pool, id, held),
     /** How a page stands in its cell; undefined once zoomed. */
     stand: (frame: Frame | undefined) => {
       pool.frame = frame;

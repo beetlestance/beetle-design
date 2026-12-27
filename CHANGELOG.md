@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Home, design Matrix and plain screen previews in Checks reuse the comparison worker's PNGs.
+  Thumbnails are scaled from the saved viewport, and the magnifier requests the original.
+
 - A required, isolated Chromium worker now compares saved design versions. Review and Variants
   read its results. Previously saved browser comparisons are recomputed before approvals carry
   across changed screens. The worker reuses expanded screens and their content binding

@@ -1,11 +1,12 @@
-/* One Matrix cell: a state in one skin and viewport. Its page is one of the grid's pooled frames
+/* One Matrix cell: a state in one skin and viewport. Its page is one of the grid's pooled images
    (`pool.ts`), laid over it while it is near the screen and for as long after as no other cell
-   needs the frame. */
+   needs the slot. */
 import { memo, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Frame } from '../review/useViewPrefs.js';
 import { usePooled } from './FramePool.js';
-import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
+import { screenPreview } from './preview.js';
+import { type Design, type ScreenDef, type StateDef } from './model.js';
 import type { FramePoolStore } from './pool.js';
 
 export const CELL_HEIGHT = 150;
@@ -38,34 +39,29 @@ export interface CellProps {
 /** What the cell has drawn, or why it cannot be; nothing for a state the profile does not claim. */
 function useDrawing(props: CellProps, claimed: boolean) {
   const { design, screen, state, profile, skin, viewport, label } = props;
-  const drawing = useMemo(
-    () => (claimed ? drawingOf(design, { screen, state, profile, skin }) : undefined),
-    [claimed, design, screen, state, profile, skin],
-  );
-  const spec = useMemo(
-    () => (drawing?.ok ? { payload: drawing.payload, viewport, label, screen: screen.id, skin } : undefined),
-    [drawing, viewport, label, screen.id, skin],
-  );
-  return { spec, failed: drawing && !drawing.ok ? drawing.reason : undefined };
+  return useMemo(() => {
+    const src = claimed && screenPreview(design, { screen, state, profile, skin, viewport });
+    return src ? { src, viewport, label, screen: screen.id, skin } : undefined;
+  }, [claimed, design, screen, state, profile, skin, viewport, label]);
 }
 
 function Cell(props: CellProps) {
   const { screen, profile, viewport, to, label, reference, frame, cell, pool } = props;
   const claimed = screen.profiles.includes(profile);
-  const { spec, failed } = useDrawing(props, claimed);
+  const spec = useDrawing(props, claimed);
   const ref = usePooled(pool, spec);
   // What `height / reference` of the page's own width would be, so a pinch starts at that factor.
   const pageWidth = (viewport.width * reference) / viewport.height;
   return (
     <div
       ref={ref}
-      className={failed ? 'dz-cell' : 'dz-cell is-idle'}
+      className="dz-cell is-idle"
       data-w={pageWidth}
       data-cell={cell}
       style={frame ? undefined : cellSize(viewport)}
     >
       {!claimed && <span className="dz-ph">Not claimed</span>}
-      {claimed && <span className="dz-ph">{failed ?? 'Drawn when scrolled to'}</span>}
+      {claimed && <span className="dz-ph">{spec ? 'Drawn when scrolled to' : 'Preview unavailable'}</span>}
       {claimed && <Link className="dz-open" to={to} aria-label={`Open ${label}`} />}
     </div>
   );

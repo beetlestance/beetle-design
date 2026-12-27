@@ -124,6 +124,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`GET ${project}/compare/regions`]: read,
   [`GET ${project}/revisions/:revision/review.json`]: read,
   [`GET ${design}`]: read,
+  [`GET ${design}/versions/:version/preview`]: declare('read', 'project'),
   [`GET ${design}/versions/:version/files`]: read,
   [`GET ${design}/outline`]: read,
   [`GET ${design}/elements`]: read,

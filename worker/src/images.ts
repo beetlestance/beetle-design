@@ -5,7 +5,7 @@ import sharp from 'sharp';
 sharp.cache(false);
 sharp.concurrency(1);
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
-type Image = { hash: string; pixels: () => Promise<Uint8Array> };
+type Image = { id: string; hash: string; pixels: () => Promise<Uint8Array> };
 type Stored = { hash: string; png: Uint8Array | null };
 
 // Only a difference confined to paint geometry on two fitting pages can
@@ -37,20 +37,21 @@ export function archive(path: string) {
     reserve((png?.byteLength ?? 0) + setup.length + 256);
     put.run(id, setup, hash, png, Date.now());
   }
-  return async (
+  const image = async (
     key: string,
     setup: string,
     draw: () => Promise<string>,
     capture: () => Promise<Uint8Array>,
-    previous?: string,
+    previous?: string | null,
   ): Promise<Image> => {
     const id = digest(setup + key);
     const known = get.get(id) as Stored | undefined;
     if (known) touch.run(Date.now(), id);
     const hash = known?.hash ?? (await draw());
-    const png = known ? known.png : needsPixels(hash, previous) ? await capture() : null;
+    const png = known ? known.png : previous === null || needsPixels(hash, previous) ? await capture() : null;
     if (!known) save(id, setup, { hash, png });
     return {
+      id,
       hash,
       async pixels() {
         if (png) return png;
@@ -63,6 +64,27 @@ export function archive(path: string) {
       },
     };
   };
+  // Two fixed-length hexadecimal digests per entry, one MiB of ASCII keys and values.
+  // Never keep a PNG or a version alive here. An evicted image is a normal miss.
+  const addresses = new Map<string, string>();
+  function remember(address: string, id: string) {
+    addresses.delete(address);
+    addresses.set(address, id);
+    if (addresses.size * 128 > 1024 * 1024) {
+      const oldest = addresses.keys().next().value;
+      if (oldest) addresses.delete(oldest);
+    }
+  }
+  function lookup(address: string) {
+    const id = addresses.get(address);
+    if (!id) return;
+    const entry = get.get(id) as Stored | undefined;
+    if (!entry?.png) return;
+    touch.run(Date.now(), id);
+    remember(address, id);
+    return entry.png;
+  }
+  return { image, remember, lookup };
 }
 const raw = async (image: Image) =>
   sharp(await image.pixels(), { limitInputPixels: 8000000 })

@@ -1,5 +1,7 @@
 /* Reading a design (D2): its versions, and every file of one version. Session or token required (the
    caller registers these inside the browser scope); Viewers read too. */
+import { checkDesignPreviewRequest } from '@beetle-design/contracts';
+import { renderPreview } from '../../application/render-preview.js';
 import type { FastifyInstance } from 'fastify';
 import { missingFiles } from '../../application/missing-files.js';
 import { readDesign, readDesignFiles } from '../../application/design.js';
@@ -22,6 +24,27 @@ export function designRoutes(
   deps: WorkspaceDeps,
   directory: (actors: Iterable<string>) => Promise<Directory>,
 ): void {
+  app.get<{ Params: { project: string; version: string } }>(
+    `${design}/versions/:version/preview`,
+    async (request, reply) => {
+      reply.header('Cache-Control', 'private, no-store');
+      const query = checkDesignPreviewRequest(request.query);
+      const { project, version } = request.params;
+      if (!query.ok || !projectPathPattern.test(project) || directionRefusal(request))
+        return reply.code(400).send(error('invalid_request', 'Invalid preview location.'));
+      const stop = new AbortController();
+      reply.raw.once('close', () => stop.abort());
+      try {
+        const result = await renderPreview(deps, { ...placeOf(request), version, query: query.value }, stop.signal);
+        if (!result.ok)
+          return reply.code(result.failure.status).send(error(result.failure.error, result.failure.message));
+        return reply.type('image/png').send(result.value);
+      } catch {
+        return reply.code(503).send(error('preview_unavailable', 'Preview unavailable.'));
+      }
+    },
+  );
+
   app.get<{ Params: { project: string } }>(design, async (request, reply) => {
     if (!projectPathPattern.test(request.params.project))
       return reply.code(400).send(error('invalid_request', 'Need a project id.'));

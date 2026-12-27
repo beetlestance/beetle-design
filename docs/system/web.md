@@ -50,7 +50,7 @@ neither.
   binary search. Tab and Shift+Tab across a spacer bring the adjacent row into view.
   Cards announce their position and total. Search and filters operate on the whole list.
   Browser find can only see mounted text.
-- A card (`ProjectCard.tsx`): one picture (a design's first screen live, else a thumbnail of the
+- A card (`ProjectCard.tsx`): one picture (a thumbnail of the design's first screen, else a thumbnail of the
   newest revision), the name, a dot for a design, one status line and the progress bar. A design's
   picture, version, counts and link are of its newest named version, its head while none is named.
   It counts screens and shows the failure count from the last completed pass in this browser for that
@@ -409,10 +409,9 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
 
 ## Designs (`features/design`)
 
-A design project's card on [Home](#home-featureshome) draws its first screen live. Its files are
-read once the card enters the viewport. Its frame stays live while the card is visible or while
-it is among the last two to leave. Home reads only the preview subset, with its own cache key.
-Unmounting the card releases its frame, query observers and width measurements. The summary
+A design project's card on [Home](#home-featureshome) requests a scaled PNG of the first
+screen when visible. The worker selects the desktop viewport and the app's theme when available.
+Home needs no design files for the picture. The summary
 supplies the caption when the card returns. A card opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
@@ -435,24 +434,15 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   Each mounted state names its screen even when the heading is outside the window.
   Resizing or zooming invalidates measured heights. Scroll geometry is read once per frame.
   The Matrix draws only visible cells, including partial rows. It tracks cells within 160 px
-  above and below the viewport to know when to draw them. A pool of frames (`pool.ts`,
-  `FramePool.tsx`) grows to the visible count. The frames stay in one layer inside the scrolling
-  grid, moved by transforms over their cells and under the links. A cell takes a frame still
-  holding its drawing, then one of its viewport's size that had the same screen and theme, then
-  one of its size, then any. A frame is hidden before it is given another cell and shown once it
-  has answered for it. Until then the cell says "Drawn when scrolled to". Scrolling reuses spare
-  frames. After 600 ms without scrolling the pool releases those outside the viewport. Up to
-  eight frames draw at a time (two on a small machine or touch-only device), the middle of the
-  grid first with a bias toward the scroll direction while moving. New frames appear on their first reply. Reused frames changing pictures wait two
-  animation frames before showing the replacement. A single jump draws at once. Repeated
-  movements faster than 2,500 px/s pause new drawings until scrolling slows.
-  Switching to Review or Checks immediately unmounts the Matrix and releases its preview
-  pool. Returning to the same version restores its scroll coordinates and redraws visible
-  cells. A tab hidden for 5 minutes releases offscreen frames when its timer fires or
-  when the tab becomes visible again. Another profile or version draws a cell again only when it
-  is near the screen. Markup is parsed, in the frame and in the app, into detached elements of one
-  inert document (`frame/parsed.ts`): a document for every parse is let go of only slowly.
-  A recycled thumbnail drops parsed templates and sheets the next screen no longer uses.
+  above and below the viewport to know when to draw them. A pool of image slots (`pool.ts`,
+  `FramePool.tsx`) grows to the visible count. The grid requests up to eight images at once
+  (two on a small machine or touch-only device), starting near the middle and favouring the
+  scroll direction. Widths round up in 128 px steps at up to twice the CSS width, capped at
+  the original. The magnifier requests the original. Repeated movements faster than 2,500 px/s
+  pause new requests. After 600 ms without scrolling the pool releases offscreen slots.
+  Switching to Review or Checks unmounts the pool. Returning to the same version restores
+  scroll coordinates. Checks can use this same image for a plain screen. Highlighting and
+  scrolling to a part, isolated components and custom Break UI fixtures still use live frames.
   A profile the screen does not claim is "Not
   claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
@@ -760,8 +750,7 @@ so a sign-in proxy in front would refuse any request it made). `<hash>` is 12 he
 the page's own SHA-256, compiled into the app (`features/design/frames.ts`), so the browser keeps
 the page and a new cell asks the server nothing. A tab left open across an upgrade names a page the
 server no longer has, and draws again after a reload. In development the dev server serves
-`/frame/index.html` and `/frame/check.html` as modules instead. A thumbnail (a Matrix cell, a
-Home row), a Compare picture, the design beside a screenshot and a preview's `bare=1` page are
+`/frame/index.html` and `/frame/check.html` as modules instead. A Compare picture, the design beside a screenshot and a preview's `bare=1` page are
 drawn `still`: finite animations are shown ended, endless ones held where they begin, and there are
 no transitions (`still.ts`). The check page holds them the same way before it reads the page, so
 Checks and Break UI judge the end state. Inspect's Behaviour rows name a part's motion. Review and the preview move, except for a reader who asks
@@ -775,8 +764,7 @@ with the first `load` of a design version under a number (`shared`), and later l
 (`features/design/sharing.ts`). A frame that does not hold it, because its page is new, draws nothing,
 answers `unshared` and is sent them again. The frame parses its styles again only when they change.
 
-A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: Matrix cell,
-Home card, magnifier, an old version's small picture, the design beside a
+A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: an old version's small picture, the design beside a
 screenshot) is sent only what its screen can use
 (`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
 that can apply, as written (a rule is left out only when every selector of it names a class or id
@@ -830,8 +818,7 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 Checks, Break UI and finding previews share up to two hidden frames
 per tab (`features/design/background.ts`). A small machine uses one. A long task lowers new
-admissions to one for two seconds where the browser reports long tasks. Visible Review and
-Matrix frames are separate. Waiting previews and Review checks have priority, followed by
+admissions to one for two seconds where the browser reports long tasks. Visible Review uses its own frame. Waiting previews and Review checks have priority, followed by
 explicit runs. Waiting work gains priority over time. Break UI yields its
 page between fixtures. A page is reused for the same runtime, discarded after a failure or
 cancellation and released after one second idle. A new draft drops Break UI jobs whose screen inputs no longer match.

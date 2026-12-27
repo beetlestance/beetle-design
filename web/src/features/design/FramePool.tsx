@@ -3,7 +3,7 @@
 import { useCallback, useRef, memo, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { Frame } from '../review/useViewPrefs.js';
 import { releaseWhenHidden } from './kept.js';
-import { LiveFrame } from './LiveFrame.js';
+import { sized } from './preview.js';
 import { createPool, type FramePoolStore } from './pool.js';
 import type { CellSpec, Slot } from './poolSlots.js';
 
@@ -39,27 +39,23 @@ const classOf = ({ cell, shown, place }: Slot) =>
 
 const PooledPage = memo(function PooledPage({ slot, pool }: { slot: Slot; pool: FramePoolStore }) {
   const { held, cell, place } = slot;
-  const box =
-    cell && place
-      ? { width: place.width, height: place.height, transform: `translate(${place.x}px, ${place.y}px)` }
-      : { width: 0, height: 0 };
+  if (!held || !place) return null;
+  const width = place.scale * held.viewport.width;
+  const src = sized(held.src, width, held.viewport.width);
+  const box = cell
+    ? { width: place.width, height: place.height, transform: `translate(${place.x}px, ${place.y}px)` }
+    : { width: 0, height: 0 };
   return (
     <div className={classOf(slot)} style={box}>
-      {held && (
-        <div className="dz-cell-page" style={{ left: place?.left ?? 0 }}>
-          <LiveFrame
-            payload={held.payload}
-            turn={held.turn}
-            width={held.viewport.width}
-            height={held.viewport.height}
-            scale={place?.scale ?? 1}
-            title={held.label}
-            onResult={(result) => pool.answered(slot.id, result)}
-            inert
-            still
-          />
-        </div>
-      )}
+      <img
+        key={src}
+        className="dz-cell-page"
+        src={src}
+        alt="Preview unavailable"
+        style={{ left: place.left, width, height: held.viewport.height * place.scale }}
+        onLoad={() => pool.answered(slot.id, held)}
+        onError={() => pool.answered(slot.id, held)}
+      />
     </div>
   );
 });

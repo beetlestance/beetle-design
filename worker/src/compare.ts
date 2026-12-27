@@ -6,18 +6,10 @@ import {
 } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, parseDesign, planOf, type Drawing, type Unit } from '../../web/renderer.js';
-import { type archive, digest, equivalent } from './images.js';
-import type { chrome } from './chrome.js';
-
+import { digest, equivalent } from './images.js';
+import { address, surface, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
-type Session = {
-  browser: Awaited<ReturnType<typeof chrome>>;
-  setup: string;
-  images: ReturnType<typeof archive>;
-  signal: AbortSignal;
-};
-
-function design(value: unknown) {
+export function design(value: unknown) {
   const files = checkDesignFilesResponse(value);
   if (!files.ok) throw new Error('Invalid version');
   const result = parseDesign(files.value);
@@ -49,30 +41,21 @@ function* batches(value: unknown) {
   if (steps.length) yield steps;
 }
 
-function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
+async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
   session.signal.throwIfAborted();
   const { design, screen, state } = unit[side];
   const page = drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin });
   if (!page.ok) throw new Error('Invalid page');
-  const { width, height } = drawing.viewport;
-  const key = JSON.stringify([
-    width,
-    height,
-    Object.entries(page.payload).map(([name, value]) => [name, inputHash(value)]),
-  ]);
-  const draw = () => session.browser.draw(side, page.payload, { width, height });
-  return session.images(key, session.setup, draw, session.browser.capture, previous);
-}
-
-// Reuse identical frame inputs, including across different screen hashes.
-// Keep every CSS rule, opening target, state selector, component and fixture.
-// The large dictionaries are immutable and shared across a version's pages.
-const hashes = new WeakMap<object, string>();
-function inputHash(value: unknown) {
-  if (value === null || typeof value !== 'object') return digest(JSON.stringify(value));
-  const hash = hashes.get(value) ?? digest(JSON.stringify(value));
-  hashes.set(value, hash);
-  return hash;
+  const image = await surface(session, page.payload, drawing.viewport, side, previous);
+  const key = address(session, design.versionId, {
+    screen: screen.id,
+    state: state.id,
+    profile: unit.profile,
+    skin: unit.skin,
+    viewport: drawing.viewport.id,
+  });
+  session.images.remember(key, image.id);
+  return image;
 }
 
 type Answers = DesignResults['results'];
@@ -128,7 +111,8 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
       if (different.has(group)) continue;
       session ??= await open();
       const browser = 'worker/' + digest(session.setup).slice(0, 40);
-      const same = await read(session, step);
+      const current = session;
+      const same = await current.exclusive(() => read(current, step));
       if (same === false) different.add(group);
       if (same !== undefined) results.push({ name, browser, result: { same } });
       if (due()) {
