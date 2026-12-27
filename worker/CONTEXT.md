@@ -1,0 +1,22 @@
+# Comparison worker
+
+One job per Unix socket connection. The backend owns scheduling, access, version selection,
+result persistence and live events. The worker has no database credentials or IP network.
+It uses the shared contracts and the public renderer entry in web.
+
+- `src/main.ts` owns the socket, project scope and lazy browser lifetime.
+- `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
+- `src/chrome.ts` runs sandboxed Chromium over inherited pipes with a fresh profile.
+- `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.
+- `../tools/build-worker.ts` bundles the Node entry and the offline driver into dist/worker.
+  The driver uses `web/driver.ts` and the restricted `web/frame/worker.ts` page.
+
+Use the worker image with Compose. Keep the browser sandbox enabled. The container has a
+private cache volume and shares only the socket directory with the backend. To develop on
+Linux, build with `npm run build:worker`, set `BEETLE_DESIGN_RENDER_SOCKET` to the same
+private path in both processes and set `RENDER_CACHE` to a writable SQLite path. Set
+`CHROME` to the Chromium binary and `FONT_MANIFEST` to a sorted SHA-256 listing of the
+installed fonts. Run `node dist/worker/main.js` as an unprivileged user in isolation.
+
+The root renderer-seccomp.json comes from [Playwright](https://github.com/microsoft/playwright/blob/ae935a43d9e376e4759548f6b3c6905c7b282333/utils/docker/seccomp_profile.json)
+with formatting adjusted. See LICENSE.playwright for Apache 2.0 terms.

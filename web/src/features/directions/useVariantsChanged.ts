@@ -1,13 +1,13 @@
 /* Which states each variant on view changes: those that look different from the version it began
    from, so that what today's design changed since is not taken as the variant's. Found as Review
    finds what changed (design/changed): the installation lists the screens made of something else,
-   and this browser draws their states, once the reader is still, and keeps what it finds. */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+   and the worker compares their states. */
+import { useEffect, useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignDiffersResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
 import { planOf, type Plan } from '../design/changed/plan.js';
-import { changesSoFar, sameAmong, subscribe, takenIn } from '../design/changed/run.js';
+import { sameAmong, takenIn } from '../design/changed/run.js';
 import { useDrawing } from '../design/changed/useChanged.js';
 import { filesQuery, pathOf } from '../design/data.js';
 import type { Design, ScreenDef } from '../design/model.js';
@@ -174,12 +174,11 @@ export function useVariantsChanged(
   const { project, version } = workspace;
   const read = useRead(workspace, directions);
   const plans = useMemo(() => read.map((r): [string, Plan | undefined] => [r.direction.id, r.plan]), [read]);
-  useDrawing('variants', { project, plans, state });
-  const drawn = useSyncExternalStore(subscribe, changesSoFar);
+  useDrawing({ project, plans, state });
   const kept = useKeptChanges(project, 'comparison');
   const found = useMemo(
     () => new Map(read.map((r) => [r.direction.id, comparedOf(project, r)])),
-    [project, read, drawn, kept],
+    [project, read, kept],
   );
   useEffect(() => {
     rememberSeen(

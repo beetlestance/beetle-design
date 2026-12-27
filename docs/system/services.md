@@ -258,3 +258,32 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
   work folder (exit 1). No `--replace`.
 - **Going back after an upgrade**: restore the backup and start the previous release's images
   by digest from its `beetle-design.env`.
+
+## Comparison worker
+
+A successful design append or adoption schedules work in `render-queue.sqlite` on the
+backend volume, including when the main store uses PostgreSQL. A newer save replaces
+automatic work for that project after a 600 ms debounce. The queue reads the head against
+the preceding named version (otherwise the previous checkpoint), then earlier approved
+screens. Requests for version differences also schedule explicit pairs, including directions.
+The backend runs one job at a time, with a 30 minute deadline and two retries on failure.
+The queue persists IDs. The design and its saved results remain authoritative after a restore.
+
+The worker receives the two versions and candidate screens over a private Unix socket.
+It looks up batches of 128 drawing names, starts Chromium only on a miss, and stops at the
+first difference for each candidate. Only identical drawing inputs reuse a cached side.
+The worker keeps up to 256 MiB of PNGs and fingerprints on its own volume, scoped by project,
+Chromium version, architecture, font manifest and driver. This cache contains private images.
+It is disposable and excluded from backups. Eviction is by recency, independent of project
+deletion. Remove the drawings volume while stopped to purge all cached images.
+
+A different fingerprint can still match only for paint geometry differences with identical
+text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most
+256 RGBA channel values may differ, each by at most 2 out of 255. Missing drawings produce
+no verdict. The worker ships Noto and Liberation fonts. Platform-specific system fonts
+can still produce different layouts on other machines.
+
+The required worker container runs without IP networking or application secrets. Compose
+limits it to one CPU and 768 MiB. The Chromium sandbox needs Linux user namespaces and
+the [Playwright seccomp profile](https://playwright.dev/docs/docker) beside the Compose file.
+See [worker/CONTEXT.md](../../worker/CONTEXT.md) for the package and development entry.

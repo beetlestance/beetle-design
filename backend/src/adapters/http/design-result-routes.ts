@@ -3,7 +3,7 @@
 import type { FastifyInstance } from 'fastify';
 import { checkDesignResults, checkDesignResultsFindRequest } from '@beetle-design/contracts';
 import { findDesignResults, keepDesignResults, type ResultDeps } from '../../application/design-results.js';
-import { answer, design, designScope, invalid, projectOf, type DesignSession } from './design-http.js';
+import { bad, answer, design, designScope, invalid, projectOf, type DesignSession } from './design-http.js';
 
 /** Thousands of names, or a batch of full results. */
 const bodyLimit = 4 * 1024 * 1024;
@@ -18,6 +18,8 @@ export function designResultRoutes(app: FastifyInstance, deps: ResultDeps, sessi
     scope.post(`${design}/results`, { bodyLimit }, async (request, reply) => {
       const body = checkDesignResults(request.body);
       if (!body.ok) return invalid(reply, body.errors);
+      if (body.value.results.some((r) => r.name.startsWith('s|')))
+        return bad(reply, 'Only the renderer can write comparisons.');
       return answer(reply, await keepDesignResults(deps, projectOf(request), body.value), 204);
     });
   });

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Beetle Design runs as two Linux containers under Docker Compose. Install a release from
+Beetle Design runs as three Linux containers under Docker Compose. Install a release from
 its published images, or build from a copy of the source.
 
 ## Requirements
@@ -16,12 +16,13 @@ its published images, or build from a copy of the source.
 ## Install a release
 
 Each [release](https://github.com/beetlestance/beetle-design/releases) carries a
-`docker-compose.yml` and a `beetle-design.env` that names its images by digest. Save the
-second as `.env`:
+`docker-compose.yml`, `renderer-seccomp.json` and a `beetle-design.env` that names its images by digest. Save the
+last as `.env`. The worker needs Linux user namespaces for the Chromium sandbox.
 
 ```sh
 mkdir beetle-design && cd beetle-design
 curl -fsSLO https://github.com/beetlestance/beetle-design/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/beetlestance/beetle-design/releases/latest/download/renderer-seccomp.json
 curl -fsSL -o .env https://github.com/beetlestance/beetle-design/releases/latest/download/beetle-design.env
 docker compose pull
 docker compose up -d --no-build
@@ -35,7 +36,7 @@ docker compose stop web backend
 docker compose run --rm --no-deps -T backend node /app/backup.js > design-before-upgrade.tar
 ```
 
-then download both files of the newer release and run the last two commands again. Going back
+then download all three files of the newer release and run the last two commands again. Going back
 to the previous release means restoring that backup and its images: see
 [Back up, restore and upgrade](/guides/backup-restore/). Releases up to 0.10.0 have no
 `backup.js`; for those, back up the data volume with the backend stopped.
@@ -51,7 +52,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-The first start builds both images, so it takes a few minutes. Either way, open
+The first start builds all three images, so it takes a few minutes. Either way, open
 [http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows **Add project** and the
 samples, marked **Example**: a small made-up app as screenshots and as a live design, to learn
 on, installed when the backend first starts.

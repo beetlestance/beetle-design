@@ -1,7 +1,7 @@
 /* What differs on the version shown: from the named version before it, for the Changed list, and
    from each version a state was approved at, so that the installation can say whether the approval
    carries. */
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignReviewResponse } from '@beetle-design/contracts';
@@ -9,13 +9,13 @@ import { getJson } from '../../../app/api.js';
 import { earlierThan } from '../CompareButton.js';
 import { filesQuery, pathOf } from '../data.js';
 import { defaultState } from '../places-named.js';
-import { askFor, useKeptChanges } from '../results.js';
+import { followComparisons, useKeptChanges } from '../results.js';
 import { useDesignReview } from '../reviewData.js';
 import { labelOfId } from '../versions.js';
 import type { Workspace } from '../workspace.js';
 import { useChangedComponents } from './components.js';
 import { planOf, type Plan, type Unit } from './plan.js';
-import { changesSoFar, compareAll, sameAmong, subscribe, takenIn, type Asker } from './run.js';
+import { sameAmong, takenIn } from './run.js';
 
 export interface Changed {
   /** Undefined when there is no earlier named version. */
@@ -175,10 +175,7 @@ interface Viewed {
   state: string | undefined;
 }
 
-/** Asks what is kept of every drawing wanted, and hands the rest to be drawn. `approved` is the
-    screens approved earlier, joined by `/`. */
-export function useDrawing(asker: Asker, { project, plans, approved = '', state }: Asked) {
-  const kept = useKeptChanges(project, 'comparison');
+export function useDrawing({ project, plans, approved = '', state }: Asked) {
   const { screen: viewed = '' } = useParams();
   useEffect(() => {
     const all = inOrder(
@@ -186,16 +183,11 @@ export function useDrawing(asker: Asker, { project, plans, approved = '', state 
       { screen: viewed, state },
       approved,
     );
-    askFor(
+    return followComparisons(
       project,
-      all.flatMap(({ units }) => units.flatMap((u: Unit) => u.drawings.map((d) => d.name))),
+      all.map(({ units }) => units.flatMap((u) => u.drawings.map((d) => d.name))),
     );
-    compareAll(
-      all.flatMap(({ units, priority }) => units.map((unit) => ({ project, unit, state: units, priority }))),
-      asker,
-    );
-  }, [asker, project, plans, kept, viewed, state, approved]);
-  useEffect(() => () => compareAll([], asker), [asker]);
+  }, [project, plans, viewed, state, approved]);
 }
 
 /** Before the earlier version is read. */
@@ -270,9 +262,8 @@ export function useChanged(workspace: Workspace): Changed {
   const [params] = useSearchParams();
   const viewed = design?.screens.find((s) => s.id === screen);
   const state = viewed && (viewed.states.find((s) => s.id === params.get('state')) ?? defaultState(viewed)).id;
-  useDrawing('design', { project, plans, state, approved: earlier.map((d) => d.screen).join('/') });
+  useDrawing({ project, plans, state, approved: earlier.map((d) => d.screen).join('/') });
   const components = useChangedComponents(workspace, previous);
-  const drawn = useSyncExternalStore(subscribe, changesSoFar);
   const kept = useKeptChanges(project, 'comparison');
   const approvals = useMemo(() => {
     const answers = new Map<string, Verdict>();
@@ -285,7 +276,7 @@ export function useChanged(workspace: Workspace): Changed {
       answers.set(place, verdict);
     }
     return answers;
-  }, [done, plans, earlier, project, drawn, kept]);
+  }, [done, plans, earlier, project, kept]);
   useEffect(() => {
     const next = plans.find(([id]) => id !== previous);
     if (!next) return;
@@ -310,5 +301,5 @@ export function useChanged(workspace: Workspace): Changed {
     const plan = plans.find(([id]) => id === previous)?.[1];
     const found = plan ? sinceOf(project, plan) : NOT_READ;
     return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals };
-  }, [approvals, previous, plans, project, answer, components, drawn, kept]);
+  }, [approvals, previous, plans, project, answer, components, kept]);
 }

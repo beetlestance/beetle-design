@@ -1,8 +1,5 @@
-/* One hidden live frame that draws a page and says what a reader gets of it (web/frame/seen.ts).
-   It is not React's, as Break UI's page is not. */
+/* The worker's single sandbox fills the viewport for screenshot capture. */
 import { parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../../frame/protocol.js';
-import { count } from '../background.js';
-import { FRAMES } from '../frames.js';
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
@@ -22,15 +19,16 @@ export class Eyes {
   private cancel: (() => void) | undefined;
   private waiting: ((message: FromFrame) => void) | undefined;
 
-  constructor() {
+  constructor(html: string) {
     this.box.className = 'dz-hidden dz-probe';
     this.box.setAttribute('aria-hidden', 'true');
     this.frame.className = 'dz-iframe is-inert';
     this.frame.setAttribute('sandbox', 'allow-scripts');
     this.frame.title = 'Comparing versions';
     this.frame.tabIndex = -1;
+    this.frame.style.cssText = 'display:block;border:none';
     this.size({ width: 1280, height: 800 });
-    this.frame.src = FRAMES.live;
+    this.frame.srcdoc = html;
     window.addEventListener('message', this.heard);
     this.ready = this.answer('ready', START_MS);
     // Said when it is asked something, not as an unhandled rejection.
@@ -82,8 +80,7 @@ export class Eyes {
     this.key += 1;
     const drawn = this.answer('result', ANSWER_MS);
     this.loads.load({ ...payload, key: this.key, still: true });
-    const { ok, reason, ms } = await drawn;
-    count('comparison frame draw', ms);
+    const { ok, reason } = await drawn;
     return ok ? null : (reason ?? 'no reason given');
   }
 

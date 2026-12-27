@@ -112,9 +112,9 @@ const tell = (project: Project, names: string[]) => {
   for (const changed of listeners) changed();
 };
 
-async function findSome(id: string, names: string[]): Promise<Item[]> {
+async function findSome(id: string, names: string[]): Promise<DesignResults> {
   const request = checkDesignResultsFindRequest({ names });
-  if (!request.ok) return [];
+  if (!request.ok) throw new Error('Invalid lookup');
   const answer = await write(
     `${pathOf(id)}/results/find`,
     {
@@ -125,7 +125,7 @@ async function findSome(id: string, names: string[]): Promise<Item[]> {
     },
     checkDesignResults,
   );
-  return answer.results;
+  return answer;
 }
 
 async function find(id: string) {
@@ -135,7 +135,8 @@ async function find(id: string) {
   for (let from = 0; from < names.length; from += ASKED) {
     const some = names.slice(from, from + ASKED);
     try {
-      for (const { name, browser, result } of await findSome(id, some)) project.held.set(name, { browser, result });
+      for (const { name, browser, result } of (await findSome(id, some)).results)
+        project.held.set(name, { browser, result });
     } catch {
       // Not answered: what is wanted is found here again.
     }
@@ -160,6 +161,7 @@ export function askFor(id: string, names: readonly string[]) {
 export const isKnown = (id: string, name: string) => projectOf(id).answered.has(name);
 
 export function keptUnder(id: string, name: string): Kept | undefined {
+  if (name.startsWith('s|')) return projectOf(id).held.get(name);
   return projectOf(id).held.get(name) ?? shelf.get(`${id}|${name}`);
 }
 
@@ -209,10 +211,8 @@ export function sendWaiting() {
 
 const bytesOf = (item: Item) => new TextEncoder().encode(JSON.stringify(item)).length + 1;
 
-/** Takes out what still fits in `room`, comparisons first: approvals carry by them. */
+/** Takes out what still fits in `room`. */
 function partingOf(unsent: Item[], room: number) {
-  const rank = (item: Item) => (kindOf(item.name) === 'comparison' ? 0 : 1);
-  unsent.sort((a, b) => rank(a) - rank(b));
   let bytes = 0;
   let n = 0;
   for (const item of unsent.slice(0, BATCH)) {
@@ -268,3 +268,55 @@ const subscribe = (changed: () => void) => {
 /** Only refresh views that use the kind of result that arrived for this project. */
 export const useKeptChanges = (id: string | undefined, kind: ResultKind) =>
   useSyncExternalStore(subscribe, () => (id === undefined ? 0 : (projects.get(id)?.revision[kind] ?? 0)));
+
+/** Re-read only unresolved groups, while the server actually has work outstanding. */
+export function followComparisons(id: string, groups: string[][]) {
+  const project = projectOf(id);
+  let cancelled = false,
+    timer: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
+  const missing = () =>
+    groups
+      .filter((group) => !group.some((name) => (project.held.get(name)?.result as { same?: boolean })?.same === false))
+      .flat()
+      .filter((name) => !project.held.has(name));
+  async function read(names: string[], changed: string[]) {
+    let pending = false;
+    for (let i = 0; i < names.length; i += ASKED) {
+      const answer = await findSome(id, names.slice(i, i + ASKED));
+      if (cancelled) return false;
+      pending ||= !!answer.comparing;
+      for (const { name, browser, result } of answer.results) {
+        project.held.set(name, { browser, result });
+        changed.push(name);
+      }
+    }
+    return pending;
+  }
+  async function refresh() {
+    const names = missing();
+    if (!names.length || cancelled) return;
+    let pending: boolean;
+    const changed: string[] = [];
+    try {
+      pending = await read(names, changed);
+      failures = 0;
+    } catch {
+      pending = ++failures < 3;
+    }
+    if (cancelled) return;
+    if (pending) timer = setTimeout(() => void refresh(), 3000);
+    else
+      for (const name of missing())
+        if (!project.answered.has(name)) {
+          project.answered.add(name);
+          changed.push(name);
+        }
+    if (changed.length) tell(project, changed);
+  }
+  void refresh();
+  return () => {
+    cancelled = true;
+    clearTimeout(timer);
+  };
+}

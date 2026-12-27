@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A required, isolated Chromium worker now compares saved design versions. Review and Variants
+  read its results. Previously saved browser comparisons are recomputed before approvals carry
+  across changed screens. Install the new worker image and renderer-seccomp.json with Compose.
+
 ## 0.70.0
 
 - Compare with design takes comments: a press on the design comments on the design, a press on the screenshot on

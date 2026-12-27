@@ -8,7 +8,7 @@ function statements(db: DatabaseSync) {
   return {
     design: db.prepare("SELECT 1 FROM projects WHERE id = ? AND kind = 'design'"),
     stamp: db.prepare(
-      "SELECT count(*) AS n, sum(bytes) AS bytes, max(used_at) AS used FROM design_results WHERE project_id = ? AND name LIKE 's|%'",
+      "SELECT count(*) AS n, sum(bytes) AS bytes, max(used_at) AS used FROM design_results WHERE project_id = ? AND name LIKE 'w|%'",
     ),
     find: db.prepare(
       `SELECT name, browser, body FROM design_results
@@ -22,7 +22,7 @@ function statements(db: DatabaseSync) {
       `INSERT INTO design_results (project_id, name, browser, body, bytes, used_at) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT (project_id, name) DO UPDATE SET browser = excluded.browser, body = excluded.body,
          bytes = excluded.bytes, used_at = excluded.used_at
-       WHERE NOT (design_results.name LIKE 's|%' AND design_results.body = '${differsBody}')`,
+       WHERE NOT (design_results.name LIKE 'w|%' AND design_results.body = '${differsBody}')`,
     ),
     idle: db.prepare('DELETE FROM design_results WHERE project_id = ? AND used_at < ?'),
     over: db.prepare(

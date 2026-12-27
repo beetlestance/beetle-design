@@ -25,6 +25,10 @@ export const resultLimits = {
 const missing = () => fail(404, 'project_not_found', 'No such design.');
 const refused = (message: string) => fail(422, 'result_refused', message);
 
+// Older public clients could send any s| name, even for a future comparison
+// generation. Only worker submissions are kept in this private namespace.
+export const storageName = (name: string) => name.replace(/^s\|/, 'w|');
+export const resultName = (name: string) => name.replace(/^w\|/, 's|');
 type Item = DesignResults['results'][number];
 
 export async function findDesignResults(
@@ -33,9 +37,18 @@ export async function findDesignResults(
   names: readonly string[],
 ): Promise<Outcome<DesignResults>> {
   if (!(await deps.designs.design(project))) return missing();
-  const found = await deps.results.find(project, [...new Set(names)], deps.runtime.now());
-  const results = found.map(({ name, browser, body }) => ({ name, browser, result: JSON.parse(body) as object }));
-  return { ok: true, value: { results: results as Item[] } };
+  const comparing = names.some((n) => n.startsWith('s|')) && deps.results.render?.pending(project);
+  const found = await deps.results.find(
+    project,
+    [...new Set(names)].filter((n) => !n.startsWith('w|')).map(storageName),
+    deps.runtime.now(),
+  );
+  const results = found.map(({ name, browser, body }) => ({
+    name: resultName(name),
+    browser,
+    result: JSON.parse(body) as object,
+  }));
+  return { ok: true, value: { results: results as Item[], ...(comparing ? { comparing } : {}) } };
 }
 
 export async function keepDesignResults(
@@ -48,7 +61,7 @@ export async function keepDesignResults(
   for (const { name, browser, result } of results) {
     const body = JSON.stringify(result);
     if (body.length > resultLimits.one) return refused(`The result of ${name.slice(0, 100)} is too large to keep.`);
-    byName.set(name, { name, browser, body });
+    byName.set(name, { name: storageName(name), browser, body });
   }
   if (byName.size === 0) return { ok: true, value: undefined };
   const now = deps.runtime.now();

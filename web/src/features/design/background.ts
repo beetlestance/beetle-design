@@ -3,8 +3,8 @@
 import { quiet } from './quiet.js';
 import { workers } from './workers.js';
 
-type Kind = 'preview' | 'review' | 'break' | 'checks' | 'compare';
-const priority: Record<Kind, number> = { preview: 0, review: 1, break: 2, checks: 2, compare: 3 };
+type Kind = 'preview' | 'review' | 'break' | 'checks';
+const priority: Record<Kind, number> = { preview: 0, review: 1, break: 2, checks: 2 };
 type Page = { close(): void };
 type Factory<T extends Page> = new () => T;
 interface Slot {

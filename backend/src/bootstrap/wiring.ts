@@ -1,5 +1,6 @@
 /* Builds the server from a migrated database (SQLite, or the stores bootstrap/database.ts chose)
    and the data folder; shared by main and tests. */
+import { renderQueue } from './render-queue.js';
 import { createHmac } from 'node:crypto';
 import type { BlockList } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
@@ -126,8 +127,22 @@ export function wire(options: Wiring) {
   const stores = announcing(storesOf(options), feed);
   const oidc = oidcLogin(options);
   const blobs = blobsOf(options);
+  const queue = renderQueue(options.dataDir, { ...stores, blobs, runtime });
+  stores.results.render = queue;
+  const { append } = stores.designs;
+  const { use } = stores.directions;
+  stores.designs.append = async (...args) => {
+    const result = await append(...args);
+    if (result === 'appended') queue.enqueue(args[0]);
+    return result;
+  };
+  stores.directions.use = async (...args) => {
+    const result = await use(...args);
+    if (result === 'used') queue.enqueue(args[0]);
+    return result;
+  };
   const clearing = options.clearing ?? clearingOf(stores, blobs, runtime);
-  return buildServer({
+  const server = buildServer({
     clearing,
     session: {
       store: stores.sessions,
@@ -173,4 +188,6 @@ export function wire(options: Wiring) {
       jobs: new Map(),
     },
   });
+  server.addHook('onClose', async () => queue.close());
+  return server;
 }

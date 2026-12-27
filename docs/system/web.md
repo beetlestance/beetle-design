@@ -732,8 +732,8 @@ design is the head, whatever `version` says, and picks are used onto it.
 - <a id="what-differs"></a>**What differs** (`useVariantsChanged.ts`): a variant changes a state that
   it draws differently from the version it began from (`from`), found as
   [Changed](#changed-since-the-version-before) is. The installation lists the screens a variant makes
-  of something else than in that version ([differs](designs.md#directions)); this browser draws their
-  states, the one on view first, once the reader is still, and keeps what it finds. That version's
+  of something else than in that version ([differs](designs.md#directions)); the worker compares their
+  states and keeps what it finds. That version's
   side of a state is drawn once for all the variants that began there. A state only one of the two
   has differs without drawing. A screen or state that only today's design added, removed or changed
   since a variant began is not the variant's: it is not listed or counted, and the variant is not
@@ -828,14 +828,13 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 ### Background rendering
 
-The design's comparison, Checks, Break UI and finding previews share up to two hidden frames
+Checks, Break UI and finding previews share up to two hidden frames
 per tab (`features/design/background.ts`). A small machine uses one. A long task lowers new
 admissions to one for two seconds where the browser reports long tasks. Visible Review and
 Matrix frames are separate. Waiting previews and Review checks have priority, followed by
-explicit runs and comparisons. Waiting work gains priority over time. Break UI yields its
+explicit runs. Waiting work gains priority over time. Break UI yields its
 page between fixtures. A page is reused for the same runtime, discarded after a failure or
-cancellation and released after one second idle. A new draft cancels obsolete comparison
-draws and drops Break UI jobs whose screen inputs no longer match.
+cancellation and released after one second idle. A new draft drops Break UI jobs whose screen inputs no longer match.
 
 In development, run `window.designBackgroundStats()` in the browser console. It returns
 aggregate counts and elapsed milliseconds, queue and slot occupancy, the peak number of
@@ -1043,8 +1042,7 @@ the Matrix and screen tree watch failures, and approval watches the selected sta
 Review reads findings for its current job. Component and stylesheet panels subscribe to the named
 version's component changes separately from state comparisons. Only missing results need checks.
 The check page loads only when there is work. New results wait about 5 s and go in batches. They go
-sooner when a comparison run ends, when the state on view has been compared, and when the tab is
-hidden or closed: what a closing page can still send (64 KiB, with `keepalive`), comparisons first,
+sooner when the tab is hidden or closed. A closing page sends at most 64 KiB with keepalive
 and the rest is kept in the browser. A Viewer's
 results, and any that could not be sent, stay in that browser (`localStorage`,
 `beetle-design.results.2`, at most 1.5 million characters, the least recently written dropped).
@@ -1062,9 +1060,8 @@ supplies component changes.
 **Changed** lists what looks different from the newest named version before the one shown, which its
 hover label names; the filter has no such choice where there is none. The installation says which screens are
 made of something else (`GET /design/versions/{version}/differs`). For states on those
-screens the browser draws missing sides
-in each theme and size in hidden live frames
-(`features/design/changed/`), and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
+screens the [worker](services.md#comparison-worker) draws missing sides
+in each profile, theme and size and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
 the words where they stand, what is painted, pictures, what a control is called and the hover and
 focus rules (a rule for the focus only on what can take it). Markup that draws the same is the same:
 in a drawing, a `<g>` that does nothing of its own (no transform, opacity, filter, clip, mask or
@@ -1072,47 +1069,15 @@ blend, not hidden) is not counted, its shapes standing in its place. What lies b
 box that scrolls, where no scrolling brings it, is not counted either. A new screen or state is changed without drawing;
 so is every state where themes, sizes or direction changed. One difference settles a state.
 
-Each successful drawing can be reused across checkpoints and page loads in the same browser.
-`beetle-design.drawings.1` holds only short keys and visual hashes, capped at 512 KiB of
-UTF-16 data. Keys include the project, screen hash, state, drawing coordinates, renderer
-build, comparison rule, browser, display settings, preferences and sampled font metrics.
-Storage failure falls back to memory. Missing or incompatible entries trigger drawing.
-The last version read is referenced weakly for file reuse. If only the parsed design
-remains, markup can still be shared. An unresolved reference triggers a full read.
+The viewer reads unresolved names through `results/find` every three seconds while the project
+has comparison work. A difference settles that candidate immediately. A missing final answer
+or three failed reads leaves the state unconfirmed. Changing the view releases the subscription.
+No comparison frames run in the viewer. The dependency index (`page.ts`) has an estimated
+512 KiB budget and keeps names and placements for individual files.
 
-Each viewport borrows frames for the missing sides, waits for the requested width and fonts,
-and stops at the first difference. Historical approvals request only the states still pending.
-When no state parameter reaches the runtime, the screen hash, opening target and drawing
-coordinates allow sibling states to share a drawing. Saved verdicts retain their state names.
-Web Locks coordinate compatible draws across tabs where available. Sixteen additional slots
-hold one pair of short hashes each for recent results. Eviction or unavailable storage can
-cause redundant draws. The dependency index (`page.ts`) has an estimated 512 KiB budget and
-keeps names and placements for individual files. It follows the current component graph on
-each checkpoint. CSS source rules are consumed incrementally as they are tokenized. Nothing in `seen.ts` may wait for a frame to be
-painted (`requestAnimationFrame`, `image.decode()`): a hidden one never is.
-
-A page that does not answer, or whose pictures do not arrive, is neither changed nor the same: its
-state is listed under Changed as "not compared", the count does not include it (with none found it
-reads "?"), and an approval waiting on it says it could not be compared. After three states in a row
-the rest are not tried. Nothing is kept of them, so a reload tries again.
-
-The selected state is drawn first, then its screen, screens approved earlier and the rest.
-Within each priority, the queue groups up to 16 states by viewport width and height.
-Variants run before the design queue. Only the current batch expands into individual
-drawings. Before each drawing the queue checks for a saved answer or a difference already
-found at another size. Changing drafts replaces the pending batch.
-Progress is published at most four times a second, and the end at once. A bounded cache reuses
-the hashes of either side when comparing several versions.
-
-The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one
-browser; a later visit, or another reader, draws nothing. It starts in idle time without waiting for every state to load. Neither it nor the pass that loads every state starts a drawing within 400 ms of
-a press, wheel, scroll or key in the app or in a live page (which says so with `acted`), or while
-the tab is hidden (`features/design/quiet.ts`). Until it is done the menu's **Changed** reads "…" in
-place of a number, and the list says under what it has "Still comparing 12 states", those approved earlier included. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
-100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
-were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
-has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the runtime would
-now say otherwise.
+A failed drawing cannot carry an approval. A later request for the version pair schedules
+missing work again. Raise `COMPARE_RUN` when a change in the runtime, fingerprint or pixel
+rule could change a verdict.
 
 #### Measured
 

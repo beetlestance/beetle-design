@@ -32,7 +32,8 @@ let held: { id: number; content: Shared } | undefined;
     did for its state. */
 let drawn: { shared: number; reads: Read[]; byState: ByState | null } | undefined;
 
-const say = (message: FromFrame) => window.parent.postMessage(message, window.location.origin);
+let recipient = window.location.origin;
+const say = (message: FromFrame) => window.parent.postMessage(message, recipient);
 
 const openElements = () => [...document.querySelectorAll('[data-open]')];
 
@@ -363,7 +364,8 @@ function passesKeys() {
 }
 
 /** Starts the runtime; `page` is what the check page adds to it. */
-export function listen(page?: CheckPage) {
+export function listen(page?: CheckPage, target = window.location.origin) {
+  recipient = target;
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = parseToFrame(event.data);

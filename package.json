@@ -12,12 +12,13 @@
     "contracts",
     "backend",
     "cli",
-    "web"
+    "web",
+    "worker"
   ],
   "scripts": {
     "dev:web": "vite --config web/vite.config.ts --host 127.0.0.1",
     "dev:backend": "BEETLE_DESIGN_PREVIEW_FILE=dist/preview.html BEETLE_DESIGN_CLI_FILE=dist/cli.mjs node --import tsx backend/src/bootstrap/main.ts",
-    "build": "npm run build:web && npm run build:cli && npm run build:backend",
+    "build": "npm run build:web && npm run build:cli && npm run build:backend && npm run build:worker",
     "build:web": "vite build --config web/vite.config.ts",
     "build:cli": "node --import tsx tools/build-cli.ts",
     "build:backend": "node --import tsx tools/build-backend.ts",
@@ -25,7 +26,8 @@
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint"
+    "check": "npm run format:check && npm run lint",
+    "build:worker": "node --import tsx tools/build-worker.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

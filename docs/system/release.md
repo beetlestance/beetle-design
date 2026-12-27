@@ -14,19 +14,19 @@ one fails). So a release is a pull request that sets the version and adds its se
 | Job | Does |
 | --- | --- |
 | `release/plan` | The checks above |
-| `release/candidate` (amd64, arm64) | Builds both images on native runners, writes CycloneDX SBOMs (Trivy as generator), keeps the images with `docker save` |
+| `release/candidate` (amd64, arm64) | Builds all three images on native runners, writes CycloneDX SBOMs (Trivy as generator), keeps the images with `docker save` |
 | `release/approval-policy` | Fails unless environment `beetle-design-release` requires a reviewer and admits only `main` |
 | `release/publish` | After approval: pushes the kept images as `X.Y.Z-amd64`/`-arm64`, joins `X.Y.Z` manifest lists, attests provenance, opens a draft `vX.Y.Z`. Refuses if the release, draft or tag exists |
-| `release/promote` | Checks the draft has the `.env`, publishes it, tags both images `latest` |
+| `release/promote` | Checks the draft has the `.env`, publishes it, tags all three images `latest` |
 
 Publish never rebuilds; it pushes the exact candidate images.
 
 ## What a release holds
 
-Images `ghcr.io/beetlestance/beetle-design-backend` and `-web` (multi-arch, `X.Y.Z`, `latest`),
-and release `vX.Y.Z` with the changelog section as notes, `beetle-design.env` (both images by
-digest as `BEETLE_DESIGN_BACKEND_IMAGE` and `BEETLE_DESIGN_WEB_IMAGE`), `docker-compose.yml`,
-the command as `beetle-design.mjs` ([cli](cli.md)) and four SBOMs. Install: save `beetle-design.env` as `.env` and run `docker compose up -d`.
+Images `ghcr.io/beetlestance/beetle-design-backend`, `-web` and `-worker` (multi-arch, `X.Y.Z`, `latest`),
+and release `vX.Y.Z` with the changelog section as notes, `beetle-design.env` (all three images by
+digest as `BEETLE_DESIGN_BACKEND_IMAGE`, `BEETLE_DESIGN_WEB_IMAGE` and `BEETLE_DESIGN_WORKER_IMAGE`), `docker-compose.yml`, `renderer-seccomp.json`,
+the command as `beetle-design.mjs` ([cli](cli.md)) and six SBOMs. Install: save `beetle-design.env` as `.env` and run `docker compose up -d`.
 
 ## Homebrew
 

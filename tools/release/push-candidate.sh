@@ -14,10 +14,10 @@ case "$arch" in amd64 | arm64) ;; *) echo "Bad architecture $arch" >&2 && exit 2
 printf '%s' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "Bad version" >&2; exit 2; }
 printf '%s' "$revision" | grep -Eqx '[0-9a-f]{40}' || { echo "Bad revision" >&2; exit 2; }
 
-docker image rm --force beetle-design-backend:candidate beetle-design-web:candidate >/dev/null 2>&1 || true
+docker image rm --force beetle-design-backend:candidate beetle-design-web:candidate beetle-design-worker:candidate >/dev/null 2>&1 || true
 docker load --input "$archive"
 
-for role in backend web; do
+for role in backend web worker; do
   local_ref="beetle-design-$role:candidate"
   label=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$local_ref")
   found=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$local_ref")

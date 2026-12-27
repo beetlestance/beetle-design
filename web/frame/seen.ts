@@ -27,6 +27,7 @@ interface Around {
 }
 
 interface Going {
+  scrollable: boolean;
   out: { push: (line: string) => void };
   interactions: Interactions;
   range: Range;
@@ -184,6 +185,9 @@ function walk(el: Element, around: Around, going: Going) {
   const style = getComputedStyle(el);
   if (style.display === 'none') return;
   const rect = el.getBoundingClientRect();
+  if (!going.scrollable && (scrolls(style.overflowX) || scrolls(style.overflowY))) {
+    going.scrollable = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+  }
   own(el, rect, style, around, going);
   // A drawing's insides are read with its picture.
   if (el.localName === 'svg') return;
@@ -226,6 +230,15 @@ export async function picturesReady(): Promise<void> {
 
 /** The page on screen, in the order it is drawn in. */
 export function seenHash(): string {
+  if (
+    [...document.images].some((image) => !image.naturalWidth) ||
+    [...document.fonts].some((font) => font.status === 'error')
+  )
+    throw new Error('Incomplete drawing');
+
+  // Only box coordinates of painted decorations may be noise. Preserve the
+  // exact text, controls, interactions, clipping and paint instructions.
+  const guard = fingerprint();
   const hash = fingerprint();
   let first = true;
   const out = {
@@ -233,10 +246,19 @@ export function seenHash(): string {
       if (!first) hash.append('\n');
       first = false;
       hash.append(line);
+      guard.append(JSON.stringify(line.replace(/^p -?\d+,-?\d+,\d+,\d+ /, 'p ')));
     },
   };
   const boxes = new Boxes();
-  const going: Going = { out, boxes, interactions: interactionStyles(boxes), range: document.createRange() };
+  const going: Going = {
+    scrollable: false,
+    out,
+    boxes,
+    interactions: interactionStyles(boxes),
+    range: document.createRange(),
+  };
   walk(document.documentElement, { clip: undefined, effects: '' }, going);
-  return hash.value();
+  const root = document.documentElement;
+  const fits = !going.scrollable && root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight;
+  return [hash.value(), guard.value(), fits ? 'yes' : 'no'].join(':');
 }

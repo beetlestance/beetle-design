@@ -14,6 +14,9 @@ export const designResultsSchema = {
     "results"
   ],
   "properties": {
+    "comparing": {
+      "type": "boolean"
+    },
     "results": {
       "type": "array",
       "maxItems": 12000,
