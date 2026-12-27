@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.71.1
+
+- The render worker of 0.71.0 could not start Chromium, so no comparison, check or preview was
+  drawn. Its seccomp profile now allows `chroot`, which Chromium's sandbox uses inside its own
+  user namespace, and Chromium no longer writes the shader cache that ended its graphics process.
+  Replace `renderer-seccomp.json` as well as the images.
+- The worker may run 512 processes and threads instead of 160; a comparison uses up to about 220.
+  It asks Chromium to close and kills it only when it does not, waits for one to end before the
+  next starts, and clears any process left behind.
+- Publishing more than about a thousand screenshots to S3 storage no longer fails with
+  a 502 at the end. The last step may take five minutes.
+
 ## 0.71.0
 
 - The required render worker now runs Coverage, Checks, Styles in use and Break UI.

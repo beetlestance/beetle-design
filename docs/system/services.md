@@ -325,6 +325,8 @@ no verdict. The worker ships Noto and Liberation fonts. Platform-specific system
 can still produce different layouts on other machines.
 
 The required worker container runs without IP networking or application secrets. Compose
-limits it to one CPU and 768 MiB. The Chromium sandbox needs Linux user namespaces and
-the [Playwright seccomp profile](https://playwright.dev/docs/docker) beside the Compose file.
+limits it to one CPU, 768 MiB and 512 processes and threads. The Chromium sandbox needs Linux
+user namespaces and `renderer-seccomp.json` beside the Compose file: the
+[Playwright profile](https://playwright.dev/docs/docker) with `chroot` allowed. The worker
+asks Chromium to close, kills it after 2 s without an end, and starts the next only then.
 See [worker/CONTEXT.md](../../worker/CONTEXT.md) for the package and development entry.

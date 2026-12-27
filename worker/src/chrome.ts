@@ -59,6 +59,9 @@ function launch(signal: AbortSignal) {
     process.env.CHROME ?? '/usr/bin/chromium',
     [
       '--headless',
+      // Alpine writes this cache with a system call that Chromium's own GPU sandbox kills. The
+      // profile is new each time, so there is nothing to keep.
+      '--disable-gpu-shader-disk-cache',
       '--js-flags=--max-old-space-size=96',
       ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
       '--remote-debugging-pipe',
@@ -76,15 +79,25 @@ function launch(signal: AbortSignal) {
       env: { HOME: dir, LANG: 'C.UTF-8', PATH: '/usr/bin:/bin' },
     },
   );
-  const close = () => {
-    child.kill('SIGKILL');
-  };
-  child.on('error', close);
-  signal.addEventListener('abort', close, { once: true });
-  child.once('close', () => {
-    signal.removeEventListener('abort', close);
-    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  const closed = new Promise<void>((resolve) => {
+    child.once('close', () => {
+      signal.removeEventListener('abort', stop);
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+      resolve();
+    });
   });
+  // Chromium ends its own processes when asked. One that cannot answer is killed.
+  const close = () => {
+    const input = child.stdio[3] as Writable;
+    if (child.exitCode !== null || child.signalCode !== null) return closed;
+    if (input.destroyed) child.kill('SIGKILL');
+    else input.write(JSON.stringify({ id: 0, method: 'Browser.close' }) + '\0');
+    const timer = setTimeout(() => child.kill('SIGKILL'), 2000);
+    return closed.finally(() => clearTimeout(timer));
+  };
+  const stop = () => void close();
+  child.on('error', () => child.kill('SIGKILL'));
+  signal.addEventListener('abort', stop, { once: true });
   return { child, close };
 }
 function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: string) {
@@ -204,7 +217,7 @@ export async function chrome(driver: string, signal: AbortSignal) {
       },
     };
   } catch (error) {
-    close();
+    await close();
     throw error;
   }
 }
