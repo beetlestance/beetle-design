@@ -220,7 +220,17 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   the implementation; with the design, **Comments** lists both sides, [below](#design-and-implementation)): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with its picture behind **As it was**) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
-  screenshot" shows one). Gone screens' comments have their own view of it.
+  screenshot" shows one). Over them are the tabs **Screen** and **State**, the same as a design's
+  (`components/ScopeTabs.tsx`; `scope=screen`, State unless the link says). Screen lists the
+  comments of every state of the screen, each naming its state, and every state's findings; the
+  status line speaks for the whole screen, and the foot says "N of M states are approved" over
+  [**Approve N states**](review.md#review-screen), which `a` presses too. A comment on another
+  state is shown there with **Show <shot>**. While comparing with the design the one pair of tabs
+  governs both sides' comments, and the foot's screen approval covers the screenshots only. Gone
+  screens' comments have their own view of the panel, without the tabs.
+- **Foot** (`ApproveFoot.tsx`): who approved and when stands above Approve; where the approval
+  ended because the state changed, "Approved by …, before this change" is directly above the
+  button and "Not decided yet" on top.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
   size and the scale in percent, surround, Focus and pin, **Compare**, then the variant if there is
   one. Compare (`components/CompareControl.tsx`) is one icon that, while comparing, is filled and

@@ -1,5 +1,6 @@
 /* What Review's right panel is about: the state on view, or its whole screen. The tab is in the link
    (`scope=screen`); comments, findings and Approve follow it. */
+import { ScopeTabs } from '../../components/ScopeTabs.js';
 import { standingSaid } from '../../components/words.js';
 import type { Status } from '../review/reviewState.js';
 import { numbered } from './commentsHere.js';
@@ -73,17 +74,4 @@ export function countsOf({ whole, findings }: Scoped, reviewing: Reviewing, stat
     open: listed.filter((p) => isUnfixed(p.comment)).length,
     findings: whole ? findings.count + broke : state,
   };
-}
-
-function ScopeTabs({ onScreen, onPick }: { onScreen: boolean; onPick: (whole: boolean) => void }) {
-  return (
-    <div className="seg tray pt-scope" role="group" aria-label="What the panel is about">
-      <button type="button" aria-pressed={onScreen} onClick={() => !onScreen && onPick(true)}>
-        Screen
-      </button>
-      <button type="button" aria-pressed={!onScreen} onClick={() => onScreen && onPick(false)}>
-        State
-      </button>
-    </div>
-  );
 }

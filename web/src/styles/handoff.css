@@ -66,7 +66,7 @@
   grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) auto;
   grid-template-areas: 'name why badge';
   align-items: center;
-  gap: var(--space-2) var(--space-12);
+  gap: var(--space-2) var(--space-16);
   padding: var(--space-6) var(--space-12);
   font-size: var(--font-size-13);
 }
@@ -92,6 +92,15 @@
   color: var(--body);
   font-size: var(--font-size-12);
   overflow-wrap: anywhere;
+}
+/* On a narrow window the reason takes a line of its own. */
+@media (max-width: 600px) {
+  .ho-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name badge'
+      'why why';
+  }
 }
 .ho-check {
   display: flex;

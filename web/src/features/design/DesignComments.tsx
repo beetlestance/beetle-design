@@ -123,7 +123,7 @@ interface Listed {
 
 /** The state's comments, or the whole screen's, in three parts, numbered as their pins are: those to deal with, those of
     them on parts that are gone, and the resolved ones. */
-function parted({ mine, earlier }: Reviewing, whole: Whole | undefined) {
+function parted({ mine, earlier }: Reviewing, whole: Pick<Whole, 'items'> | undefined) {
   const here: Listed[] = [
     ...mine.map((placed, i) => ({ placed, n: i + 1 })),
     ...earlier.map((placed) => ({ placed, n: undefined })),
@@ -200,7 +200,7 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   );
 }
 
-function List(props: PanelProps & { said: boolean; component: Alone; whole: Whole | undefined }) {
+function List(props: PanelProps & { said: boolean; component: Alone; whole: Pick<Whole, 'items'> | undefined }) {
   const { reviewing, said, component, whole } = props;
   if (reviewing.failed)
     return (
@@ -232,9 +232,9 @@ function List(props: PanelProps & { said: boolean; component: Alone; whole: Whol
 }
 
 /** The design's part of Review's Comments tab while the two are compared: the comments of the state on
-    view under their heading, and nothing where it has none. */
-export function DesignPart({ workspace, reviewing }: PanelProps) {
-  const { open, earlier, resolved } = parted(reviewing, undefined);
+    view, or of the whole screen, under their heading, and nothing where there is none. */
+export function DesignPart({ workspace, reviewing, whole }: PanelProps & { whole?: Pick<Whole, 'items'> | undefined }) {
+  const { open, earlier, resolved } = parted(reviewing, whole);
   const { writes, writing, failed } = reviewing;
   if (!failed && open.length + earlier.length + resolved.length === 0) return null;
   return (
@@ -246,7 +246,7 @@ export function DesignPart({ workspace, reviewing }: PanelProps) {
         </p>
       )}
       <KeepPictures>
-        <List {...{ workspace, reviewing }} whole={undefined} said={false} component={false} />
+        <List {...{ workspace, reviewing, whole }} said={false} component={false} />
       </KeepPictures>
     </>
   );

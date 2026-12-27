@@ -75,9 +75,18 @@ function FilesList({ changes }: { changes: Changes }) {
   );
 }
 
+/** With nothing changed in the files or on the page one line says it; with no change in the files
+    and the two pages still being measured, one line says that. */
+function quietLine({ files, looks, before }: Changes): string | undefined {
+  if (files?.length !== 0 || !before) return undefined;
+  if (!looks.items) return looks.failed ? undefined : 'Measuring both pages';
+  return looks.items.length === 0 ? 'Nothing changed.' : undefined;
+}
+
 export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
   const { changes, tabs, onClose } = props;
   const { before } = changes;
+  const quiet = quietLine(changes);
   return (
     <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
       <div className="thread-head">
@@ -92,8 +101,13 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <FilesList changes={changes} />
-      {before && <LooksList changes={changes} />}
+      {quiet !== undefined && (
+        <p className="dz-quiet" role="status">
+          {quiet}
+        </p>
+      )}
+      {quiet === undefined && <FilesList changes={changes} />}
+      {quiet === undefined && before && <LooksList changes={changes} />}
       <ApproveFoot />
     </section>
   );

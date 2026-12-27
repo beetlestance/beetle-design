@@ -2,8 +2,8 @@
    the file: after a 409 the screen refetches and re-applies the pending edit, or says plainly
    why it no longer fits. The installation checks the same rules (docs/system/review.md). */
 import { repliesNamed, withWords, type ReplyRef, type ReviewFile } from '@beetle-design/contracts';
-import type { Shot } from './model.js';
-import { caseOf, isOpen, statusOf, type ReviewCase, type ReviewComment } from './reviewState.js';
+import type { ReviewModel, Shot } from './model.js';
+import { caseOf, isOpen, standsAt, statusOf, type ReviewCase, type ReviewComment } from './reviewState.js';
 
 /** The changed file, or a sentence saying why the edit no longer applies. */
 export type EditResult = { ok: true; file: ReviewFile } | { ok: false; reason: string };
@@ -139,6 +139,42 @@ export function approve(caseId: string, revision: string): ReviewEdit {
       decision: 'approved',
       decidedOn: { revision },
     }));
+    return { ok: true, file: next };
+  };
+}
+
+/** One state of a screen as the reviewer was asked about it. */
+export interface AskedCase {
+  caseId: string;
+  decidedAt: string | undefined;
+  /** The ids of its open comments. */
+  open: string[];
+}
+
+/** Why a state can no longer be approved as asked: something was saved on it since. */
+function movedSince(entry: ReviewCase, asked: AskedCase): string | undefined {
+  if (entry.decidedAt !== asked.decidedAt)
+    return 'Another decision was saved meanwhile. Look at the screen and approve again.';
+  if (entry.comments.some((c) => isOpen(c) && !asked.open.includes(c.id)))
+    return 'A comment was added meanwhile. Look at it and approve again.';
+  return undefined;
+}
+
+/** Approve several states in one write, each on the revision on screen and none other. One that is
+    approved meanwhile and holds there is left as it is; anything else saved since refuses them all. */
+export function approveScreen(model: ReviewModel, asked: AskedCase[]): ReviewEdit {
+  return (file) => {
+    let next = file;
+    for (const state of asked) {
+      if (standsAt(model, file, state.caseId) === 'approved') continue;
+      const reason = movedSince(caseOf(file, state.caseId), state);
+      if (reason) return { ok: false, reason };
+      next = withCase(next, state.caseId, ({ comments }) => ({
+        comments,
+        decision: 'approved',
+        decidedOn: { revision: model.revision.id },
+      }));
+    }
     return { ok: true, file: next };
   };
 }

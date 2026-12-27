@@ -9,9 +9,10 @@ import { Icon } from '../../components/Icon.js';
 import { PressToComment } from '../../components/PressToComment.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import type { DesignCount } from './against/useDesignCounts.js';
-import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
+import { at, CommentItem, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import { decisionNote, isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
+import { isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
+import type { ScreenComment, WholeScreen } from './useScreenScope.js';
 import { Message } from '../../components/Message.js';
 import { StandingLine } from '../../components/StandingLine.js';
 import { standingSaid } from '../../components/words.js';
@@ -39,34 +40,29 @@ interface StatusProps {
 }
 
 /** The case's status. */
-function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readOnly: boolean }) {
-  const { model, item, entry, status, readOnly } = props;
-  const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
-  const before = earlier(props);
+function StatusLine(props: StatusProps & { readOnly: boolean }) {
+  const { status, readOnly } = props;
   // Who approved and when is at the panel's foot, which a Viewer does not have.
-  const atFoot = status === 'approved' && !readOnly;
-  if (atFoot && !note) return null;
+  if (status === 'approved' && !readOnly) return null;
   return (
     <StandingLine status={status}>
-      {!atFoot && (
-        <span>
-          {said(props)}
-          {before && `.${before}`}
-        </span>
-      )}
-      {note && <span className="cm-check"> {note}</span>}
+      <span>
+        {said(props)}
+        {readOnly && earlier(props) && `.${earlier(props)}`}
+      </span>
     </StandingLine>
   );
 }
 
-type Numbered = { comment: ReviewComment; n: number };
+/** `of`: what differs for a comment of another state, in a whole screen's list. */
+type Numbered = { comment: ReviewComment; n: number; of?: Partial<Each> & { state: string } };
 type Each = Omit<Parameters<typeof CommentItem>[0], 'comment' | 'n'>;
 
 function Items({ list, ...each }: { list: Numbered[] } & Each) {
   return (
     <ol className="cm-list">
-      {list.map(({ comment, n }) => (
-        <CommentItem key={comment.id} {...each} comment={comment} n={n} />
+      {list.map(({ comment, n, of }) => (
+        <CommentItem key={comment.id} {...each} {...of} comment={comment} n={n} />
       ))}
     </ol>
   );
@@ -172,11 +168,12 @@ const DesignSlot = ({ design }: { design: DesignBeside | undefined }) =>
 
 /** The panel of a state no case implements: nothing to approve, and only the design's comments. */
 export function NoCommentsPanel(
-  props: { title: string; design: DesignBeside | undefined } & Omit<HeadProps, 'onFindings'>,
+  props: { title: string; design: DesignBeside | undefined; scope: ReactNode } & Omit<HeadProps, 'onFindings'>,
 ) {
-  const { title, design, ...head } = props;
+  const { title, design, scope, ...head } = props;
   return (
     <section className="rv-comments" aria-label={`Comments on ${title}`}>
+      {scope}
       <PanelHead {...head} comments={design?.count.left ?? 0} findings={0} onFindings={() => undefined} />
       <DesignSlot design={design} />
       {!design?.count.all && (
@@ -240,17 +237,20 @@ export function CommentsPanel(
     people?: People | undefined;
     shot: Shot | undefined;
     design: DesignBeside | undefined;
+    /** Screen or State, over the tabs. */
+    scope: ReactNode;
     /** Reads the review again; set while it could not be read. */
     onRetry: (() => void) | undefined;
   } & HeadProps &
     Actions,
 ) {
-  const { model, item, entry, status, people, shot, design, onRetry, ...rest } = props;
+  const { model, item, entry, status, people, shot, design, scope, onRetry, ...rest } = props;
   const { onFindings, onExport, onClose, ...actions } = rest;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
   const each = { model, current: shot, people, caseId: item.id, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
+      {scope}
       <PanelHead
         comments={entry.comments.filter((c) => c.status !== 'resolved').length + (design?.count.left ?? 0)}
         findings={model.problemsOf(item.id).findings.length}
@@ -263,7 +263,58 @@ export function CommentsPanel(
         <Own
           design={design}
           numbered={numbered}
-          status={<StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />}
+          status={<StatusLine {...{ entry, status, people }} readOnly={actions.readOnly} />}
+        >
+          <KeepPictures>
+            {numbered.length === 0 ? <None readOnly={actions.readOnly} /> : <List {...each} numbered={numbered} />}
+          </KeepPictures>
+        </Own>
+      )}
+      <ApproveFoot />
+    </section>
+  );
+}
+
+/** The Comments tab about the whole screen: where it stands, and every state's comments, each saying
+    its state. `actionsOf` acts on the case a comment is on. */
+export function ScreenCommentsPanel(
+  props: {
+    model: ReviewModel;
+    whole: WholeScreen;
+    actionsOf: (caseId: string) => Actions;
+    /** The case on view, whose actions are the list's own. */
+    caseId: string;
+    shot: Shot | undefined;
+    people?: People | undefined;
+    design: DesignBeside | undefined;
+    scope: ReactNode;
+    onRetry: (() => void) | undefined;
+  } & HeadProps,
+) {
+  const { model, whole, actionsOf, caseId, shot, people, design, scope, onRetry, ...head } = props;
+  const actions = actionsOf(caseId);
+  const numbered = whole.comments.map(({ comment, n, caseId: of, state }: ScreenComment) => ({
+    comment,
+    n,
+    of: { ...actionsOf(of), caseId: of, state },
+  }));
+  const each = { model, current: shot, people, caseId, ...actions };
+  return (
+    <section className="rv-comments" aria-label={`Comments on ${whole.title}`}>
+      {scope}
+      <PanelHead
+        comments={whole.counts.comments + (design?.count.left ?? 0)}
+        findings={whole.counts.findings}
+        {...head}
+      />
+      <DesignSlot design={design} />
+      {onRetry ? (
+        <Unread onRetry={onRetry} />
+      ) : (
+        <Own
+          design={design}
+          numbered={numbered}
+          status={whole.status !== 'approved' && <StandingLine status={whole.status}>{whole.said}</StandingLine>}
         >
           <KeepPictures>
             {numbered.length === 0 ? <None readOnly={actions.readOnly} /> : <List {...each} numbered={numbered} />}

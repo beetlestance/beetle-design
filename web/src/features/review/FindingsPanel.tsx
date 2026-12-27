@@ -8,6 +8,8 @@ import { FindingDetails } from './FindingDetails.js';
 import type { Case, Problems, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
 import { Message } from '../../components/Message.js';
+import type { ReactNode } from 'react';
+import type { WholeScreen } from './useScreenScope.js';
 
 const STATUS: Record<Case['status'], string> = {
   captured: 'Captured',
@@ -127,6 +129,24 @@ function Found({ model, item, selected, onShow }: { model: ReviewModel; item: Ca
   );
 }
 
+function FindingsHead(props: { comments: number; findings: number; onComments: () => void; onClose: () => void }) {
+  const { comments, findings, onComments, onClose } = props;
+  return (
+    <div className="thread-head">
+      <PanelTabs tab="findings" comments={comments} findings={findings} onTab={onComments} />
+      <button
+        type="button"
+        className="icon-btn panel-x"
+        aria-label="Close the panel"
+        onClick={onClose}
+        {...tip('Close the panel (h or Escape)')}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  );
+}
+
 export function FindingsPanel(
   props: {
     model: ReviewModel;
@@ -136,28 +156,15 @@ export function FindingsPanel(
     comments: number;
     onComments: () => void;
     onClose: () => void;
+    scope: ReactNode;
   } & Chosen,
 ) {
-  const { model, item, title, comments, onComments, onClose } = props;
+  const { model, item, title, comments, onComments, onClose, scope } = props;
+  const findings = model.problemsOf(item.id).findings.length;
   return (
     <section className="rv-comments dz-checks" aria-label={`Findings of ${item.title}`}>
-      <div className="thread-head">
-        <PanelTabs
-          tab="findings"
-          comments={comments}
-          findings={model.problemsOf(item.id).findings.length}
-          onTab={onComments}
-        />
-        <button
-          type="button"
-          className="icon-btn panel-x"
-          aria-label="Close the panel"
-          onClick={onClose}
-          {...tip('Close the panel (h or Escape)')}
-        >
-          <span aria-hidden="true">×</span>
-        </button>
-      </div>
+      {scope}
+      <FindingsHead {...{ comments, findings, onComments, onClose }} />
       <div className="pn-case">
         <h2>{title}</h2>
       </div>
@@ -165,6 +172,43 @@ export function FindingsPanel(
       <Failed model={model} item={item} />
       <Found {...props} />
       <Scans model={model} item={item} />
+      <ApproveFoot />
+    </section>
+  );
+}
+
+/** The Findings tab about the whole screen: what is wrong on every state that has a screenshot. */
+export function ScreenFindingsPanel(
+  props: {
+    model: ReviewModel;
+    whole: WholeScreen;
+    comments: number;
+    onComments: () => void;
+    onClose: () => void;
+    scope: ReactNode;
+  } & Chosen,
+) {
+  const { model, whole, comments, onComments, onClose, scope, selected, onShow } = props;
+  return (
+    <section className="rv-comments dz-checks" aria-label={`Findings of ${whole.title}`}>
+      {scope}
+      <FindingsHead {...{ comments, onComments, onClose }} findings={whole.counts.findings} />
+      <div className="pn-case">
+        <h2>{whole.title}</h2>
+      </div>
+      {whole.states.map(
+        ({ title, item }) =>
+          item && (
+            <section key={item.id} className="dz-findgroup">
+              <h3>
+                {title} <span>{model.problemsOf(item.id).findings.length}</span>
+              </h3>
+              <Failed model={model} item={item} />
+              <Found {...{ model, item, selected, onShow }} />
+              <Scans model={model} item={item} />
+            </section>
+          ),
+      )}
       <ApproveFoot />
     </section>
   );
