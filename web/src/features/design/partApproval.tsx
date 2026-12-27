@@ -5,13 +5,14 @@ import type { DesignPartRef, DesignPartStand, DesignReviewResponse } from '@beet
 import { useState, type ReactNode } from 'react';
 import { useReadOnly } from '../../app/account.js';
 import { personOf } from '../../app/people.js';
-import { ApproveDialog, type Settles } from '../../components/ApproveDialog.js';
+import { ApproveDialog } from '../../components/ApproveDialog.js';
 import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
 import { when } from '../home/when.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { isUnfixed } from './places.js';
 import { titleOf } from './model.js';
-import { allApproved, alsoWaiting, settledByApproving, standsOf } from './partStands.js';
+import { allApproved, alsoWaiting, standsOf } from './partStands.js';
+import { drawnWith, settlesOf } from './partStates.js';
 import { useApproveParts, useDesignReview } from './reviewData.js';
 import { closedTo } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -60,24 +61,12 @@ function alsoSaid(review: DesignReviewResponse, stands: readonly DesignPartStand
   return [`${also.count} ${also.count === 1 ? 'state also needs' : 'states also need'} ${also.on}`];
 }
 
-/** The states that would keep their approval by approving these, asked about first. */
-function settlesOf(
-  review: DesignReviewResponse | undefined,
-  stands: readonly DesignPartStand[],
-  name: string | undefined,
-): Settles | undefined {
-  const count = settledByApproving(review, stands);
-  const [first] = stands;
-  if (count === 0 || !first) return undefined;
-  return { title: name ?? titleOf(first.name), count, also: alsoWaiting(review, stands) };
-}
-
 /** What the foot shows of parts the version has. */
 function footOf(
   review: DesignReviewResponse,
   stands: readonly DesignPartStand[],
   { name, why, error }: { name: string | undefined; why: string | undefined; error: string | undefined },
-): Omit<Approving, 'off' | 'onApprove' | 'onUndo'> {
+): Omit<Approving, 'off' | 'onApprove' | 'onUndo' | 'waiting'> {
   const by = (actor: string) => personOf(review.people, actor).name;
   const latest = stands.flatMap((s) => s.approval ?? []).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
   const approved = allApproved(stands) && latest ? { by: by(latest.decidedBy), at: latest.decidedAt } : undefined;
@@ -92,9 +81,17 @@ function footOf(
 }
 
 /** What can be done: save or withdraw the approval of all of them. */
-function usePartWrites({ workspace }: PartsAsked, stands: readonly DesignPartStand[]) {
+function usePartWrites(
+  { workspace }: PartsAsked,
+  stands: readonly DesignPartStand[],
+  review: DesignReviewResponse | undefined,
+) {
   const write = useApproveParts(workspace.project);
-  const send = (version: string | null, alone = false) => write.mutate({ ...namesOf(stands), version, alone });
+  const send = (version: string | null, alone = false) => {
+    const taken = version === null || alone ? [] : drawnWith(review, stands);
+    const states = taken.map(({ screen, states }) => ({ screen, states }));
+    write.mutate({ ...namesOf(stands), version, alone, states });
+  };
   return {
     saving: write.isPending,
     error: write.error?.message,
@@ -110,11 +107,12 @@ function usePartApproval(asked: PartsAsked) {
   const [asking, setAsking] = useState(false);
   // What the version has of them: a piece has nothing to approve, and so no foot.
   const stands = standsOf(review, parts);
-  const writes = usePartWrites(asked, stands);
+  const writes = usePartWrites(asked, stands, review);
   const why = closedTo(workspace);
   const named = namesOf(parts);
   const openComments = openOn(review, commentsOn ?? named.components, named.pages);
-  const settles = settlesOf(review, stands, name);
+  const done = allApproved(stands);
+  const settles = settlesOf(review, stands, { name, approved: done });
   // A direction takes no decision.
   const shown = viewer || workspace.direction || stands.length === 0 ? undefined : review;
   const usable = shown !== undefined && !writes.saving;
@@ -127,7 +125,7 @@ function usePartApproval(asked: PartsAsked) {
   };
   const approve = () => {
     if (!usable || why) return;
-    if (allApproved(stands)) undo();
+    if (done) undo();
     else if (openComments > 0 || settles) setAsking(true);
     else save();
   };
@@ -136,6 +134,7 @@ function usePartApproval(asked: PartsAsked) {
     off: writes.saving,
     onApprove: approve,
     onUndo: undo,
+    waiting: done && !why && settles ? { ...settles, onAsk: () => usable && setAsking(true) } : undefined,
   };
   const confirm = { asking, open: openComments, settles, save, cancel: () => setAsking(false) };
   return { approving, approve, confirm };
@@ -153,7 +152,7 @@ export function PartApproving({ children, ...asked }: PartsAsked & { children: R
           settles={confirm.settles}
           onApprove={confirm.save}
           onCancel={confirm.cancel}
-          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
+          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .btn')}
         />
       )}
     </ApprovingContext.Provider>

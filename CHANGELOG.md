@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.69.0
+
+- Approving a component or Stylesheet page also offers the waiting states of screens that use it when something else
+  changed there too, and says what. Each gets an approval of its own; **Undo** takes them back.
+- An approved component or page says how many states using it still wait, with a button to approve them.
+- API: the design review answers `mixedChanges`, and `PUT /approvals` takes `states`.
+
 ## 0.68.2
 
 - Compare works from the bottom bar of a component or Stylesheet page, against the version before.

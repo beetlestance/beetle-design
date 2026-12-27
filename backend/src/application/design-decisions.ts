@@ -9,7 +9,7 @@ import { movedFrom } from './moved-approvals.js';
 import { screenStatesOf, stateDecisions } from './state-decisions.js';
 
 /** Why the version's screen takes no decision: it lacks the screen, or the state. */
-function lacking(files: ReadonlyMap<string, string>, screen: string, state: string | undefined) {
+export function stateLacking(files: ReadonlyMap<string, string>, screen: string, state: string | undefined) {
   const states = statesOf(files, screen);
   const problem = (message: string) => ({ path: 'states.json', message });
   if (!states) return problem(`has no screen ${screen}`);
@@ -29,7 +29,7 @@ export async function decideDesignScreen(
   const files = version && (await versionFiles(deps, { project }, request.version));
   if (!files) return refused('decision_refused', [unknownVersion(request.version, { project })]);
   if (version.name === null) return fail(409, 'not_named', 'Decisions are for named versions.');
-  const problem = lacking(files, screen, request.state);
+  const problem = stateLacking(files, screen, request.state);
   if (problem) return refused('decision_refused', [problem]);
   const decision: DesignDecision = {
     screen,

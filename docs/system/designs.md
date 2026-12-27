@@ -741,7 +741,7 @@ Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, stateStatuses, lapsed, lapsedStates, parts, partChanges, gone, you }`, comments oldest first, optionally one screen's. `parts` and `partChanges`: [approving components and pages](#approving-components-and-pages) |
+| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, stateStatuses, lapsed, lapsedStates, parts, partChanges, mixedChanges, gone, you }`, comments oldest first, optionally one screen's. `parts`, `partChanges` and `mixedChanges`: [approving components and pages](#approving-components-and-pages) |
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
@@ -805,7 +805,7 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 | Route under `/api/v1/projects/{p}/design` | Who | Answer |
 | --- | --- | --- |
-| `PUT /approvals` `{ version, components?, pages?, alone? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
+| `PUT /approvals` `{ version, components?, pages?, alone?, states? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
 | `DELETE /approvals?components=a,b&pages=c` | Reviewer | 204, also where there was none |
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
@@ -833,6 +833,16 @@ it counts as approved on Home and in the handoff. A state changed any other way 
 would by itself have been found the same by comparison. A state never approved stays so. Nothing is
 stored for the states: withdrawing a part's approval, or changing the part again, asks for them
 again. `review` answers these in `partChanges`.
+
+**States that something else changed too.** Every other state whose approval waits, on a screen that
+draws a component or page changed since, is in the review's `mixedChanges`
+(`application/mixed-changes.ts`), by screen and the version approved: `by`, those parts, and
+`beside`, what else differs there (shared styles, the screen's markup, pieces, components that are
+gone, content, themes or sizes, the screen's entry in `states.json`). It says what may have
+changed the state, not that it did. Approving a part can take such states along: `states` in `PUT /approvals`
+stores an ordinary decision for each, all or none, with the part's time. `DELETE /approvals` takes
+back the decisions of the parts' own action with them. A state only parts changed, one of which is gone from the
+version, is here as well, since nothing can approve that part.
 
 Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>` (SQLite's step 24,
 PostgreSQL's 15). `alone` is in the row's JSON, so it needs no step; a row without it settles as

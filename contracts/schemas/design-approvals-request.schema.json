@@ -32,6 +32,31 @@
         "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
       },
       "description": "Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."
+    },
+    "states": {
+      "type": "array",
+      "maxItems": 500,
+      "description": "States approved in the same action, each with an approval of its own at the version.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["screen", "states"],
+        "properties": {
+          "screen": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2000,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            }
+          }
+        }
+      }
     }
   }
 }

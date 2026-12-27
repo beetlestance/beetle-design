@@ -157,15 +157,17 @@ type Parts = Pick<DesignReviewStore, 'approveParts' | 'clearParts'>;
 
 function parts(db: DatabaseSync, q: Statements): Parts {
   return {
-    approveParts: async (projectId, approvals) =>
+    approveParts: async (projectId, approvals, decided) =>
       transaction(db, () => {
         if (q.design.get(projectId) === undefined) return 'missing';
         for (const one of approvals) q.approvePart.run(projectId, partKey(one), JSON.stringify(one));
+        for (const one of decided) q.decide.run(projectId, decisionKey(one), JSON.stringify(one));
         return 'done';
       }),
-    clearParts: async (projectId, keys) =>
+    clearParts: async (projectId, keys, decided) =>
       transaction(db, () => {
         for (const key of keys) q.clearPart.run(projectId, key);
+        for (const one of decided) q.clear.run(projectId, decisionKey(one));
       }),
   };
 }

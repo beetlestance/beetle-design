@@ -1,9 +1,11 @@
 /* Approving components and Stylesheet pages at a named version, several in one go (a sheet of
-   components is one action), and withdrawing it. */
+   components is one action), and withdrawing it. States approved in the same action are taken back
+   with them: they carry the same time. */
 import {
   iconComponent,
   type DesignApprovalsRequest,
   type DesignApprovalsResponse,
+  type DesignDecision,
   type DesignPartApproval,
 } from '@beetle-design/contracts';
 import { componentFile, coverOf, hasIcons, pageIds, partKey, pieceOf, type PartRef } from '../domain/design-units.js';
@@ -12,6 +14,7 @@ import type { Files } from '../domain/handoff-parts.js';
 import { newMemo, type Memo } from '../domain/screen-differs.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
+import { stateLacking } from './design-decisions.js';
 import { missing, refused, unknownVersion, versionFiles, type DesignReviewDeps } from './design-review.js';
 
 /** The parts a request names, components first. */
@@ -35,7 +38,7 @@ function lacking(files: Files, ref: PartRef, memo: Memo): DesignProblem | undefi
   return coverOf(files, ref, memo).size > 0 ? undefined : say(`this version has nothing on the ${name} page`);
 }
 
-/** Approves every part named, or none of them. */
+/** Approves every part named, and every state named with them, or nothing at all. */
 export async function approveDesignParts(
   deps: DesignReviewDeps,
   project: string,
@@ -50,20 +53,32 @@ export async function approveDesignParts(
   const parts = partsNamed(request);
   if (parts.length === 0) return fail(400, 'invalid_request', 'Name the components or pages to approve.');
   const memo = newMemo();
-  const problems = parts.flatMap((ref) => lacking(files, ref, memo) ?? []);
+  const states = (request.states ?? []).flatMap(({ screen, states }) => states.map((state) => ({ screen, state })));
+  const problems = [
+    ...parts.flatMap((ref) => lacking(files, ref, memo) ?? []),
+    ...states.flatMap(({ screen, state }) => stateLacking(files, screen, state) ?? []),
+  ];
   if (problems.length > 0) return refused('decision_refused', problems);
+  const made = { version: request.version, decidedAt: deps.runtime.now().toISOString(), decidedBy: actor.name };
   const approvals: DesignPartApproval[] = parts.map((ref) => ({
     ...ref,
-    version: request.version,
-    decidedAt: deps.runtime.now().toISOString(),
-    decidedBy: actor.name,
+    ...made,
     ...(request.alone && { alone: true }),
   }));
-  if ((await deps.designReviews.approveParts(project, approvals)) === 'missing') return missing();
+  const decisions: DesignDecision[] = states.map((at) => ({ ...at, ...made, decision: 'approved' }));
+  if ((await deps.designReviews.approveParts(project, approvals, decisions)) === 'missing') return missing();
   return { ok: true, value: { approvals } };
 }
 
-/** Withdraws the approvals of every part named; one without an approval is left as it is. */
+/** The states approved in the same action as one of these parts, and not again since. */
+async function approvedWith(deps: DesignReviewDeps, project: string, keys: readonly string[]) {
+  const { parts, decisions } = await deps.designReviews.read(project);
+  const actions = new Set(parts.filter((a) => keys.includes(partKey(a))).map((a) => `${a.decidedAt} ${a.decidedBy}`));
+  return decisions.filter((d) => d.state !== undefined && actions.has(`${d.decidedAt} ${d.decidedBy}`));
+}
+
+/** Withdraws the approvals of every part named, with the states approved in the same action; one
+    without an approval is left as it is. */
 export async function clearDesignApprovals(
   deps: DesignReviewDeps,
   project: string,
@@ -72,6 +87,7 @@ export async function clearDesignApprovals(
   if (!(await deps.designs.design(project))) return missing();
   const parts = partsNamed(request);
   if (parts.length === 0) return fail(400, 'invalid_request', 'Name the components or pages.');
-  await deps.designReviews.clearParts(project, parts.map(partKey));
+  const keys = parts.map(partKey);
+  await deps.designReviews.clearParts(project, keys, await approvedWith(deps, project, keys));
   return { ok: true, value: undefined };
 }
