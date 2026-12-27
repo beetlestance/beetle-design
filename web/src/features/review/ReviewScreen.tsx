@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Guide, guideKeys, useGuide } from './Guide.js';
+import { Guide, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { PathBar } from './PathBar.js';
 import { ReviewTalk } from './ReviewTalk.js';
@@ -14,20 +14,21 @@ import { ReviewOverlays } from './ReviewOverlays.js';
 import { useCommenting } from './useCommenting.js';
 import { useReviewFile } from './useReview.js';
 import { useRevisionName } from './revisions.js';
-import { screenKeys, ScreenTabs, useScreen } from './ScreenTabs.js';
-import { cycleShot, shotAt } from './selection.js';
+import { ScreenTabs, useScreen } from './ScreenTabs.js';
+import { shotAt } from './selection.js';
 import { useSelection, type Selection } from './useSelection.js';
 import { useCommentLinks } from './useCommentLinks.js';
-import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
-import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from './useViewPrefs.js';
-import { nextMode } from './compare/modes.js';
+import { useScreenKeys } from './useScreenKeys.js';
+import { useViewPrefs } from './useViewPrefs.js';
 import { useComparing } from './compare/useComparing.js';
 import { useCompareLink } from './compare/link.js';
-import { Dock, IdleDock, nextCompare, useDockWake } from './Dock.js';
+import { Dock, IdleDock } from './Dock.js';
+import { useDockWake } from './useDockWake.js';
 import { useWithDesign } from './against/useWithDesign.js';
+import type { DesignHand } from './against/DesignTalking.js';
 import { DesignVersionInPath } from './against/VersionPick.js';
 import { comparingOf } from './comparingDock.js';
-import { sizeEndsZoom, useStageZoom, zoomKeys, type Boards } from './useStageZoom.js';
+import { sizeEndsZoom, useStageZoom, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
@@ -81,69 +82,6 @@ function useSteps(model: ReviewModel, sel: Selection, order: ReturnType<typeof u
   const at = order.units.findIndex((u) => u.key === key);
   const next = at >= 0 && at < order.units.length - 1 ? () => go(1) : undefined;
   return { open, key, go, next, first: first && (() => open(first)) };
-}
-
-/** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
-    `?` and Escape to close. */
-function useScreenKeys(state: ScreenState, go: (delta: number) => void, toggleList: () => void) {
-  const { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against } = state;
-  const [, goScreen] = useScreen();
-  const cycle = (axis: 'skin' | 'viewport') => () => {
-    const next = sel.shot && cycleShot(model, sel.shot, axis);
-    if (next) sel.pickShot(next);
-    wake();
-  };
-  const view = (change: Partial<ViewPrefs>) => () => {
-    setPrefs(change);
-    wake();
-  };
-  const closeAll = () => {
-    layers.closeAll();
-    work.closeComposer();
-    work.cancelApprove();
-    links.clearField();
-  };
-  // Escape closes what is open over the comparison first, then stops comparing with the design.
-  const open = layers.panel || layers.focus || work.composer;
-  const stop = against.on && !open ? () => against.pick(undefined) : closeAll;
-  // The guide leaves what is open where it is, so the picture keeps its size. It closes what
-  // would be in its way: focus mode.
-  const openGuide = () => {
-    layers.clearForGuide();
-    work.closeComposer();
-    work.cancelApprove();
-    links.clearField();
-    guide.open();
-  };
-  const keys: KeyMap = {
-    j: () => go(1),
-    k: () => go(-1),
-    l: toggleList,
-    f: () => layers.setFocus((on) => !on),
-    t: () => layers.togglePanel('comments'),
-    h: () => layers.togglePanel('findings'),
-    c: () => work.compose(),
-    a: () => work.approve(),
-    s: cycle('skin'),
-    v: cycle('viewport'),
-    b: () => {
-      const cmp = compare.active;
-      if (against.on) against.pick(against.next);
-      else if (cmp?.state === 'ready') compare.link.setMode(nextMode(cmp.options, cmp.mode));
-      else if (sel.shot) setPrefs({ compare: nextCompare(model, sel.shot, prefs.compare) });
-      wake();
-    },
-    g: view({ surround: nextOf(SURROUNDS, prefs.surround) }),
-    p: view({ dock: prefs.dock === 'pinned' ? 'auto' : 'pinned' }),
-    '?': openGuide,
-    e: layers.openExport,
-    Escape: stop,
-    ...screenKeys('review', goScreen),
-    ...zoomKeys(zoom, (size) => view({ size })()),
-  };
-  // While Export comments is open, its dialog owns the keyboard (Escape closes it).
-  useReviewKeys(layers.exportOpen ? {} : guide.step === undefined ? keys : guideKeys(guide));
-  return openGuide;
 }
 
 /** The case on screen, or the case of a removed capture on show (which After may not have). */
@@ -202,8 +140,26 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const [awake, wake] = useDockWake();
   const finished = useFinished(model, order.file, order.cases, sel.item?.id);
   const openFirst = steps.first && afterFinished(finished, steps.first);
+  const designHand = useRef<DesignHand>(undefined);
+  const unsent = useRef('');
   const state = {
-    ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against },
+    ...{
+      designHand,
+      unsent,
+      model,
+      sel,
+      side,
+      work,
+      links,
+      layers,
+      prefs,
+      setPrefs,
+      guide,
+      wake,
+      compare,
+      zoom,
+      against,
+    },
     ...{ finished, openFirst, openNext: steps.next },
   };
   const list = useCaseList({
@@ -389,6 +345,7 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
             onShot={sel.pickShot}
             finding={sel.finding}
             onFinding={showFinding}
+            unsent={against.on ? state.unsent : undefined}
           />
         </ApprovingContext.Provider>
       </main>

@@ -1,8 +1,6 @@
-/* The side panel of a review screen: its selects, the Screens line with its filter, the search, and
-   every screen
-   with its states. The screen on view is open; a press on an open one folds it, and on any other goes
-   to it. Rows carry a status
-   mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
+/* The side panel of a review screen: its selects, one search with the filter inside it, and every
+   screen with its states. The screen on view is open; a press on an open one folds it, and on any
+   other goes to it. Rows carry a status mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
@@ -23,7 +21,7 @@ import {
 } from './screenRows.js';
 import { RailSections, type RailSection } from './RailSections.js';
 import { ScreenGroups } from './ScreenGroups.js';
-import { FilterButton, ScreensHead, ScreensLine, ScreensName, type LineProps } from './ScreensLine.js';
+import { FilterButton, ScreensHead, type LineProps } from './ScreensLine.js';
 import { StateSteps, type Steps } from './StateSteps.js';
 
 /** `said` when the row's own words already say it. */
@@ -238,12 +236,13 @@ export interface OneFind {
 }
 
 /** The field over every section, the filter at its right end. */
-function Find({ line, find, first }: { line: LineProps; find: OneFind; first: (() => void) | undefined }) {
+function Find(props: { line: LineProps; find: OneFind; first: (() => void) | undefined; of: string }) {
+  const { line, find, first, of } = props;
   const said = line.choice === 'all' ? 'Search' : `Search in ${CHOICE_NAMES[line.choice]}`;
   return (
     <div className="st-find">
       <Search query={find.query} onQuery={find.onQuery} first={first ?? find.first} label={said} placeholder={said} />
-      <FilterButton {...line} screens={[...line.screens, ...find.rows]} of="the panel" />
+      <FilterButton {...line} screens={[...line.screens, ...find.rows]} of={of} />
     </div>
   );
 }
@@ -254,9 +253,9 @@ type TreeProps = LineProps & {
   more?: More[] | undefined;
   /** Whose folded groups are kept: the project. */
   of?: string | undefined;
-  /** Given, search and filter are one, above the sections; else they belong to the screens. */
+  /** Given, the view holds what is searched, as for several sections; else the panel does. */
   find?: OneFind | undefined;
-  /** Above the Screens line. */
+  /** Above the search. */
   selects: ReactNode;
   /** Under the list. */
   foot?: ReactNode;
@@ -264,33 +263,25 @@ type TreeProps = LineProps & {
   steps?: Steps | undefined;
 };
 
-/** The screens' search, and what it leaves of them. */
-function useFound({ screens, choice, find }: TreeProps) {
-  const [own, setOwn] = useState('');
-  const [query, setQuery] = find ? [find.query, find.onQuery] : [own, setOwn];
-  const listed = filtered(screens, choice);
-  const found = searched(listed, query);
-  const first = (found[0]?.states[0] ?? found[0])?.onPick;
-  // One field over every section counts the rows it lists; the screens' own counts screens.
-  return { query, setQuery, found, first, count: find ? countOf(found, 'all') : listed.length };
+/** The view's own field and choice, or the panel's: choosing then opens the first match. */
+function useFind(props: TreeProps): { find: OneFind; onChoice: (to: Choice) => void } {
+  const { screens, onChoice, find } = props;
+  const [query, onQuery] = useState('');
+  if (find) return { find, onChoice };
+  return {
+    find: { query, onQuery, rows: [], first: undefined },
+    onChoice: (to) => pickChoice(screens, to, onChoice),
+  };
 }
 
-/** The screens' own section: their list, with its search and filter where the view has no one. */
-function useOwn(props: TreeProps) {
-  const { choice, since, foot, find, of = '' } = props;
-  const { query, setQuery, found, first, count } = useFound(props);
-  const folds = useFolds(props.screens, choice, query);
+/** The screens' own section: what the search and the choice leave of them. */
+function useOwn(props: TreeProps, query: string) {
+  const { screens, choice, since, foot, of = '' } = props;
+  const found = searched(filtered(screens, choice), query);
+  const first = (found[0]?.states[0] ?? found[0])?.onPick;
+  const folds = useFolds(screens, choice, query);
   const list = (
     <>
-      {!find && (
-        <Search
-          query={query}
-          onQuery={setQuery}
-          first={first}
-          label="Search screens and states"
-          placeholder="Screen or state"
-        />
-      )}
       <List
         screens={found}
         more={query.trim() ? [] : (props.more ?? [])}
@@ -303,29 +294,23 @@ function useOwn(props: TreeProps) {
       {foot}
     </>
   );
-  return { list, first, count };
+  return { list, first, count: countOf(found, 'all') };
 }
 
 export function ScreenTree(props: TreeProps) {
-  const { screens, selects, steps, onChoice, sections, find } = props;
-  // One filter's choice is the view's to act on; the screens' own opens its first match.
-  const line = { ...props, onChoice: find ? onChoice : (to: Choice) => pickChoice(screens, to, onChoice) };
-  const { list, first, count } = useOwn(props);
-  const own: RailSection = {
-    id: 'screens',
-    name: find ? 'Screens' : <ScreensName choice={props.choice} />,
-    count,
-    children: list,
-  };
+  const { selects, steps, sections } = props;
+  const { find, onChoice } = useFind(props);
+  const { list, first, count } = useOwn(props, find.query);
+  const own: RailSection = { id: 'screens', name: 'Screens', count, children: list };
   return (
     <aside className="dz-rail st-tree" aria-label={sections ? 'Screens and components' : 'Screens'}>
       <div className="st-selects">{selects}</div>
-      {find && <Find line={line} find={find} first={first} />}
+      <Find line={{ ...props, onChoice }} find={find} first={first} of={sections ? 'the panel' : 'screens'} />
       {sections ? (
         <RailSections sections={[own, ...sections.others]} open={sections.open} onOpen={sections.onOpen} />
       ) : (
         <>
-          {find ? <ScreensHead count={count} /> : <ScreensLine {...line} />}
+          <ScreensHead count={count} />
           {list}
         </>
       )}

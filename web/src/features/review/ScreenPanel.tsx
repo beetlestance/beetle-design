@@ -52,7 +52,6 @@ export function ScreenPanel(props: PanelProps) {
       choice={list.choice}
       onChoice={list.onChoice}
       choices={CASE_CHOICES}
-      badge
       selects={
         <>
           {theme.list.length > 1 && (

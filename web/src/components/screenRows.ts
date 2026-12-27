@@ -158,16 +158,6 @@ export function countOf(screens: TreeScreen[], choice: Choice): number {
   }, 0);
 }
 
-const waits = (state: TreeState) => holds(state, 'comment') || holds(state, 'fixed');
-
-/** The states with an open comment or a fix to check, each once; a screen that holds one by itself
-    counts as one. */
-export const waitingIn = (screens: TreeScreen[]) =>
-  screens.reduce((n, screen) => {
-    const alone = screen.own?.some((r) => r === 'comment' || r === 'fixed') ? 1 : 0;
-    return n + (screen.states.filter(waits).length || alone);
-  }, 0);
-
 /** The choice in force: without a comparison Changed says nothing, so all is shown. */
 export const choiceIn = (screens: TreeScreen[], choice: Choice, since: Since | undefined): Choice =>
   choice === 'changed' && !since && countOf(screens, choice) === 0 ? 'all' : choice;

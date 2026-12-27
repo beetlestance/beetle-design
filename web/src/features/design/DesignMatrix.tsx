@@ -18,6 +18,7 @@ import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { MatrixFilters } from './MatrixFilters.js';
+import { MatrixGroupHead } from './MatrixGroupHead.js';
 import { byWidth, columnsAt } from './matrixSize.js';
 import { FramePool, useFramePool } from './FramePool.js';
 import type { FramePoolStore } from './pool.js';
@@ -122,6 +123,7 @@ function GridRows(props: GridProps) {
   const groups = useSides().pairing?.groups;
   const lines = useMemo(() => linesOf(screens, groups ?? [], includeExtra), [screens, groups, includeExtra]);
   function render(line: Line) {
+    if (line.kind === 'group') return <MatrixGroupHead name={line.name} next={line.next} />;
     if (line.kind === 'absent')
       return (
         <Absent {...{ project, columns, params }} group={line.group} unit={line.unit} fitted={frame !== undefined} />

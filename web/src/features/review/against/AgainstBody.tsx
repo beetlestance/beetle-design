@@ -1,20 +1,21 @@
 /* Compare with design on Review's stage: a case's screenshot against the live page it implements,
-   state by state; a state without one shows the page alone and says so. */
+   state by state; a state without one shows the page alone and says so. Each takes comments. */
 import { WIDE_FROM } from '../../../components/arrangement.js';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CaseGap, type CaseSide } from '../CaseSide.js';
 import { clearedOn, useRevisionName } from '../revisions.js';
 import type { Picture, ReviewModel } from '../model.js';
 import { labelOf } from '../selection.js';
 import { UnknownCase } from '../StageCards.js';
 import type { Selection } from '../useSelection.js';
-import type { StageZoom } from '../useStageZoom.js';
-import type { ViewPrefs } from '../useViewPrefs.js';
+import type { ScreenState } from '../ReviewBody.js';
+import { ShotPins } from '../ReviewOverlays.js';
 import { useFit } from '../../design/useFit.js';
-import { AgainstStage } from './AgainstStage.js';
+import { AgainstStage, type PageTalk } from './AgainstStage.js';
+import { DesignTalking } from './DesignTalking.js';
 import { StatePick } from './StatePick.js';
 import { useAgainst } from './useAgainst.js';
-import type { AgainstMode, WithDesign } from './useWithDesign.js';
+import type { AgainstMode } from './useWithDesign.js';
 import { VersionPick } from './VersionPick.js';
 
 const GAP = 16;
@@ -77,16 +78,30 @@ function Page(props: {
   scale: number;
   onOpen: CaseSide['open'];
   missing: ReactNode;
+  state: ScreenState;
+  /** Where the design's comment box and card stand. */
+  slot: HTMLElement | null;
 }) {
-  const { model, page, stage, mode, opacity, scale, onOpen, missing } = props;
+  const { model, page, stage, mode, opacity, scale, onOpen, missing, state, slot } = props;
   const { design, side, pairing, item, shot, current } = page;
   const { viewport, against } = stage;
   const { cleared } = model.revision;
   const picture = cleared ? undefined : shot && model.picture(shot);
   const alt = `Screenshot of ${item?.title ?? ''}`;
-  return (
+  const { work, links, designHand } = state;
+  const pins = picture && (
+    <ShotPins
+      {...{ work, shot }}
+      linked={links.target}
+      onShow={links.show}
+      asks
+      onPlace={() => designHand.current?.closeDraft()}
+    />
+  );
+  const drawn = { design, side, picture, alt, scale, pins, ...sizeOn(viewport, picture) };
+  const stageOf = (talk?: PageTalk) => (
     <AgainstStage
-      drawn={{ design, side, picture, alt, scale, ...sizeOn(viewport, picture) }}
+      drawn={{ ...drawn, talk }}
       mode={mode}
       opacity={opacity}
       look={lookOn(model, page)}
@@ -101,6 +116,13 @@ function Page(props: {
       implementationCaption={<ImplementationCaption model={model} against={against} />}
     />
   );
+  const { answer } = against;
+  if (!side.look || !answer) return stageOf();
+  return (
+    <DesignTalking {...{ state, slot, design, answer, side, look: side.look }} version={side.version}>
+      {stageOf}
+    </DesignTalking>
+  );
 }
 
 /** Why there is no comparison yet, or none to come. */
@@ -113,17 +135,11 @@ function NoPage({ model, sel, failed }: { model: ReviewModel; sel: Selection; fa
   );
 }
 
-interface BodyProps {
-  model: ReviewModel;
-  side: CaseSide;
-  sel: Selection;
-  prefs: ViewPrefs;
-  zoom: StageZoom;
-  against: WithDesign;
-}
-
 /** The stage, in Review's place for the screenshot: both sides at one scale. */
-export function AgainstBody({ model, side, sel, prefs, zoom, against: { mode, opacity } }: BodyProps) {
+export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSide }) {
+  const { model, sel, prefs, zoom } = state;
+  const { mode, opacity } = state.against;
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const stage = useStage(model, side, sel);
   const { viewport, page, against } = stage;
   // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
@@ -134,17 +150,20 @@ export function AgainstBody({ model, side, sel, prefs, zoom, against: { mode, op
   // Pages can be larger than the stage: it scrolls.
   const panned = zoom.zoom !== undefined || prefs.size !== 'fit';
   return (
-    <div className={`rv-stage is-against surround-${prefs.surround}${panned ? ' is-panned' : ''}`}>
-      <div className="dz-fit" ref={fit.ref}>
-        {page && (
-          <Page
-            {...{ model, page, stage, mode, opacity, scale }}
-            onOpen={side.open}
-            missing={<CaseGap side={side} sel={sel} model={model} />}
-          />
-        )}
-        {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
+    <>
+      <div className={`rv-stage is-against surround-${prefs.surround}${panned ? ' is-panned' : ''}`}>
+        <div className="dz-fit" ref={fit.ref}>
+          {page && (
+            <Page
+              {...{ model, page, stage, mode, opacity, scale, state, slot }}
+              onOpen={side.open}
+              missing={<CaseGap side={side} sel={sel} model={model} />}
+            />
+          )}
+          {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
+        </div>
       </div>
-    </div>
+      <div ref={setSlot} className="sd-talk" />
+    </>
   );
 }

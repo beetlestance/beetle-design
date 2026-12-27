@@ -1,7 +1,7 @@
 /* The dock's Compare group on Review: the icon alone until something is compared, then the ways
    of comparing beside it. Compare with design comes first, then the version before, then the board
    or the other theme (Dock.tsx). */
-import { OpacityRange } from './against/useWithDesign.js';
+import { commentOff, OpacityRange } from './against/useWithDesign.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -62,6 +62,7 @@ export function comparingOf(state: ScreenState) {
   if (side && against.on) {
     const fading = against.mode === 'opacity' && sel.shot;
     return {
+      commentOff: commentOff(state),
       tray: against.tray,
       lead: <CompareWithDesign side={side} sel={sel} on />,
       status: fading && <OpacityRange value={against.opacity} onChange={against.setOpacity} />,

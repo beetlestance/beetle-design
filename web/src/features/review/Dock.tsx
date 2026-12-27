@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff, PanelButton, ZoomGroup } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment, type Choice } from '../../components/Segment.js';
-import { Modes, PICTURES } from '../../components/Modes.js';
+import { Modes, picturesOff, type Off } from '../../components/Modes.js';
 import { ViewDock } from '../../components/ViewDock.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -45,6 +45,8 @@ interface DockProps {
   zoom?: number | undefined;
   /** The scale the pictures are drawn at, said after the sizes. */
   scale?: number | undefined;
+  /** Why a press comments on neither picture. */
+  commentOff?: Off | undefined;
 }
 
 type ShotProps = { model: ReviewModel; shot: Shot; onShot: (s: Shot) => void };
@@ -158,20 +160,6 @@ function SizeChoice({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | '
   );
 }
 
-/** A dock key shows an unpinned dock for a moment, so the change it made can be seen. */
-export function useDockWake(): [boolean, () => void] {
-  const [awake, setAwake] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const wake = () => {
-    setAwake(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAwake(false), WAKE_MS);
-  };
-  return [awake, wake];
-}
-
-const WAKE_MS = 1500;
 const SURROUND_CHOICES: [Surround, string][] = [
   ['dark', 'Dark surround (g)'],
   ['mid', 'Mid grey surround (g)'],
@@ -387,8 +375,8 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
           <FocusAndPin pinned={prefs.dock === 'pinned'} focused={props.focused} onFocus={onFocus} onPrefs={onPrefs} />
         ),
         compare: <CompareGroup {...props} boards={boards} />,
-        // A press on a screenshot always comments.
-        play: <Modes mode="comment" onMode={noop} off={PICTURES} />,
+        // A press on a screenshot comments, unless two pictures lie over each other.
+        play: <Modes mode="comment" onMode={noop} off={picturesOff(props.commentOff)} />,
         // After the controls both sides share, so that they stand where they do on a design.
         note: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
       }}

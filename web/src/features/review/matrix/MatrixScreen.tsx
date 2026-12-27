@@ -205,6 +205,17 @@ function NothingToShow(props: { filters: MatrixFilters; cmp: MatrixCompare; chan
 
 /** No case to show: the revision has none, none matches the filters (which can be cleared), or
     nothing changed since Before (Changed since can be turned off). */
+/** A link that asks for Changed since where there is no other revision to compare with. */
+const OnlyRevision = ({ surround }: { surround: string }) => (
+  <div className="mx-empty">
+    <StageNote surround={surround}>
+      <Message art="empty" title="Changed since: only one revision">
+        <p>This project has one revision: push another bundle to compare.</p>
+      </Message>
+    </StageNote>
+  </div>
+);
+
 function EmptyMatrix(props: {
   model: ReviewModel;
   surround: string;
@@ -213,6 +224,7 @@ function EmptyMatrix(props: {
   onClear: () => void;
 }) {
   const { filters, cmp } = props;
+  if (filters.changed && cmp.state === 'only') return <OnlyRevision surround={props.surround} />;
   const changes = filters.changed && cmp.on;
   const comparing = changes && (cmp.state === 'loading' || cmp.index?.changes === 0);
   if (props.model.cases.length > 0 && !comparing)
@@ -273,7 +285,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             onFold={toggleFold}
             changes={cmp.view && cmp.index?.counts}
           />
-          {layout.caseRows.length > 0 ? (
+          {layout.caseRows.length > 0 && !(filters.changed && cmp.state === 'only') ? (
             <MatrixGrid
               key={model.revision.id}
               model={view.all}

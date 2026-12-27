@@ -23,8 +23,6 @@ const SEVERITY: Record<Finding['impact'], Severity> = {
   minor: 'warning',
 };
 
-const MOST_PLACES = 24;
-
 export const whereSaid = (model: ReviewModel, at: { skin: string; viewport: string }) =>
   `${labelOf(model.skins, at.skin)} · ${labelOf(model.viewports, at.viewport)}`;
 
@@ -60,7 +58,7 @@ function findingProblem(model: ReviewModel, screen: Group, list: Found[]): ShotP
     kind: first.finding.rule,
     title: first.finding.message,
     where: [screen.title, statesSaid(places.map((f) => f.unit.title)), where].join(' · '),
-    places: places.slice(0, MOST_PLACES).map(({ shot, unit }) => ({
+    places: places.map(({ shot, unit }) => ({
       key: shot.id,
       label: [states.size > 1 && unit.title, whereSaid(model, shot), shot.variant].filter(Boolean).join(' · '),
     })),

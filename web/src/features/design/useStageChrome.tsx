@@ -2,7 +2,7 @@
    mode, the surround and the pinned or hiding bottom bar. The surround and the pin are the ones
    screenshot Review keeps. */
 import { useState } from 'react';
-import { useDockWake } from '../review/Dock.js';
+import { useDockWake } from '../review/useDockWake.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs } from '../review/useViewPrefs.js';
 

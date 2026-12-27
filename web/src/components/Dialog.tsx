@@ -55,7 +55,7 @@ function useLayer(): HTMLDivElement | undefined {
 export interface DialogProps {
   labelledBy: string;
   describedBy?: string | undefined;
-  /** `wide` is the sheet near the top of the window (Add project); the default is a small centred card. */
+  /** `wide` is a wide sheet (Add project); the default is a small centred card. */
   wide?: boolean;
   /** One more class on the dialog, for a dialog with its own layout. */
   className?: string;

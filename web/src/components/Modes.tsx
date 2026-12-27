@@ -59,3 +59,6 @@ export const PICTURES: Partial<Record<Mode, Off>> = {
   },
   play: { name: 'Play: screenshots are pictures', why: 'Screenshots are pictures: only the design can be played' },
 };
+
+/** Over screenshots, with why a press comments on none of them where it does not. */
+export const picturesOff = (comment: Off | undefined) => (comment ? { ...PICTURES, comment } : PICTURES);
