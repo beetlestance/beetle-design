@@ -157,8 +157,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ac-drop .ico,
-.ac-select .ico {
+.ac-drop .ico {
   flex: none;
   width: 14px;
   height: 14px;
@@ -278,29 +277,9 @@
 .ac-check.is-off {
   opacity: 0.55;
 }
-.ac-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-/* A filter is as wide as what it says, with its arrow inside the outline. */
-.ac-select select {
-  appearance: none;
-  field-sizing: content;
-  max-width: 280px;
-  height: 32px;
-  padding: 0 var(--space-32) 0 var(--space-10);
-  border-radius: var(--pill);
-}
 /* Clear filters ends its row. */
 .ac-sub > .ac-clear {
   margin-left: auto;
-}
-.ac-select .ico {
-  position: absolute;
-  right: var(--space-10);
-  pointer-events: none;
 }
 /* A tablet: a person keeps room for a whole address, and the audit's filters share a row. */
 @container screen (width < 1240px) {
@@ -317,10 +296,10 @@
     grid-template-columns: 112px 112px 52px 168px minmax(0, 1fr);
     column-gap: var(--space-8);
   }
-  .ac-sub:has(.ac-select) {
+  .ac-sub:has(.pick-one) {
     gap: var(--space-6);
   }
-  .ac-sub:has(.ac-select) .seg.tray button {
+  .ac-sub:has(.pick-one) .seg.tray button {
     padding-inline: var(--space-8);
   }
 }

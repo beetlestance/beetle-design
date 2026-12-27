@@ -6,6 +6,7 @@ import { Segment, type Choice } from '../../components/Segment.js';
 import { Modes, picturesOff, type Off } from '../../components/Modes.js';
 import { ViewDock } from '../../components/ViewDock.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
+import { Select } from '../../components/Select.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { NO_SHOTS, useSizes } from '../sides/sizes.js';
 import type { ReviewModel, Shot } from './model.js';
@@ -64,21 +65,16 @@ function VariantChoice({ model, shot, onShot }: ShotProps) {
   const variants = variantsOf(model, shot.case);
   if (variants.length < 2) return null;
   return (
-    <select
-      className="dock-select"
-      aria-label="Variant"
+    <Select
+      label="Variant"
+      unlabelled
       value={shot.variant}
-      onChange={(event) => {
-        const next = shotOfVariant(model, shot, event.target.value);
+      options={variants.map((v) => [v, v || 'Base'] as const)}
+      onChange={(variant) => {
+        const next = shotOfVariant(model, shot, variant);
         if (next) onShot(next);
       }}
-    >
-      {variants.map((v) => (
-        <option key={v} value={v}>
-          {v || 'Base'}
-        </option>
-      ))}
-    </select>
+    />
   );
 }
 
