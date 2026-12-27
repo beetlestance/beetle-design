@@ -3,6 +3,21 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The design's Review, Checks and Matrix match their drawing in more places. Empty and error
+  messages stand on the chosen surround with their picture; a case the design lacks keeps its
+  comments; comparing variants with nothing to draw keeps the screens and the bar.
+- A comment card's first line is one row. Copy link says so above the bottom bar, and a refused copy
+  offers the link at the top right.
+- The selected comment, element and pin are blue. Reply and Reopen are aligned left, errors are red,
+  and the Focus and Content icons no longer read as others.
+- A component being compared lists the screens that use it, and its regions count is marked.
+- Matrix column headings wrap, Members shows "Set by organisation" whole, and Break UI lists
+  "Empty" once.
+- A menu no longer opens under a pointer that has not moved, so the first press on a page in Play is
+  not lost to it, and the stray empty label under the bar is gone.
+
 ## 0.71.1
 
 - The render worker of 0.71.0 could not start Chromium, so no comparison, check or preview was

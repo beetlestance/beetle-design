@@ -100,6 +100,8 @@ Pieces every screen uses, so a screen only arranges them.
   closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
   left panel's flat row (Theme, Content), filled from edge to edge; its menu opens as the mouse rests
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
+  Only a mouse that moved there opens such a menu, so a button that comes under a resting pointer (the
+  bar widening under Play) opens none, and the next press on a live page reaches it.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
   It stands in the middle of the window on every view, designs and screenshots, and is never wider
@@ -294,6 +296,10 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   `finding=` or `cell=` link opens its problem or screen.
 
 ### The Checks list
+
+On a design, the panel's screens are inset rows, the chosen one ringed; a warning's word is amber as
+its mark is; and while the checks run a bar says how many states are opened, then how many
+combinations are checked.
 
 Both sides draw `features/checks` (`ChecksView.tsx`; `problems.ts` is the shape) and give it their
 screens, problems and how to show one, so switching sides moves no shared control. It stands in
@@ -501,6 +507,10 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   the foot of the states.
 - **Comments from earlier versions**, still in place, moved or gone, say where they are from, with
   **See it as it was** beside it and a small still picture of that version with the part outlined.
+  A card's first line is one row: where Edit, Delete and Resolve are offered too, **See it as it
+  was** stands under the picture instead, and a long "from …" is cut, told whole on its hover label.
+  **Copy link** says "Link copied." above the bottom bar; where the clipboard refuses, the link is
+  offered at the top right to copy by hand (`CopyCommentLink.tsx`).
   Visible historical comments ask the worker to locate the saved file, element ID and optional
   list row on the original version, state, profile, skin and viewport. The browser scales the
   outline with the image and revokes its object URL when the picture leaves. A
@@ -885,7 +895,9 @@ Every live screen in the design's Review and in a direction's can be looked at w
 The side panel's content row (`breakUi/ContentSelect.tsx`) opens **Content**, one flat menu: the
 design's profiles, then under **Break UI** **Worst case**, **Empty**, **One** and **Many**
 (`?content=worst|empty|one|many`), made from the chosen profile's fixture
-([sets](designs.md#content-kinds-and-sets)) without running anything, and after a line **Text at
+([sets](designs.md#content-kinds-and-sets)) without running anything (a content of the design's own,
+other than its first, with one of these names is listed once, in that set's place, and drawn from the
+design), and after a line **Text at
 200 %**, **Right to left** (when `design.json` says `rtl`) and **320 px**, which can be on together
 (`?at=text200,rtl,320`; `link.ts`). 320 px draws the screen as tall as the narrowest viewport is for
 its width. `profile` stays the design's own. The caption names the set and the conditions. Picking a size in the dock clears the three conditions; a
@@ -1187,7 +1199,8 @@ component is opened, unless the link names a comment or another panel; a closed 
 from one component to the next, and the top bar's comments button and `t` go to Comments. A comment
 can be started from either. Uses lists every kind, those not drawn too, as a row with its number of
 uses that folds open to the screens that use it, each with how often, a press opening it in Inspect.
-A component of one kind lists its screens directly; an unused one says "No screen uses it."
+A component of one kind lists its screens directly; an unused one says "No screen uses it." While
+comparing, a component's screens are listed directly whatever its kinds.
 
 A named kind's cell is at least as wide as its label, and cells wrap to rows. The frame keeps the chosen
 size's width, so the design is the one of that size; **Fit** scales to what is drawn, not to the page
@@ -1200,6 +1213,14 @@ rows counted from the profile's fixture, once for a version and profile, after t
 In Inspect a part a component draws names the component (press it to open it) and **Used on N
 screens**, which folds open to each screen with how often, a press opening it. The other uses on the
 page are outlined with a dashed line, and the chosen part is named "Button · used on 3 screens".
+
+### Messages on the stage
+
+What stands in the page's place keeps the stage's surround, with the drawn picture and no box of its
+own (`components/Message.tsx`): a design being opened, not there or not to be shown, a screen the
+version lacks, a state that does not load, a case one side lacks, and Matrix with no state left by
+its filters. Compare on variants with nothing to draw keeps the screens' panel and Compare's bar,
+its page modes off. A case the design lacks keeps the comments of the design's screen beside it.
 
 ### Folding sections
 

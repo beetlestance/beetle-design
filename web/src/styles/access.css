@@ -81,7 +81,7 @@
   grid-template-columns: minmax(0, 1.4fr) 180px minmax(0, 1.5fr) 120px 92px;
 }
 .ac-all {
-  grid-template-columns: minmax(0, 1.4fr) 130px minmax(0, 1.6fr) 120px 110px;
+  grid-template-columns: minmax(0, 1.4fr) 180px minmax(0, 1.6fr) 120px 110px;
 }
 .ac-wait {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 130px;
@@ -280,7 +280,7 @@
     grid-template-columns: minmax(200px, 2fr) 150px minmax(0, 1fr) 92px 84px;
   }
   .ac-all {
-    grid-template-columns: minmax(200px, 2fr) 116px minmax(0, 1fr) 92px 96px;
+    grid-template-columns: minmax(200px, 2fr) 176px minmax(0, 1fr) 92px 96px;
   }
   .ac-wait {
     grid-template-columns: minmax(200px, 1fr) minmax(0, 1.2fr) 130px;

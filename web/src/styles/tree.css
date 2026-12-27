@@ -179,7 +179,16 @@
 .st-selects {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
+}
+/* The panel's choices read as the design draws them: ink, and in the weight of a heading. */
+.st-selects .st-pick {
+  font-weight: var(--weight-strong);
+}
+.st-selects .st-pick-ico .ico {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
 }
 .st-pick {
   display: flex;
@@ -370,7 +379,11 @@
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
+  margin-block-start: var(--space-4);
   margin-inline: calc(-1 * var(--rail-pad));
+}
+.st-sec:first-child > .st-secbody {
+  padding-top: var(--space-6);
 }
 .st-sec {
   display: flex;
@@ -445,6 +458,9 @@
 }
 .dz-rail .st-line.is-head h2 {
   font-size: var(--font-size-12);
+}
+.st-line.is-head {
+  margin-block: var(--space-12) var(--space-8);
 }
 .st-line.is-head h2 span {
   letter-spacing: normal;

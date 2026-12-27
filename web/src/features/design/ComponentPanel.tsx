@@ -35,15 +35,16 @@ function KindRow({ kind }: { kind: Kind }) {
   );
 }
 
-/** Every kind, those not drawn too; one kind needs no row of its own. */
-function Uses({ uses }: { uses: ComponentUses }) {
+/** Every kind, those not drawn too; one kind needs no row of its own, and while comparing the
+    screens are listed whatever the kind. */
+function Uses({ uses, byScreen = false }: { uses: ComponentUses; byScreen?: boolean }) {
   if (uses.screens.length === 0)
     return (
       <Message small>
         <p>No screen uses it.</p>
       </Message>
     );
-  if (uses.kinds.length > 1) return uses.kinds.map((kind) => <KindRow key={kind.variant} kind={kind} />);
+  if (!byScreen && uses.kinds.length > 1) return uses.kinds.map((kind) => <KindRow key={kind.variant} kind={kind} />);
   return (
     <div className="ins-group ins-used is-flat">
       <ScreenLinks on={uses.screens} />
@@ -52,7 +53,8 @@ function Uses({ uses }: { uses: ComponentUses }) {
 }
 
 /** One component of a sheet, folding open to its kinds and screens. */
-function Member({ name, uses, open: named }: { name: string; uses: ComponentUses; open: boolean }) {
+function Member(props: { name: string; uses: ComponentUses; open: boolean; byScreen: boolean }) {
+  const { name, uses, open: named, byScreen } = props;
   const [open, setOpen] = useState(named);
   return (
     <div className="ins-group ins-used cp-member">
@@ -64,19 +66,21 @@ function Member({ name, uses, open: named }: { name: string; uses: ComponentUses
           <span className="sr-only">{uses.total === 1 ? ' use' : ' uses'}</span>
         </span>
       </button>
-      {open && <Uses uses={uses} />}
+      {open && <Uses uses={uses} byScreen={byScreen} />}
     </div>
   );
 }
 
 /** A sheet lists each of its components, the one the link names open. */
-function PageUses({ page, name, index }: { page: ComponentPage; name: string; index: ComponentIndex }) {
+function PageUses(props: { page: ComponentPage; name: string; index: ComponentIndex; byScreen: boolean }) {
+  const { page, name, index, byScreen } = props;
   const uses = index.get(name);
-  if (!page.sheet) return uses && <Uses key={name} uses={uses} />;
+  if (!page.sheet) return uses && <Uses key={name} uses={uses} byScreen={byScreen} />;
   return page.names.map((member) => {
     const found = index.get(member);
     // Made anew when the link comes to name it, so that it opens.
-    return found && <Member key={`${member} ${member === name}`} name={member} uses={found} open={member === name} />;
+    const open = member === name;
+    return found && <Member key={`${member} ${open}`} {...{ name: member, uses: found, open, byScreen }} />;
   });
 }
 
@@ -87,6 +91,8 @@ export function ComponentPanel(props: {
   index: ComponentIndex;
   reviewing: Reviewing;
   elements: Anchor[];
+  /** While comparing. */
+  byScreen?: boolean;
 }) {
   const { workspace, page, name, index, reviewing, elements } = props;
   const { panel, setPanel, writing } = reviewing;
@@ -124,7 +130,7 @@ export function ComponentPanel(props: {
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <PageUses page={page} name={name} index={index} />
+          <PageUses {...{ page, name, index }} byScreen={props.byScreen ?? false} />
           <ApproveFoot />
         </section>
       )}

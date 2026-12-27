@@ -91,7 +91,7 @@ const PATHS = {
   ),
   fit: <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />,
   width: <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" />,
-  focus: <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />,
+  focus: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
   comment: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
   sidebar: <path d="M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM9 4v16" />,
   checks: (
@@ -115,7 +115,7 @@ const PATHS = {
   component: (
     <path d="M12 3l3.5 3.5L12 10 8.5 6.5zM6.5 8.5L10 12l-3.5 3.5L3 12zM17.5 8.5L21 12l-3.5 3.5L14 12zM12 14l3.5 3.5L12 21l-3.5-3.5z" />
   ),
-  lines: <path d="M4 6h16M4 12h16M4 18h10" />,
+  lines: <path d="M2 5h20M2 12h20M2 19h20" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   copy: (
     <>
