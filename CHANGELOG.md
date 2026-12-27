@@ -7,7 +7,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - Play has **View as**: a design may name up to 10 people in `flows.json`, each with a start and the places that
   differ for them. The page says "Not drawn for <name>" where nothing is drawn for that person.
-- The bottom bar stands in the middle of the window.
+- The bottom bar stands in the middle of the window, and the side panels end as far above it as they start below the
+  top bars.
 
 ## 0.67.0
 
