@@ -53,14 +53,18 @@
   color: var(--body);
   font-size: var(--font-size-12);
 }
+/* Drawn as a line of text; pointed at or focused, the underline shows it can be pressed. */
 .fd-show {
   border: 0;
   background: none;
   padding: 0;
   color: inherit;
   font: inherit;
-  text-decoration: underline;
   cursor: pointer;
+}
+.fd-show:hover,
+.fd-show:focus-visible {
+  text-decoration: underline;
 }
 .fd-show[aria-pressed='true'] {
   color: var(--ink);
@@ -73,4 +77,9 @@
   align-items: center;
   height: 36px;
   white-space: nowrap;
+}
+
+/* A review that could not be read: in the middle of the panel, not beside Screen and State. */
+.msg.cm-unread p {
+  color: var(--fail);
 }

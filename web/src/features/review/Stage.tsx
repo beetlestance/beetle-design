@@ -44,6 +44,7 @@ function ShotFigure({ model, item, shot, prefs, highlight, pins, caption }: Figu
         picture={picture}
         alt={`Screenshot of ${shotName(model, item, shot)}`}
         size={prefs.size}
+        alone={alone}
       >
         <FindingMarks model={model} shot={shot} highlight={highlight} />
         {pins?.(true)}

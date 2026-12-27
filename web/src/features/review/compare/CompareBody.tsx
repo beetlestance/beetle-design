@@ -19,7 +19,7 @@ export interface CompareBodyProps {
   shot: Shot | undefined;
   prefs: ViewPrefs;
   highlight: string | undefined;
-  pins: (place: boolean) => ReactNode;
+  pins: (place: boolean, of?: Shot) => ReactNode;
   onShot: (id: string) => void;
   /** Leaves a removed capture for the case on screen. */
   onLeaveRemoved: () => void;

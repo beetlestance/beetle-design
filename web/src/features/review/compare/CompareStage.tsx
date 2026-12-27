@@ -12,6 +12,7 @@ import { capturePick, CompareChip, RegionsNote, slotName } from './CompareStatus
 import { Diff } from './Diff.js';
 import { capturePicture, dims, type Pair } from './matching.js';
 import { drawnRegions, RegionMarks } from './Regions.js';
+import { CaptureGrid } from './CaptureGrid.js';
 import { Swipe, unionOf, type Side } from './Swipe.js';
 import type { Comparing } from './useComparing.js';
 import { Message } from '../../../components/Message.js';
@@ -23,8 +24,9 @@ export interface StageProps {
   pair: Pair;
   prefs: ViewPrefs;
   highlight?: string | undefined;
-  /** Comment pins over After; `place` is whether a click there pins a new comment. */
-  pins: (place: boolean) => ReactNode;
+  /** Comment pins over an After capture, the one on screen unless `of`; `place` is whether a
+      click there pins a new comment. */
+  pins: (place: boolean, of?: Shot) => ReactNode;
   onShot: (id: string) => void;
 }
 
@@ -70,15 +72,16 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
   const side = sides(props).after;
   const regions = outlines ? drawnRegions(cmp.regions.data) : [];
   const beside = cmp.mode !== 'alone';
+  const added = beside && pair.kind === 'added';
   const pick = capturePick('After', cmp, pair, props.onShot);
   return (
     <Figure
       box={side.picture}
       common={common}
-      caption={withPick(beside ? side.label : undefined, pick)}
+      caption={withPick(beside ? (added ? `${side.label} · Added` : side.label) : undefined, pick)}
       aside={beside ? sizeIf(pair.after, pair.before) : undefined}
-      // An ambiguous slot says so above both pictures: beside the choice of capture it does not fit.
-      note={pair.kind !== 'ambiguous' || !beside ? <CompareChip cmp={cmp} removed={false} /> : undefined}
+      // An ambiguous slot says so above both pictures, and an added one in the name itself.
+      note={added || (pair.kind === 'ambiguous' && beside) ? undefined : <CompareChip cmp={cmp} />}
     >
       <ShotImage key={side.picture.src} picture={side.picture} alt={side.alt} size={prefs.size}>
         <FindingMarks model={model} shot={pair.after} highlight={highlight} />
@@ -124,7 +127,7 @@ function BothSkins(props: StageProps & { other: Shot }) {
       common={common}
       caption={withPick(labelOf(model.skins, pair.after.skin), capturePick('After', props.cmp, pair, props.onShot))}
       aside={sizeIf(pair.after, other)}
-      note={<CompareChip cmp={props.cmp} removed={false} />}
+      note={<CompareChip cmp={props.cmp} />}
     >
       <ShotImage key={after.picture.src} picture={after.picture} alt={after.alt} size={prefs.size}>
         <FindingMarks model={model} shot={pair.after} highlight={highlight} />
@@ -166,7 +169,7 @@ function Shown(props: StageProps) {
       <AfterFigure key="a" {...props} common={common} outlines={false} />,
     ];
   if (cmp.mode === 'swipe' && before) {
-    const note = <CompareChip cmp={cmp} removed={false} />;
+    const note = <CompareChip cmp={cmp} />;
     const overlay = (
       <>
         {pins(false)}
@@ -191,16 +194,21 @@ function Shown(props: StageProps) {
 export function CompareStage(props: StageProps) {
   const { cmp, pair, prefs } = props;
   const single = cmp.mode === 'alone' || (cmp.mode === 'swipe' && pair.before);
+  const grid = cmp.mode === 'beside' && pair.kind === 'ambiguous';
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
       {pair.kind === 'ambiguous' && !single && cmp.mode !== 'skins' && (
         <p className="cmp-over">
-          <CompareChip cmp={cmp} removed={false} />
+          <CompareChip cmp={cmp} />
         </p>
       )}
-      <div className={single ? 'rv-single' : 'rv-pair'}>
-        <Shown {...props} />
-      </div>
+      {grid ? (
+        <CaptureGrid {...props} />
+      ) : (
+        <div className={single ? 'rv-single' : 'rv-pair'}>
+          <Shown {...props} />
+        </div>
+      )}
       {pair.kind === 'changed' && <RegionsNote regions={cmp.regions} />}
     </div>
   );

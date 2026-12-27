@@ -273,7 +273,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (right, else left, above, below) between the top and bottom bars, clear of the side panels
   where a side allows, else over one; with no side free, in the corner farthest from the pressed
   point (`useBesideChosen.ts`, `place.ts`, shared with a finding's details). On a screenshot it
-  keeps 60 px around the point clear; on a design, the element's box.
+  keeps 60 px around the point clear; on a design, the element's box. It is drawn outside the
+  stage, so it is above the side panels where it has to cover one.
+  A screenshot's image that fails says so in its place, with **Retry**. A review that cannot be read
+  is said in the middle of the Comments tab, and in a banner when the installation does not answer.
 - **Accessibility**: opening another case is announced ("State 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`. It rings the part it explains and dims nothing; the open panel stays, so the picture keeps its size.

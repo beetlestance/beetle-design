@@ -10,7 +10,7 @@ import type { ReviewModel } from './model.js';
 import { revisionRows, sourceOf, useRevisionName } from './revisions.js';
 import { withChange } from './ScreenTabs.js';
 
-const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** A row that says the list is being read, or could not be, and the way to more of it. */

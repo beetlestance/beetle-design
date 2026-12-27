@@ -12,9 +12,21 @@ import { StopComparing, type Tray } from './Dock.js';
 import { useRevisionName } from './revisions.js';
 import type { ScreenState } from './ReviewBody.js';
 
+/** The comparison could not be fetched: its ways stay, off, until Retry brings it. */
+function failedTray(options: Tray['options']): Tray {
+  const why = 'the comparison could not be loaded';
+  return {
+    label: 'Comparison (b)',
+    options: options.map((o) => ({ ...o, title: `${o.label}: ${why}`, disabled: true })),
+    shown: 'beside',
+    onPick: () => undefined,
+  };
+}
+
 /** While comparing, the dock's tray compares with Before. */
 function trayOf(compare: ReturnType<typeof useComparing>): Tray | undefined {
   const cmp = compare.active;
+  if (cmp?.state === 'failed') return failedTray(cmp.options);
   if (!cmp || cmp.state !== 'ready') return undefined;
   return {
     label: `Comparison with Before ${cmp.labels.before} (b)`,

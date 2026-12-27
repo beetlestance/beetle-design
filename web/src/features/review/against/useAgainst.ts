@@ -45,6 +45,8 @@ export interface DesignSide {
   reason?: string;
   /** What the reason rests on, where the reason itself is the heading. */
   detail?: string;
+  /** The version has no such state: the stage says so in place of both sides. */
+  absent?: boolean;
 }
 
 /** The pair's screen and state in this version. */
@@ -118,8 +120,10 @@ function lookIn(design: Design, shown: Shown, profile: string | null) {
     ...(detail && { detail }),
   });
   const at = stateIn(design, ref);
-  if (!at && ref === undefined) return no(unmatched(shown.id));
-  if (!at) return no('This version does not have this state', `No state of the design is named “${ref}”.`);
+  if (!at) {
+    const why = ref === undefined ? unmatched(shown.id) : `No state of the design is named “${ref}”.`;
+    return { ...no('This version does not have this state', why), absent: true };
+  }
   const none = (axis: 'skin' | 'viewport') =>
     `No ${axis} of the design has the id “${ids[axis]}”. Use the design’s ${axis} ids and upload again.`;
   if (!skin) return no(none('skin'));

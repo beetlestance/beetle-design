@@ -108,6 +108,22 @@
 :is(.rv-pair, .rv-stage.is-comparing) .rv-fig figcaption {
   font-weight: var(--weight-regular);
 }
+/* An ambiguous slot's captures, a row for each: in the middle of the stage, from its top once
+   they are taller. */
+.rv-stage:has(> .cmp-grid) {
+  display: flex;
+  flex-direction: column;
+}
+.rv-stage:has(> .cmp-grid) > .cmp-over {
+  margin-top: auto;
+}
+.cmp-grid {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-bottom: auto;
+}
 /* What an ambiguous slot is, over its pair. */
 .cmp-over {
   display: flex;

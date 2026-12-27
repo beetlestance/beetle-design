@@ -1,3 +1,5 @@
+import { ApiError } from '../../app/api.js';
+import { useEffect } from 'react';
 import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
@@ -9,9 +11,20 @@ import { pointSentence } from './pinPlace.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import { newlyFixed, type SaveNote } from './useReview.js';
 
-/** The failed save's banner: what was not saved and why, each refused problem, Try again when it
-    may help, and a quiet Dismiss. */
+function useEscape(run: () => void) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) run();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+}
+
+/** The failed save's banner: what was not saved and why, each refused problem, and Try again
+    when it may help, else a quiet Dismiss. Escape dismisses either. */
 function SaveFailed({ note, saver }: { note: SaveNote; saver: Commenting['saver'] }) {
+  useEscape(saver.clearNote);
   return (
     <Banner
       tone="fail"
@@ -22,15 +35,17 @@ function SaveFailed({ note, saver }: { note: SaveNote; saver: Commenting['saver'
               Try again
             </button>
           )}
-          <button
-            type="button"
-            className="icon-btn banner-close"
-            aria-label="Dismiss"
-            {...tip('Dismiss')}
-            onClick={saver.clearNote}
-          >
-            <Icon name="close" />
-          </button>
+          {!note.retry && (
+            <button
+              type="button"
+              className="icon-btn banner-close"
+              aria-label="Dismiss"
+              {...tip('Dismiss')}
+              onClick={saver.clearNote}
+            >
+              <Icon name="close" />
+            </button>
+          )}
         </>
       }
     >
@@ -76,13 +91,15 @@ function sentenceOf(work: Commenting, links: CommentLinks): { text: string | und
   return { text: links.unknown ? UNKNOWN_COMMENT : undefined, tone: 'warn' };
 }
 
-/** `unread`: the Comments tab says so itself. One banner at a time: a failed save, a review that could not be loaded, or one changed outside
+/** `unread`: the Comments tab says why itself. One banner at a time: a failed save, a review that could not be loaded, or one changed outside
     this browser, in that order. */
 function SaveBanner({ work, unread }: { work: Commenting; unread: boolean }) {
   const { note } = work.saver;
   if (note?.tone === 'fail') return <SaveFailed note={note} saver={work.saver} />;
   if (!work.review.isError) return <Changed work={work} />;
-  if (unread) return null;
+  // The tab gives the reason; the banner says it is the installation.
+  const unreachable = work.review.error instanceof ApiError && work.review.error.code === 'unreachable';
+  if (unread && !unreachable) return null;
   return (
     <Banner
       tone="fail"
@@ -92,7 +109,11 @@ function SaveBanner({ work, unread }: { work: Commenting; unread: boolean }) {
         </button>
       }
     >
-      Comments and decisions could not be loaded: {(work.review.error as Error).message}
+      {unread ? (
+        'Beetle Design is not answering'
+      ) : (
+        <>Comments and decisions could not be loaded: {(work.review.error as Error).message}</>
+      )}
     </Banner>
   );
 }
