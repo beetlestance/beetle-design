@@ -49,6 +49,7 @@ export interface Design {
   versionId: string;
   /** The project whose results are kept for it (results.ts). */
   project?: string;
+  direction?: string;
   file: DesignFile;
   screens: ScreenDef[];
   tokens: LoadPayload['tokens'];

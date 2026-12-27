@@ -15,6 +15,7 @@ const FOCUSABLE =
 interface Answering {
   /** One selector with its states taken out: whom the rule can reach. */
   selector: string;
+  required: string | undefined;
   /** It answers only while the element itself has the focus: nothing to one that cannot have it. */
   focused: boolean;
   /** Which states and pseudo-element it was for. */
@@ -55,7 +56,7 @@ function lastCompound(selector: string): string {
 const under = (selector: string, parent: string) =>
   parent && selector.includes('&') ? selector.replaceAll('&', `:is(${parent})`) : selector;
 
-type Reach = Pick<Answering, 'selector' | 'focused' | 'states'>;
+type Reach = Pick<Answering, 'selector' | 'required' | 'focused' | 'states'>;
 
 /** Whether a selector asks for the focus, and nothing else, of the very element it reaches. A design's
     bare `:focus-visible` rule reaches every element, wrappers too, and only those that take the
@@ -65,6 +66,15 @@ function onlyFocused(selector: string): boolean {
   const asked = [...selector.matchAll(STATE)].map((m) => m[1]);
   if (asked.length === 0 || /:(has|not)\(/.test(own)) return false;
   return asked.every((s) => s === 'focus' || s === 'focus-visible') && [...own.matchAll(STATE)].length === asked.length;
+}
+
+// Only index an explicit class on the subject. Keep document queries for
+// escaped syntax, scope-sensitive selectors and ambiguous selector lists.
+function requiredClass(selector: string): string | undefined {
+  if (/[\\&]|:scope|\/\*|[^\x20-\x7e]/i.test(selector)) return;
+  const plain = selector.replace(/"[^"]*"|'[^']*'/g, '""');
+  if (split(plain, ',').length !== 1) return;
+  return /^(?:[a-z][\w-]*)?\.([a-z_][\w-]*)(?=$|[.#:[])/i.exec(lastCompound(plain))?.[1];
 }
 
 /* A selector list says the same every time, and the pages of a design share most of them. */
@@ -79,9 +89,19 @@ function reachOf(list: string): Reach[] {
       const states = [...one.matchAll(STATE), ...one.matchAll(PSEUDO)].map((m) => m[0]);
       if (states.every((s) => s.startsWith('::'))) return [];
       const selector = one.replace(PSEUDO, '').replace(STATE, ':is(*)');
-      return [{ selector, focused: onlyFocused(one), states: [...new Set(states)].sort().join('') }];
+      return [
+        {
+          selector,
+          required: requiredClass(selector),
+          focused: onlyFocused(one),
+          states: [...new Set(states)].sort().join(''),
+        },
+      ];
     });
-    const bytes = 128 + list.length * 2 + found.reduce((n, r) => n + 96 + 2 * (r.selector.length + r.states.length), 0);
+    const bytes =
+      128 +
+      list.length * 2 +
+      found.reduce((n, r) => n + 128 + 2 * (r.selector.length + r.states.length + (r.required?.length ?? 0)), 0);
     if (retained + bytes > 256 * 1024) {
       taken.clear();
       retained = 0;
@@ -94,10 +114,12 @@ function reachOf(list: string): Reach[] {
   return found;
 }
 
+const splitSelectors = (list: string) => split(list, ',');
 function read(rules: CSSRuleList, parent: string, out: Answering[], boxes: Boxes) {
   for (const rule of rules) {
     if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) continue;
     boxes.rule(rule, Boolean(parent));
+    boxes.generated.rule(rule, Boolean(parent), splitSelectors);
     if (rule instanceof CSSStyleRule) {
       const selector = under(rule.selectorText, parent);
       const reach = reachOf(selector);
@@ -136,25 +158,52 @@ function reached(selector: string): Iterable<Element> {
 
 export type Interactions = (el: Element, computed: CSSStyleDeclaration) => string[];
 
-/** Reads the page's rules once; answers, for an element, those that answer a hand. */
+function add<K>(map: Map<K, Answering[]>, key: K, rule: Answering) {
+  const list = map.get(key);
+  if (list) list.push(rule);
+  else map.set(key, [rule]);
+}
+
+// An invalid selector is ignored, just as in reached().
+function matches(el: Element, rule: Answering) {
+  try {
+    return el.matches(rule.selector);
+  } catch {
+    return false;
+  }
+}
+
+/** Match class candidates during the fingerprint walk, only on boxes that
+    contribute to it. The browser still evaluates the entire selector. */
 export function interactionStyles(boxes: Boxes): Interactions {
   const rules: Answering[] = [];
   for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) read(sheet.cssRules, '', rules, boxes);
-  const by = new Map<Element, Answering[]>();
-  const matches = new Map<string, Iterable<Element>>();
+  const universal: Answering[] = [];
+  const byClass = new Map<string, Answering[]>();
+  const byElement = new Map<Element, Answering[]>();
+  const queries = new Map<string, Iterable<Element>>();
   for (const rule of rules) {
-    const elements = matches.get(rule.selector) ?? reached(rule.selector);
-    matches.set(rule.selector, elements);
-    for (const el of elements) {
-      if (rule.focused && !el.matches(FOCUSABLE)) continue;
-      const found = by.get(el);
-      if (found) found.push(rule);
-      else by.set(el, [rule]);
+    if (rule.selector === ':is(*)') {
+      universal.push(rule);
+      continue;
     }
+    if (rule.required && document.compatMode === 'CSS1Compat') {
+      add(byClass, rule.required, rule);
+      continue;
+    }
+    const elements = queries.get(rule.selector) ?? reached(rule.selector);
+    queries.set(rule.selector, elements);
+    for (const el of elements) add(byElement, el, rule);
   }
   return (el, computed) => {
-    const found = by.get(el);
-    if (!found) return [];
-    return [...new Set(found.flatMap((rule) => declarations(rule, computed)))].sort();
+    const found = universal.concat(byElement.get(el) ?? []);
+    for (const name of el.classList) {
+      const candidates = byClass.get(name);
+      if (candidates) for (const rule of candidates) if (matches(el, rule)) found.push(rule);
+    }
+    if (!found.length) return [];
+    const focusable = el.matches(FOCUSABLE);
+    const values = found.flatMap((rule) => (rule.focused && !focusable ? [] : declarations(rule, computed)));
+    return [...new Set(values)].sort();
   };
 }

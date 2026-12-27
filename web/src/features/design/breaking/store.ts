@@ -6,15 +6,15 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Schema } from '@beetle-design/contracts';
 import type { Condition } from '../../../../frame/protocol.js';
 import type { Design, ScreenDef } from '../model.js';
-import { thisBrowser } from '../../../app/browser.js';
-import { askFor, keep, keptUnder, useKeptChanges } from '../results.js';
+
+import { askFor, keptUnder, useKeptChanges } from '../results.js';
 import { stampOf } from '../stamp.js';
 
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
 import { placesOf } from './places.js';
 import type { Run } from './results.js';
 import { withUses } from './rounds.js';
-import { runScreen } from './run.js';
+import { analyse } from '../analysis.js';
 import { profileOf, screenContent, type ScreenContent } from './screen.js';
 
 /** One press of Break it; its results count until it is stopped. */
@@ -68,15 +68,11 @@ const tell = () => {
   for (const changed of listeners) changed();
 };
 
-function put({ design, stamp, stopped }: Job, change: Partial<Run>) {
+function put({ stamp, stopped }: Job, change: Partial<Run>) {
   const run = runs.get(stamp);
   if (!run || stopped) return;
   const next = { ...run, ...change };
   runs.set(stamp, next);
-  // One stopped before it found or finished anything is not worth keeping.
-  const ended = next.state === 'done' || (next.state === 'stopped' && (next.done > 0 || next.findings.length > 0));
-  if (ended && design.project !== undefined)
-    keep(design.project, nameOf(stamp), { browser: thisBrowser, result: next });
   tell();
 }
 
@@ -94,12 +90,16 @@ function stop(job: Job) {
 
 async function go(job: Job) {
   try {
-    await runScreen(job.design, job.screen, contentOf(job.design, job.screen), {
-      stopped: () => job.stopped,
-      update: (change) => put(job, change),
-      onStop: (close) => (job.close = close),
+    put(job, { state: 'running' });
+    const stop = new AbortController();
+    job.close = () => stop.abort();
+    const { results } = await analyse(job.design, { kind: 'break', screen: job.screen.id }, stop.signal, (partial) => {
+      const progress = partial.results.find((r) => r.name === nameOf(job.stamp));
+      if (progress) put(job, progress.result as unknown as Run);
     });
-    put(job, { state: 'done' });
+    const answer = results.find((r) => r.name === nameOf(job.stamp));
+    if (!answer) throw new Error('No run returned');
+    put(job, { ...(answer.result as unknown as Run), browser: answer.browser });
   } catch (error) {
     // One screen that cannot be looked at, or whose page stops answering, does not stop the others.
     put(job, { state: 'failed', reason: (error as Error).message });

@@ -10,12 +10,13 @@ import {
   ensureStored,
   readDesignFiles,
   storeFiles,
-  textOf,
+  designManifest,
+  openManifest,
+  type Manifest,
   versionPattern,
   withoutFiles,
   type DesignDeps,
 } from './design.js';
-import { inParallel } from './in-parallel.js';
 
 export interface WorkspaceDeps extends DesignDeps {
   directions: DirectionStore;
@@ -46,10 +47,9 @@ export async function openDirection(deps: WorkspaceDeps, project: string, id: st
   return directionClosed();
 }
 
-/** Every file of a version (an id or `head`) of the place, as text. */
-export async function readFiles(deps: WorkspaceDeps, at: Place, versionId: string): Promise<Outcome<VersionFiles>> {
+export async function readManifest(deps: WorkspaceDeps, at: Place, versionId: string): Promise<Outcome<Manifest>> {
   const { project, direction } = at;
-  if (direction === undefined) return readDesignFiles(deps, project, versionId);
+  if (direction === undefined) return designManifest(deps, project, versionId);
   if (!versionPattern.test(versionId)) return fail(400, 'invalid_request', 'Need a version id or head.');
   const found = await findDirection(deps, project, direction);
   if (!found.ok) return found;
@@ -58,11 +58,13 @@ export async function readFiles(deps: WorkspaceDeps, at: Place, versionId: strin
   if (!checkpoint || !start) return fail(404, 'version_not_found', 'No such version of this direction.');
   const { changes, ...version } = checkpoint;
   const refs = withChanges(new Map(start.files.map((f) => [f.path, f])), changes, (path, sha256) => ({ path, sha256 }));
-  const files = await inParallel([...refs.values()], async (file) => ({
-    ...file,
-    text: await textOf(deps, file.sha256),
-  }));
-  return { ok: true, value: { version, files } };
+  return { ok: true, value: { version, files: [...refs.values()] } };
+}
+
+/** Every file of a version (an id or `head`) of the place, as text. */
+export async function readFiles(deps: WorkspaceDeps, at: Place, versionId: string): Promise<Outcome<VersionFiles>> {
+  const manifest = await readManifest(deps, at, versionId);
+  return manifest.ok ? { ok: true, value: await openManifest(deps, manifest.value) } : manifest;
 }
 
 export interface NextCheckpoint {

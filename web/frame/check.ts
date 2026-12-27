@@ -1,5 +1,4 @@
-/* The check frame's one script: the live frame's runtime with the checks, so axe-core loads only
-   where checks run. It reads the rendered page (DOM and computed styles), never the source. */
+/* The worker reads the rendered DOM and computed styles after comparison. */
 import { accessibility } from './checks/accessibility.js';
 import { commonProblems, looked } from './checks/look.js';
 import { once } from './checks/measures.js';
@@ -10,7 +9,7 @@ import { readStyles } from './checks/styles.js';
 import { styleTokens } from './checks/styleTokens.js';
 import { computedTokens, statusTones, tokenDrift } from './checks/tokens.js';
 import { explain } from './fix/explain.js';
-import { listen } from './listen.js';
+
 import type { Checked, CheckWanted, LoadPayload } from './protocol.js';
 
 async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, styles }: CheckWanted): Promise<Checked> {
@@ -33,4 +32,4 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
   });
 }
 
-listen({ check, looked, explain });
+export const checkPage = { check, looked, explain };

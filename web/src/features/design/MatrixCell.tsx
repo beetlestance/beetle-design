@@ -1,12 +1,10 @@
-/* One Matrix cell: a state in one skin and viewport. Its page is one of the grid's pooled frames
-   (`pool.ts`), laid over it while it is near the screen and for as long after as no other cell
-   needs the frame. */
-import { memo, useMemo } from 'react';
+/* The row window owns the cells; only visible images get a source. */
+import { memo, useCallback } from 'react';
+import type { MatrixImages } from './matrixImages.js';
 import { Link } from 'react-router-dom';
 import type { Frame } from '../review/useViewPrefs.js';
-import { usePooled } from './FramePool.js';
-import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
-import type { FramePoolStore } from './pool.js';
+import { screenPreview } from './preview.js';
+import { type Design, type ScreenDef, type StateDef } from './model.js';
 
 export const CELL_HEIGHT = 150;
 
@@ -28,45 +26,43 @@ export interface CellProps {
   /** Where Review opens this cell. */
   to: string;
   label: string;
-  pool: FramePoolStore;
+  images: MatrixImages;
   /** At Fit, how a page stands in its cell; undefined once zoomed. */
   frame?: Frame | undefined;
   /** The cell's id, for the magnifier. */
   cell: string;
 }
 
-/** What the cell has drawn, or why it cannot be; nothing for a state the profile does not claim. */
-function useDrawing(props: CellProps, claimed: boolean) {
-  const { design, screen, state, profile, skin, viewport, label } = props;
-  const drawing = useMemo(
-    () => (claimed ? drawingOf(design, { screen, state, profile, skin }) : undefined),
-    [claimed, design, screen, state, profile, skin],
-  );
-  const spec = useMemo(
-    () => (drawing?.ok ? { payload: drawing.payload, viewport, label, screen: screen.id, skin } : undefined),
-    [drawing, viewport, label, screen.id, skin],
-  );
-  return { spec, failed: drawing && !drawing.ok ? drawing.reason : undefined };
-}
-
 function Cell(props: CellProps) {
-  const { screen, profile, viewport, to, label, reference, frame, cell, pool } = props;
-  const claimed = screen.profiles.includes(profile);
-  const { spec, failed } = useDrawing(props, claimed);
-  const ref = usePooled(pool, spec);
+  const { screen, profile, viewport, to, label, reference, frame, cell, images } = props;
+  const src = screen.profiles.includes(profile) ? screenPreview(props.design, props) : undefined;
+  const ref = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (image && src) return images.watch(image, { src, viewport, frame });
+    },
+    [images, src, viewport, frame],
+  );
   // What `height / reference` of the page's own width would be, so a pinch starts at that factor.
   const pageWidth = (viewport.width * reference) / viewport.height;
   return (
-    <div
-      ref={ref}
-      className={failed ? 'dz-cell' : 'dz-cell is-idle'}
-      data-w={pageWidth}
-      data-cell={cell}
-      style={frame ? undefined : cellSize(viewport)}
-    >
-      {!claimed && <span className="dz-ph">Not claimed</span>}
-      {claimed && <span className="dz-ph">{failed ?? 'Drawn when scrolled to'}</span>}
-      {claimed && <Link className="dz-open" to={to} aria-label={`Open ${label}`} />}
+    <div className="dz-cell is-idle" data-w={pageWidth} data-cell={cell} style={frame ? undefined : cellSize(viewport)}>
+      {src ? (
+        <>
+          <span className="dz-ph">Drawn when scrolled to</span>
+          <img
+            key={src}
+            ref={ref}
+            alt="Preview unavailable"
+            className="dz-cell-page"
+            style={{ objectFit: frame === 'crop' ? 'cover' : 'contain' }}
+            onLoad={images.finished}
+            onError={images.finished}
+          />
+          <Link className="dz-open" to={to} aria-label={`Open ${label}`} />
+        </>
+      ) : (
+        <span className="dz-ph">Not claimed</span>
+      )}
     </div>
   );
 }

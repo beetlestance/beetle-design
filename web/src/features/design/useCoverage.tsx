@@ -1,20 +1,14 @@
+import { analyse } from './analysis.js';
 /* Which combinations load: every screen × state × claimed profile of a version, one after another. Each
    is put together as the frame's runtime does to draw it (frame/render.ts), without the styles and
    the layout, so it needs no frame and no second copy of the design. A version never changes, so its
    results are kept with the design and by the installation (results.ts). */
 import { rememberFailures } from './coverageSummary.js';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { unstamp } from '../../../frame/expand.js';
-import { analyse } from './structure.js';
-import { count, yieldWork } from './background.js';
-import { openTargets } from '../../../frame/address.js';
-import { reasonOf, NO_TARGET } from '../../../frame/render.js';
-import { thisBrowser } from '../../app/browser.js';
 import type { FrameResult } from './LiveFrame.js';
-import { parseComponent, parseMarkup } from './markup.js';
-import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
+import { type Design, type ScreenDef, type StateDef } from './model.js';
 import { quiet } from './quiet.js';
-import { askFor, isKnown, keep, keptUnder, useKeptChanges } from './results.js';
+import { askFor, isKnown, keptUnder, useKeptChanges } from './results.js';
 import { stampOf } from './stamp.js';
 
 export interface Combination {
@@ -94,17 +88,6 @@ function record(answers: Answers, key: string, result: FrameResult, now: boolean
 const nameOf = (design: Design, { screen, state, profile }: Combination) =>
   ['c', stampOf(design, screen, profile), state.id, 'load'].join('|');
 
-/** The longest reason the installation keeps. */
-const REASON_MAX = 500;
-
-/** A failure of the reading itself says nothing of the design, so it is not kept. */
-function keepLoad(design: Design, combo: Combination, { ok, reason }: FrameResult) {
-  if (design.project === undefined || reason?.startsWith('the runtime failed')) return;
-  const result = { loads: ok, reason: reason?.slice(0, REASON_MAX) ?? null, findings: [], dropped: 0 };
-  keep(design.project, nameOf(design, combo), { browser: thisBrowser, result });
-}
-
-/** Takes up what was kept of these, asking for what has not been asked for. */
 function takeUp(design: Design, answers: Answers, combos: readonly Combination[]) {
   const { project } = design;
   if (project === undefined) return;
@@ -129,83 +112,50 @@ function takeUp(design: Design, answers: Answers, combos: readonly Combination[]
 const toDraw = (design: Design, answers: Answers, combo: Combination) =>
   !answers.all.has(combo.key) && (design.project === undefined || isKnown(design.project, nameOf(design, combo)));
 
-/** Answers why a combination does not load, or null. A screen is put together once for a profile:
-    what a state adds is only the element it opens. Only one screen's pages are held. */
-// Kept locally for this exact parsed design only. Older saved Coverage
-// results and the DOM fallback still get a full Formatting scan.
-const clean = new WeakMap<Design, Set<string>>();
-export const cleanText = (design: Design, key: string) => clean.get(design)?.has(key) === true;
-interface PageIndex {
-  cleanText?: boolean;
-  targets: ReadonlySet<string>;
-  reason: string | null;
-}
-const loadFailure = (page: PageIndex, open: string | null) =>
-  page.reason ?? (open === null || page.targets.has(open) ? null : NO_TARGET(open));
-function loadReasons(design: Design) {
-  let held: { screen: string; pages: Map<string, PageIndex> } | undefined;
-  return async ({ screen, state, profile, key }: Combination, signal: AbortSignal) => {
-    const drawing = drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' });
-    if (!drawing.ok) return drawing.reason;
-    const { payload } = drawing;
-    if (held?.screen !== screen.id) held = { screen: screen.id, pages: new Map() };
-    let page = held.pages.get(profile);
-    if (!page) {
-      const report = await analyse(payload, signal);
-      signal.throwIfAborted();
-      if (report) {
-        page = report;
-        count('coverage worker');
-      } else {
-        const start = performance.now();
-        const root = parseMarkup(payload.screen);
-        unstamp(root);
-        const reason = reasonOf({ ...payload, open: null, key: 0 }, root, parseComponent);
-        page = { targets: openTargets(root, payload.screenPath), reason };
-        count('coverage DOM', performance.now() - start);
-      }
-      held.pages.set(profile, page);
-    }
-    if (page.cleanText) {
-      const keys = clean.get(design) ?? new Set<string>();
-      keys.add(key);
-      clean.set(design, keys);
-    }
-    return loadFailure(page, payload.open);
-  };
-}
-
-// Bound main-thread work per turn. Nearby states can share the parsed page without a
-// React commit and a fresh timer for each one.
 function Pass({ design, combos }: { design: Design; combos: Combination[] }) {
   const answers = answersOf(design);
   const kept = useKeptChanges(design.project, 'coverage');
-  const loadReason = useMemo(() => loadReasons(design), [design]);
   useEffect(() => {
     takeUp(design, answers, combos);
     const controller = new AbortController();
     const { signal } = controller;
     async function pass() {
-      let until = 0;
       for (const combo of combos) {
-        if (performance.now() >= until) {
-          await yieldWork();
-          await quiet(undefined, signal);
-          until = performance.now() + 5;
-        }
         if (!toDraw(design, answers, combo)) continue;
-        const reason = await loadReason(combo, signal);
+        await quiet(undefined, signal);
+        const { screen, profile } = combo;
+        const { results } = await analyse(design, { kind: 'coverage', screen: screen.id, profile }, signal);
         if (signal.aborted) return;
-        const result = { ok: reason === null, reason, ms: 0 };
-        keepLoad(design, combo, result);
-        record(answers, combo.key, result, answers.all.size + 1 >= combos.length);
+        const byName = new Map(results.map((r) => [r.name, r.result]));
+        for (const state of screen.states) {
+          const key = comboKey(screen.id, state.id, profile);
+          if (answers.all.has(key)) continue;
+          const result = byName.get(nameOf(design, { screen, state, profile, key }));
+          if (!result || !('loads' in result)) throw new Error('No coverage returned');
+          record(
+            answers,
+            key,
+            { ok: result.loads, reason: result.reason, ms: 0 },
+            answers.all.size + 1 >= combos.length,
+          );
+        }
       }
     }
-    void pass().catch((error) => {
-      if (!signal.aborted) throw error;
-    });
-    return () => controller.abort();
-  }, [design, answers, combos, kept, loadReason]);
+    // An unavailable renderer tells us nothing about which states load.
+    let delay = 2000;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const attempt = () =>
+      void pass().catch(() => {
+        if (signal.aborted) return;
+        retry = setTimeout(attempt, delay);
+        delay = Math.min(60000, delay * 2);
+      });
+    attempt();
+    return () => {
+      clearTimeout(retry);
+      controller.abort();
+    };
+  }, [design, answers, combos, kept]);
   return null;
 }
 

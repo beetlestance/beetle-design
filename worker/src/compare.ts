@@ -1,0 +1,133 @@
+import { design } from './inputs.js';
+import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } from '@beetle-design/contracts';
+import type { Channel } from '@beetle-design/contracts/render';
+import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
+import { together } from './analysis.js';
+import { digest, equivalent } from './images.js';
+import { address, surface, type Session } from './surface.js';
+type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
+function planned(value: unknown) {
+  if (!Array.isArray(value) || value.length !== 4) throw new Error('Invalid job');
+  const changes = checkDesignDiffersResponse(value[2]);
+  if (!changes.ok) throw new Error('Invalid screens');
+  return planOf(design(value[1]), design(value[0]), changes.value.screens);
+}
+function* batches(value: unknown) {
+  const plan = planned(value);
+  let steps: Step[] = [];
+  for (const screen of plan.screens.values())
+    for (const groups of screen.states.values()) {
+      for (const group of groups)
+        for (const unit of group)
+          for (const drawing of unit.drawings) {
+            steps.push({ unit, drawing, group });
+            if (steps.length === 128) {
+              yield steps;
+              steps = [];
+            }
+          }
+    }
+  if (steps.length) yield steps;
+}
+
+async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
+  session.signal.throwIfAborted();
+  const { design, screen, state } = unit[side];
+  const page = drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin });
+  if (!page.ok) throw new Error('Invalid page');
+  const image = await surface(session, page.payload, drawing.viewport, side, previous);
+  const key = address(session, design.versionId, {
+    screen: screen.id,
+    state: state.id,
+    profile: unit.profile,
+    skin: unit.skin,
+    viewport: drawing.viewport.id,
+  });
+  session.images.remember(key, image.id);
+  return image;
+}
+
+type Answers = DesignResults['results'];
+async function known(wire: Channel, steps: Step[]) {
+  await wire.send({ names: steps.map((s) => s.drawing.name) });
+  const found = checkDesignResults(await wire.read());
+  if (!found.ok) throw new Error('Invalid answers');
+  return new Map(found.value.results.map((r) => [r.name, 'same' in r.result && r.result.same]));
+}
+
+function missing(steps: Step[], existing: Map<string, boolean>, different: Set<Unit[]>) {
+  for (const { group, drawing } of steps) if (existing.get(drawing.name) === false) different.add(group);
+  return steps
+    .filter(({ drawing }) => !existing.has(drawing.name))
+    .sort((a, b) => a.drawing.viewport.width - b.drawing.viewport.width);
+}
+function reader() {
+  let failures = 0;
+  return async (session: Session, step: Step) => {
+    try {
+      const before = await image(session, step, 'from');
+      const after = await image(session, step, 'to', before.hash);
+      const oldWasFresh = before.fresh;
+      const same = await equivalent(before, after);
+      // Hydrating an old hash-only hit can put the old version back on screen.
+      const current = after.fresh && (oldWasFresh || !before.fresh);
+      const checks = current
+        ? await together(session, step.unit, step.drawing).catch(() => {
+            session.signal.throwIfAborted();
+            console.warn('Check deferred until the missing results pass');
+            return undefined;
+          })
+        : undefined;
+      failures = 0;
+      return { same, checks };
+    } catch (error) {
+      session.signal.throwIfAborted();
+      if (++failures >= 3) throw error;
+      // No result for an incomplete drawing. Other states can still finish.
+      return undefined;
+    }
+  };
+}
+export async function compare(wire: Channel, open: () => Promise<Session>, value: unknown) {
+  const read = reader();
+  const different = new Set<Unit[]>();
+  let session: Session | undefined;
+  let results: Answers = [];
+  let analyses: Answers = [];
+  const flush = async () => {
+    if (!results.length) return;
+    await wire.send({ results });
+    results = [];
+    if (analyses.length) {
+      await wire.send({ analysis: { results: analyses } });
+      analyses = [];
+    }
+  };
+  let last = Date.now();
+  const due = () => results.length >= 40 || Date.now() - last >= 2000;
+  for (const steps of batches(value)) {
+    const existing = await known(wire, steps);
+    for (const step of missing(steps, existing, different)) {
+      const {
+        group,
+        drawing: { name },
+      } = step;
+      if (different.has(group)) continue;
+      session ??= await open();
+      const browser = 'worker/' + digest(session.setup).slice(0, 40);
+      const current = session;
+      const answer = await current.exclusive(() => read(current, step));
+      if (!answer) continue;
+      const { same, checks } = answer;
+      if (checks) analyses.push(...checks.results);
+      if (same === false) different.add(group);
+      results.push({ name, browser, result: { same } });
+      if (due()) {
+        await flush();
+        last = Date.now();
+      }
+    }
+    await flush();
+  }
+  await wire.send('done');
+}

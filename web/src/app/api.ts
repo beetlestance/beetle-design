@@ -38,6 +38,8 @@ async function call(path: string, init: RequestInit = {}): Promise<{ response: R
     init.signal?.throwIfAborted();
     throw unreachable();
   }
+  if (response.ok && response.headers.get('content-type')?.startsWith('application/x-ndjson'))
+    return { response, body: undefined };
   const body: unknown = await response.json().catch(() => undefined);
   init.signal?.throwIfAborted();
   return { response, body };
@@ -189,7 +191,7 @@ function tokenRefused({ response, body }: { response: Response; body: unknown })
 
 /** One write with the session's CSRF token. Refused for the token, it asks for the current one and
     sends the same request once more; `held` is a token the caller asked for earlier. */
-async function signed(path: string, init: RequestInit, held?: string) {
+export async function signed(path: string, init: RequestInit, held?: string) {
   const send = (csrf: string) => call(path, { ...init, headers: { ...init.headers, 'x-csrf-token': csrf } });
   const asked = held === undefined || refused.has(held) ? csrfToken() : undefined;
   const token = asked ? await asked : (held as string);

@@ -63,11 +63,6 @@
   object-fit: cover;
   object-position: top left;
 }
-.home-shot .dz-iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
 .home-noshot {
   display: grid;
   place-items: center;

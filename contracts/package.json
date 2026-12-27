@@ -1,12 +1,13 @@
 {
   "name": "@beetle-design/contracts",
-  "version": "0.70.0",
+  "version": "0.71.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
+    "./render": "./src/render.ts",
     "./address": "./src/address.ts",
     "./attributes": "./src/attributes.ts",
     "./links": "./src/links.ts",

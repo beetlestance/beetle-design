@@ -64,20 +64,23 @@ const effectsOf = (style: CSSStyleDeclaration): string[] =>
 
 /** A `<g>` that does nothing of its own: what it hands on, its insides say themselves. One that is
     hidden, moved, faded, filtered, clipped, masked or blended counts, as it is not so for them. */
-function bare(el: Element): boolean {
-  if (el.localName !== 'g') return false;
-  const style = getComputedStyle(el);
+function bare(el: Element, style: CSSStyleDeclaration): boolean {
   const still = style.display !== 'none' && style.transform === 'none' && style.opacity === '1';
   return still && !el.hasAttribute('transform') && effectsOf(style).length === 0;
 }
 
 /** The elements a drawing's element holds, a bare group's in its place. */
-const childrenOf = (el: Element): Element[] =>
-  [...el.children].flatMap((child) => (bare(child) ? childrenOf(child) : [child]));
+function childrenOf(el: Element, depth: number): string {
+  let result = '';
+  for (const child of el.children) {
+    const style = getComputedStyle(child);
+    result += child.localName === 'g' && bare(child, style) ? childrenOf(child, depth) : shape(child, depth, style);
+  }
+  return result;
+}
 
 /** A drawing's insides. Another element it names by id is read in its place: ids are the markup's. */
-function shape(el: Element, depth: number): string {
-  const style = getComputedStyle(el);
+function shape(el: Element, depth: number, style = getComputedStyle(el)): string {
   const geometry = GEOMETRY.flatMap((name) =>
     el.hasAttribute(name) ? [`${name}=${el.getAttribute(name) ?? ''}`] : [],
   );
@@ -89,12 +92,7 @@ function shape(el: Element, depth: number): string {
     const target = id && depth < 4 ? document.getElementById(id) : null;
     return target ? [shape(target, depth + 1)] : [];
   });
-  const inside =
-    el.children.length > 0
-      ? childrenOf(el)
-          .map((c) => shape(c, depth + 1))
-          .join('')
-      : short(el.textContent);
+  const inside = el.children.length ? childrenOf(el, depth + 1) : short(el.textContent);
   const drawn = [...paint, ...effects].map((value) => value.replace(/url\([^)]*\)/g, 'url'));
   return `<${el.localName} ${geometry.join(' ')} ${drawn.join('|')} ${named.join('')}>${inside}</>`;
 }
@@ -115,7 +113,7 @@ function controlOf(el: Element): string | undefined {
 
 /** A picture or a control's own drawing; undefined for any other element. */
 export function pictureOf(el: Element, style: CSSStyleDeclaration): string | undefined {
-  if (el.localName === 'svg') return shape(el, 0);
+  if (el.localName === 'svg') return shape(el, 0, style);
   if (el instanceof HTMLImageElement)
     return `img ${el.currentSrc || el.src} ${style.objectFit} ${style.objectPosition}`;
   if (el.localName === 'video' || el.localName === 'canvas' || el.localName === 'hr') return el.localName;

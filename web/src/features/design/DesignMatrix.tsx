@@ -20,8 +20,7 @@ import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { MatrixFilters } from './MatrixFilters.js';
 import { MatrixGroupHead } from './MatrixGroupHead.js';
 import { byWidth, columnsAt } from './matrixSize.js';
-import { FramePool, useFramePool } from './FramePool.js';
-import type { FramePoolStore } from './pool.js';
+import { useMatrixImages, type MatrixImages } from './matrixImages.js';
 import { chosen, wantedOf, wantedScreens, type Choices } from './matrixFilter.js';
 import { stateName, type Design, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
@@ -45,7 +44,7 @@ interface SectionProps {
   columns: Columns;
   profile: string;
   params: URLSearchParams;
-  pool: FramePoolStore;
+  images: MatrixImages;
   /** The tallest viewport's height. */
   reference: number;
   /** At Fit, how pages stand in their cells; undefined once zoomed. */
@@ -80,7 +79,7 @@ function RowNote({ status, open, fails, findings }: RowSaid) {
 type RowProps = Omit<SectionProps, 'project' | 'said'> & { state: StateDef; path: string } & RowSaid;
 
 const MatrixRow = memo(function MatrixRow(props: RowProps) {
-  const { design, screen, state, path, columns, profile, params, pool, frame, reference } = props;
+  const { design, screen, state, path, columns, profile, params, images, frame, reference } = props;
   return (
     <div className="dz-mxrow" role="group" aria-label={screen.title}>
       <div className="dz-mxstate">
@@ -98,7 +97,7 @@ const MatrixRow = memo(function MatrixRow(props: RowProps) {
               viewport={viewport}
               to={path + carried(params, { state: state.id, skin: skin.id, vp: viewport.id })}
               label={`${screen.title} · ${stateName(state.id)}, ${skin.label}, ${viewport.label}`}
-              pool={pool}
+              images={images}
               frame={frame}
               cell={`${screen.id}/${state.id}/${skin.id}/${viewport.id}`}
               reference={reference}
@@ -118,7 +117,7 @@ type GridProps = Omit<SectionProps, 'screen'> & {
 };
 
 function GridRows(props: GridProps) {
-  const { project, design, screens, includeExtra, columns, params, frame, profile, pool, reference, root, layout } =
+  const { project, design, screens, includeExtra, columns, params, frame, profile, images, reference, root, layout } =
     props;
   const groups = useSides().pairing?.groups;
   const lines = useMemo(() => linesOf(screens, groups ?? [], includeExtra), [screens, groups, includeExtra]);
@@ -156,7 +155,7 @@ function GridRows(props: GridProps) {
     const { state } = line;
     return (
       <MatrixRow
-        {...{ screen, columns, profile, params, pool, frame, reference, design, state, path }}
+        {...{ screen, columns, profile, params, images, frame, reference, design, state, path }}
         {...saidOf(props.said, screen, state)}
       />
     );
@@ -350,7 +349,7 @@ export function DesignMatrix({ workspace, position }: MatrixProps) {
       position.current = { version, top: root.scrollTop, left: root.scrollLeft };
     };
   }, [position, root, version]);
-  const pool = useFramePool(root, frame);
+  const images = useMatrixImages(root);
   const grid = {
     '--vp': columnsAt(columns.viewports),
     '--skins': columns.skins.length,
@@ -384,11 +383,10 @@ export function DesignMatrix({ workspace, position }: MatrixProps) {
             root={root}
             includeExtra={all && !params.get('only')}
             layout={JSON.stringify([style, grid, fitted])}
-            {...{ columns, profile, params, pool, frame, said, reference }}
+            {...{ columns, profile, params, images, frame, said, reference }}
             project={workspace.project}
             design={workspace.design}
           />
-          <FramePool pool={pool} />
         </div>
       </main>
       <DesignLoupe design={workspace.design} profile={profile} frame={chrome.prefs.frame} root={root} loupe={loupe} />

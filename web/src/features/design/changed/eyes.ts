@@ -1,12 +1,21 @@
-/* One hidden live frame that draws a page and says what a reader gets of it (web/frame/seen.ts).
-   It is not React's, as Break UI's page is not. */
-import { parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../../frame/protocol.js';
-import { count } from '../background.js';
-import { FRAMES } from '../frames.js';
+/* The worker's single sandbox fills the viewport for screenshot capture. */
+import {
+  type Revealed,
+  type CheckWanted,
+  type Anchor,
+  type Explained,
+  type LookFinding,
+  type Rect,
+  type Wanted,
+  parseFromFrame,
+  type FromFrame,
+  type LoadPayload,
+  type ToFrame,
+} from '../../../../frame/protocol.js';
 import { sharing } from '../sharing.js';
 
 const START_MS = 15_000;
-const ANSWER_MS = 8_000;
+const ANSWER_MS = 30_000;
 
 export interface Size {
   width: number;
@@ -18,19 +27,20 @@ export class Eyes {
   private readonly frame = document.createElement('iframe');
   private readonly ready: Promise<unknown>;
   private key = 0;
-  private readonly loads = sharing((message) => this.post(message));
+  private readonly loads = sharing((message) => this.post(message), 2);
   private cancel: (() => void) | undefined;
   private waiting: ((message: FromFrame) => void) | undefined;
 
-  constructor() {
+  constructor(html: string) {
     this.box.className = 'dz-hidden dz-probe';
     this.box.setAttribute('aria-hidden', 'true');
     this.frame.className = 'dz-iframe is-inert';
     this.frame.setAttribute('sandbox', 'allow-scripts');
     this.frame.title = 'Comparing versions';
     this.frame.tabIndex = -1;
+    this.frame.style.cssText = 'display:block;border:none';
     this.size({ width: 1280, height: 800 });
-    this.frame.src = FRAMES.live;
+    this.frame.srcdoc = html;
     window.addEventListener('message', this.heard);
     this.ready = this.answer('ready', START_MS);
     // Said when it is asked something, not as an unhandled rejection.
@@ -82,8 +92,7 @@ export class Eyes {
     this.key += 1;
     const drawn = this.answer('result', ANSWER_MS);
     this.loads.load({ ...payload, key: this.key, still: true });
-    const { ok, reason, ms } = await drawn;
-    count('comparison frame draw', ms);
+    const { ok, reason } = await drawn;
     return ok ? null : (reason ?? 'no reason given');
   }
 
@@ -95,6 +104,49 @@ export class Eyes {
     const { hash } = await told;
     if (hash === null) throw new Error('The page could not be read.');
     return hash;
+  }
+
+  async focus(anchor: Revealed) {
+    const reply = this.answer('focused', ANSWER_MS);
+    this.post({ bd: 1, type: 'focus', key: this.key, anchor });
+    const { rects, scrolled } = await reply;
+    return { rects, scrolled };
+  }
+
+  private async ask<T extends 'looked' | 'explained'>(type: T, message: ToFrame) {
+    const told = this.answer(type, ANSWER_MS);
+    this.post(message);
+    const answer = await told;
+    const { reason } = answer as { reason: string | null };
+    if (reason !== null) throw new Error(reason);
+    return answer;
+  }
+
+  async check(wanted: CheckWanted) {
+    const done = this.answer('checked', ANSWER_MS);
+    this.post({ bd: 1, type: 'check', key: this.key, width: innerWidth, ...wanted });
+    return done;
+  }
+
+  /** Everything Break UI finds on the page drawn. */
+  async look(): Promise<LookFinding[]> {
+    const { findings } = await this.ask('looked', { bd: 1, type: 'look', key: this.key, width: innerWidth });
+    return findings;
+  }
+
+  async explain(wanted: Wanted[]): Promise<Explained[]> {
+    const { findings } = await this.ask('explained', {
+      ...{ bd: 1, type: 'explain' },
+      ...{ key: this.key, width: innerWidth, wanted },
+    });
+    return findings;
+  }
+
+  /** Where the page drawn shows these elements. */
+  async rects(anchors: Anchor[]): Promise<Record<string, Rect[]>> {
+    const told = this.answer('rects', ANSWER_MS);
+    this.post({ bd: 1, type: 'rects', key: this.key, anchors });
+    return (await told).rects;
   }
 
   close() {

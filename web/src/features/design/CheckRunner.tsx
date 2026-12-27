@@ -14,14 +14,13 @@ import {
 } from './checkStore.js';
 import { readsStyles, recordReading, unread, useReadingChanges } from './readingStore.js';
 import { useKeptChanges } from './results.js';
-import { drawingOf, type Design } from './model.js';
+import { type Design } from './model.js';
 import { quiet } from './quiet.js';
-import { background } from './background.js';
-import { Bench } from './breaking/bench.js';
-import { cleanText, type Coverage } from './useCoverage.js';
-import { checking, startCheck } from './sharedChecks.js';
+import { analyse } from './analysis.js';
+
+import { type Coverage } from './useCoverage.js';
+import { startCheck } from './sharedChecks.js';
 import { checkLanes } from './checkBatches.js';
-import { workers } from './workers.js';
 
 const onVisible = (changed: () => void) => {
   document.addEventListener('visibilitychange', changed);
@@ -55,26 +54,22 @@ function keep(design: Design, job: CheckJob, { styles, ...result }: CheckResult 
 
 const failed = (reason: string, loads = true) => ({ loads, reason, findings: [], dropped: 0 });
 
-async function check({ design, still, readings }: Props, job: CheckJob, signal: AbortSignal) {
+async function check({ design, still }: Props, job: CheckJob, signal: AbortSignal) {
   await quiet(still, signal);
-  const drawing = drawingOf(design, job);
-  if (!drawing.ok) return failed(drawing.reason, false);
-  return background(
-    still ? 'review' : 'checks',
-    Bench,
-    async (page) => {
-      await quiet(still, signal);
-      const reason = await page.load(drawing.payload, job.viewport);
-      if (reason !== null) return failed(reason, false);
-      await quiet(still, signal);
-      const { colourOnly, combo } = job;
-      const styles = !!readings && readsStyles(design, job);
-      const found = await page.check({ colourOnly, styles, cleanText: cleanText(design, combo) });
-      const { findings, dropped } = found;
-      return { loads: true, reason: found.reason, findings, dropped, ...(found.styles && { styles: found.styles }) };
-    },
+  const { screen, state, skin, viewport, profile, colourOnly } = job;
+  const { results } = await analyse(
+    design,
+    { kind: 'check', screen: screen.id, state: state.id, profile, skin, viewport: viewport.id, colourOnly },
     signal,
   );
+  const found = results.find((r) => r.name.startsWith('c|') && !r.name.endsWith('|load'));
+  if (!found) throw new Error('No check returned');
+  const styles = results.find((r) => r.name.startsWith('u|'))?.result;
+  return {
+    ...(found.result as CheckResult),
+    browser: found.browser,
+    ...(styles ? { styles: styles as NonNullable<Checked['styles']> } : {}),
+  };
 }
 
 function Lane(props: Props) {
@@ -101,9 +96,7 @@ function Lane(props: Props) {
       })
       .catch((error: Error) => {
         if (signal.aborted) return;
-        // A page that never starts fails every job at once, not one by one.
-        const which = error.message === 'The check page did not start.' ? jobs.filter(waiting) : [job];
-        for (const one of which) keep(design, one, failed(error.message));
+        keep(design, job, failed(error.message));
       });
     return () => controller.abort();
   }, [design, job, still, readings]);
@@ -111,9 +104,8 @@ function Lane(props: Props) {
 }
 
 export function CheckRunner(props: Props) {
-  const { jobs, design, loaded } = props;
-  useEffect(() => checking(design, loaded), [design, loaded]);
-  const lanes = useMemo(() => checkLanes(jobs, workers()), [jobs]);
+  const { jobs } = props;
+  const lanes = useMemo(() => checkLanes(jobs, 1), [jobs]);
   return (
     <>
       {lanes.map((lane, i) => (

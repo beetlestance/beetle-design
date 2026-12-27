@@ -201,7 +201,7 @@ ask for. Uploads are not told (they belong to no one project), nor screenshots' 
 A word is said after the write it is about has returned, by the stores themselves (`announced.ts`
 wraps them where the backend is wired) and by the screen locks, so it is the same for the page, MCP
 and the command. A write that fails or is refused says nothing. Words said within 100 ms go
-together. A browser keeps comparisons every few seconds while it compares, so `comparisons` is
+together. The renderer returns comparison batches, so `comparisons` is
 said at most every 15 s, and once more 5 s after they stop.
 
 It takes a session that may read the project (no token), and asks again before every message
@@ -258,3 +258,73 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
   work folder (exit 1). No `--replace`.
 - **Going back after an upgrade**: restore the backup and start the previous release's images
   by digest from its `beetle-design.env`.
+
+## Comparison worker
+
+The worker reads Checks and style information on the current comparison page after
+pixel capture. A save also schedules a pass over missing results, including first
+versions, new states and sizes skipped after an early difference. The worker asks for
+existing names in batches of up to 120. Coverage can resolve opening targets without
+a visual pass. A 2 MiB cache lets overlapping requests reuse recent checks before a batch
+reaches storage. Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
+cache holds baseline findings and geometry by renderer setup, input stamp, state,
+payload and size. Eviction causes the baseline to be measured again.
+
+A successful design append or adoption schedules work in `render-queue.sqlite` on the
+backend volume, including when the main store uses PostgreSQL. A newer save replaces
+automatic work for that project after a 600 ms debounce. The queue reads the head against
+the preceding named version (otherwise the previous checkpoint), then earlier approved
+screens. Requests for version differences also schedule explicit pairs, including directions.
+The backend runs one job at a time, with a 30 minute deadline and two retries on failure.
+The queue persists IDs. The design and its saved results remain authoritative after a restore.
+
+The worker receives the two versions and candidate screens over a private Unix socket.
+It looks up batches of 128 drawing names, starts Chromium only on a miss, and stops at the
+first difference for each candidate. Only identical drawing inputs reuse a cached side.
+The socket reader scans each incoming chunk once and joins a message at its newline.
+Each version sends components, CSS, tokens and schema to the driver once. The comparison
+frame keeps both sets for this pair. Per component dictionary it can clone the last
+screen's expanded, sanitized DOM when both source and path match. The clone precedes
+content and state binding, so every drawing still uses its own inputs. The size scan
+also records the positions of bindings and outer lists. Clones resolve those positions
+before adding any rows. Each row binds its own content and nested lists. A screen over
+1 Mi characters, an expanded tree over 25,000 descendant nodes or 6 Mi characters of
+names and values, or a tree containing an HTML template bypasses this cache.
+Subsequent draws pass data to a fixed browser function. The isolated renderer requests
+collection every 12 draws and sets V8 old space to 96 MiB. Neither setting caps total process memory.
+The worker keeps up to 256 MiB of PNGs and fingerprints on its own volume, scoped by project,
+Chromium version, architecture, font manifest and driver. This cache contains private images.
+It is disposable and excluded from backups. Eviction is by recency, independent of project
+deletion. Remove the drawings volume while stopped to purge all cached images.
+
+The worker reads PNGs directly from Chromium's finished surface. It saves the first
+side before replacing it if the page fits. It captures the second only if the pair
+needs a pixel comparison. Other entries keep just their fingerprint. When a later
+pair needs pixels missing from an earlier cache entry, the worker draws that side and
+requires the same fingerprint before using and caching the image.
+
+A project reader's session can request `GET /projects/{project}/design/versions/{version}/preview`
+with `skin` and a maximum pixel `width`. Add `screen`, `state`, `profile` and `viewport` for a
+specific view, and `direction` for a variant. The backend resolves the authorized manifest and
+returns a private, no-store PNG. The worker holds one parsed preview version for up to 15 idle
+seconds. A one MiB index of digest pairs and optional element rectangles locates recently drawn states without parsing
+their files again. A missing index entry or an evicted PNG falls back to the saved design.
+It uses the same drawing key and original PNG as comparison. Missing pixels are
+captured at the saved viewport. Smaller sizes are generated on demand and never replace the
+original. A preview cannot write comparison results. One Chromium process serves both jobs,
+switching projects with a fresh profile and taking preview work between comparison steps.
+The worker asks for blob contents only on an input miss. A marked preview locates its
+element once, scrolls if needed and returns up to 32 outline rectangles. When the page
+moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
+The backend bounds the preview queue to 32 and skips disconnected waiters.
+
+A different fingerprint can still match only for paint geometry differences with identical
+text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most
+256 RGBA channel values may differ, each by at most 2 out of 255. Missing drawings produce
+no verdict. The worker ships Noto and Liberation fonts. Platform-specific system fonts
+can still produce different layouts on other machines.
+
+The required worker container runs without IP networking or application secrets. Compose
+limits it to one CPU and 768 MiB. The Chromium sandbox needs Linux user namespaces and
+the [Playwright seccomp profile](https://playwright.dev/docs/docker) beside the Compose file.
+See [worker/CONTEXT.md](../../worker/CONTEXT.md) for the package and development entry.

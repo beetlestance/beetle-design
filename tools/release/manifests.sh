@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Joins the per-architecture images that push-candidate.sh recorded into one multi-arch
 # manifest list per image, tagged <version>, checks each list names exactly the expected
-# platforms, and writes the release .env that pins both images by digest.
+# platforms, and writes the release .env that pins all images by digest.
 #
 # Usage: tools/release/manifests.sh <version> <digests file> <release .env out>
 # RELEASE_REGISTRY defaults to ghcr.io/beetlestance; RELEASE_ARCHES to "amd64 arm64".
@@ -14,7 +14,7 @@ printf '%s' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "Bad versi
 expected=$(for arch in $arches; do echo "linux/$arch"; done | sort | jq -Rsc 'split("\n") | map(select(length > 0))')
 
 : > "$env_out"
-for role in backend web; do
+for role in backend web worker; do
   repo="$registry/beetle-design-$role"
   sources=()
   for arch in $arches; do

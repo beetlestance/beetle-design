@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Build stages for the app and the docs, two runtime images: `backend` (migrates on start) and
+# Build stages for the app and the docs, three runtime images including the comparison worker: `backend` (migrates on start) and
 # `web` (Nginx, serving the app and the docs at /docs).
 
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
@@ -9,12 +9,14 @@ COPY contracts/package.json contracts/
 COPY backend/package.json backend/
 COPY cli/package.json cli/
 COPY web/package.json web/
+COPY worker/package.json worker/
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY tsconfig.json ./
 COPY contracts contracts
 COPY backend backend
 COPY cli cli
 COPY web web
+COPY worker worker
 COPY tools tools
 RUN npm run build
 
@@ -35,6 +37,7 @@ COPY contracts/package.json contracts/
 COPY backend/package.json backend/
 COPY cli/package.json cli/
 COPY web/package.json web/
+COPY worker/package.json worker/
 RUN npm ci --omit=dev --workspace=@beetle-design/backend --ignore-scripts --no-audit --no-fund \
  && rm -rf node_modules/@beetle-design \
  && test -d node_modules/@img/sharp-libvips-linuxmusl-$(node -p "process.arch")
@@ -49,7 +52,7 @@ RUN apk upgrade --no-cache \
  && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # A new named volume copies this folder's owner, so the data volume starts owned by node (1000).
-RUN mkdir -p /data && chown node:node /data && chmod 0700 /data
+RUN mkdir -p /run/render && chown node:node /run/render && mkdir -p /data && chown node:node /data && chmod 0700 /data
 COPY --from=build /src/dist/backend /app
 COPY --from=backend-deps /deps/node_modules /app/node_modules
 # The sample project the backend installs by default (tools/sample/build.ts writes it).
@@ -61,6 +64,20 @@ USER node
 EXPOSE 4571
 # Node would take about half of the container's memory; little here is held outside the heap.
 CMD ["node", "--max-old-space-size-percentage=70", "/app/main.js"]
+
+# No listener on an IP address. Only the driver and validated project inputs reach Chromium.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS worker
+ARG VCS_REF=local
+LABEL org.opencontainers.image.licenses="MIT" org.opencontainers.image.revision="${VCS_REF}"
+RUN apk upgrade --no-cache && apk add --no-cache chromium fontconfig font-liberation font-noto font-noto-emoji \
+ && mkdir -p /run/render /cache /app \
+ && chown node:node /run/render /cache \
+ && find /usr/share/fonts -type f -exec sha256sum {} + | sort > /app/fonts.sha256 \
+ && test -s /app/fonts.sha256
+COPY --from=build /src/dist/worker /app
+COPY --from=backend-deps /deps/node_modules /app/node_modules
+USER node
+CMD ["node", "--max-old-space-size=192", "/app/main.js"]
 
 # nginx mainline: the 1.29 branch gets no more image updates.
 FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS web

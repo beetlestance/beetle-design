@@ -7,13 +7,16 @@ export const designResultsSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-results.schema.json",
   "title": "DesignResults",
-  "description": "What browsers found on a design's screens, each under a name that stands for everything it was found from: c| a check of one combination, b| a screen's Break UI run, s| a comparison of two drawings, u| the styles one drawing uses.",
+  "description": "Renderer findings by input stamp. Board marks are transient and never stored.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "results"
   ],
   "properties": {
+    "comparing": {
+      "type": "boolean"
+    },
     "results": {
       "type": "array",
       "maxItems": 12000,
@@ -178,7 +181,7 @@ export const designResultsSchema = {
                   "state": {
                     "enum": [
                       "done",
-                      "stopped"
+                      "running"
                     ]
                   },
                   "fields": {
@@ -582,6 +585,51 @@ export const designResultsSchema = {
             }
           }
         ]
+      }
+    },
+    "marks": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "anchors",
+          "copy"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "anchors": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file",
+                "id"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "id": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            }
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       }
     }
   }

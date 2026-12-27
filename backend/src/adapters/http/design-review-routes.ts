@@ -105,7 +105,11 @@ function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
       const { version } = request.params;
       if (!versionPattern.test(version)) return bad(reply, 'Need a version id or head.');
       const against = request.query.against ?? '';
-      return answer(reply, await differingFrom(deps, placeOf(request), { version, against }));
+      const place = placeOf(request);
+      const diff = await differingFrom(deps, place, { version, against });
+      if (diff.ok && diff.value.screens.length)
+        deps.results.render?.enqueue(place.project, { ...place, version, against });
+      return answer(reply, diff);
     },
   );
 }

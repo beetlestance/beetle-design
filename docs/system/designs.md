@@ -8,10 +8,9 @@ by small operations. Code:
 `adapters/http/design-routes.ts`; [directions](#directions) in `domain/direction.ts`; editing in `domain/design-{html,edit,read}.ts`,
 `application/design-{edit,locks}.ts`, `adapters/http/design-edit-routes.ts`; shapes in `contracts/schemas/design-*.schema.json`.
 
-Home requests `?preview=first` on the design files route. The server reads the first entry in
-`states.json` and selects its screen and first claimed profile before opening the other blobs.
-The response preserves the original file contents and hashes, including the full state index,
-and omits flows. The editor always requests the full version.
+Home requests the first screen as a scaled PNG from the [preview endpoint](api.md).
+The backend resolves the version and checks project access before the worker looks up the
+image. Only a worker request for missing inputs opens the version's file blobs.
 
 ## Workspace files
 
@@ -615,7 +614,7 @@ then the names, then the words. The differs route answers them under `moved`. A 
 candidate is not among the four is new.
 
 **Drawn the same** is what [approvals](#approvals-that-carry) mean by it: every content profile,
-theme and size, compared in a browser, under the kept name of a comparison with the old state's id
+theme and size, compared by the worker, under the kept name of a comparison with the old state's id
 added (`…|viewport|was`). The page draws a new state against each of its candidates. It is the same
 when any one is, changed when every one differs, and "not compared" when that cannot be told. A state
 its screen no longer has is not a change of that screen while some new state may still be it, or one
@@ -875,19 +874,17 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
 
 An approval is made at a named version, and carries state by state. At a later version a state's holds
 while nothing its screen is made of changed ([which screens differ](#which-screens-differ), from the
-approved version), or while every drawing of that state was compared in a browser and found the same:
+approved version), or while every drawing of that state was compared by the worker and found the same:
 every content profile, theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
-A drawing not compared under today's `COMPARE_RUN` still counts as the same if the run before found it
-so; what that run said differs is compared again.
+Only the worker's current generation counts. Legacy browser results cannot establish approval.
 It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
 is gone (unless it [moved](#states-that-moved)), when one comparison said they differ, or while one
 is missing. Other states changing, being
 added or being removed does not end it. The installation decides
-(`application/carried-approvals.ts`), from kept comparisons only, which only a signed-in Reviewer
-and above write. The statuses, Home's counts and the handoff all ask it; where an approval
+(`application/carried-approvals.ts`), from comparisons written through the private worker socket. The statuses, Home's counts and the handoff all ask it; where an approval
 does not hold, the state is as if it had none (`lapsedStates` in the review). An agent asking for a
-handoff before anybody opened the new version gets `changed` for the screens whose files changed.
+handoff before comparisons finish can get `changed` for the screens whose files changed.
 
 **A moved state** ([states that moved](#states-that-moved)) takes the approval of the state it was,
 by the same comparisons, decided in `application/moved-approvals.ts`. Of the states it could be, one
@@ -932,17 +929,17 @@ content set, the screen is not drawn and counts as changed.
 `listed`, what a direction changes and what using it takes, still counts links.
 
 `GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
-`against`, each with both hashes: what a browser has to compare; and under `moved` the states that may have
+`against`, each with both hashes: what the worker compares; and under `moved` the states that may have
 [moved](#states-that-moved) there, each with what it was before. With `direction={d}`, `{v}` is that
 direction's checkpoint and `against` the design's version.
 
-When the screen hashes differ, carrying an approval requires matching browser comparisons
+When the screen hashes differ, carrying an approval requires matching worker comparisons
 for that state. The server caches up to 4 MiB of pair summaries without retaining version
 files or parsed markup.
 
 ## Kept results
 
-What browsers found on a design is kept, so nobody who sees the project finds it again
+What the worker found on a design is kept, so nobody who sees the project finds it again
 (`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
 combination or whether it loads (`c|`), a screen's Break UI run (`b|`), for the Changed list a comparison of two
 drawings (`s|`) and, for Styles in use, what one drawing uses (`u|`). Each is a name that stands for everything it came from, the browser that found it
@@ -951,8 +948,12 @@ any version.
 
 - `POST /design/results/find` with `{ "names": [...] }` (at most 12,000) answers those kept: any
   role, and a token with read. Reading counts as a use, noted at most once a day.
-- `POST /design/results` keeps a batch of at most 200, each at most 256 KiB as JSON: a signed-in
-  Reviewer and above; no token. A comparison once said to differ stays so.
+- A signed-in reader can request missing results at
+  `POST /design/versions/:version/analysis`. The backend selects the files and stores
+  validated results under private names. Only board marks accept temporary fixture values.
+  Those marks are never stored. Break UI streams progress and saves completed runs.
+  Public comparison names map to private `w|` rows. Other worker findings use the
+  `worker:` prefix. Lookups include `comparing: true` while comparison work remains.
 - A project keeps at most 30,000 results and 64 MiB, the least recently used dropped first, and
   none unused for 180 days; dropping happens with a write. They go with the project.
 - MCP has no tool for them.

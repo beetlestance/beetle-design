@@ -1,11 +1,11 @@
-/* What to check and what was found. A job is one combination drawn in the check frame; its result
+/* What to check and what was found. A job is one combination drawn by the worker; its result
    is kept (results.ts) under the stamp of what it came from, so a later version whose screen is the
    same has it too. */
 import { useSyncExternalStore } from 'react';
 import type { FrameFinding } from '../../../frame/protocol.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
 import { thisBrowser } from '../../app/browser.js';
-import { askFor, isKnown, keep as keepResult, keptUnder } from './results.js';
+import { askFor, isKnown, keptUnder } from './results.js';
 import { stampOf } from './stamp.js';
 import { comboKey, type Coverage } from './useCoverage.js';
 
@@ -115,9 +115,6 @@ export function recall(design: Design, jobs: CheckJob[]) {
 
 /** Only what was checked is kept: the rest is tried again. */
 export function record(design: Design, jobs: CheckJob[], result: CheckResult) {
-  const { project } = design;
-  if (project !== undefined && result.reason === null)
-    for (const job of jobs) keepResult(project, nameOf(design, job), { browser: thisBrowser, result });
   const before = store.get(design.versionId) ?? none;
   put(design.versionId, new Map([...before, ...jobs.map((job) => [job.key, result] as const)]));
 }

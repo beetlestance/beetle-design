@@ -39,7 +39,10 @@ export const directionFilesQuery = (project: string, id: string, head: string | 
     const answer = await getJson(path, checkDesignFilesResponse, signal);
     // The id says whose they are, where the files of the one asked for before are still held.
     const parsed = parseDesign(answer);
-    if (parsed.ok) parsed.design.project = project;
+    if (parsed.ok) {
+      parsed.design.project = project;
+      parsed.design.direction = id;
+    }
     return { id, version: answer.version, parsed };
   },
   enabled: head !== undefined,

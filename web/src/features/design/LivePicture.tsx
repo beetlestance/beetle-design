@@ -1,3 +1,5 @@
+import { MarkedPreview } from './MarkedPreview.js';
+import { sized } from './preview.js';
 /* A problem's picture on the design: the page drawn live but still, scaled into the panel, with the
    part marked. */
 import { useState } from 'react';
@@ -10,6 +12,7 @@ const TALLEST = 420;
 
 export interface Picture {
   drawing: Drawing;
+
   viewport: Design['file']['viewports'][number];
   /** The part to mark; `row` is its copy in a list. */
   anchor: Anchor | undefined;
@@ -71,6 +74,38 @@ export function LivePicture({ drawing, viewport, anchor, row, title }: Picture) 
             onResult={setResult}
           />
           <Marks rects={(anchor && rects[anchorKey(anchor)]) || []} row={row} scale={scale} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SavedPicture({
+  preview,
+  viewport,
+  anchor,
+  title,
+}: Omit<Picture, 'drawing' | 'row'> & { preview: string | undefined }) {
+  const [width, measure] = useWidth();
+  const [failed, setFailed] = useState(false);
+  if (!preview || failed) return <NoPicture>Preview unavailable</NoPicture>;
+  const scale = Math.min(width / viewport.width, TALLEST / viewport.height);
+  const w = viewport.width * scale;
+  return (
+    <div ref={measure} className="ck-shot">
+      {width > 0 && (
+        <div className="ck-frame" style={{ width: w, height: viewport.height * scale }}>
+          {anchor ? (
+            <MarkedPreview path={preview} anchor={anchor} width={w} title={title} mark="ck-mark" />
+          ) : (
+            <img
+              src={sized(preview, w, viewport.width)}
+              alt={title}
+              width={w}
+              height={viewport.height * scale}
+              onError={() => setFailed(true)}
+            />
+          )}
         </div>
       )}
     </div>

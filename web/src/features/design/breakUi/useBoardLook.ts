@@ -1,14 +1,11 @@
-/* Which problems the page on the board has, asked of a hidden check page drawing the same thing: a
-   mark goes only where the break is there to see. */
+/* Ask for marks on the exact fixture visible on the board. */
+import { analyse } from '../analysis.js';
+import type { DesignResults } from '@beetle-design/contracts';
+import type { Size } from '../changed/eyes.js';
+import { anchorKey } from '../../../../frame/protocol.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { lookKey, type LookFinding } from '../../../../frame/protocol.js';
-import { background } from '../background.js';
-import { Bench, type Size } from '../breaking/bench.js';
-import { drawingOf, type Design, type Look } from '../model.js';
-
-/** By `lookKey`. */
-export type Seen = ReadonlyMap<string, LookFinding>;
-
+import type { Design, Look } from '../model.js';
+export type Seen = ReadonlyMap<string, NonNullable<DesignResults['marks']>[number]>;
 const NOTHING: Seen = new Map();
 
 /** Undefined until the view asked for has been looked at; `what` undefined asks nothing. */
@@ -37,16 +34,25 @@ export function useBoardLook(design: Design, what: Look | undefined, size: Size)
     if (!view) return;
     const controller = new AbortController();
     const { signal } = controller;
-    void background(
-      'preview',
-      Bench,
-      async (bench) => {
-        const drawing = drawingOf(design, view);
-        if (!drawing.ok || (await bench.load(drawing.payload, { width, height })) !== null) return NOTHING;
-        return new Map((await bench.look()).map((found) => [lookKey(found), found]));
+    void analyse(
+      design,
+      {
+        kind: 'board',
+        screen: view.screen.id,
+        state: view.state.id,
+        skin: view.skin,
+        profile: view.profile,
+        width,
+        height,
+        ...(view.fixture && { fixture: view.fixture }),
+        ...(view.conditions && { conditions: view.conditions }),
       },
       signal,
     )
+      .then(
+        ({ marks }) =>
+          new Map(marks?.map((mark) => [[mark.rule, ...mark.anchors.map(anchorKey).sort()].join('|'), mark])),
+      )
       .catch(() => NOTHING)
       .then((seen) => {
         if (!signal.aborted) setAnswer({ key, seen });

@@ -93,13 +93,15 @@ const PSEUDO = [
 ];
 
 /** The boxes a style adds with `::before`, `::after` and a list's marker. */
-export function pseudoOf(el: Element, style: CSSStyleDeclaration): string[] {
+export function pseudoOf(el: Element, style: CSSStyleDeclaration, generated: boolean): string[] {
   const out: string[] = [];
-  for (const which of ['::before', '::after']) {
-    const style = getComputedStyle(el, which);
-    const content = style.content;
-    if (content === 'none' || content === 'normal' || style.display === 'none') continue;
-    out.push(`q${which} ${said(style, PSEUDO)};${borders(style)};${outline(style)}`);
+  if (generated) {
+    for (const which of ['::before', '::after']) {
+      const style = getComputedStyle(el, which);
+      const content = style.content;
+      if (content === 'none' || content === 'normal' || style.display === 'none') continue;
+      out.push(`q${which} ${said(style, PSEUDO)};${borders(style)};${outline(style)}`);
+    }
   }
   if (style.display === 'list-item' && style.listStyleType !== 'none') {
     const marker = getComputedStyle(el, '::marker');
