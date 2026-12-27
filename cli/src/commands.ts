@@ -346,8 +346,8 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
   {
     words: 'results',
     page: '/',
-    about: 'Keeping what a browser found',
-    operations: ['keepDesignResults'],
+    about: 'Drawing and checking a design',
+    operations: ['readDesignPreview', 'analyseDesign'],
   },
   {
     words: 'watch',
