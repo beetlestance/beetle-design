@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.67.0
 
 - Installation's Members: a person without an installation role reads "Set by organisation" instead of "None", and
   each of their organisations is a link to its own Members, where that role is changed.
