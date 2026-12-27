@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.66.1
 
 - A design's comments and approvals are answered much faster once they have been read once.
 - The first such answer after a restart takes less memory, and Node may use 70 % of the backend
