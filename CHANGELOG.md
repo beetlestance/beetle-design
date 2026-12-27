@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## 0.74.0
 
+- A comment on a design's screen shows, with its pin, only on the state it was made on, and where a
+  fix answers it. It used to show on every state of that screen.
+- Home shows Add project to an Admin while the projects open, and while they cannot be read.
 - The render worker says in its log where a job's time goes: one JSON line at the end of each
   comparison, pass of checks and Break UI run, and one a minute while it runs. It counts states and
   drawings asked for, known, skipped, drawn and finished, cache hits and failures, and times

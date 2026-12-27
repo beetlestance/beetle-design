@@ -343,7 +343,7 @@ Previews and single checks are logged only when they fail or take two seconds or
 | `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser) |
 | `within` | Parts of a stage, not added again: `draw.load`, `draw.fingerprint`; `check.accessibility`, `check.layout`, `check.styles`, `check.tokens`, `check.motion`, `check.baseline`, `check.gather`; `break.baseline`, `break.fixture` |
 | `cpu` | ms of processor time: `all` in the container, `node` in the worker's own process (the rest is Chromium), and `held` back by the CPU limit |
-| `memory` | MiB now, and the container's peak since it started |
+| `memory` | MiB: `own`, what the processes hold; `now`, with files kept in memory, which can go; and the container's `peak` since it started |
 
 The backend writes a `render_job` line for each try of a queued job (`bootstrap/render-log.ts`): `version`, `against`,
 `result` (`done`, `replaced`, `again` after a failure, `dropped`), `try`, results `saved`, `waitedMs` in the queue,

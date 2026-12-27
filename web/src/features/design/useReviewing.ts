@@ -11,11 +11,12 @@ import { useApproval } from './useApproval.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
 import type { Move } from './moves.js';
+import { statesOf } from './places-named.js';
 import type { Play } from './usePlay.js';
 import { listedAt, onRowSaid, rowIn, withRow } from './listRows.js';
 import { onPart, partName } from './partName.js';
 import { changedBy } from './partStands.js';
-import { isResolved, placedIn, type Placed } from './places.js';
+import { isResolved, placedIn, strays, type Placed } from './places.js';
 import { useDesignReview } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -51,6 +52,8 @@ export interface Looked {
   component?: Component | undefined;
   screen: ScreenDef;
   state: StateDef;
+  /** No state of the screen is on the stage: the comments are all of the screen's. */
+  stateless?: boolean;
   run: boolean;
   inspect?: boolean;
   /** Play, where the view has it: the last move, and showing one again. */
@@ -89,27 +92,27 @@ const onState = ({ comment, spot }: Placed, screen: string, state: string) =>
 interface Shown {
   screen: string;
   state: string;
+  /** The screen's states, the first the default; undefined where all of its comments are shown. */
+  states: string[] | undefined;
   page: OnPage | undefined;
   /** The components on the stage. */
   components: string[] | undefined;
 }
 
-/** The page's or the component's comments, or else those of screens; `all` has those of what is
+/** The page's or the component's comments, or else those of the state; `all` has those of what is
     gone. */
-function commentsFor(all: Placed[], { screen, state, page, components }: Shown) {
+function commentsFor(all: Placed[], { screen, state, states, page, components }: Shown) {
   const alone = page
     ? all.filter(page.holds)
     : components && all.filter((p) => components.includes(p.comment.component ?? ''));
   if (alone) return { here: alone.filter((p) => p.lacks !== 'screen'), said: [], all };
   const screens = all.filter((p) => onAScreen(p.comment));
-  return {
-    here: screens.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen),
-    said: screens.filter((p) => onState(p, screen, state)),
-    all,
-  };
+  const said = screens.filter((p) => onState(p, screen, state));
+  const own = screens.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen);
+  return { here: own.filter((p) => states === undefined || said.includes(p) || strays(p, states, state)), said, all };
 }
 
-/** The comments by where they are in the version on screen: this screen's or component's, numbered
+/** The comments by where they are in the version on screen: this state's or component's, numbered
     in the order made; those of it whose element is gone; and those on screens that are gone. `said`
     are those that count on the state on view. */
 function useComments(workspace: ReadyWorkspace, at: Shown, enabled: boolean) {
@@ -133,7 +136,7 @@ function useComments(workspace: ReadyWorkspace, at: Shown, enabled: boolean) {
 
 export type Comments = ReturnType<typeof useComments>;
 
-/** What the Comments tab counts: this screen's comments that are not resolved. */
+/** What the Comments tab counts: this state's comments that are not resolved. */
 export const unresolvedHere = ({ mine, earlier }: Pick<Comments, 'mine' | 'earlier'>) =>
   [...mine, ...earlier].filter((p) => !isResolved(p)).length;
 
@@ -181,7 +184,7 @@ function pinOf(design: ReadyWorkspace['design'], profile: string, { comment, spo
   return listed && index !== undefined ? { ...element, row: index, on: onRowSaid(said, listed, index + 1) } : undefined;
 }
 
-/** A pin for each of this screen's comments, numbered in the order made. A resolved one keeps its
+/** A pin for each of this state's comments, numbered in the order made. A resolved one keeps its
     number and has its pin only while `pinned` says so. */
 const marksOf = (
   { design, profile }: { design: ReadyWorkspace['design']; profile: string },
@@ -318,7 +321,8 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const { project, design } = workspace;
   const screen = at.screen.id;
   const { components, drafts, on } = stagedFor(at);
-  const comments = useComments(workspace, { screen, state: at.state.id, page: at.page, components }, enabled);
+  const states = at.stateless ? undefined : statesOf(at.screen);
+  const comments = useComments(workspace, { screen, state: at.state.id, states, page: at.page, components }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(drafts, at);

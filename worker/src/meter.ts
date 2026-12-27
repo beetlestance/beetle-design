@@ -63,6 +63,8 @@ function used() {
 }
 
 const mib = (file: string) => Math.round(Number(read(file)) / 1024 / 1024);
+/** What the processes hold themselves: the rest of `now` is mostly files kept in memory, which can go. */
+const own = () => Math.round(Number(/^anon (\d+)/m.exec(read('memory.stat'))?.[1] ?? 0) / 1024 / 1024);
 const rounded = (all: Map<string, Spent>) =>
   Object.fromEntries(
     [...all]
@@ -95,7 +97,7 @@ export async function metered<T>(
         node: Math.round(now.node - before.node),
         held: Math.round(now.held - before.held),
       },
-      memory: { now: mib('memory.current'), peak: mib('memory.peak') },
+      memory: { own: own(), now: mib('memory.current'), peak: mib('memory.peak') },
     };
     console.log(JSON.stringify(line));
   };
