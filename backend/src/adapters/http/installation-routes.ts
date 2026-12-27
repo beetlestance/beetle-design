@@ -10,7 +10,7 @@ export interface InstallationFacts {
   access: 'local' | 'network';
   origin: URL;
   /** The OpenID Connect issuer and client of a network installation. */
-  provider?: { issuer: URL; clientId: string } | undefined;
+  provider?: { name: string; issuer: URL; clientId: string } | undefined;
   owner: () => Promise<{ name: string | null; email: string | null } | undefined>;
   screenshots: Pick<Clearing, 'keeping' | 'usage'>;
 }
@@ -22,7 +22,7 @@ export function installationRoutes(app: FastifyInstance, facts: InstallationFact
     return reply.send({
       access: facts.access,
       origin: facts.origin.origin,
-      provider: network ? { host: network.issuer.host, issuer: network.issuer.href, clientId: network.clientId } : null,
+      provider: network ? { name: network.name, issuer: network.issuer.href, clientId: network.clientId } : null,
       owner: network ? { name: owner?.name ?? null, email: owner?.email ?? null } : null,
       sessionHours,
       screenshots: {

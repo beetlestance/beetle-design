@@ -71,7 +71,7 @@ page `/sign-in/unavailable` (code and optional same-site `return_to` only); API 
 JSON 503.
 
 `BEETLE_DESIGN_OIDC_NAME` (optional, 1 to 40 characters once trimmed, else refused at start) is what the
-sign-in button calls the provider, in place of the issuer's host; nothing else uses it.
+sign-in button, Installation and the account menu call the provider, in place of the issuer's host.
 `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` optionally sends server-side requests for the
 issuer's origin (discovery, token, keys) to a private origin, refusing its redirects; the
 provider must still advertise the public issuer. `http://` there is for a trusted network.

@@ -62,14 +62,16 @@ interface WiringOptions {
 /** A migrated SQLite database, or the stores the entry point opened. */
 export type Wiring = WiringOptions & ({ db: DatabaseSync } | { stores: DataStores });
 
+/** What people read: the name set for the provider, or its host. */
+const providerName = ({ name, issuer }: NonNullable<Wiring['oidc']>) => name ?? issuer.host;
+
 /** Network sign-in, when the installation is on the network and has an issuer. */
 const oidcLogin = (options: Wiring) =>
   options.access === 'network' &&
   options.oidc && {
     client: options.loginClient ?? oidcClient(options.oidc),
     ownerEmail: options.oidc.ownerEmail,
-    provider: options.oidc.issuer.host,
-    signInName: options.oidc.name ?? options.oidc.issuer.host,
+    provider: providerName(options.oidc),
     sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
     emailHash: emailHashOf(options.oidc.clientSecret),
   };
@@ -210,7 +212,13 @@ export function wire(options: Wiring) {
     reviews: stores.reviews,
     removal: stores.removal,
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
-    ...(oidc && options.oidc && { provider: { issuer: options.oidc.issuer, clientId: options.oidc.clientId } }),
+    ...(oidc && options.oidc && {
+        provider: {
+          name: providerName(options.oidc),
+          issuer: options.oidc.issuer,
+          clientId: options.oidc.clientId,
+        },
+      }),
     uploads: {
       uploads: stores.uploads,
       designs: stores.designs,

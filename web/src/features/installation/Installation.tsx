@@ -44,7 +44,7 @@ function Access({ facts }: { facts: Facts }) {
 function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
   return (
     <SetRow label="Sign-in provider">
-      <b>{provider.host}</b>
+      <b>{provider.name}</b>
       <p className="dim">
         {provider.issuer} · client {provider.clientId}
       </p>
@@ -145,7 +145,7 @@ function useTab() {
 function MembersTab({ facts }: { facts: Facts }) {
   const owner = useAccount().data?.role === 'owner';
   if (facts.access !== 'network') return <NetworkOnly>{NOBODY_TO_LET_IN}</NetworkOnly>;
-  return <Members owner={owner} provider={facts.provider?.host ?? 'the provider'} />;
+  return <Members owner={owner} provider={facts.provider?.name ?? 'the provider'} />;
 }
 
 function ServicesTab({ facts }: { facts: Facts }) {
@@ -156,7 +156,7 @@ function ServicesTab({ facts }: { facts: Facts }) {
         machine, give scripts and agents a token.
       </NetworkOnly>
     );
-  return <ServiceAccounts />;
+  return <ServiceAccounts provider={facts.provider?.name ?? 'the provider'} />;
 }
 
 function Tabs({ facts }: { facts: Facts }) {

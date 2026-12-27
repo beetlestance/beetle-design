@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const installationResponse = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json","title":"InstallationResponse","description":"The Installation page, for the Owner and Admins: how people reach the installation, and the sign-in provider and owner on a network installation. Never a secret.","type":"object","additionalProperties":false,"required":["access","origin","provider","owner","sessionHours","screenshots"],"properties":{"access":{"enum":["local","network"]},"origin":{"description":"BEETLE_DESIGN_ORIGIN.","type":"string","minLength":1,"maxLength":2048},"provider":{"description":"The OpenID Connect provider on a network installation; null on a local one.","oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["host","issuer","clientId"],"properties":{"host":{"type":"string","minLength":1,"maxLength":255},"issuer":{"type":"string","minLength":1,"maxLength":2048},"clientId":{"type":"string","minLength":1,"maxLength":512}}}]},"owner":{"description":"The owner's provider account as last signed in; null on a local installation. name and email are null until the owner signs in with this release.","oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["name","email"],"properties":{"name":{"oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"email":{"oneOf":[{"type":"null"},{"type":"string","minLength":3,"maxLength":254}]}}}]},"screenshots":{"description":"Which screenshots are kept: each project's newest `kept` versions with any an open comment or an approval refers to, or all; and the bytes the versions' screenshots and thumbnails use.","type":"object","additionalProperties":false,"required":["keep","kept","bytes"],"properties":{"keep":{"enum":["newest","all"]},"kept":{"type":"integer","minimum":1},"bytes":{"type":"integer","minimum":0}}},"sessionHours":{"type":"integer","minimum":1,"maximum":24}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json","title":"InstallationResponse","description":"The Installation page, for the Owner and Admins: how people reach the installation, and the sign-in provider and owner on a network installation. Never a secret.","type":"object","additionalProperties":false,"required":["access","origin","provider","owner","sessionHours","screenshots"],"properties":{"access":{"enum":["local","network"]},"origin":{"description":"BEETLE_DESIGN_ORIGIN.","type":"string","minLength":1,"maxLength":2048},"provider":{"description":"The OpenID Connect provider on a network installation; null on a local one.","oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["name","issuer","clientId"],"properties":{"name":{"description":"BEETLE_DESIGN_OIDC_NAME, or the issuer's host.","type":"string","minLength":1,"maxLength":255},"issuer":{"type":"string","minLength":1,"maxLength":2048},"clientId":{"type":"string","minLength":1,"maxLength":512}}}]},"owner":{"description":"The owner's provider account as last signed in; null on a local installation. name and email are null until the owner signs in with this release.","oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["name","email"],"properties":{"name":{"oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"email":{"oneOf":[{"type":"null"},{"type":"string","minLength":3,"maxLength":254}]}}}]},"screenshots":{"description":"Which screenshots are kept: each project's newest `kept` versions with any an open comment or an approval refers to, or all; and the bytes the versions' screenshots and thumbnails use.","type":"object","additionalProperties":false,"required":["keep","kept","bytes"],"properties":{"keep":{"enum":["newest","all"]},"kept":{"type":"integer","minimum":1},"bytes":{"type":"integer","minimum":0}}},"sessionHours":{"type":"integer","minimum":1,"maximum":24}}};
 const func1 = __ucs2length;
 
 function validate20(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -160,8 +160,8 @@ passing0 = 0;
 }
 const _errs9 = errors;
 if(data2 && typeof data2 == "object" && !Array.isArray(data2)){
-if(data2.host === undefined){
-const err12 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/required",keyword:"required",params:{missingProperty: "host"},message:"must have required property '"+"host"+"'"};
+if(data2.name === undefined){
+const err12 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -191,7 +191,7 @@ vErrors.push(err14);
 errors++;
 }
 for(const key1 in data2){
-if(!(((key1 === "host") || (key1 === "issuer")) || (key1 === "clientId"))){
+if(!(((key1 === "name") || (key1 === "issuer")) || (key1 === "clientId"))){
 const err15 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err15];
@@ -202,11 +202,11 @@ vErrors.push(err15);
 errors++;
 }
 }
-if(data2.host !== undefined){
-let data3 = data2.host;
+if(data2.name !== undefined){
+let data3 = data2.name;
 if(typeof data3 === "string"){
 if(func1(data3) > 255){
-const err16 = {instancePath:instancePath+"/provider/host",schemaPath:"#/properties/provider/oneOf/1/properties/host/maxLength",keyword:"maxLength",params:{limit: 255},message:"must NOT have more than 255 characters"};
+const err16 = {instancePath:instancePath+"/provider/name",schemaPath:"#/properties/provider/oneOf/1/properties/name/maxLength",keyword:"maxLength",params:{limit: 255},message:"must NOT have more than 255 characters"};
 if(vErrors === null){
 vErrors = [err16];
 }
@@ -216,7 +216,7 @@ vErrors.push(err16);
 errors++;
 }
 if(func1(data3) < 1){
-const err17 = {instancePath:instancePath+"/provider/host",schemaPath:"#/properties/provider/oneOf/1/properties/host/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+const err17 = {instancePath:instancePath+"/provider/name",schemaPath:"#/properties/provider/oneOf/1/properties/name/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err17];
 }
@@ -227,7 +227,7 @@ errors++;
 }
 }
 else {
-const err18 = {instancePath:instancePath+"/provider/host",schemaPath:"#/properties/provider/oneOf/1/properties/host/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err18 = {instancePath:instancePath+"/provider/name",schemaPath:"#/properties/provider/oneOf/1/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err18];
 }
