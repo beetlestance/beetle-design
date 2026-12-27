@@ -9,6 +9,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   draft nobody can decide on; a design with no named version still opens at its head. Choose the draft
   in the version menu to follow it as it is saved (`version=draft` in the address). Flow links given to
   agents name the draft.
+- Adding or changing links no longer asks for approvals again when the target is given as a property
+  (`go="inbox"`, `data-attr-go="key"`) or taken from content (`data-attr-data-go`), nor in a design
+  with a style such as `.row[data-go]`, except on the elements that style can match. Changed components
+  leave links out too.
+- On upgrade, stored approvals stay. Screens with such links are compared by what is left, so kept
+  browser comparisons of them are made again when a Reviewer opens the design.
 
 ## 0.65.1
 

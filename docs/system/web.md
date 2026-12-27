@@ -1175,7 +1175,8 @@ comment, amber for a fix to check, blue for changed, the approved mark once appr
 ("fixed", "changed", "approve again") or the number of open comments, and only where there is neither the screens that
 use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
 whose own file, or the file of one it places, differs from the last named version's, the version the
-screens are held against (`changed/components.ts`); styles and tokens do not mark it. **Approve
+screens are held against (`changed/components.ts`); styles and tokens do not mark it, nor
+[where a press leads](designs.md#where-a-press-leads). **Approve
 again** and **Not decided** are as for states. The panel's
 [one search and filter](#the-screens-line) leave what is listed. The rows are by name. Previous, next, `j`
 and `k` go through what the filter and the search list: from a component not listed they go to the
