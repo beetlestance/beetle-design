@@ -813,8 +813,11 @@ html:has(.dz-stage.surround-light),
     grid-auto-rows: 30px;
   }
   .dz-mx.is-fit .dz-mxhead .dz-mxcells span {
+    display: flex;
+    align-items: center;
     padding-block: 0;
-    line-height: 30px;
+    /* A narrow column takes its name on two lines, inside the 30 px of the line. */
+    line-height: 15px;
   }
   .dz-mx.is-fit .dz-mxstate {
     display: flex;
