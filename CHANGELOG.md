@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.74.0
+
+- The render worker says in its log where a job's time goes: one JSON line at the end of each
+  comparison, pass of checks and Break UI run, and one a minute while it runs. It counts states and
+  drawings asked for, known, skipped, drawn and finished, cache hits and failures, and times
+  drawing, screenshots, decoding, accessibility, layout and style checks, Break UI's baselines and
+  stress fixtures, and garbage collection.
+- The backend logs each try of a queued comparison, with the whole time a version took over all its
+  tries ([fields](docs/system/services.md#where-a-job-spends-its-time)).
+
 ## 0.73.0
 
 - **Approve** opens the next state, component or Stylesheet page that still needs an approval, in

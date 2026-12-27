@@ -4,7 +4,8 @@ import { preview } from './preview.js';
 import type { Session } from './surface.js';
 import { createServer, type Socket } from 'node:net';
 import { readFileSync, unlinkSync } from 'node:fs';
-import { channel, QUIET_MS } from '@beetle-design/contracts/render';
+import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
+import { count, metered, spent, timed } from './meter.js';
 import { chrome } from './chrome.js';
 import { archive, digest } from './images.js';
 import { compare } from './compare.js';
@@ -17,7 +18,12 @@ const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
 // A preview can enter between comparisons, never between a draw and its capture.
 let tail = Promise.resolve();
 function exclusive<T>(task: () => Promise<T> | T) {
-  const next = tail.then(task);
+  const asked = performance.now();
+  const next = tail.then(() => {
+    // Another job had the browser meanwhile.
+    spent('waiting', performance.now() - asked);
+    return task();
+  });
   tail = next.then(
     () => undefined,
     () => undefined,
@@ -37,8 +43,9 @@ function close() {
 }
 async function ensure(scope: string) {
   if (active?.scope !== scope) {
-    await close();
-    const browser = await chrome(driver, new AbortController().signal);
+    await timed('browser', close);
+    const browser = await timed('browser', () => chrome(driver, new AbortController().signal));
+    count('browsers');
     if (product && product !== browser.product) {
       await browser.close();
       throw new Error('Renderer changed. Restart worker.');
@@ -96,6 +103,20 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
   };
 }
 
+/** What the log calls a job, and how short one it leaves out: previews and single checks are many. */
+function aboutOf([kind, version, query, project]: unknown[]) {
+  const asked = (query ?? {}) as { kind?: string; screen?: string };
+  if (kind === 'sweep') return { about: { kind: 'checks', project, version }, quiet: 1000 };
+  if (kind === 'preview') return { about: { kind, project, version, screen: asked.screen }, quiet: 2000 };
+  if (kind === 'analysis') {
+    const quiet = asked.kind === 'break' ? 0 : 2000;
+    return { about: { kind: asked.kind, project, version, screen: asked.screen }, quiet };
+  }
+  // A comparison comes with the files of both versions.
+  const id = (files: unknown) => (files as { version?: { id?: string } }).version?.id;
+  return { about: { kind: 'comparison', project, version: id(version), against: id(kind) }, quiet: 1000 };
+}
+
 let comparing = Promise.resolve(),
   serving = false;
 async function run(socket: Socket) {
@@ -108,6 +129,10 @@ async function run(socket: Socket) {
   const open = () => openSession(scope, stop.signal);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
+  const { about, quiet } = aboutOf(job);
+  await metered(about, { quiet, signal: stop.signal }, () => serve(wire, open, job, stop.signal));
+}
+async function serve(wire: Channel, open: () => Promise<Session>, job: unknown[], signal: AbortSignal) {
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'preview') {
@@ -122,12 +147,12 @@ async function run(socket: Socket) {
   }
   // A save replaces a running comparison: the next waits while the old one lets go of its pages.
   const task = comparing.then(async () => {
-    stop.signal.throwIfAborted();
+    signal.throwIfAborted();
     try {
       await compare(wire, open, job);
     } finally {
       // Discard both sides before accepting a different version pair.
-      await exclusive(close);
+      await exclusive(() => timed('browser', close));
     }
   });
   comparing = task.catch(() => undefined);

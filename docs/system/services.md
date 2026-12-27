@@ -328,6 +328,28 @@ text, roles, interactions and paint instructions. Both pages must fit the viewpo
 no verdict. The worker ships Noto and Liberation fonts. Platform-specific system fonts
 can still produce different layouts on other machines.
 
+### Where a job spends its time
+
+The worker writes one JSON line to its log when a job ends, and one a minute while it runs (`worker/src/meter.ts`).
+`state` is `running`, `done`, `failed` or `stopped` (a newer save replaced it, or nobody waits any more).
+Previews and single checks are logged only when they fail or take two seconds or more.
+
+| Field | Says |
+|---|---|
+| `kind` | `comparison`; `checks`, the pass over missing results; `break`, `check`, `coverage`, `board` for one asked for; `preview` |
+| `project`, `version`, `against`, `screen` | What it is about |
+| `ms`, `other` | The time so far, and the part no stage accounts for |
+| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`, `checksDeferred`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
+| `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser) |
+| `within` | Parts of a stage, not added again: `draw.load`, `draw.fingerprint`; `check.accessibility`, `check.layout`, `check.styles`, `check.tokens`, `check.motion`, `check.baseline`, `check.gather`; `break.baseline`, `break.fixture` |
+| `cpu` | ms of processor time: `all` in the container, `node` in the worker's own process (the rest is Chromium), and `held` back by the CPU limit |
+| `memory` | MiB now, and the container's peak since it started |
+
+The backend writes a `render_job` line for each try of a queued job (`bootstrap/render-log.ts`): `version`, `against`,
+`result` (`done`, `replaced`, `again` after a failure, `dropped`), `try`, results `saved`, `waitedMs` in the queue,
+`ms`, and `totalMs` since the version was first asked for, over all its tries. A version's total covers the comparison,
+earlier approvals and its missing checks.
+
 The required worker container runs without IP networking or application secrets. Compose
 limits it to one CPU, 768 MiB and 512 processes and threads. The Chromium sandbox needs Linux
 user namespaces and `renderer-seccomp.json` beside the Compose file: the

@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import { checkDesignPreviewRequest, type DesignPreviewRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf } from '../../web/renderer.js';
+import { clocked, count, timed } from './meter.js';
 import { design } from './inputs.js';
 import { address, surface, surfaceKey, type Session } from './surface.js';
 
@@ -11,8 +12,11 @@ let release: ReturnType<typeof setTimeout> | undefined;
 
 export async function version(wire: Channel, id: string) {
   if (recent?.id !== id) {
-    await wire.send('files');
-    recent = { id, data: design(await wire.read()) };
+    const files = await timed('backend', async () => {
+      await wire.send('files');
+      return wire.read();
+    });
+    recent = { id, data: clocked('plan', () => design(files)) };
   }
   clearTimeout(release);
   release = setTimeout(() => {
@@ -78,6 +82,7 @@ export async function preview(wire: Channel, open: () => Promise<Session>, job: 
   const session = await open();
   const key = address(session, job[1], query.value);
   let cached = session.images.lookup(key);
+  count(cached ? 'previewsReused' : 'previewsDrawn');
   if (!cached) {
     const data = await version(wire, JSON.stringify([job[3], job[1], query.value.direction]));
     const page = location(data, query.value);
@@ -91,10 +96,12 @@ export async function preview(wire: Channel, open: () => Promise<Session>, job: 
   const bytes =
     width >= Buffer.from(png.buffer, png.byteOffset, png.byteLength).readUInt32BE(16)
       ? Buffer.from(png)
-      : await sharp(png, { limitInputPixels: 8000000 })
-          .resize({ width, withoutEnlargement: true })
-          .png({ compressionLevel: 2 })
-          .toBuffer();
+      : await timed('scale', () =>
+          sharp(png, { limitInputPixels: 8000000 })
+            .resize({ width, withoutEnlargement: true })
+            .png({ compressionLevel: 2 })
+            .toBuffer(),
+        );
   if (bytes.length > 20 * 1024 * 1024) throw new Error('Oversize preview');
   await wire.send(bytes.toString('base64'));
 }
