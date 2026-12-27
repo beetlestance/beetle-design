@@ -47,7 +47,7 @@
 .cm-own .icon-btn {
   width: 26px;
   height: 26px;
-  color: var(--mute);
+  color: var(--body);
 }
 .cm-own .icon-btn:hover {
   color: var(--ink);

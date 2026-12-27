@@ -330,8 +330,10 @@ export function DesignCommentItem(props: ItemProps) {
           <span className="cm-status">{STATUS[c.status]}</span>
         </button>
         <From {...props} />
-        <SeeThen {...props} />
-        <Tools {...props} answering={answering} onEdit={() => editing.setOpen(OWN_TEXT)} />
+        <span className="cm-end">
+          <SeeThen {...props} />
+          <Tools {...props} answering={answering} onEdit={() => editing.setOpen(OWN_TEXT)} />
+        </span>
       </div>
       {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
       <Subject {...props} />

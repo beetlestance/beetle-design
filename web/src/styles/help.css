@@ -114,6 +114,10 @@
   box-shadow: none;
   color: var(--bg);
 }
+/* The sides' segments grow to their names too. */
+:root[data-labels='on'] .rv-tabs .sd-toggle .seg.tray button.is-icon:has(> .short-label) {
+  width: auto;
+}
 /* A count stands on its icon's corner. */
 :root[data-labels='on'] .talk > .count-dot {
   right: auto;

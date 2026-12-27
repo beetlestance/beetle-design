@@ -57,7 +57,7 @@ function Approve({ why, off, label, before, onApprove }: Approving) {
   return (
     <>
       {why !== undefined && (
-        <p id={reason} className="ap-said">
+        <p id={reason} className="ap-said is-why">
           {why}
         </p>
       )}
@@ -72,7 +72,7 @@ function Approve({ why, off, label, before, onApprove }: Approving) {
         // A double press is one: the next state's Approve is under the pointer by then.
         onClick={(event) => !disabled && event.detail < 2 && onApprove()}
       >
-        <Icon name="approve" />
+        {!disabled && <Icon name="approve" />}
         {label ?? 'Approve'}
       </button>
     </>

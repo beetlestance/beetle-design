@@ -13,6 +13,7 @@ import type { CheckJob } from './checkStore.js';
 import type { Reviewing } from './useReviewing.js';
 import { useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
+import { findingsCount, type CheckedHere } from './useChecks.js';
 
 /** The whole screen's comments, and where it stands. */
 export interface Whole {
@@ -67,11 +68,14 @@ export function useScoped(workspace: ReadyWorkspace, { screen, look }: At, revie
 export type Scoped = ReturnType<typeof useScoped>;
 
 /** What the tabs and the buttons on top count, on the side on view. */
-export function countsOf({ whole, findings }: Scoped, reviewing: Reviewing, state: number | undefined, broke: number) {
+export function countsOf({ whole, findings }: Scoped, reviewing: Reviewing, checked: CheckedHere, broke: number) {
   const listed = whole ? whole.items.map((i) => i.placed) : [...reviewing.mine, ...reviewing.earlier];
+  const found = whole ? findings.count + broke : findingsCount(checked);
   return {
     comments: listed.filter((p) => !isResolved(p)).length,
     open: listed.filter((p) => isUnfixed(p.comment)).length,
-    findings: whole ? findings.count + broke : state,
+    findings: found,
+    /** The Findings tab's: without a count, whether one is still on its way. */
+    tab: found ?? (checked.result ? ('–' as const) : ('…' as const)),
   };
 }

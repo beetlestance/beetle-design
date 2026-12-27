@@ -1,9 +1,26 @@
 /* The bottom bar's controls that every view shares: the side panel, zoom, and Compare where there
    is nothing to compare with. */
 import { tip } from './HoverLabel.js';
-import { Icon, type IconName } from './Icon.js';
+import { Icon, type IconName, viewportIcon } from './Icon.js';
 import { Segment } from './Segment.js';
 import { ShortLabel } from './ShortLabel.js';
+
+/** The sizes of a bar with nothing to view: which sizes and how wide is not known, so only the
+    usual three pictures of them. */
+export const IDLE_SIZES = (
+  [
+    ['Desktop', 1280],
+    ['Tablet', 768],
+    ['Phone', 390],
+  ] as const
+).map(([label, width]) => ({
+  key: label,
+  label,
+  icon: viewportIcon(width),
+  title: 'Viewport (v)',
+  pressed: width === 1280,
+  onPick: () => undefined,
+}));
 
 /** Shows or hides the side panel. */
 export function PanelButton({ shown, onToggle }: { shown: boolean | undefined; onToggle: () => void }) {

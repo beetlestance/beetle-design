@@ -82,6 +82,11 @@
   gap: var(--space-8);
   padding-top: var(--space-8);
 }
+/* On the stage the message stands beside the panels and is not the whole page: its title is smaller. */
+.stage-note .msg h1 {
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
+}
 /* On the stage a message takes the surround's colours. */
 .stage-note .msg {
   color: var(--cap-strong);

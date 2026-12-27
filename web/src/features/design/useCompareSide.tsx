@@ -9,7 +9,7 @@ import { DesignTalk } from './DesignTalk.js';
 import type { ScreenDef } from './model.js';
 import { PanelTabs } from './PanelTabs.js';
 import type { Changes } from './useChanges.js';
-import { findingsCount, useCheckHere } from './useChecks.js';
+import { useCheckHere } from './useChecks.js';
 import { useInspect } from './useInspect.js';
 import { useReviewing, type Panel } from './useReviewing.js';
 import { countsOf, useScoped } from './useScope.js';
@@ -39,13 +39,13 @@ export function useCompareSide(workspace: ReadyWorkspace, screen: ScreenDef, cha
     { screen, state, profile: look.profile.id, skin: look.skin.id },
     look.viewport,
   );
-  const counts = countsOf(scoped, reviewing, findingsCount(checked), breaks.left.length);
+  const counts = countsOf(scoped, reviewing, checked, breaks.left.length);
   const { files, list, looks } = changes;
   const tabs = (
     <PanelTabs
       tab={tabOf(reviewing.panel)}
       comments={counts.comments}
-      findings={counts.findings}
+      findings={counts.tab}
       changes={files ? list.here + (looks.items?.length ?? 0) : 0}
       onTab={(tab) => reviewing.setPanel(PANEL_OF[tab])}
     />

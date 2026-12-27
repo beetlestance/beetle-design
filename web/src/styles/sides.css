@@ -269,3 +269,7 @@ button.dz-back {
   margin: 0;
   accent-color: var(--info);
 }
+/* 11 px between the sides and the views, as between the pill's other groups. */
+.rv-tabs .sd-sep {
+  margin: 0 3px;
+}

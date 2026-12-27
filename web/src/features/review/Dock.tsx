@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CompareControl } from '../../components/CompareControl.js';
-import { CompareOff, PanelButton, ZoomGroup } from '../../components/DockParts.js';
+import { CompareOff, IDLE_SIZES, PanelButton, ZoomGroup } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment, type Choice } from '../../components/Segment.js';
 import { Modes, picturesOff, type Off } from '../../components/Modes.js';
@@ -260,7 +260,16 @@ export function useTouchWake(away: boolean, onWake: (() => void) | undefined) {
 export function IdleDock({ prefs }: { prefs: ViewPrefs }) {
   return (
     <div className="rv-dock-zone is-idle" data-part="dock" inert>
-      <DockControls model={undefined} shot={undefined} prefs={prefs} onPrefs={noop} onShot={noop} onFocus={noop} />
+      <DockControls
+        model={undefined}
+        shot={undefined}
+        prefs={prefs}
+        onPrefs={noop}
+        onShot={noop}
+        onFocus={noop}
+        onPanel={noop}
+        panelShown
+      />
     </div>
   );
 }
@@ -362,7 +371,7 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
     <ViewDock
       groups={{
         panel: props.onPanel && <PanelButton shown={props.panelShown} onToggle={props.onPanel} />,
-        size: on && <SizeChoices {...on} />,
+        size: on ? <SizeChoices {...on} /> : <Segment label="Viewport (v)" tray choices={IDLE_SIZES} />,
         ...lookGroups(props),
         view: (
           <FocusAndPin pinned={prefs.dock === 'pinned'} focused={props.focused} onFocus={onFocus} onPrefs={onPrefs} />
