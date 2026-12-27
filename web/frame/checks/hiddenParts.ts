@@ -2,8 +2,10 @@
    sheets and states in one page can have nearly all its elements there, and axe then takes many
    seconds over what nobody sees. So what is in those parts is taken out while it runs, but for what
    a `:has()` rule or a name looks for, and the same nodes are put back after. */
+import { Boxes } from '../seen-boxes.js';
+import { rulesOf, sheets } from './reduced.js';
 import { hold } from '../still.js';
-import { hasSelectors } from './hasSelectors.js';
+import { HasSelectors } from './hasSelectors.js';
 
 /** Attributes that name another element by its id. */
 const NAMES = [
@@ -33,15 +35,43 @@ const STAYS = 'audio, video, style, map, svg:has([id])';
 interface Page {
   /** Every element with a box, the page's own two included. */
   shown: Element[];
+  selectors: HasSelectors;
   /** The outermost `display: none` elements. */
   hidden: Set<Element>;
 }
 
+const hiddenByStyle = (el: Element) => getComputedStyle(el).display === 'none';
+
+function nested(rule: CSSRule) {
+  for (let parent = rule.parentRule; parent; parent = parent.parentRule)
+    if (parent instanceof CSSStyleRule) return true;
+  return false;
+}
+
+// Reuse comparison's box test only on the intact page. After pruning, selectors
+// may match different elements, so the guard still reads display directly.
+function hiddenReader(selectors: HasSelectors) {
+  let imported = false;
+  const boxes = new Boxes();
+  for (const sheet of sheets())
+    for (const rule of rulesOf(sheet.cssRules)) {
+      selectors.rule(rule);
+      if (rule instanceof CSSImportRule) imported = true;
+      if (imported) continue;
+      if (rule instanceof CSSKeyframesRule) for (const frame of rule.cssRules) boxes.rule(frame, true);
+      boxes.rule(rule, nested(rule));
+    }
+  if (imported) return hiddenByStyle;
+  return (el: Element) => boxes.hidden(el) || hiddenByStyle(el);
+}
+
 function pageParts(): Page {
-  const page: Page = { shown: [document.documentElement, document.body], hidden: new Set() };
+  const selectors = new HasSelectors();
+  const hidden = hiddenReader(selectors);
+  const page: Page = { shown: [document.documentElement, document.body], hidden: new Set(), selectors };
   const walk = (parent: Element) => {
     for (const el of parent.children)
-      if (getComputedStyle(el).display === 'none') page.hidden.add(el);
+      if (hidden(el)) page.hidden.add(el);
       else {
         page.shown.push(el);
         walk(el);
@@ -62,35 +92,33 @@ const idsNamedBy = (el: Element) =>
     .map((id) => id.replace(/^#/, ''))
     .filter(Boolean);
 
-/** axe reports an id that is named and used twice, hidden or not. */
-function repeatedIds(): Set<string> {
-  const seen = new Set<string>();
-  const twice = new Set<string>();
-  for (const { id } of document.querySelectorAll('[id]')) (seen.has(id) ? twice : seen).add(id);
-  return twice;
-}
-
 interface Link {
   from: Element;
   to: Element;
 }
 
-/** Each element that names another, with the one it names. */
-const linked = (): Link[] =>
-  [...document.body.querySelectorAll(NAMING)].flatMap((from) =>
-    idsNamedBy(from).flatMap((id) => {
+/** Preserve every duplicate and every reference to one, even when hidden.
+    Resolve names once for both duplicate detection and the dependency walk. */
+function linked(need: (element: Element) => void) {
+  const repeated = new Set<string>();
+  const seen = new Map<string, Element>();
+  for (const el of document.querySelectorAll('[id]')) {
+    const first = seen.get(el.id);
+    if (!first) seen.set(el.id, el);
+    else {
+      repeated.add(el.id);
+      need(first);
+      need(el);
+    }
+  }
+  const links: Link[] = [];
+  for (const from of document.body.querySelectorAll(NAMING))
+    for (const id of idsNamedBy(from)) {
+      if (repeated.has(id)) need(from);
       const to = document.getElementById(id);
-      return to ? [{ from, to }] : [];
-    }),
-  );
-
-/** Every element with a repeated id, or that names one. */
-function ofRepeatedIds(): Element[] {
-  const twice = repeatedIds();
-  if (twice.size === 0) return [];
-  const own = [...document.querySelectorAll('[id]')].filter((el) => twice.has(el.id));
-  const naming = [...document.body.querySelectorAll(NAMING)].filter((el) => idsNamedBy(el).some((id) => twice.has(id)));
-  return [...own, ...naming];
+      if (to) links.push({ from, to });
+    }
+  return links;
 }
 
 /** The elements inside hidden parts that stay with all that is in them: what an element outside
@@ -101,8 +129,7 @@ function neededWhole(hidden: Set<Element>): Set<Element> {
     if (partOf(el, hidden)) needed.add(el);
   };
   document.body.querySelectorAll(STAYS).forEach(need);
-  ofRepeatedIds().forEach(need);
-  const links = linked();
+  const links = linked(need);
   for (const { from, to } of links) if (from.localName === 'label' && !partOf(to, hidden)) need(from);
   // What is shown names, and what a kept element names, and so on.
   const read = (el: Element) => !partOf(el, hidden) || partOf(el, needed) !== undefined;
@@ -121,11 +148,10 @@ interface Keeping {
   some: Set<Element>;
 }
 
-function keeping(hidden: Set<Element>): Keeping {
+function keeping({ hidden, selectors }: Page): Keeping {
   const whole = neededWhole(hidden);
   const some = new Set<Element>();
-  const looked = hasSelectors();
-  const found = looked.length ? [...document.body.querySelectorAll(looked.join(', '))] : [];
+  const found = selectors.matches(hidden);
   for (const el of [...whole, ...found]) {
     const part = partOf(el, hidden);
     for (let at: Element | null = el; part && at && at !== part && !some.has(at); at = at.parentElement) some.add(at);
@@ -138,15 +164,21 @@ const canPrune = (el: Element, whole: Set<Element>) =>
 
 /** Takes out of an element what nothing asks for, noting how to put it back. Where no element
     stays, a space does, so that it does not come to match `:empty`. */
-function prune(el: Element, keep: Keeping, undo: (() => void)[]) {
+interface Edit {
+  parent: Element;
+  before: ChildNode[];
+  after: (ChildNode | string)[];
+}
+
+function planEdits(el: Element, keep: Keeping, edits: Edit[]) {
   if (!canPrune(el, keep.whole)) return;
   const nodes = [...el.childNodes];
   const staying = nodes.filter((node) => !(node instanceof Element) || keep.some.has(node));
   if (staying.length < nodes.length) {
-    el.replaceChildren(...(staying.some((node) => node instanceof Element) ? staying : [' ']));
-    undo.push(() => el.replaceChildren(...nodes));
+    const after = staying.some((node) => node instanceof Element) ? staying : [' '];
+    edits.push({ parent: el, before: nodes, after });
   }
-  for (const node of staying) if (node instanceof Element) prune(node, keep, undo);
+  for (const node of staying) if (node instanceof Element) planEdits(node, keep, edits);
 }
 
 /** What axe reads of an element's style, and what would show that another rule now matches it. */
@@ -188,22 +220,22 @@ const READ_OF_PSEUDO = ['content', 'display', 'position', 'width', 'height', 'co
 const styleRead = (style: CSSStyleDeclaration, names: string[]) =>
   names.map((name) => style.getPropertyValue(name)).join('|');
 
+// Pseudo-elements with no generated content have no box. A change to
+// generated content still changes the snapshot and triggers the full audit.
+function pseudo(el: Element, side: string) {
+  const style = getComputedStyle(el, side);
+  const content = style.content;
+  return content === 'none' || content === 'normal' ? content : styleRead(style, READ_OF_PSEUDO);
+}
+
 function lookOf(el: Element): string {
   const { x, y, width, height } = el.getBoundingClientRect();
   return [
     `${x} ${y} ${width} ${height}`,
     styleRead(getComputedStyle(el), READ),
-    styleRead(getComputedStyle(el, '::before'), READ_OF_PSEUDO),
-    styleRead(getComputedStyle(el, '::after'), READ_OF_PSEUDO),
+    pseudo(el, '::before'),
+    pseudo(el, '::after'),
   ].join('|');
-}
-
-/** Takes what it can out of the hidden parts, and gives back how to put it back. */
-function emptied({ hidden }: Page): () => void {
-  const keep = keeping(hidden);
-  const undo: (() => void)[] = [];
-  for (const part of hidden) prune(part, keep, undo);
-  return () => undo.forEach((back) => back());
 }
 
 /** Takes what it can out of the hidden parts, and gives back how to undo it; or undefined, with the
@@ -214,12 +246,21 @@ function emptied({ hidden }: Page): () => void {
     a part that is no longer hidden or a transition that starts gives up. */
 function leftOut(): (() => void) | undefined {
   const page = pageParts();
+  if (![...page.hidden].some((el) => el.firstElementChild)) return;
+  const keep = keeping(page);
+  const edits: Edit[] = [];
+  for (const part of page.hidden) planEdits(part, keep, edits);
+  // With no edits there is no need to snapshot or remeasure the visible page.
+  if (!edits.length) return;
   const before = page.shown.map(lookOf);
   const moving = new Set(document.getAnimations());
-  const putBack = emptied(page);
+  const putBack = () => {
+    for (const edit of edits) edit.parent.replaceChildren(...edit.before);
+  };
+  for (const edit of edits) edit.parent.replaceChildren(...edit.after);
   const same =
     page.shown.every((el, i) => lookOf(el) === before[i]) &&
-    [...page.hidden].every((part) => getComputedStyle(part).display === 'none') &&
+    [...page.hidden].every(hiddenByStyle) &&
     document.getAnimations().every((animation) => moving.has(animation));
   if (same) return putBack;
   putBack();
@@ -230,11 +271,17 @@ function leftOut(): (() => void) | undefined {
 
 /** Runs `read` on the page without the insides of its hidden parts where that looks the same, and
     on the whole page otherwise. Element references stay good: the same nodes are put back. */
-export async function withoutHiddenInsides<T>(read: () => Promise<T>): Promise<T> {
+export async function withoutHiddenInsides<T>(read: () => Promise<T>, took: Record<string, number>): Promise<T> {
+  const start = performance.now();
   const putBack = leftOut();
+  const ready = performance.now();
+  took['accessibility.prepare'] = ready - start;
   try {
     return await read();
   } finally {
+    const done = performance.now();
+    took['accessibility.rules'] = done - ready;
     putBack?.();
+    took['accessibility.restore'] = performance.now() - done;
   }
 }

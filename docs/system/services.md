@@ -265,9 +265,11 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
 
 ## Comparison worker
 
-The worker reads Checks and style information on the current comparison page after
-pixel capture. A save also schedules a pass over missing results, including first
-versions, new states and sizes skipped after an early difference. The worker asks for
+The worker sends only drawing verdicts during comparison. After all comparisons for
+a save, including earlier approvals, the backend requests missing Checks and Styles in use.
+That pass draws its own pages, including first versions, new states and sizes skipped
+after an early difference. Explicit comparisons do not schedule Checks. Viewers can
+still request individual checks. The worker asks for
 existing names in batches of up to 120. Coverage can resolve opening targets without
 a visual pass. A 2 MiB cache lets overlapping requests reuse recent checks before a batch
 reaches storage. Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
@@ -291,8 +293,21 @@ The worker receives the two versions and candidate screens over a private Unix s
 It looks up batches of 128 drawing names, starts Chromium only on a miss, and stops at the
 first difference for each candidate. Only identical drawing inputs reuse a cached side.
 The socket reader scans each incoming chunk once and joins a message at its newline.
-Each version sends components, CSS, tokens and schema to the driver once. The comparison
-frame keeps both sets for this pair. Per component dictionary it can clone the last
+Each version sends components, CSS, tokens and schema to the driver once. Chromium Headless Shell keeps
+separate browser contexts for the two sides. The current page also serves previews and
+checks between comparison steps. The earlier page opens only on a cache miss. Each
+page keeps its version's shared inputs.
+
+Between comparisons the second page can run Break UI while the first serves Checks,
+Styles in use and previews for the same project. Each page stays reserved through
+measurement or capture. A comparison or a project change waits for both pages to
+finish. A failed operation retires the browser once both pages are free. Concurrent
+jobs share the container CPU and memory counters, so their readings overlap.
+The worker allows a Checks call the same 30 seconds as its frame. Other browser
+commands keep their 25-second deadline. The worker records command timeouts under
+`counts.checkTimeouts` and `counts.browserTimeouts`. A timeout leaves the result missing.
+
+For each component dictionary the worker can clone the last
 screen's expanded, sanitized DOM when both source and path match. The clone precedes
 content and state binding, so every drawing still uses its own inputs. The size scan
 also records the positions of bindings and outer lists. Clones resolve those positions
@@ -306,9 +321,9 @@ Chromium version, architecture, font manifest and driver. This cache contains pr
 It is disposable and excluded from backups. Eviction is by recency, independent of project
 deletion. Remove the drawings volume while stopped to purge all cached images.
 
-The worker reads PNGs directly from Chromium's finished surface. It saves the first
-side before replacing it if the page fits. It captures the second only if the pair
-needs a pixel comparison. Other entries keep just their fingerprint. When a later
+The worker draws missing sides concurrently and keeps both surfaces until it has
+compared their fingerprints. It reads PNGs directly from those surfaces only for
+pixel comparisons and previews. Other entries keep just their fingerprint. When a later
 pair needs pixels missing from an earlier cache entry, the worker draws that side and
 requires the same fingerprint before using and caching the image.
 
@@ -335,16 +350,42 @@ can still produce different layouts on other machines.
 
 ### Where a job spends its time
 
+The parts of `draw.load` have the prefix `draw.load.`. A successful in-place change has
+`reuse`. A redraw has the following parts, in order.
+
+| Part | Work |
+|---|---|
+| `prepare`, `reset` | Check for in-place reuse, then clear previous conditions and set up the still page |
+| `styles` | Set the theme and install the design and component sheets |
+| `parse`, `expand`, `remember` or `clone` | Make and index the template on a miss, or copy an existing template |
+| `bind` | Bind rows and content |
+| `compact` or `whole` | Time spent reducing inactive branches or deciding to keep the full page for comparison or Checks |
+| `replace` | Replace the DOM and release the old tree |
+| `open`, `conditions` | Position cells, open the state and apply viewing conditions |
+| `animationQuery`, `hold` | First animation lookup, which can force style and layout, then finish or pause animations |
+| `finish` | Restore scroll position and record the drawing |
+
+For either path, `overhead` is the remainder of the driver's load timer outside those steps.
+It includes frame readiness, sizing and message delivery. The driver's load starts after decoding
+the payload and ends before reading the fingerprint. A browser can defer style or layout work
+until a later step needs it. The times say where the worker waited.
+
+Within `check.accessibility`, the worker times preparing the page (`.prepare`), running the rules
+and collecting findings (`.rules`), and putting the nodes back (`.restore`). These three times
+are already included in the accessibility total.
+
 The worker writes one JSON line to its log when a job ends, and one a minute while it runs (`worker/src/meter.ts`).
 `state` is `running`, `done`, `failed` or `stopped` (a newer save replaced it, or nobody waits any more).
 Previews and single checks are logged only when they fail or take two seconds or more.
+Stage times include both sides and can sum to more than elapsed time. Overlapping
+intervals count once when working out the remaining time in `other`.
 
 | Field | Says |
 |---|---|
 | `kind` | `comparison`; `checks`, the pass over missing results; `break`, `check`, `coverage`, `board` for one asked for; `preview` |
 | `project`, `version`, `against`, `screen` | What it is about |
 | `ms`, `other` | The time so far, and the part no stage accounts for |
-| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`, `checksDeferred`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
+| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
 | `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser) |
 | `within` | Parts of a stage, not added again: `draw.load`, `draw.fingerprint`; `check.accessibility`, `check.layout`, `check.styles`, `check.tokens`, `check.motion`, `check.baseline`, `check.gather`; `break.baseline`, `break.fixture` |
 | `cpu` | ms of processor time: `all` in the container, `node` in the worker's own process (the rest is Chromium), and `held` back by the CPU limit |
@@ -356,8 +397,9 @@ The backend writes a `render_job` line for each try of a queued job (`bootstrap/
 earlier approvals and its missing checks.
 
 The required worker container runs without IP networking or application secrets. Compose
-limits it to one CPU, 768 MiB and 512 processes and threads. The Chromium sandbox needs Linux
+limits it to two CPUs, 1 GiB and 512 processes and threads. The Chromium sandbox needs Linux
 user namespaces and `renderer-seccomp.json` beside the Compose file: the
-[Playwright profile](https://playwright.dev/docs/docker) with `chroot` allowed. The worker
+[Playwright profile](https://playwright.dev/docs/docker) with `chroot` allowed. The profile denies
+`clone3` with ENOSYS so glibc falls back to `clone`. The worker
 asks Chromium to close, kills it after 2 s without an end, and starts the next only then.
 See [worker/CONTEXT.md](../../worker/CONTEXT.md) for the package and development entry.

@@ -32,6 +32,12 @@
   ],
   "syscalls": [
     {
+      "comment": "Keep clone3 denied with ENOSYS so glibc can fall back to clone",
+      "names": ["clone3"],
+      "action": "SCMP_ACT_ERRNO",
+      "errnoRet": 38
+    },
+    {
       "comment": "Allow create user namespaces, and chroot inside them",
       "names": ["chroot", "clone", "setns", "unshare"],
       "action": "SCMP_ACT_ALLOW",

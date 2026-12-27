@@ -15,20 +15,57 @@ const driver = readFileSync(new URL('./driver.js', import.meta.url), 'utf8');
 const fonts = readFileSync(process.env.FONT_MANIFEST ?? '/app/fonts.sha256', 'utf8');
 process.umask(0o077);
 const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
-// A preview can enter between comparisons, never between a draw and its capture.
-let tail = Promise.resolve();
-function exclusive<T>(task: () => Promise<T> | T) {
+// Each turn owns a page through the last measurement or capture. Comparison
+// and browser lifecycle operations always acquire both pages.
+type Page = 'current' | 'break' | 'both';
+type Turn = { scope: string; page: Page; start: () => void };
+const pending: Turn[] = [];
+const running = new Set<Page>();
+let runningScope: string | undefined;
+let retire = false;
+// Find work for the free page without passing a comparison or project change.
+function nextTurn() {
+  if (!running.size) return 0;
+  if (running.has('both') || running.size === 2 || active?.scope !== runningScope) return -1;
+  for (const [index, candidate] of pending.entries()) {
+    if (candidate.scope !== runningScope || candidate.page === 'both') break;
+    if (!running.has(candidate.page)) return index;
+  }
+  return -1;
+}
+
+function advance() {
+  if (retire) return;
+  while (pending.length) {
+    const index = nextTurn();
+    if (index < 0) return;
+    const next = pending.splice(index, 1)[0]!;
+    runningScope = next.scope;
+    clearTimeout(idle);
+    running.add(next.page);
+    next.start();
+  }
+}
+async function exclusive<T>(task: () => Promise<T>, scope = '', page: Page = 'both') {
   const asked = performance.now();
-  const next = tail.then(() => {
-    // Another job had the browser meanwhile.
-    spent('waiting', performance.now() - asked);
-    return task();
+  await new Promise<void>((start) => {
+    pending.push({ scope, page, start });
+    advance();
   });
-  tail = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  return next;
+  spent('waiting', performance.now() - asked);
+  try {
+    return await task();
+  } finally {
+    running.delete(page);
+    if (!running.size) {
+      // Never tear down a browser while its other page is in use.
+      if (retire) {
+        retire = false;
+        void close();
+      } else idle = setTimeout(close, 10000);
+    }
+    advance();
+  }
 }
 let product: string | undefined;
 let active: { scope: string; browser: Awaited<ReturnType<typeof chrome>> } | undefined;
@@ -52,52 +89,62 @@ async function ensure(scope: string) {
     }
     active = { scope, browser };
     product = browser.product;
+    advance();
   }
   return active.browser;
 }
-async function openSession(scope: string, signal: AbortSignal): Promise<Session> {
+async function openSession(scope: string, signal: AbortSignal, page: Page): Promise<Session> {
   signal.throwIfAborted();
   if (!product)
     await exclusive(async () => {
+      signal.throwIfAborted();
       await ensure(scope);
-      clearTimeout(idle);
-      idle = setTimeout(close, 10000);
     });
+  // A pair can miss both caches after an idle close or a project switch.
+  // Share one browser launch for this exclusive turn, including any failure.
+  let opening: ReturnType<typeof ensure> | undefined;
+  const browser = () => (opening ??= ensure(scope));
   const setup = JSON.stringify([product, process.arch, digest(fonts), digest(driver), scope]);
   return {
     setup,
     images,
     signal,
     exclusive: (task) =>
-      exclusive(async () => {
-        clearTimeout(idle);
-        try {
+      exclusive(
+        async () => {
+          // A cancellation in the queue has not touched the current browser.
           signal.throwIfAborted();
-          return await task();
-        } catch (error) {
-          await close();
-          throw error;
-        } finally {
-          idle = setTimeout(close, 10000);
-        }
-      }),
+          try {
+            return await task();
+          } catch (error) {
+            retire = true;
+            throw error;
+          } finally {
+            opening = undefined;
+          }
+        },
+        scope,
+        page,
+      ),
     browser: {
       inspect(method, ...args) {
         signal.throwIfAborted();
-        return ensure(scope).then((b) => b.inspect(method, ...args));
+        return browser()
+          .then((b) => (page === 'break' ? b.secondary() : b.current))
+          .then((target) => target.inspect(method, ...args));
       },
       async draw(side, payload, size, only) {
-        const browser = await ensure(scope);
+        const instance = await browser();
         signal.throwIfAborted();
-        return browser.draw(side, payload, size, only);
+        return instance.draw(side, payload, size, only);
       },
       async focus(anchor) {
         signal.throwIfAborted();
-        return (await ensure(scope)).focus(anchor);
+        return (await browser()).focus(anchor);
       },
-      async capture() {
+      async capture(side) {
         signal.throwIfAborted();
-        return (await ensure(scope)).capture();
+        return (await browser()).capture(side);
       },
     },
   };
@@ -117,6 +164,11 @@ function aboutOf([kind, version, query, project]: unknown[]) {
   return { about: { kind: 'comparison', project, version: id(version), against: id(kind) }, quiet: 1000 };
 }
 
+function pageFor([kind, , query]: unknown[]): Page {
+  if (kind === 'analysis') return (query as { kind?: unknown } | null)?.kind === 'break' ? 'break' : 'current';
+  return kind === 'sweep' || kind === 'preview' ? 'current' : 'both';
+}
+
 let comparing = Promise.resolve(),
   serving = false;
 async function run(socket: Socket) {
@@ -126,7 +178,8 @@ async function run(socket: Socket) {
   const job = await wire.read();
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
-  const open = () => openSession(scope, stop.signal);
+  const page = pageFor(job);
+  const open = () => openSession(scope, stop.signal, page);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
   const { about, quiet } = aboutOf(job);

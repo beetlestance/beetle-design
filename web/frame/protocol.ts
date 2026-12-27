@@ -1,3 +1,4 @@
+import { type LoadResult, isLoadTime } from './laps.js';
 /* The messages between the viewer and the design frame, checked on both sides: the frame is an
    opaque-origin sandbox running a design's markup, so neither side trusts the other's shape. */
 import {
@@ -43,6 +44,8 @@ export interface LoadPayload extends Arriving {
   inspect?: boolean;
   /** A thumbnail: nothing on it moves. */
   still?: boolean;
+  /** A worker comparison or check, with no live interaction or scrolling to a comment. */
+  compact?: boolean;
   /** Ways of looking at the page besides its size; left out, none. */
   conditions?: Condition[];
 }
@@ -223,7 +226,7 @@ export type FromFrame =
   | { bd: 1; type: 'ready' }
   /** Someone pressed, scrolled or typed in the page. */
   | { bd: 1; type: 'acted' }
-  | { bd: 1; type: 'result'; key: number; ok: boolean; reason: string | null; ms: number }
+  | LoadResult
   /** The load named shared content this frame does not hold: nothing is drawn until it is sent. */
   | { bd: 1; type: 'unshared'; key: number }
   | { bd: 1; type: 'opened'; key: number; id: string | null }
@@ -299,6 +302,7 @@ const PAGE: Shape = {
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',
+  compact: (v) => v === undefined || typeof v === 'boolean',
   conditions: (v) => v === undefined || (Array.isArray(v) && v.every(shape.oneOf(CONDITIONS))),
 };
 
@@ -339,6 +343,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     ok: (v) => typeof v === 'boolean',
     reason: shape.isStringOrNull,
     ms: Number.isFinite,
+    took: isLoadTime,
   },
   unshared: { key: Number.isInteger },
   opened: { key: Number.isInteger, id: shape.isStringOrNull },
