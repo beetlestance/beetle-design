@@ -60,6 +60,7 @@ export function NotLoading({ reason, onRetry }: { reason: string | null; onRetry
     <div className="dz-failed stage-note">
       <Message
         role="alert"
+        art="noload"
         title="This state does not load"
         actions={
           onRetry && (

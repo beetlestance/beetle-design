@@ -1,7 +1,9 @@
 /* Compare: an earlier version and the one on screen, live side by side, between the screens and the
    right panel. Choosing a change shows its screen and state and outlines the element in both. */
+import type { ReactNode } from 'react';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { ChangedRegions } from './ChangedRegions.js';
 import { CompareFigure } from './CompareFigure.js';
 import { CompareButton } from './CompareButton.js';
 import { stopComparing } from './AgainstPick.js';
@@ -30,10 +32,10 @@ export const COMPARING = {
 };
 
 /** At the end of After's caption, once both pages are measured. */
-function foundBy({ looks, files }: Changes): string | undefined {
+function foundBy({ looks, files }: Changes): ReactNode {
   const n = looks.items?.length;
   if (n === undefined) return undefined;
-  if (n > 0) return `Changed · ${n} ${n === 1 ? 'region' : 'regions'}`;
+  if (n > 0) return <ChangedRegions count={n} />;
   return files?.length === 0 ? 'Unchanged' : 'No visible difference';
 }
 

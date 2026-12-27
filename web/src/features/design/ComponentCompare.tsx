@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
 import { Message } from '../../components/Message.js';
 import { liveModes, shownMode, type LiveWay } from '../review/compare/modes.js';
+import { ChangedRegions } from './ChangedRegions.js';
 import { approvalOf, choicesOf, lookedAt, marksOn, presses } from './ComponentReview.js';
 import { ComponentPanel } from './ComponentPanel.js';
 import { toComponent } from './componentSection.js';
@@ -64,7 +65,7 @@ const nameOf = ({ label, version }: Side) => `${label} · ${version}`;
 const foundBy = ({ items }: Looks) => {
   if (!items) return undefined;
   const n = items.length;
-  return n > 0 ? `Changed · ${n} ${n === 1 ? 'region' : 'regions'}` : 'No visible difference';
+  return n > 0 ? <ChangedRegions count={n} /> : 'No visible difference';
 };
 
 const NO_MARKS = { pins: [], draft: undefined, boxes: [] };
@@ -225,7 +226,7 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
   const title = page.title;
   const panel = (
     <PartApproving workspace={workspace} {...approvalOf(workspace, page)}>
-      <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} />
+      <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} byScreen />
     </PartApproving>
   );
   const stage = (

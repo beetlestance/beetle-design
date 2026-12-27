@@ -27,6 +27,28 @@ import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
+/** While the checks run: the states are opened first, then each combination is checked, and the bar
+    says how far the one at hand is. */
+function Going({ plan, label, waiting }: { plan: CheckedPlan; label: string; waiting: string | undefined }) {
+  const { combos, results } = plan.coverage;
+  return (
+    <div className="ck-note ck-going">
+      <p>
+        {plan.settled
+          ? `Checking ${plan.done} of ${plan.jobs.length} combinations of ${label}…`
+          : `Opening every state of ${label}…`}
+      </p>
+      <progress
+        className="bk-bar"
+        aria-label={plan.settled ? 'Checks done' : 'States opened'}
+        max={Math.max(1, plan.settled ? plan.jobs.length : combos.length)}
+        value={plan.settled ? plan.done : results.size}
+      />
+      {waiting !== undefined && <div>{`${waiting} · checking`}</div>}
+    </div>
+  );
+}
+
 /** How far the checks are, and what they could not check: never counted as clean. */
 function Notes({ workspace, plan }: { workspace: ReadyWorkspace; plan: CheckedPlan }) {
   const label = versionLabel(workspace.answer.versions, workspace.version);
@@ -37,22 +59,7 @@ function Notes({ workspace, plan }: { workspace: ReadyWorkspace; plan: CheckedPl
   });
   return (
     <>
-      {!plan.finished && (
-        <div className="ck-note">
-          {plan.settled
-            ? `Checking ${plan.done} of ${plan.jobs.length} combinations of ${label}…`
-            : `Opening every state of ${label}…`}
-          {plan.settled && (
-            <progress
-              className="bk-bar"
-              aria-label="Checks done"
-              max={Math.max(1, plan.jobs.length)}
-              value={plan.done}
-            />
-          )}
-          {waiting && <div>{`${waiting.screen.title} · checking`}</div>}
-        </div>
-      )}
+      {!plan.finished && <Going plan={plan} label={label} waiting={waiting?.screen.title} />}
       {missed && (
         <div className="ck-note" role="alert">
           {counted(plan.unchecked, 'combination')} could not be checked.

@@ -1,6 +1,10 @@
 /** Private, lockstep protocol. One version pair per connection. */
 import type { Socket } from 'node:net';
 import { once } from 'node:events';
+/** A comparison or a pass over missing results that says nothing for this long is given up, by
+    either end. Other requests are given up sooner. */
+export const QUIET_MS = 5 * 60_000;
+
 export function channel(socket: Socket) {
   socket.setTimeout(90000, () => socket.destroy());
   socket.on('error', () => socket.destroy());

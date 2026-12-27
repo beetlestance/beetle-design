@@ -1,5 +1,6 @@
 /* The Comments tab of Review's right panel. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { KeepPictures } from '../../components/AsItWas.js';
 import { useState } from 'react';
 import { personOf, type People } from '../../app/people.js';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
@@ -55,8 +56,6 @@ function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readO
   );
 }
 
-const empty = (readOnly: boolean) => (readOnly ? 'No comments yet.' : PRESS_TO_COMMENT);
-
 type Numbered = { comment: ReviewComment; n: number };
 type Each = Omit<Parameters<typeof CommentItem>[0], 'comment' | 'n'>;
 
@@ -100,11 +99,14 @@ function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
   const gone = open.filter(({ comment }) => !model.shotById(comment.shot));
   return (
     <>
-      {numbered.length === 0 && (
-        <Message small>
-          <p>{empty(each.readOnly)}</p>
-        </Message>
-      )}
+      {numbered.length === 0 &&
+        (each.readOnly ? (
+          <Message small>
+            <p>No comments yet.</p>
+          </Message>
+        ) : (
+          <p className="quiet">{PRESS_TO_COMMENT}</p>
+        ))}
       {numbered.length > 0 && open.length === 0 && (
         <Message small>
           <p>No open comments.</p>
@@ -176,7 +178,9 @@ export function CommentsPanel(
         onClose={onClose}
       />
       <StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />
-      <List {...each} numbered={numbered} />
+      <KeepPictures>
+        <List {...each} numbered={numbered} />
+      </KeepPictures>
       <ApproveFoot />
     </section>
   );

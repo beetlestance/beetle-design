@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { WIDE_FROM } from '../../components/arrangement.js';
 import type { Choice } from '../../components/screenRows.js';
 
 const focused = () => (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -26,25 +27,31 @@ function firstPanel(): Panel | undefined {
   return findingLinked() ? 'findings' : 'comments';
 }
 
-/** The right panel. While comparing it starts closed, so that both pictures are large; each way of
-    looking keeps its own. Closing it gives focus back to what opened it. */
-function useRightPanel(comparing: boolean) {
-  const [alone, setAlone] = useState(firstPanel);
-  const [beside, setBeside] = useState<Panel | undefined>(() => (findingLinked() ? 'findings' : undefined));
-  const panel = comparing ? beside : alone;
+/** The right panel, the same while comparing. Closing it gives focus back to what opened it. */
+function useRightPanel() {
+  const [panel, show] = useState(firstPanel);
   const back = useRef<HTMLElement | null>(null);
   useFocusBack(panel, back);
   const setPanel = (next: Panel | undefined) => {
     if (next !== undefined && panel === undefined) back.current = focused();
-    (comparing ? setBeside : setAlone)(next);
+    show(next);
   };
   const togglePanel = (which: Panel) => setPanel(panel === which ? undefined : which);
   return { panel, setPanel, togglePanel };
 }
 
+/** Below a desktop the right panel stands under the pictures and would cover the second of a pair, so
+    it closes as a comparison starts; Comments in the top bar opens it again. */
+export function useRoomToCompare(comparing: boolean, { setPanel }: { setPanel: (panel: undefined) => void }) {
+  const close = useEffectEvent(() => setPanel(undefined));
+  useEffect(() => {
+    if (comparing && window.innerWidth < WIDE_FROM) close();
+  }, [comparing]);
+}
+
 /** The side panel, the right panel and focus mode; Export comments is a dialog over them. */
-export function useLayers(comparing: boolean) {
-  const right = useRightPanel(comparing);
+export function useLayers() {
+  const right = useRightPanel();
   const [side, setSide] = useState(true);
   const [filter, setFilter] = useState<Choice>('all');
   const [focus, setFocus] = useState(false);

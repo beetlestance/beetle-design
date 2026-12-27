@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import type { ResultDeps } from '../application/design-results.js';
 import type { WorkspaceDeps } from '../application/direction-files.js';
-import { renderPair, type Pair } from '../application/render-pair.js';
+import { renderPair, type Job, type Pair } from '../application/render-pair.js';
 
 type Deps = WorkspaceDeps & ResultDeps & { designReviews: DesignReviewStore };
 type Task = { id: string; project: string; attempt: number };
@@ -43,25 +43,33 @@ export function renderQueue(dir: string, deps: Deps) {
     if (!task || closed || current) return;
     const stop = new AbortController();
     current = { task, stop };
+    let progressed = false;
+    const job = { signal: stop.signal, saved: (count: number) => void (progressed ||= count > 0) };
     try {
-      const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(30 * 60 * 1000)]);
-      if (task.id === task.project) await head(deps, task.project, signal);
-      else await renderPair(deps, JSON.parse(task.id) as Pair, signal);
+      if (task.id === task.project) await head(deps, task.project, job);
+      else await renderPair(deps, JSON.parse(task.id) as Pair, job);
       if (!stop.signal.aborted) db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
     } catch (error) {
       if (!stop.signal.aborted) {
         deps.runtime.report('Comparison failed', error);
-        if (task.attempt >= 2) db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
-        else
-          db.prepare('UPDATE jobs SET attempt=attempt+1,ready=? WHERE id=?').run(
-            Date.now() + 3000 * (task.attempt + 1),
-            task.id,
-          );
+        retry(task, progressed);
       }
     } finally {
       current = undefined;
       schedule();
     }
+  }
+  /** A job is dropped after three tries in a row that saved nothing. What a try saved is not drawn
+      again, so one that saved something starts the count over. */
+  function retry(task: Task, progressed: boolean) {
+    const attempt = progressed ? 0 : task.attempt + 1;
+    if (attempt > 2) db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
+    else
+      db.prepare('UPDATE jobs SET attempt=?,ready=? WHERE id=?').run(
+        attempt,
+        Date.now() + 3000 * Math.max(1, attempt),
+        task.id,
+      );
   }
   schedule();
   return {
@@ -77,16 +85,16 @@ export function renderQueue(dir: string, deps: Deps) {
 }
 
 /** A checkpoint against the preceding named version, then earlier approved screens only. */
-async function head(deps: Deps, project: string, signal: AbortSignal) {
+async function head(deps: Deps, project: string, job: Job) {
   const now = await deps.designs.version(project, 'head');
   if (!now) return;
   const prior = (await deps.designs.named(project)).filter((v) => v.seq < now.seq).at(-1);
   const previous = prior?.id ?? (await deps.designs.versions(project, 2)).versions[1]?.id;
-  if (previous) await compareHead(deps, { project, version: now.id, against: previous }, signal);
-  await fillAnalysis(deps, project, now.id, signal);
+  if (previous) await compareHead(deps, { project, version: now.id, against: previous }, job);
+  await fillAnalysis(deps, project, now.id, job);
 }
-async function compareHead(deps: Deps, { project, version, against: previous }: Pair, signal: AbortSignal) {
-  await renderPair(deps, { project, version, against: previous }, signal);
+async function compareHead(deps: Deps, { project, version, against: previous }: Pair, job: Job) {
+  await renderPair(deps, { project, version, against: previous }, job);
   const { decisions } = await deps.designReviews.read(project);
   const earlier = new Map<string, Set<string>>();
   for (const d of decisions) {
@@ -96,7 +104,7 @@ async function compareHead(deps: Deps, { project, version, against: previous }: 
     earlier.set(d.version, screens);
   }
   for (const [against, only] of earlier) {
-    signal.throwIfAborted();
-    await renderPair(deps, { project, version, against }, signal, only);
+    job.signal.throwIfAborted();
+    await renderPair(deps, { project, version, against }, job, only);
   }
 }

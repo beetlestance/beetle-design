@@ -96,6 +96,10 @@
 .stage-note .msg .btn.ghost {
   color: inherit;
 }
+/* The words to give an agent keep their own card, and the card's colours. */
+.stage-note .msg .dr-ask-line .btn.ghost {
+  color: var(--ink);
+}
 /* A cell of the stage: the small message in the surround's colours too. */
 .stage-note .msg.is-small {
   color: var(--cap-strong);

@@ -1,5 +1,5 @@
 /* Comments and decisions on the Review screen (decision 012): neutral chrome; colour only on
-   status words and comment pins. */
+   status words, comment pins and what is selected. */
 .is-ok {
   color: var(--ok);
 }
@@ -197,9 +197,10 @@
   width: 14px;
   height: 14px;
 }
-/* A comment opened from its link: outlined in the ink grey (decision 012), the outline is its focus. */
+/* A comment opened from its link: outlined in the blue of what is selected (decision 012), the
+   outline is its focus. */
 .cm.is-linked {
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--info);
 }
 .cm.is-linked:focus {
   outline: none;
@@ -223,6 +224,9 @@
 }
 .cm-check {
   color: var(--warn);
+}
+.cm-check[role='alert'] {
+  color: var(--fail);
 }
 .cm-text {
   color: var(--ink);
@@ -271,7 +275,7 @@
   font-weight: var(--weight-strong);
 }
 .cm-answer .cm-acts {
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 .cm-reply {
   flex: none;
@@ -389,7 +393,7 @@
 }
 .pin.is-draft {
   pointer-events: none;
-  background: var(--ink);
+  background: var(--info);
   color: var(--bg);
 }
 
@@ -522,6 +526,21 @@ body:has(> .banner) .rv-saved {
   width: 28px;
   height: 28px;
   color: var(--body);
+}
+/* In a design's review, the same field stands at the top right. */
+.link-refused {
+  position: fixed;
+  z-index: 12;
+  top: 56px;
+  right: var(--space-12);
+}
+.link-refused .saved-link label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.link-refused .saved-link input {
+  width: 232px;
 }
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {

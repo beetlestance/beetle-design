@@ -3,6 +3,7 @@ import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } fr
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
 import { together } from './analysis.js';
+import { DrawingFailed } from './chrome.js';
 import { digest, equivalent } from './images.js';
 import { address, surface, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
@@ -55,8 +56,8 @@ async function known(wire: Channel, steps: Step[]) {
   return new Map(found.value.results.map((r) => [r.name, 'same' in r.result && r.result.same]));
 }
 
-function missing(steps: Step[], existing: Map<string, boolean>, different: Set<Unit[]>) {
-  for (const { group, drawing } of steps) if (existing.get(drawing.name) === false) different.add(group);
+function missing(steps: Step[], existing: Map<string, boolean>, settled: Set<Unit[]>) {
+  for (const { group, drawing } of steps) if (existing.get(drawing.name) === false) settled.add(group);
   return steps
     .filter(({ drawing }) => !existing.has(drawing.name))
     .sort((a, b) => a.drawing.viewport.width - b.drawing.viewport.width);
@@ -82,15 +83,18 @@ function reader() {
       return { same, checks };
     } catch (error) {
       session.signal.throwIfAborted();
+      // No result for a state that does not load. Its other drawings would fail too, one browser
+      // each, so they are left out; every other state can still finish.
+      if (error instanceof DrawingFailed) return { same: undefined, checks: undefined };
       if (++failures >= 3) throw error;
-      // No result for an incomplete drawing. Other states can still finish.
       return undefined;
     }
   };
 }
 export async function compare(wire: Channel, open: () => Promise<Session>, value: unknown) {
   const read = reader();
-  const different = new Set<Unit[]>();
+  // States that need no more drawings: known to differ, or not loading.
+  const settled = new Set<Unit[]>();
   let session: Session | undefined;
   let results: Answers = [];
   let analyses: Answers = [];
@@ -107,12 +111,12 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
   const due = () => results.length >= 40 || Date.now() - last >= 2000;
   for (const steps of batches(value)) {
     const existing = await known(wire, steps);
-    for (const step of missing(steps, existing, different)) {
+    for (const step of missing(steps, existing, settled)) {
       const {
         group,
         drawing: { name },
       } = step;
-      if (different.has(group)) continue;
+      if (settled.has(group)) continue;
       session ??= await open();
       const browser = 'worker/' + digest(session.setup).slice(0, 40);
       const current = session;
@@ -120,7 +124,8 @@ export async function compare(wire: Channel, open: () => Promise<Session>, value
       if (!answer) continue;
       const { same, checks } = answer;
       if (checks) analyses.push(...checks.results);
-      if (same === false) different.add(group);
+      if (!same) settled.add(group);
+      if (same === undefined) continue;
       results.push({ name, browser, result: { same } });
       if (due()) {
         await flush();

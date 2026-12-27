@@ -5,7 +5,7 @@ import { counted, SEVERITIES, SEVERITY_NAMES, type Problem, type Severity } from
 
 export function Badge({ severity }: { severity: Severity }) {
   return (
-    <span className="ck-badge">
+    <span className={`ck-badge is-${severity}`}>
       <span className={`ck-sev is-${severity}`} aria-hidden="true" />
       {SEVERITY_NAMES[severity]}
     </span>

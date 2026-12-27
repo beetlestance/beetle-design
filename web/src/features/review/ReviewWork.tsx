@@ -1,6 +1,6 @@
 import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
-import { useEffect, useRef } from 'react';
+import { LinkField } from '../../components/LinkField.js';
 import type { Commenting } from './useCommenting.js';
 import { UNKNOWN_COMMENT } from './commentLink.js';
 import { pointSentence } from './pinPlace.js';
@@ -65,33 +65,6 @@ function Changed({ work }: { work: Commenting }) {
   );
 }
 
-/** Where the clipboard refused Copy link: the link in a read-only field, selected, to copy by hand. */
-function LinkField({ link, onClose }: { link: string; onClose: () => void }) {
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    field.current?.focus();
-    field.current?.select();
-  }, [link]);
-  return (
-    <div className="saved-ok saved-link">
-      <label>
-        <span>Copy the link</span>
-        <input
-          ref={field}
-          readOnly
-          value={link}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') onClose();
-          }}
-        />
-      </label>
-      <button type="button" className="icon-btn" aria-label="Dismiss" {...tip('Dismiss (Escape)')} onClick={onClose}>
-        <span aria-hidden="true">×</span>
-      </button>
-    </div>
-  );
-}
-
 /** The status line's sentence: what was just said (a Viewer's refusal, Link copied), else the last
     save's result, else that the link names a comment the case does not have. */
 function sentenceOf(work: Commenting, links: CommentLinks): string | undefined {
@@ -137,7 +110,7 @@ export function SaveStatus({ work, links }: { work: Commenting; links: CommentLi
         <p role="status" className={unseen ? 'sr-only' : 'saved-ok'}>
           {ok ?? (point && pointSentence(point))}
         </p>
-        {links.field && <LinkField link={links.field} onClose={links.clearField} />}
+        {links.field && <LinkField label="Copy the link" link={links.field} onClose={links.clearField} />}
       </div>
     </>
   );

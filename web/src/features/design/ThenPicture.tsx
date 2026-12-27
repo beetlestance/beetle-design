@@ -1,14 +1,30 @@
-/** The screen and list row as they were when this comment was made. */
+/** The screen and list row as they were when this comment was made, behind "As it was". */
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DesignComment } from '@beetle-design/contracts';
+import { AsItWas } from '../../components/AsItWas.js';
 import { titleOf } from './model.js';
 import { useOnScreen } from './onScreen.js';
 import { previewPath } from './preview.js';
 import { MarkedPreview } from './MarkedPreview.js';
 import { carried, screenPath } from './view.js';
 
-export function ThenPicture({ project, comment }: { project: string; comment: DesignComment }) {
+interface Props {
+  project: string;
+  comment: DesignComment;
+  /** What the version it was made on is called. */
+  version: string;
+}
+
+export function ThenPicture(props: Props) {
+  return (
+    <AsItWas id={props.comment.id}>
+      <Picture {...props} />
+    </AsItWas>
+  );
+}
+
+function Picture({ project, comment, version: called }: Props) {
   const [search] = useSearchParams();
   const { ref, seen } = useOnScreen(document, false, 'visible');
   const [width, setWidth] = useState(0);
@@ -27,7 +43,7 @@ export function ThenPicture({ project, comment }: { project: string; comment: De
   );
   const { version, state, screen, look, element } = comment;
   const to = { version, state, comment: comment.id, panel: 'comments' };
-  const title = titleOf(screen) + ' as it was';
+  const title = `${titleOf(screen)} as it was in ${called}`;
   const path =
     previewPath(project, version, look.skin) +
     '&' +

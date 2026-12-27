@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useProjectRole } from '../../app/account.js';
 import { personOf, type People } from '../../app/people.js';
+import { AsItWas } from '../../components/AsItWas.js';
 import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
 import { when } from '../home/when.js';
@@ -188,7 +189,11 @@ function Was({ model, comment, revision }: { model: ReviewModel; comment: Review
         The pictures of {revision} {clearedOn(cleared)}.
       </p>
     );
-  return <img className="cm-shot" src={blobUrl(comment.sha256)} alt={`How it was in ${revision}`} loading="lazy" />;
+  return (
+    <AsItWas id={comment.id}>
+      <img className="cm-shot" src={blobUrl(comment.sha256)} alt={`How it was in ${revision}`} loading="lazy" />
+    </AsItWas>
+  );
 }
 
 function Answers(props: Actions & { comment: ReviewComment; answering: Answering }) {

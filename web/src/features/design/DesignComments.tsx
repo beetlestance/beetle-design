@@ -1,6 +1,7 @@
 /* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { KeepPictures } from '../../components/AsItWas.js';
 import { useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -156,11 +157,17 @@ function Earlier(props: PanelProps & { list: Part }) {
   );
 }
 
-function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: string }) {
+/** What is on the stage when it is not a screen. */
+type Alone = boolean | 'sheet' | 'page' | 'absent';
+
+const CALLED = { sheet: 'sheet', page: 'page', absent: 'screen' } as const;
+
+function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: Alone }) {
   const { reviewing, all, said, on } = props;
-  // Two versions side by side are only looked at, so there is nothing to press.
+  // Two versions side by side are only looked at, and a case the design lacks has no page, so there
+  // is nothing to press.
   const [params] = useQueryChange();
-  const looking = reviewing.readOnly || params.has('against');
+  const looking = reviewing.readOnly || params.has('against') || on === 'absent';
   if (all > 0)
     return (
       <Message small>
@@ -169,17 +176,14 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
     );
   // Where the panel says it under the list, it is not said twice.
   if (said && !looking) return null;
+  // How to start one stands where the first would.
+  if (!looking) return <p className="quiet">{PRESS_TO_COMMENT}</p>;
   return (
     <Message small>
-      <p>{looking ? `No comments on this ${on}.` : PRESS_TO_COMMENT}</p>
+      <p>{`No comments on this ${typeof on === 'string' ? CALLED[on] : on ? 'component' : 'screen'}.`}</p>
     </Message>
   );
 }
-
-/** What is on the stage when it is not a screen. */
-type Alone = boolean | 'sheet' | 'page';
-
-const CALLED = { sheet: 'sheet', page: 'page' } as const;
 
 function List(props: PanelProps & { said: boolean; component: Alone }) {
   const { reviewing, said, component } = props;
@@ -202,12 +206,7 @@ function List(props: PanelProps & { said: boolean; component: Alone }) {
     <>
       {open.length > 0 && <Items {...props} list={open} />}
       {open.length + earlier.length === 0 && (
-        <Nothing
-          reviewing={reviewing}
-          all={resolved.length}
-          said={said}
-          on={typeof component === 'string' ? CALLED[component] : component ? 'component' : 'screen'}
-        />
+        <Nothing reviewing={reviewing} all={resolved.length} said={said} on={component} />
       )}
       <Earlier {...props} list={earlier} />
       <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
@@ -263,7 +262,9 @@ export function DesignComments(
           {writes.error.message}
         </p>
       )}
-      <List {...{ workspace, reviewing }} said={variant !== undefined} component={component} />
+      <KeepPictures>
+        <List {...{ workspace, reviewing }} said={variant !== undefined} component={component} />
+      </KeepPictures>
       {variant && reviewing.pin && <HowTo {...variant} />}
       <ApproveFoot />
     </section>

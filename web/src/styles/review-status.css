@@ -97,9 +97,11 @@
 .pb-fixed {
   background: var(--warn);
 }
-/* Where a comment is from can be long: the head wraps rather than squeezing it. */
-.cm-head {
-  flex-wrap: wrap;
+/* One row: where a comment is from can be long, and is cut, told whole on its hover label. */
+.cm-head .cm-from {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cm-head .cm-from,
 .cm-was {
