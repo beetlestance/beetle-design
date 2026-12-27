@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.65.0
 
 - A list's rows can carry their own attributes: `data-attr-*` also fills `data-<name>`, `name`,
   `maxlength`, `readonly`, `data-go`, `data-move` and `data-opens`, and `data-attr-<property>` on a
