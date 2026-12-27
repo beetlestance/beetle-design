@@ -13,7 +13,8 @@ export function renderQueue(dir: string, deps: Deps) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,project TEXT,attempt INTEGER DEFAULT 0,ready INTEGER);CREATE INDEX IF NOT EXISTS byProject ON jobs(project)',
   );
-  const first = db.prepare('SELECT * FROM jobs ORDER BY ready,rowid LIMIT 1');
+  // Approvals wait on the head's comparison; a pair somebody asked for, maybe of an old draft, comes after.
+  const first = db.prepare('SELECT * FROM jobs ORDER BY id<>project,ready,rowid LIMIT 1');
   let timer: NodeJS.Timeout | undefined;
   let current: { task: Task; stop: AbortController } | undefined;
   let closed = false;
@@ -30,7 +31,8 @@ export function renderQueue(dir: string, deps: Deps) {
     if (!pair) {
       db.prepare('INSERT OR REPLACE INTO jobs(id,project,ready) VALUES(?,?,?)').run(id, project, Date.now() + 600);
       log.asked(id);
-      if (current?.task.id === id) current.stop.abort();
+      // A pair stopped here keeps its place and what it drew.
+      if (current?.task.project === project) current.stop.abort();
       schedule();
       return;
     }

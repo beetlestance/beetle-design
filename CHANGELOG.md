@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.78.0
 
 - In **Compare with design**, **Approve both** approves the screenshots and the design version beside them in
   one press. It used to approve only the screenshots and did not say so. Where only one side can be
@@ -12,6 +12,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - **Inspect** works with a component, a component sheet or a Stylesheet page on the stage, as on a
   screen: part names and sizes, details, distances and **Comment on this**. Play stays off there.
 - Inspect goes along to another component or Stylesheet page, as it does to another screen.
+- After a save, the current version is compared before older pairs that were asked for. Approvals used to
+  wait behind them.
 
 ## 0.77.0
 
