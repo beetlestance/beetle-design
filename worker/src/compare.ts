@@ -49,7 +49,7 @@ function* batches(value: unknown) {
   if (steps.length) yield steps;
 }
 
-function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to') {
+function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
   session.signal.throwIfAborted();
   const { design, screen, state } = unit[side];
   const page = drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin });
@@ -60,7 +60,8 @@ function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to') {
     height,
     Object.entries(page.payload).map(([name, value]) => [name, inputHash(value)]),
   ]);
-  return session.images(key, session.setup, () => session.browser.draw(side, page.payload, { width, height }));
+  const draw = () => session.browser.draw(side, page.payload, { width, height });
+  return session.images(key, session.setup, draw, session.browser.capture, previous);
 }
 
 // Reuse identical frame inputs, including across different screen hashes.
@@ -93,7 +94,7 @@ function reader() {
   return async (session: Session, step: Step) => {
     try {
       const before = await image(session, step, 'from');
-      const after = await image(session, step, 'to');
+      const after = await image(session, step, 'to', before.hash);
       const same = await equivalent(before, after);
       failures = 0;
       return same;

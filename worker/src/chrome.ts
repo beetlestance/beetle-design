@@ -145,12 +145,16 @@ export async function chrome(driver: string, signal: AbortSignal) {
         sent.add(side);
         const hash = field((result.result as { value: unknown }).value);
         if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
+        return hash;
+      },
+      // Read the composited frame before the next draw replaces it.
+      async capture() {
         const image = await send(
           'Page.captureScreenshot',
           { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false },
           session,
         );
-        return { hash, png: Buffer.from(field(image.data), 'base64') };
+        return Buffer.from(field(image.data), 'base64');
       },
     };
   } catch (error) {

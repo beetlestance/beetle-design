@@ -5,7 +5,16 @@ import sharp from 'sharp';
 sharp.cache(false);
 sharp.concurrency(1);
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
-type Image = { hash: string; png: Uint8Array };
+type Image = { hash: string; pixels: () => Promise<Uint8Array> };
+type Stored = { hash: string; png: Uint8Array | null };
+
+// Only a difference confined to paint geometry on two fitting pages can
+// require pixels. Keep the first such surface before the frame is reused.
+function needsPixels(hash: string, previous?: string) {
+  if (!hash.endsWith(':yes')) return false;
+  return previous === undefined || (previous !== hash && previous.endsWith(hash.slice(hash.indexOf(':'))));
+}
+
 const limit = 256 * 1024 * 1024;
 export function archive(path: string) {
   const db = new DatabaseSync(path);
@@ -13,32 +22,56 @@ export function archive(path: string) {
  CREATE TABLE IF NOT EXISTS images(id TEXT PRIMARY KEY,setup TEXT,hash TEXT,png BLOB,used INTEGER);
  CREATE INDEX IF NOT EXISTS oldest ON images(used);`);
   const get = db.prepare('SELECT hash,png FROM images WHERE id=?');
+  const attach = db.prepare('UPDATE images SET png=? WHERE id=? AND png IS NULL');
   const touch = db.prepare('UPDATE images SET used=? WHERE id=?');
   const put = db.prepare('INSERT OR REPLACE INTO images VALUES(?,?,?,?,?)');
   const drop = db.prepare(
-    'DELETE FROM images WHERE id=(SELECT id FROM images ORDER BY used LIMIT 1) RETURNING length(png)+length(setup)+256 AS n',
+    'DELETE FROM images WHERE id=(SELECT id FROM images ORDER BY used LIMIT 1) RETURNING coalesce(length(png),0)+length(setup)+256 AS n',
   );
-  let bytes = Number(db.prepare('SELECT sum(length(png)+length(setup)+256) AS n FROM images').get()?.n);
-  return async (key: string, setup: string, draw: () => Promise<Image>) => {
-    const id = digest(setup + key);
-    const image = get.get(id);
-    if (image) {
-      touch.run(Date.now(), id);
-      return image as Image;
-    }
-    const next = await draw();
-    bytes += next.png.byteLength + setup.length + 256;
+  let bytes = Number(db.prepare('SELECT sum(coalesce(length(png),0)+length(setup)+256) AS n FROM images').get()?.n);
+  function reserve(extra: number) {
+    bytes += extra;
     while (bytes > limit) bytes -= Number(drop.get()?.n);
-    put.run(id, setup, next.hash, next.png, Date.now());
-    return next;
+  }
+  function save(id: string, setup: string, { hash, png }: Stored) {
+    reserve((png?.byteLength ?? 0) + setup.length + 256);
+    put.run(id, setup, hash, png, Date.now());
+  }
+  return async (
+    key: string,
+    setup: string,
+    draw: () => Promise<string>,
+    capture: () => Promise<Uint8Array>,
+    previous?: string,
+  ): Promise<Image> => {
+    const id = digest(setup + key);
+    const known = get.get(id) as Stored | undefined;
+    if (known) touch.run(Date.now(), id);
+    const hash = known?.hash ?? (await draw());
+    const png = known ? known.png : needsPixels(hash, previous) ? await capture() : null;
+    if (!known) save(id, setup, { hash, png });
+    return {
+      hash,
+      async pixels() {
+        if (png) return png;
+        // A fingerprint-only hit from a different pair may need pixels now.
+        // A fresh drawing must still agree with that saved fingerprint.
+        if (!known || (await draw()) !== hash) throw new Error('Missing matching surface');
+        const pixels = await capture();
+        if (attach.run(pixels, id).changes) reserve(pixels.byteLength);
+        return pixels;
+      },
+    };
   };
 }
-const raw = (image: Image) =>
-  sharp(image.png, { limitInputPixels: 8000000 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const raw = async (image: Image) =>
+  sharp(await image.pixels(), { limitInputPixels: 8000000 })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
 export async function equivalent(a: Image, b: Image) {
   if (a.hash === b.hash) return true;
-  const [, guard, fits] = a.hash.split(':');
-  if (fits !== 'yes' || !b.hash.endsWith(':' + guard + ':yes')) return false;
+  if (!needsPixels(b.hash, a.hash)) return false;
   const left = await raw(a),
     right = await raw(b);
   if (left.info.width !== right.info.width || left.info.height !== right.info.height) return false;

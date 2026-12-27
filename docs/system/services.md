@@ -276,7 +276,9 @@ The socket reader scans each incoming chunk once and joins a message at its newl
 Each version sends components, CSS, tokens and schema to the driver once. The comparison
 frame keeps both sets for this pair. Per component dictionary it can clone the last
 screen's expanded, sanitized DOM when both source and path match. The clone precedes
-content and state binding, so every drawing still uses its own inputs. A screen over
+content and state binding, so every drawing still uses its own inputs. The size scan
+also records the positions of bindings and outer lists. Clones resolve those positions
+before adding any rows. Each row binds its own content and nested lists. A screen over
 1 Mi characters, an expanded tree over 25,000 descendant nodes or 6 Mi characters of
 names and values, or a tree containing an HTML template bypasses this cache.
 Subsequent draws pass data to a fixed browser function. The isolated renderer requests
@@ -285,6 +287,12 @@ The worker keeps up to 256 MiB of PNGs and fingerprints on its own volume, scope
 Chromium version, architecture, font manifest and driver. This cache contains private images.
 It is disposable and excluded from backups. Eviction is by recency, independent of project
 deletion. Remove the drawings volume while stopped to purge all cached images.
+
+The worker reads PNGs directly from Chromium's finished surface. It saves the first
+side before replacing it if the page fits. It captures the second only if the pair
+needs a pixel comparison. Other entries keep just their fingerprint. When a later
+pair needs pixels missing from an earlier cache entry, the worker draws that side and
+requires the same fingerprint before using and caching the image.
 
 A different fingerprint can still match only for paint geometry differences with identical
 text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most

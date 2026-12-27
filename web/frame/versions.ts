@@ -1,8 +1,10 @@
 import type { LoadPayload, Shared, SharedRef } from './protocol.js';
 
+export type Targets = { root: HTMLElement; lists: Element[]; bindings: Element[] };
+
 /** The comparison worker alone retains expanded markup between drawings. */
 export interface Templates {
-  clone: (page: LoadPayload) => HTMLElement | undefined;
+  clone: (page: LoadPayload) => Targets | undefined;
   remember: (page: LoadPayload, root: HTMLElement) => void;
 }
 

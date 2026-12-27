@@ -18,7 +18,7 @@ import { fromOf, ownIds, setFilled } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
-import type { Templates } from './versions.js';
+import type { Templates, Targets } from './versions.js';
 import { showCells } from './shown.js';
 
 export { DesignError, FILE } from './expand.js';
@@ -221,8 +221,8 @@ function bindAttribute(b: Binding, to: Bind, a: Written) {
   else bindNamed(b, to, a);
 }
 
-function bindNode(b: Binding, root: Element, rows: readonly Row[]) {
-  for (const el of [root, ...root.querySelectorAll('*')]) {
+function bindNode(b: Binding, root: Element, rows: readonly Row[], bindings?: Element[]) {
+  for (const el of bindings ?? [root, ...root.querySelectorAll('*')]) {
     if (b.done.has(el)) continue;
     b.done.add(el);
     const to = { el, at: atOf(el, rows.at(-1)), rows };
@@ -288,9 +288,9 @@ function bindList(b: Binding, list: Element, rows: readonly Row[], ids: Set<stri
   });
 }
 
-function bind(b: Binding, root: Element) {
-  for (const list of outerLists(root)) bindList(b, list, [], new Set<string>());
-  bindNode(b, root, []);
+function bind(b: Binding, root: Element, targets?: Targets) {
+  for (const list of targets?.lists ?? outerLists(root)) bindList(b, list, [], new Set<string>());
+  bindNode(b, root, [], targets?.bindings);
 }
 
 /** Opens what the state opens, and answers how to close it again. */
@@ -376,7 +376,7 @@ export function draw(
   adoptStyles(p.components);
   const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], inner: 0, unsure: false };
   const cached = templates?.clone(p);
-  const root = cached ?? parseBody(p.screen);
+  const root = cached?.root ?? parseBody(p.screen);
   const drawn = attempt(() => {
     if (!cached) {
       unstamp(root);
@@ -384,7 +384,7 @@ export function draw(
       for (const el of root.querySelectorAll(BANNED)) el.remove();
       templates?.remember(p, root);
     }
-    bind(b, root);
+    bind(b, root, cached);
   });
   replacePage(root.childNodes, p.still === true);
   showCells(document.body);

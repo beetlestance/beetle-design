@@ -7,8 +7,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - A required, isolated Chromium worker now compares saved design versions. Review and Variants
   read its results. Previously saved browser comparisons are recomputed before approvals carry
-  across changed screens. The worker reuses expanded screen templates across states,
-  reads version data in one pass and collects detached pages during long comparisons.
+  across changed screens. The worker reuses expanded screens and their content binding
+  positions, reads version data in one pass and collects detached pages during long
+  comparisons. It skips screenshots that cannot affect a comparison.
   Install the new worker image and renderer-seccomp.json with Compose.
 
 ## 0.70.0
