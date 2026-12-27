@@ -7,7 +7,7 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/main.ts` owns the socket, project scope and lazy browser lifetime.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
-- `src/analysis.ts` shares drawings between comparison, Checks and Styles in use.
+- `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
 - `src/measurements.ts` bounds recent checks and baseline geometry by serialized size.
 - `src/sweep.ts` requests only missing results after save.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.

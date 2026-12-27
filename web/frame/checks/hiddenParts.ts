@@ -5,7 +5,7 @@
 import { Boxes } from '../seen-boxes.js';
 import { rulesOf, sheets } from './reduced.js';
 import { hold } from '../still.js';
-import { hasSelectors } from './hasSelectors.js';
+import { HasSelectors } from './hasSelectors.js';
 
 /** Attributes that name another element by its id. */
 const NAMES = [
@@ -35,6 +35,7 @@ const STAYS = 'audio, video, style, map, svg:has([id])';
 interface Page {
   /** Every element with a box, the page's own two included. */
   shown: Element[];
+  selectors: HasSelectors;
   /** The outermost `display: none` elements. */
   hidden: Set<Element>;
 }
@@ -49,20 +50,25 @@ function nested(rule: CSSRule) {
 
 // Reuse comparison's box test only on the intact page. After pruning, selectors
 // may match different elements, so the guard still reads display directly.
-function hiddenReader() {
+function hiddenReader(selectors: HasSelectors) {
+  let imported = false;
   const boxes = new Boxes();
   for (const sheet of sheets())
     for (const rule of rulesOf(sheet.cssRules)) {
-      if (rule instanceof CSSImportRule) return hiddenByStyle;
+      selectors.rule(rule);
+      if (rule instanceof CSSImportRule) imported = true;
+      if (imported) continue;
       if (rule instanceof CSSKeyframesRule) for (const frame of rule.cssRules) boxes.rule(frame, true);
       boxes.rule(rule, nested(rule));
     }
+  if (imported) return hiddenByStyle;
   return (el: Element) => boxes.hidden(el) || hiddenByStyle(el);
 }
 
 function pageParts(): Page {
-  const hidden = hiddenReader();
-  const page: Page = { shown: [document.documentElement, document.body], hidden: new Set() };
+  const selectors = new HasSelectors();
+  const hidden = hiddenReader(selectors);
+  const page: Page = { shown: [document.documentElement, document.body], hidden: new Set(), selectors };
   const walk = (parent: Element) => {
     for (const el of parent.children)
       if (hidden(el)) page.hidden.add(el);
@@ -145,10 +151,10 @@ interface Keeping {
   some: Set<Element>;
 }
 
-function keeping(hidden: Set<Element>): Keeping {
+function keeping({ hidden, selectors }: Page): Keeping {
   const whole = neededWhole(hidden);
   const some = new Set<Element>();
-  const looked = hasSelectors();
+  const looked = selectors.readable();
   const found = looked.length ? [...document.body.querySelectorAll(looked.join(', '))] : [];
   for (const el of [...whole, ...found]) {
     const part = partOf(el, hidden);
@@ -223,10 +229,10 @@ function lookOf(el: Element): string {
 }
 
 /** Takes what it can out of the hidden parts, and gives back how to put it back. */
-function emptied({ hidden }: Page): () => void {
-  const keep = keeping(hidden);
+function emptied(page: Page): () => void {
+  const keep = keeping(page);
   const undo: (() => void)[] = [];
-  for (const part of hidden) prune(part, keep, undo);
+  for (const part of page.hidden) prune(part, keep, undo);
   return () => undo.forEach((back) => back());
 }
 

@@ -16,7 +16,6 @@ function settings({ design, screen, profile, skin, viewport }: Target) {
   const wide = viewports.reduce((a, b) => (b.width > a.width ? b : a)).id === viewport.id;
   const colourOnly = skin !== skins[0]?.id;
   return {
-    wide,
     colourOnly,
     styles: wide && profile === screen.profiles[0],
     baseline: !colourOnly && profile === profileOf(screen),
@@ -30,7 +29,7 @@ function loaded(stamp: string, id: string, reason: string | null) {
   };
 }
 const recent = measurements(2 * 1024 * 1024);
-async function measure(session: Session, at: Target, colourOnly: boolean, fresh: boolean) {
+async function measure(session: Session, at: Target, colourOnly: boolean) {
   const { design, state, profile, skin, viewport } = at;
   const stamp = await identify(session, at, profile);
   const page = clocked('payload', () => drawingOf(design, at));
@@ -42,8 +41,7 @@ async function measure(session: Session, at: Target, colourOnly: boolean, fresh:
     count('checksReused');
     return validated(JSON.parse(saved));
   }
-  if (!fresh && (await session.browser.draw('analysis', page.payload, viewport, true)))
-    throw new Error('Page failed to load');
+  if (await session.browser.draw('analysis', page.payload, viewport, true)) throw new Error('Page failed to load');
   const options = settings(at);
   const styles = options.styles && colourOnly === options.colourOnly;
   const answer = await session.browser.inspect('check', { colourOnly, styles, baseline: options.baseline });
@@ -59,19 +57,6 @@ async function measure(session: Session, at: Target, colourOnly: boolean, fresh:
   const batch = validated(results);
   recent.put(slot, batch.results);
   return batch;
-}
-
-export async function together(session: Session, unit: Unit, drawing: Drawing) {
-  const at = { ...unit.to, profile: unit.profile, skin: unit.skin, viewport: drawing.viewport };
-  const { colourOnly, wide } = settings(at);
-  if (colourOnly && !wide) return;
-  // The verdict is ready. Leave this optional measurement for the save sweep
-  // or an explicit request if someone is already waiting for the browser.
-  if (session.requested()) {
-    count('checksDeferred');
-    return;
-  }
-  return measure(session, at, colourOnly, true);
 }
 
 export async function run(session: Session, data: Unit['to']['design'], q: DesignAnalysisRequest, wire?: Channel) {
@@ -93,7 +78,7 @@ export async function run(session: Session, data: Unit['to']['design'], q: Desig
     const viewport = data.file.viewports.find((v) => v.id === q.viewport);
     const skin = data.file.skins.find((s) => s.id === q.skin);
     if (!state || !viewport || !skin) throw new Error('Missing place');
-    return measure(session, { ...at, profile, state, viewport, skin: skin.id }, !!q.colourOnly, false);
+    return measure(session, { ...at, profile, state, viewport, skin: skin.id }, !!q.colourOnly);
   });
 }
 export async function analysis(wire: Channel, open: () => Promise<Session>, job: unknown[]) {

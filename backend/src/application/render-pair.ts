@@ -1,4 +1,3 @@
-import { saveAnalysis } from './render-analysis.js';
 import { createConnection } from 'node:net';
 import { checkDesignResults, checkDesignResultsFindRequest, COMPARE_RUN } from '@beetle-design/contracts';
 import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
@@ -58,10 +57,6 @@ async function receive(
   for (;;) {
     const message = await wire.read();
     if (message === 'done') return;
-    if (isAnalysis(message)) {
-      saved((await saveAnalysis(deps, project, message.analysis)).results.length);
-      continue;
-    }
     const lookup = checkDesignResultsFindRequest(message);
     if (lookup.ok) {
       const { names } = lookup.value;
@@ -81,9 +76,6 @@ async function receive(
   }
 }
 
-function isAnalysis(value: unknown): value is { analysis: unknown } {
-  return !!value && typeof value === 'object' && 'analysis' in value;
-}
 function allowedLookup(names: string[], valid: (name: string) => boolean | undefined) {
   return names.length <= 128 && names.every(valid);
 }

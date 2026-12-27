@@ -1,4 +1,4 @@
-/* Only the comparison worker uses this plan. Bind and validate the full inert
+/* Only comparisons and Checks use this plan. Bind and validate the full inert
    template first. Keep the parts that other branches can observe, then attach
    the smaller drawing to Chromium's live document. */
 import { openTarget } from './address.js';
@@ -138,7 +138,7 @@ function reducePage(root: HTMLElement, p: LoadPayload) {
 }
 
 export function compact(root: HTMLElement, p: LoadPayload, lap: (name: string) => void) {
-  if (!p.comparison || !p.still) return false;
+  if (!p.compact || !p.still) return false;
   const changed = reducePage(root, p);
   lap(changed ? 'compact' : 'whole');
   return changed;

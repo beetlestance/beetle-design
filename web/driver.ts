@@ -31,7 +31,7 @@ export async function draw(
   if (!base) throw new Error('Missing version inputs');
   const from = performance.now();
   const { reason, took } = await frame.load(
-    { ...base, ...payload, comparison: side === 'from' || side === 'to' },
+    { ...base, ...payload, compact: side === 'from' || side === 'to' || side === 'analysis' },
     size,
   );
   const loaded = performance.now();

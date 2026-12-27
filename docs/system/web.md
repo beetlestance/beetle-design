@@ -893,7 +893,7 @@ stepping between states. Checks groups outstanding requests by viewport.
 
 ### Checks
 
-For a comparison the worker binds the whole inert template, then reduces inactive
+For comparisons and Checks the worker binds the whole inert template, then reduces inactive
 `data-when` branches before inserting them in the live document (`frame/state-page.ts`).
 It compiles dependencies from all themes and media rules for the version. A branch keeps
 the paths to possible `:has()` matches and the opening target. ID targets, form controls
@@ -916,9 +916,8 @@ keys allow the sheets to be released with the dictionary. A cloned template and 
 row use the same binding attribute filter. The worker returns [page load timings](services.md#where-a-job-spends-its-time)
 alongside the drawing result. The viewer does not collect them.
 
-The worker bundles axe-core with its licence notice. After the comparison reads the fingerprint
-and any required pixels, Checks restores the design's transition settings and reads the same
-current page. The first theme gets full checks at each size. Other themes get colour checks
+The worker bundles axe-core with its licence notice. Checks draws its own page after comparison or
+on request. Checks and Styles in use share this drawing. The first theme gets full checks at each size. Other themes get colour checks
 at the widest size. The first profile at that size also supplies Styles in use. For the
 Break UI profile, a full check also supplies baseline findings and visible field geometry.
 The reports share a measurement pass (`checks/measures.ts`). A fixture or condition change
@@ -929,7 +928,8 @@ a decision. The browser and system are named beside the results (`app/browser.ts
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
 
-Checks uses the comparison box test on the intact page to avoid resolving styles for known
+Checks collects selectors inside `:has()` while reading the same CSS rules for the comparison
+box test. It uses that test before temporarily removing hidden content to avoid resolving styles for known
 hidden elements. It reads computed display for uncertain cases such as possible `display: contents`
 wrappers, and checks each hidden root directly after removing descendants.
 

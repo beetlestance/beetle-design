@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Saved versions finish comparison before the worker runs missing Checks and Styles in use.
+  Those reports can arrive later because they now draw their own pages. Checks use the
+  same smaller inactive branches as comparison and read visibility and CSS dependencies together.
+
 - Comparison sends fewer elements to browser layout on screens with many inactive states.
   The worker keeps content that selectors, controls and accessible names can reference.
 

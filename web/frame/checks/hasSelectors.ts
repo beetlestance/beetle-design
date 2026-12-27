@@ -1,6 +1,5 @@
 /* What the page's styles look for with `:has()`: the only way a style outside a hidden part reads
    what is inside it, short of `:empty`. */
-import { rulesOf, sheets } from './reduced.js';
 
 /** The text up to the bracket that closes one already open. */
 export function inside(text: string, from: number): string {
@@ -32,14 +31,18 @@ function asks(selector: string): boolean {
 }
 
 /** The selectors inside each `:has()`, without the combinator they start with. */
-export function hasSelectors(): string[] {
-  const out = new Set<string>();
-  for (const sheet of sheets())
-    for (const rule of rulesOf(sheet.cssRules)) {
-      if (!(rule instanceof CSSStyleRule)) continue;
-      for (const { index } of rule.selectorText.matchAll(/:has\(/g))
-        for (const one of listed(inside(rule.selectorText, index + ':has('.length)))
-          out.add(one.trim().replace(/^[>+~]\s*/, ''));
-    }
-  return [...out].filter(asks);
+export class HasSelectors {
+  private readonly selectors = new Set<string>();
+
+  rule(rule: CSSRule) {
+    if (!(rule instanceof CSSStyleRule)) return;
+    const text = rule.selectorText;
+    for (const { index } of text.matchAll(/:has\(/g))
+      for (const one of listed(inside(text, index + ':has('.length)))
+        this.selectors.add(one.trim().replace(/^[>+~]\s*/, ''));
+  }
+
+  readable() {
+    return [...this.selectors].filter(asks);
+  }
 }

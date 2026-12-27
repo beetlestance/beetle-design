@@ -44,8 +44,8 @@ export interface LoadPayload extends Arriving {
   inspect?: boolean;
   /** A thumbnail: nothing on it moves. */
   still?: boolean;
-  /** A worker comparison, with no live interaction or scrolling to a comment. */
-  comparison?: boolean;
+  /** A worker comparison or check, with no live interaction or scrolling to a comment. */
+  compact?: boolean;
   /** Ways of looking at the page besides its size; left out, none. */
   conditions?: Condition[];
 }
@@ -302,7 +302,7 @@ const PAGE: Shape = {
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',
-  comparison: (v) => v === undefined || typeof v === 'boolean',
+  compact: (v) => v === undefined || typeof v === 'boolean',
   conditions: (v) => v === undefined || (Array.isArray(v) && v.every(shape.oneOf(CONDITIONS))),
 };
 

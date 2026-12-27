@@ -1,4 +1,4 @@
-/* The worker reads the rendered DOM and computed styles after comparison. */
+/* The worker reads the rendered DOM and computed styles for Checks and Styles in use. */
 import { laps } from './laps.js';
 import { accessibility } from './checks/accessibility.js';
 import { commonProblems, looked } from './checks/look.js';

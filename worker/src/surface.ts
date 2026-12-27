@@ -8,7 +8,6 @@ export type Session = {
   setup: string;
   images: ReturnType<typeof archive>;
   signal: AbortSignal;
-  requested: () => boolean;
   exclusive: <T>(task: () => Promise<T>) => Promise<T>;
 };
 

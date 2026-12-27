@@ -6,7 +6,7 @@ import { openManifest } from './design.js';
 import type { Job } from './render-pair.js';
 import { readManifest, type Place, type WorkspaceDeps } from './direction-files.js';
 
-export async function saveAnalysis(deps: ResultDeps, project: string, message: unknown) {
+async function saveAnalysis(deps: ResultDeps, project: string, message: unknown) {
   const batch = checkDesignResults(message);
   if (
     !batch.ok ||

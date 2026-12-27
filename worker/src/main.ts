@@ -17,12 +17,9 @@ process.umask(0o077);
 const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
 // A preview can enter between comparisons, never between a draw and its capture.
 let tail = Promise.resolve();
-const waiting = new Set<AbortSignal>();
-function exclusive<T>(task: () => Promise<T> | T, request?: AbortSignal) {
-  if (request) waiting.add(request);
+function exclusive<T>(task: () => Promise<T> | T) {
   const asked = performance.now();
   const next = tail.then(() => {
-    if (request) waiting.delete(request);
     // Another job had the browser meanwhile.
     spent('waiting', performance.now() - asked);
     return task();
@@ -58,22 +55,20 @@ async function ensure(scope: string) {
   }
   return active.browser;
 }
-async function openSession(scope: string, signal: AbortSignal, foreground: boolean): Promise<Session> {
+async function openSession(scope: string, signal: AbortSignal): Promise<Session> {
   signal.throwIfAborted();
-  const request = foreground ? signal : undefined;
   if (!product)
     await exclusive(async () => {
       signal.throwIfAborted();
       await ensure(scope);
       clearTimeout(idle);
       idle = setTimeout(close, 10000);
-    }, request);
+    });
   const setup = JSON.stringify([product, process.arch, digest(fonts), digest(driver), scope]);
   return {
     setup,
     images,
     signal,
-    requested: () => [...waiting].some((s) => !s.aborted),
     exclusive: (task) =>
       exclusive(async () => {
         // A cancellation in the queue has not touched the current browser.
@@ -87,7 +82,7 @@ async function openSession(scope: string, signal: AbortSignal, foreground: boole
         } finally {
           idle = setTimeout(close, 10000);
         }
-      }, request),
+      }),
     browser: {
       inspect(method, ...args) {
         signal.throwIfAborted();
@@ -133,7 +128,7 @@ async function run(socket: Socket) {
   const job = await wire.read();
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
-  const open = () => openSession(scope, stop.signal, job[0] === 'preview' || job[0] === 'analysis');
+  const open = () => openSession(scope, stop.signal);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
   const { about, quiet } = aboutOf(job);

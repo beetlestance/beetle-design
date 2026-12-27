@@ -265,9 +265,11 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
 
 ## Comparison worker
 
-The worker reads Checks and style information on the current comparison page after
-pixel capture. A save also schedules a pass over missing results, including first
-versions, new states and sizes skipped after an early difference. The worker asks for
+The worker sends only drawing verdicts during comparison. After all comparisons for
+a save, including earlier approvals, the backend requests missing Checks and Styles in use.
+That pass draws its own pages, including first versions, new states and sizes skipped
+after an early difference. Explicit comparisons do not schedule Checks. Viewers can
+still request individual checks. The worker asks for
 existing names in batches of up to 120. Coverage can resolve opening targets without
 a visual pass. A 2 MiB cache lets overlapping requests reuse recent checks before a batch
 reaches storage. Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
@@ -322,9 +324,6 @@ It uses the same drawing key and original PNG as comparison. Missing pixels are
 captured at the saved viewport. Smaller sizes are generated on demand and never replace the
 original. A preview cannot write comparison results. One Chromium process serves both jobs,
 switching projects with a fresh profile and taking preview work between comparison steps.
-When a preview or requested analysis is waiting at the end of a drawing pair, the worker
-returns the verdict without starting extra Checks on that page. The save's pass over missing
-results or an explicit request supplies them later. This counts as `checksDeferred`.
 The worker asks for blob contents only on an input miss. A marked preview locates its
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
@@ -347,7 +346,7 @@ The parts of `draw.load` have the prefix `draw.load.`. A successful in-place cha
 | `styles` | Set the theme and install the design and component sheets |
 | `parse`, `expand`, `remember` or `clone` | Make and index the template on a miss, or copy an existing template |
 | `bind` | Bind rows and content |
-| `compact` or `whole` | Time spent reducing inactive branches or deciding to keep the full page for comparison |
+| `compact` or `whole` | Time spent reducing inactive branches or deciding to keep the full page for comparison or Checks |
 | `replace` | Replace the DOM and release the old tree |
 | `open`, `conditions` | Position cells, open the state and apply viewing conditions |
 | `animationQuery`, `hold` | First animation lookup, which can force style and layout, then finish or pause animations |
@@ -371,7 +370,7 @@ Previews and single checks are logged only when they fail or take two seconds or
 | `kind` | `comparison`; `checks`, the pass over missing results; `break`, `check`, `coverage`, `board` for one asked for; `preview` |
 | `project`, `version`, `against`, `screen` | What it is about |
 | `ms`, `other` | The time so far, and the part no stage accounts for |
-| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`, `checksDeferred`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
+| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
 | `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser) |
 | `within` | Parts of a stage, not added again: `draw.load`, `draw.fingerprint`; `check.accessibility`, `check.layout`, `check.styles`, `check.tokens`, `check.motion`, `check.baseline`, `check.gather`; `break.baseline`, `break.fixture` |
 | `cpu` | ms of processor time: `all` in the container, `node` in the worker's own process (the rest is Chromium), and `held` back by the CPU limit |
