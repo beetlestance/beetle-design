@@ -65,20 +65,44 @@ EXPOSE 4571
 # Node would take about half of the container's memory; little here is held outside the heap.
 CMD ["node", "--max-old-space-size-percentage=70", "/app/main.js"]
 
+# Keep the same font families across renderer images.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS worker-fonts
+RUN apk add --no-cache font-liberation font-noto font-noto-emoji font-opensans mkfontscale
+
+# Headless Shell and sharp must both use the target platform's glibc.
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS worker-base
+FROM worker-base AS worker-deps
+WORKDIR /deps
+COPY package.json package-lock.json ./
+COPY contracts/package.json contracts/
+COPY backend/package.json backend/
+COPY cli/package.json cli/
+COPY web/package.json web/
+COPY worker/package.json worker/
+RUN npm ci --omit=dev --workspace=@beetle-design/worker --ignore-scripts --no-audit --no-fund \
+ && rm -rf node_modules/@beetle-design \
+ && node -e "require('sharp')"
+
 # No listener on an IP address. Only the driver and validated project inputs reach Chromium.
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS worker
+FROM worker-base AS worker
 ARG VCS_REF=local
 LABEL org.opencontainers.image.licenses="MIT" org.opencontainers.image.revision="${VCS_REF}"
-RUN apk upgrade --no-cache && apk add --no-cache tini chromium fontconfig font-liberation font-noto font-noto-emoji \
- && mkdir -p /run/render /cache /app \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tini chromium-headless-shell fontconfig \
+ && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules /opt/yarn-* \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+ && test -x /usr/lib/chromium/chromium-headless-shell \
+ && rm -rf /usr/share/fonts
+COPY --from=worker-fonts /usr/share/fonts/ /usr/share/fonts/
+RUN mkdir -p /run/render /cache /app \
  && chown node:node /run/render /cache \
+ && fc-cache -f \
  && find /usr/share/fonts -type f -exec sha256sum {} + | sort > /app/fonts.sha256 \
  && test -s /app/fonts.sha256
 COPY --from=build /src/dist/worker /app
-COPY --from=backend-deps /deps/node_modules /app/node_modules
+COPY --from=worker-deps /deps/node_modules /app/node_modules
 USER node
-# Clears the processes a closed Chromium leaves, also where the container has no init of its own.
-ENTRYPOINT ["/sbin/tini", "-s", "--"]
+ENTRYPOINT ["/usr/bin/tini", "-s", "--"]
 CMD ["node", "--max-old-space-size=192", "/app/main.js"]
 
 # nginx mainline: the 1.29 branch gets no more image updates.

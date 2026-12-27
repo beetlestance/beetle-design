@@ -14,17 +14,17 @@ const field = (value: unknown) => {
   return value;
 };
 
-// A single request at a time over inherited pipes. No debugging port or application origin.
+// Both pages use the same pipe. Replies may arrive in either order.
 function pipe(input: Writable, output: Readable) {
   let id = 0;
-  let waiting: ((r?: Reply) => void) | undefined;
+  const pending = new Map<number, (r?: Reply) => void>();
   let buffer = '';
   const stop = () => {
-    waiting?.();
+    for (const finish of pending.values()) finish();
     output.destroy();
   };
   input.on('error', stop);
-  output.on('error', stop).on('close', () => waiting?.());
+  output.on('error', stop).on('close', stop);
   output.setEncoding('utf8').on('data', (part: string) => {
     buffer += part;
     if (buffer.length > 48 * 1024 * 1024) return stop();
@@ -34,7 +34,7 @@ function pipe(input: Writable, output: Readable) {
       buffer = buffer.slice(end + 1);
       try {
         const reply = JSON.parse(line) as Reply;
-        if (reply.id === id) waiting?.(reply);
+        pending.get(reply.id)?.(reply);
       } catch {
         stop();
       }
@@ -42,26 +42,27 @@ function pipe(input: Writable, output: Readable) {
   });
   return (method: string, params: object = {}, sessionId?: string) =>
     new Promise<Reply['result']>((resolve, reject) => {
-      const timer = setTimeout(() => waiting?.(), 25000);
-      waiting = (reply) => {
+      const request = ++id;
+      const timer = setTimeout(() => finish(), 25000);
+      const finish = (reply?: Reply) => {
         clearTimeout(timer);
-        waiting = undefined;
+        pending.delete(request);
         if (!reply || reply.error) reject(new Error('Browser failed at ' + method));
         else resolve(reply.result);
       };
-      if (output.destroyed || input.destroyed) return waiting();
-      input.write(JSON.stringify({ id: ++id, method, params, sessionId }) + '\0');
+      if (output.destroyed || input.destroyed) return finish();
+      pending.set(request, finish);
+      input.write(JSON.stringify({ id: request, method, params, sessionId }) + '\0');
     });
 }
 function launch(signal: AbortSignal) {
   signal.throwIfAborted();
   const dir = mkdtempSync(join(tmpdir(), 'render-'));
   const child = spawn(
-    process.env.CHROME ?? '/usr/bin/chromium',
+    process.env.CHROME ?? '/usr/lib/chromium/chromium-headless-shell',
     [
       '--headless',
-      // Alpine writes this cache with a system call that Chromium's own GPU sandbox kills. The
-      // profile is new each time, so there is nothing to keep.
+      // The profile is discarded after this job.
       '--disable-gpu-shader-disk-cache',
       '--js-flags=--max-old-space-size=96',
       ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
@@ -168,64 +169,83 @@ async function initialise(send: ReturnType<typeof pipe>, session: string, driver
   const call = driverCall(send, session, objectId);
   return call;
 }
+async function page(send: ReturnType<typeof pipe>, driver: string) {
+  const browserContextId = field((await send('Target.createBrowserContext')).browserContextId);
+  const targetId = field((await send('Target.createTarget', { url: 'about:blank', browserContextId })).targetId);
+  const session = field((await send('Target.attachToTarget', { targetId, flatten: true })).sessionId);
+  const call = await initialise(send, session, driver);
+  const sent = new Map<string, unknown>();
+  let size = '';
+  let frames = 0;
+  async function resize(width: number, height: number) {
+    if (size === width + 'x' + height) return;
+    const metrics = { width, height, deviceScaleFactor: 1, mobile: false };
+    await timed('resize', () => send('Emulation.setDeviceMetricsOverride', metrics, session));
+    size = width + 'x' + height;
+  }
+  return {
+    inspect: operations(call),
+    async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
+      if (width * height > 8000000) throw new Error('Viewport too large');
+      await resize(width, height);
+      // Detached documents and native DOM allocations can outgrow the
+      // worker budget before V8 sees pressure on its own heap.
+      if (++frames % 12 === 0) await timed('garbage', () => send('HeapProfiler.collectGarbage', {}, session));
+      // Keep the function source fixed. Re-evaluating megabytes of new source
+      // per drawing retains compiled scripts for the lifetime of the page.
+      const args =
+        sent.has(side) && sent.get(side) === Reflect.get(payload, 'components')
+          ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
+          : payload;
+      const body = clocked('payload', () => JSON.stringify(args));
+      count('payloadKiB', Math.round(body.length / 1024));
+      const draw = 'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}';
+      const drawn = (await timed('draw', () => call(draw, side, body, { width, height }, loadOnly))) as Drawn;
+      const { answer: result, load, read } = drawn;
+      parts('draw.load', drawn.took);
+      parts('draw', loadOnly ? { load } : { load, fingerprint: read });
+      sent.set(side, Reflect.get(payload, 'components'));
+      if (loadOnly) {
+        return result === null ? '' : field(result);
+      }
+      const hash = field(result);
+      if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
+      return hash;
+    },
+    async focus(anchor: { file: string; id: string; row?: number }) {
+      const marks = checkDesignPreviewMarks(await call('function(anchor){return this.focus(anchor)}', anchor));
+      if (!marks.ok) throw new Error('Invalid preview marks');
+      return marks.value;
+    },
+    // Read the composited frame before the next draw replaces it.
+    async capture() {
+      const how = { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false };
+      const image = await timed('capture', () => send('Page.captureScreenshot', how, session));
+      return Buffer.from(field(image.data), 'base64');
+    },
+  };
+}
+
 export async function chrome(driver: string, signal: AbortSignal) {
   const { child, close } = launch(signal);
   try {
     const send = pipe(child.stdio[3] as Writable, child.stdio[4] as Readable);
     const product = field((await send('Browser.getVersion')).product);
-    const targetId = field((await send('Target.createTarget', { url: 'about:blank' })).targetId);
-    const session = field((await send('Target.attachToTarget', { targetId, flatten: true })).sessionId);
-    const call = await initialise(send, session, driver);
-    const sent = new Map<string, unknown>();
-    let size = '';
-    let frames = 0;
-    async function resize(width: number, height: number) {
-      if (size === width + 'x' + height) return;
-      const metrics = { width, height, deviceScaleFactor: 1, mobile: false };
-      await timed('resize', () => send('Emulation.setDeviceMetricsOverride', metrics, session));
-      size = width + 'x' + height;
-    }
+    const current = await page(send, driver);
+    // Previews, Checks and the new version share one page. A cache hit on the
+    // old version needs no second context unless pixels are requested later.
+    let previous: ReturnType<typeof page> | undefined;
+    const target = (side: string) => (side === 'from' ? (previous ??= page(send, driver)) : current);
     return {
-      inspect: operations(call),
       product,
       close,
-      async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
-        if (width * height > 8000000) throw new Error('Viewport too large');
-        await resize(width, height);
-        // Detached documents and native DOM allocations can outgrow the
-        // worker budget before V8 sees pressure on its own heap.
-        if (++frames % 12 === 0) await timed('garbage', () => send('HeapProfiler.collectGarbage', {}, session));
-        // Keep the function source fixed. Re-evaluating megabytes of new source
-        // per drawing retains compiled scripts for the lifetime of the page.
-        const args =
-          sent.has(side) && sent.get(side) === Reflect.get(payload, 'components')
-            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
-            : payload;
-        const body = clocked('payload', () => JSON.stringify(args));
-        count('payloadKiB', Math.round(body.length / 1024));
-        const draw = 'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}';
-        const drawn = (await timed('draw', () => call(draw, side, body, { width, height }, loadOnly))) as Drawn;
-        const { answer: result, load, read } = drawn;
-        parts('draw.load', drawn.took);
-        parts('draw', loadOnly ? { load } : { load, fingerprint: read });
-        sent.set(side, Reflect.get(payload, 'components'));
-        if (loadOnly) {
-          return result === null ? '' : field(result);
-        }
-        const hash = field(result);
-        if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
-        return hash;
+      inspect: current.inspect,
+      focus: current.focus,
+      async draw(...args: Parameters<typeof current.draw>) {
+        return (await target(args[0])).draw(...args);
       },
-      async focus(anchor: { file: string; id: string; row?: number }) {
-        const marks = checkDesignPreviewMarks(await call('function(anchor){return this.focus(anchor)}', anchor));
-        if (!marks.ok) throw new Error('Invalid preview marks');
-        return marks.value;
-      },
-      // Read the composited frame before the next draw replaces it.
-      async capture() {
-        const how = { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false };
-        const image = await timed('capture', () => send('Page.captureScreenshot', how, session));
-        return Buffer.from(field(image.data), 'base64');
+      async capture(side = 'preview') {
+        return (await target(side)).capture();
       },
     };
   } catch (error) {

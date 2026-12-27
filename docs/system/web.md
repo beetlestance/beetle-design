@@ -910,8 +910,8 @@ Visibility checks walk past branches whose root has both `hidden` and inline
 `display: none !important`. This keeps the full tree available for selectors, references
 and validation. Layout checks omit SVG descendants while the motion check includes them.
 
-The worker keeps a single live drawing. Each of the two immutable component dictionaries in
-the comparison frame can reuse its ordered component sheets (`frame/scoped.ts`). Their weak
+The worker keeps at most two live drawings for comparison, one per version. Each
+frame can reuse its immutable component dictionary’s ordered component sheets (`frame/scoped.ts`). Their weak
 keys allow the sheets to be released with the dictionary. A cloned template and a new list
 row use the same binding attribute filter. The worker returns [page load timings](services.md#where-a-job-spends-its-time)
 alongside the drawing result. The viewer does not collect them.

@@ -293,8 +293,10 @@ The worker receives the two versions and candidate screens over a private Unix s
 It looks up batches of 128 drawing names, starts Chromium only on a miss, and stops at the
 first difference for each candidate. Only identical drawing inputs reuse a cached side.
 The socket reader scans each incoming chunk once and joins a message at its newline.
-Each version sends components, CSS, tokens and schema to the driver once. The comparison
-frame keeps both sets for this pair. Per component dictionary it can clone the last
+Each version sends components, CSS, tokens and schema to the driver once. Chromium Headless Shell keeps
+separate browser contexts for the two sides. The current page also serves previews and
+checks between comparison steps. The earlier page opens only on a cache miss. Each
+page keeps its version's shared inputs. Per component dictionary it can clone the last
 screen's expanded, sanitized DOM when both source and path match. The clone precedes
 content and state binding, so every drawing still uses its own inputs. The size scan
 also records the positions of bindings and outer lists. Clones resolve those positions
@@ -308,9 +310,9 @@ Chromium version, architecture, font manifest and driver. This cache contains pr
 It is disposable and excluded from backups. Eviction is by recency, independent of project
 deletion. Remove the drawings volume while stopped to purge all cached images.
 
-The worker reads PNGs directly from Chromium's finished surface. It saves the first
-side before replacing it if the page fits. It captures the second only if the pair
-needs a pixel comparison. Other entries keep just their fingerprint. When a later
+The worker draws missing sides concurrently and keeps both surfaces until it has
+compared their fingerprints. It reads PNGs directly from those surfaces only for
+pixel comparisons and previews. Other entries keep just their fingerprint. When a later
 pair needs pixels missing from an earlier cache entry, the worker draws that side and
 requires the same fingerprint before using and caching the image.
 
@@ -364,6 +366,8 @@ are already included in the accessibility total.
 The worker writes one JSON line to its log when a job ends, and one a minute while it runs (`worker/src/meter.ts`).
 `state` is `running`, `done`, `failed` or `stopped` (a newer save replaced it, or nobody waits any more).
 Previews and single checks are logged only when they fail or take two seconds or more.
+Stage times include both sides and can sum to more than elapsed time. Overlapping
+intervals count once when working out the remaining time in `other`.
 
 | Field | Says |
 |---|---|
@@ -382,8 +386,9 @@ The backend writes a `render_job` line for each try of a queued job (`bootstrap/
 earlier approvals and its missing checks.
 
 The required worker container runs without IP networking or application secrets. Compose
-limits it to one CPU, 768 MiB and 512 processes and threads. The Chromium sandbox needs Linux
+limits it to two CPUs, 1 GiB and 512 processes and threads. The Chromium sandbox needs Linux
 user namespaces and `renderer-seccomp.json` beside the Compose file: the
-[Playwright profile](https://playwright.dev/docs/docker) with `chroot` allowed. The worker
+[Playwright profile](https://playwright.dev/docs/docker) with `chroot` allowed. The profile denies
+`clone3` with ENOSYS so glibc falls back to `clone`. The worker
 asks Chromium to close, kills it after 2 s without an end, and starts the next only then.
 See [worker/CONTEXT.md](../../worker/CONTEXT.md) for the package and development entry.

@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 
 type Spent = { n: number; ms: number; max: number };
 interface Meter {
+  active: number;
+  started: number;
+  busy: number;
   stages: Map<string, Spent>;
   /** Parts of a stage, as `draw.load`: not added to the total again. */
   within: Map<string, Spent>;
@@ -18,6 +21,7 @@ export function spent(name: string, ms: number) {
   const meter = job.getStore();
   if (!meter) return;
   const into = name.includes('.') ? meter.within : meter.stages;
+  if (!meter.active && into === meter.stages) meter.busy += ms;
   const was = into.get(name) ?? { n: 0, ms: 0, max: 0 };
   into.set(name, { n: was.n + 1, ms: was.ms + ms, max: Math.max(was.max, ms) });
 }
@@ -28,11 +32,17 @@ export function count(name: string, by = 1) {
 }
 
 export async function timed<T>(name: string, task: () => Promise<T>): Promise<T> {
+  // Parallel draws overlap. Count the union of their intervals for wall time,
+  // but retain each operation's duration for the per-stage totals.
+  const meter = name.includes('.') ? undefined : job.getStore();
   const from = performance.now();
+  if (meter && meter.active++ === 0) meter.started = from;
   try {
     return await task();
   } finally {
-    spent(name, performance.now() - from);
+    const end = performance.now();
+    spent(name, end - from);
+    if (meter && --meter.active === 0) meter.busy += end - meter.started;
   }
 }
 
@@ -80,18 +90,18 @@ export async function metered<T>(
   { quiet, signal }: { quiet: number; signal: AbortSignal },
   task: () => Promise<T>,
 ): Promise<T> {
-  const meter: Meter = { stages: new Map(), within: new Map(), counts: new Map() };
+  const meter: Meter = { active: 0, started: 0, busy: 0, stages: new Map(), within: new Map(), counts: new Map() };
   const from = performance.now();
   const before = used();
   const say = (state: string) => {
     const now = used();
     const ms = performance.now() - from;
-    const known = [...meter.stages.values()].reduce((sum, s) => sum + s.ms, 0);
+    const known = meter.busy + (meter.active ? from + ms - meter.started : 0);
     const line = {
       ...{ event: 'render', ...about, state, ms: Math.round(ms) },
       ...{ counts: Object.fromEntries(meter.counts), stages: rounded(meter.stages), within: rounded(meter.within) },
       // Time no stage accounts for.
-      other: Math.round(ms - known),
+      other: Math.max(0, Math.round(ms - known)),
       cpu: {
         all: Math.round(now.cpu - before.cpu),
         node: Math.round(now.node - before.node),

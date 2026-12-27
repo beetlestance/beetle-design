@@ -10,11 +10,9 @@ export const digest = (data: string | Buffer) => createHash('sha256').update(dat
 type Image = { id: string; hash: string; pixels: () => Promise<Uint8Array> };
 type Stored = { hash: string; png: Uint8Array | null };
 
-// Only a difference confined to paint geometry on two fitting pages can
-// require pixels. Keep the first such surface before the frame is reused.
-function needsPixels(hash: string, previous?: string) {
-  if (!hash.endsWith(':yes')) return false;
-  return previous === undefined || (previous !== hash && previous.endsWith(hash.slice(hash.indexOf(':'))));
+// Both pages remain live until the decision, so no speculative PNG is needed.
+function needsPixels(hash: string, previous: string) {
+  return hash.endsWith(':yes') && previous.endsWith(hash.slice(hash.indexOf(':')));
 }
 
 const limit = 256 * 1024 * 1024;
@@ -26,7 +24,7 @@ export function archive(path: string) {
   const get = db.prepare('SELECT hash,png FROM images WHERE id=?');
   const attach = db.prepare('UPDATE images SET png=? WHERE id=? AND png IS NULL');
   const touch = db.prepare('UPDATE images SET used=? WHERE id=?');
-  const put = db.prepare('INSERT OR REPLACE INTO images VALUES(?,?,?,?,?)');
+  const put = db.prepare('INSERT OR IGNORE INTO images VALUES(?,?,?,?,?)');
   const drop = db.prepare(
     'DELETE FROM images WHERE id=(SELECT id FROM images ORDER BY used LIMIT 1) RETURNING coalesce(length(png),0)+length(setup)+256 AS n',
   );
@@ -35,16 +33,11 @@ export function archive(path: string) {
     bytes += extra;
     while (bytes > limit) bytes -= Number(drop.get()?.n);
   }
-  function save(id: string, setup: string, { hash, png }: Stored) {
-    reserve((png?.byteLength ?? 0) + setup.length + 256);
-    put.run(id, setup, hash, png, Date.now());
-  }
   const image = async (
     key: string,
     setup: string,
     draw: () => Promise<string>,
     capture: () => Promise<Uint8Array>,
-    previous?: string | null,
   ): Promise<Image> => {
     const id = digest(setup + key);
     const known = clocked('cache', () => {
@@ -54,17 +47,21 @@ export function archive(path: string) {
     });
     count(known ? 'picturesReused' : 'picturesDrawn');
     const hash = known?.hash ?? (await draw());
-    const png = known ? known.png : previous === null || needsPixels(hash, previous) ? await capture() : null;
-    if (!known) clocked('cache', () => save(id, setup, { hash, png }));
+    // Both sides can miss the same key concurrently. Count a row only once.
+    if (!known)
+      clocked('cache', () => {
+        if (put.run(id, setup, hash, null, Date.now()).changes) reserve(setup.length + 256);
+      });
     return {
       id,
       hash,
       async pixels() {
-        if (png) return png;
-        // A fingerprint-only hit from a different pair may need pixels now.
-        // A fresh drawing must still agree with that saved fingerprint.
-        count('picturesDrawnAgain');
-        if (!known || (await draw()) !== hash) throw new Error('Missing matching surface');
+        if (known?.png) return known.png;
+        // A stored hash has no current page. Draw it and verify before capture.
+        if (known) {
+          count('picturesDrawnAgain');
+          if ((await draw()) !== hash) throw new Error('Missing matching surface');
+        }
         const pixels = await capture();
         clocked('cache', () => attach.run(pixels, id).changes && reserve(pixels.byteLength));
         return pixels;

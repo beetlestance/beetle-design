@@ -15,12 +15,11 @@ export function surface(
   session: Session,
   payload: object,
   { width, height }: { width: number; height: number },
-  side: string,
-  previous?: string,
+  side: 'from' | 'to' | 'preview',
 ) {
   const key = clocked('payload', () => surfaceKey(payload, { width, height }));
   const draw = () => session.browser.draw(side, payload, { width, height });
-  return session.images.image(key, session.setup, draw, session.browser.capture, side === 'preview' ? null : previous);
+  return session.images.image(key, session.setup, draw, () => session.browser.capture(side));
 }
 
 // Reuse identical frame inputs, including across different screen hashes.

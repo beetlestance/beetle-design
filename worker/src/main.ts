@@ -64,6 +64,10 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
       clearTimeout(idle);
       idle = setTimeout(close, 10000);
     });
+  // A pair can miss both caches after an idle close or a project switch.
+  // Share one browser launch for this exclusive turn, including any failure.
+  let opening: ReturnType<typeof ensure> | undefined;
+  const browser = () => (opening ??= ensure(scope));
   const setup = JSON.stringify([product, process.arch, digest(fonts), digest(driver), scope]);
   return {
     setup,
@@ -80,26 +84,27 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
           await close();
           throw error;
         } finally {
+          opening = undefined;
           idle = setTimeout(close, 10000);
         }
       }),
     browser: {
       inspect(method, ...args) {
         signal.throwIfAborted();
-        return ensure(scope).then((b) => b.inspect(method, ...args));
+        return browser().then((b) => b.inspect(method, ...args));
       },
       async draw(side, payload, size, only) {
-        const browser = await ensure(scope);
+        const instance = await browser();
         signal.throwIfAborted();
-        return browser.draw(side, payload, size, only);
+        return instance.draw(side, payload, size, only);
       },
       async focus(anchor) {
         signal.throwIfAborted();
-        return (await ensure(scope)).focus(anchor);
+        return (await browser()).focus(anchor);
       },
-      async capture() {
+      async capture(side) {
         signal.throwIfAborted();
-        return (await ensure(scope)).capture();
+        return (await browser()).capture(side);
       },
     },
   };

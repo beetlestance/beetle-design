@@ -40,12 +40,12 @@ function* batches(value: unknown) {
   if (steps.length) yield steps;
 }
 
-async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to', previous?: string) {
+async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to') {
   session.signal.throwIfAborted();
   const { design, screen, state } = unit[side];
   const page = clocked('payload', () => drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }));
   if (!page.ok) throw new Error('Invalid page');
-  const image = await surface(session, page.payload, drawing.viewport, side, previous);
+  const image = await surface(session, page.payload, drawing.viewport, side);
   const key = address(session, design.versionId, {
     screen: screen.id,
     state: state.id,
@@ -77,9 +77,11 @@ function reader() {
   let failures = 0;
   return async (session: Session, step: Step) => {
     try {
-      const before = await image(session, step, 'from');
-      const after = await image(session, step, 'to', before.hash);
-      const same = await equivalent(before, after);
+      // Both pages must finish before the exclusive turn ends, even on failure.
+      const [before, after] = await Promise.allSettled([image(session, step, 'from'), image(session, step, 'to')]);
+      if (before.status === 'rejected') throw before.reason;
+      if (after.status === 'rejected') throw after.reason;
+      const same = await equivalent(before.value, after.value);
       failures = 0;
       count(same ? 'same' : 'different');
       return { same };
