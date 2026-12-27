@@ -380,6 +380,17 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   the dock. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
+- **Comments** (`against/DesignTalking.tsx`). In Beside, and in any way of comparing where there is
+  no screenshot, a press on the design's page comments on the design as in its own Review: the element
+  pressed, the same comment box, saved at the version, screen, state, skin and viewport on view. A press
+  on the screenshot, also in Alone, comments on the implementation as in Review. Each picture has its own
+  open pins (resolved ones by the usual rule); a design pin opens the design's comments panel at that
+  comment, in the place of Review's. There is one comment box at a time, and pressing the other picture
+  takes the unsent text with it. Each side keeps its own rules; a press that cannot comment (a Viewer)
+  says why in the status line. Swipe and Opacity take no comments while there is a screenshot: Comment is
+  off in the dock with the reason, and `c` says it. `c` comments on the screenshot, else on the design.
+  Escape closes what is open over the comparison before it stops comparing; the design's comment box
+  closes by its own Escape or Cancel.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
   viewport, and writes nothing; one with no screenshot says "no screenshot". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the

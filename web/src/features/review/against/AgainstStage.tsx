@@ -1,14 +1,26 @@
 /* Compare with design: the design's page, live, and the implementation's screenshot at the same
    width; beside each other, the screenshot alone, under a slider, or one fading over the other.
-   Without a screenshot the design stays, and what is missing is said beside it. */
+   Without a screenshot the design stays, and what is missing is said beside it. A picture that stands
+   by itself takes comments; two laid over each other take none. */
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon.js';
+import type { Anchor, Hit, Rect } from '../../../../frame/protocol.js';
+import { anchorsOf, FrameMarks, type Marks } from '../../design/FrameMarks.js';
 import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
-import { drawingOf, type Design } from '../../design/model.js';
+import { drawingOf, type Design, type Drawing } from '../../design/model.js';
 import type { Picture } from '../model.js';
 import type { DesignSide } from './useAgainst.js';
 import type { AgainstMode } from './useWithDesign.js';
 import { Message } from '../../../components/Message.js';
+
+/** Commenting on the design's page. */
+export interface PageTalk {
+  marks: Marks | undefined;
+  onPick: (hit: Hit | null) => void;
+  onSelect: (comment: string) => void;
+  /** Asks for the elements a comment can name, while one is being written. */
+  onElements: ((anchors: Anchor[]) => void) | undefined;
+}
 
 export interface Drawn {
   design: Design;
@@ -21,21 +33,38 @@ export interface Drawn {
   /** The page's size, before the scale: the design viewport's width, and as tall as the taller side. */
   width: number;
   height: number;
+  talk?: PageTalk | undefined;
+  /** Comment pins over the screenshot, and the click that pins a new one. */
+  pins?: ReactNode;
 }
 
 const sizeOf = ({ width, height, scale }: Drawn) => ({ width: width * scale, height: height * scale });
 
+/** The pins over the design's page, and what its frame is asked for them. */
+function talkProps(talk: PageTalk | undefined) {
+  if (!talk) return {};
+  const { marks, onPick, onElements } = talk;
+  return { anchors: anchorsOf(marks), onPick, onElements };
+}
+
+const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
+  if (!drawing.ok) return drawing.reason;
+  return result && !result.ok ? result.reason : undefined;
+};
+
 function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
   const { design, side, width, height, scale } = drawn;
   const [result, setResult] = useState<FrameResult>();
+  const [rects, setRects] = useState<Record<string, Rect[]>>({});
+  const talk = inert ? undefined : drawn.talk;
   if (!side.look)
     return (
       <Message small title="Nothing to compare with here">
         <p>{side.reason}</p>
       </Message>
     );
-  const drawing = drawingOf(design, side.look);
-  const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
+  const drawing = drawingOf(design, { ...side.look, pin: talk !== undefined });
+  const failed = failureOf(drawing, result);
   return (
     <>
       {drawing.ok && (
@@ -48,7 +77,12 @@ function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
           still
           inert={inert}
           onResult={setResult}
+          onRects={setRects}
+          {...talkProps(talk)}
         />
+      )}
+      {drawing.ok && talk?.marks && (
+        <FrameMarks {...{ rects, scale, width, height }} marks={talk.marks} onSelect={talk.onSelect} />
       )}
       {failed !== undefined && (
         <p className="dz-failnote" role="alert">
@@ -59,8 +93,13 @@ function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
   );
 }
 
-const Shot = ({ drawn }: { drawn: Drawn }) => (
-  <img className="sd-shot" src={drawn.picture?.src} alt={drawn.alt} draggable={false} />
+/** `takes`: with its pins, where the screenshot stands by itself. The box is the picture's own size,
+    since a taller design makes its frame taller. */
+const Shot = ({ drawn, takes = false }: { drawn: Drawn; takes?: boolean }) => (
+  <div className="sd-pinned">
+    <img className="sd-shot" src={drawn.picture?.src} alt={drawn.alt} draggable={false} />
+    {takes && drawn.pins}
+  </div>
 );
 
 const KEYS: Record<string, (at: number) => number> = {
@@ -163,7 +202,7 @@ export function AgainstStage(props: {
             </span>
           </figcaption>
           <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} data-w={drawn.width} style={size}>
-            {drawn.picture ? <Shot drawn={drawn} /> : missing}
+            {drawn.picture ? <Shot drawn={drawn} takes /> : missing}
           </div>
         </figure>
       </div>
@@ -178,7 +217,7 @@ export function AgainstStage(props: {
           </span>
         </figcaption>
         <div className="dz-fw" data-w={drawn.width} style={size}>
-          <Shot drawn={drawn} />
+          <Shot drawn={drawn} takes />
         </div>
       </figure>
     );

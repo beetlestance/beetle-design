@@ -1,7 +1,7 @@
 import { ApproveDialog } from '../../components/ApproveDialog.js';
 import { useResolvedPin } from '../../components/resolved.js';
 import { CommentsPanel, NoCommentsPanel } from './CommentsPanel.js';
-import { Composer, type Pin } from './Composer.js';
+import { Composer, type Pin, type Unsent } from './Composer.js';
 import { FindingsPanel } from './FindingsPanel.js';
 import { GonePanel } from './GonePanel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
@@ -20,6 +20,10 @@ export function ShotPins(props: {
   place?: boolean;
   linked?: string | undefined;
   onShow?: ((id: string) => void) | undefined;
+  /** A Viewer's click is taken too, to say why it pins nothing. */
+  asks?: boolean;
+  /** Before a click pins a comment. */
+  onPlace?: (() => void) | undefined;
 }) {
   const { work, shot, place = true, linked, onShow } = props;
   const pinned = useResolvedPin();
@@ -35,10 +39,11 @@ export function ShotPins(props: {
       draft={work.composer?.pin}
       linked={linked}
       onShow={onShow}
-      place={place && !work.readOnly}
+      place={place && (props.asks === true || !work.readOnly)}
       placing={work.placing}
       onPoint={(pin: Pin | undefined) => {
         work.placing.cancel();
+        if (!work.readOnly) props.onPlace?.();
         work.compose(pin);
       }}
     />
@@ -61,6 +66,8 @@ interface PanelProps {
   /** The finding the link names, and showing one on its screenshot. */
   finding: string | undefined;
   onFinding: (shot: Shot, key: string) => void;
+  /** While comparing with the design: the text a comment takes to the other picture. */
+  unsent?: Unsent | undefined;
 }
 
 /** The right panel: the case's comments or findings, or the comments on screens that are gone. */
@@ -120,6 +127,7 @@ export function ReviewOverlays(props: PanelProps) {
           onPlace={work.placing.start}
           onSend={work.send}
           onClose={work.closeComposer}
+          kept={props.unsent}
         />
       )}
       {work.confirming && (

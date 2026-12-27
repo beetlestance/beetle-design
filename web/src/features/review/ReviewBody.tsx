@@ -1,9 +1,11 @@
 /* What stands on Review's stage: the screenshot, its comparison with an earlier revision, or a note
    in their place. */
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useDelayed } from '../../components/useDelayed.js';
 import { AgainstBody } from './against/AgainstBody.js';
+import type { DesignHand } from './against/DesignTalking.js';
 import type { WithDesign } from './against/useWithDesign.js';
+import type { Unsent } from './Composer.js';
 import { CaseMissing, type CaseSide } from './CaseSide.js';
 import { CompareBody } from './compare/CompareBody.js';
 import type { useComparing } from './compare/useComparing.js';
@@ -35,6 +37,10 @@ export interface ScreenState {
   zoom: StageZoom;
   /** Compare with design. */
   against: WithDesign;
+  /** The design's side of it, while it takes comments. */
+  designHand: RefObject<DesignHand | undefined>;
+  /** The text of a comment that moves between the two pictures. */
+  unsent: Unsent;
   /** The place in the design too, in a project that has both sides. */
   side: CaseSide | undefined;
   /** Every case reviewed, right after the last decision. */
@@ -66,8 +72,8 @@ export function Body({ state }: { state: ScreenState }) {
         <AllReviewed finished={finished} onFirst={() => state.openFirst?.()} />
       </StageNote>
     );
-  const { side, against, zoom } = state;
-  if (side && against.on) return <AgainstBody {...{ model, side, sel, prefs, zoom, against }} />;
+  const { side, against } = state;
+  if (side && against.on) return <AgainstBody {...{ state, side }} />;
   if (side && (sel.absent || sel.uncaptured))
     return (
       <div className={`rv-stage surround-${prefs.surround}`}>
