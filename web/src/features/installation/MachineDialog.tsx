@@ -211,6 +211,7 @@ export function MachineDialog({ target, returnFocus, onClose }: Props) {
       onSubmit={() => void submit()}
       onClose={onClose}
     >
+      {!account && <p className="ac-help">{ONLY_YOURS} No secret is stored here.</p>}
       <Field label="Name" value={fields.name} onChange={set('name')} max={60} field={first} />
       <Field
         label="Client ID"
