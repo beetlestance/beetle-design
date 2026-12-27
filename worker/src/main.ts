@@ -96,7 +96,7 @@ async function openSession(scope: string, signal: AbortSignal): Promise<Session>
   };
 }
 
-let comparing = false,
+let comparing = Promise.resolve(),
   serving = false;
 async function run(socket: Socket) {
   const stop = new AbortController();
@@ -120,15 +120,18 @@ async function run(socket: Socket) {
     }
     return;
   }
-  if (comparing) throw new Error('Busy');
-  comparing = true;
-  try {
-    await compare(wire, open, job);
-  } finally {
-    // Discard both sides before accepting a different version pair.
-    await exclusive(close);
-    comparing = false;
-  }
+  // A save replaces a running comparison: the next waits while the old one lets go of its pages.
+  const task = comparing.then(async () => {
+    stop.signal.throwIfAborted();
+    try {
+      await compare(wire, open, job);
+    } finally {
+      // Discard both sides before accepting a different version pair.
+      await exclusive(close);
+    }
+  });
+  comparing = task.catch(() => undefined);
+  await task;
 }
 try {
   unlinkSync(socketPath);

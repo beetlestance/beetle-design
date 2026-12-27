@@ -13,7 +13,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A comment's picture of an earlier version, of a design or a screenshot, is folded behind **As it was**.
 - A long comparison is no longer stopped after 30 minutes, only when the render worker has said
   nothing for five, and a try that saved results no longer counts toward the three. A state that
-  does not load is left out; since 0.71.0 it ended the whole comparison.
+  does not load is left out; since 0.71.0 it ended the whole comparison. A comparison that a save
+  replaces no longer makes the next one fail its first tries.
 - A Matrix cell whose picture cannot be drawn says so instead of showing a broken image.
 - A comment card's first line is one row. Copy link says so above the bottom bar, and a refused copy
   offers the link at the top right.
