@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design opens at its newest named version, in every view and on Home, instead of at an unnamed
+  draft nobody can decide on; a design with no named version still opens at its head. Choose the draft
+  in the version menu to follow it as it is saved (`version=draft` in the address). Flow links given to
+  agents name the draft.
+
 ## 0.65.1
 
 - The newest named version can be approved again while a draft after it exists. Any save after naming a

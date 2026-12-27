@@ -286,8 +286,9 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
   content counts as a change to the screens that bind it.
 - `flows.json`: `{ "flows": [{ "id", "name", "start" }] }`, at most 50; `start` is a screen or
   screen.state. A flow's address is `<installation>/projects/{p}/design/flows/{id}`; the outline
-  gives it as `link`, and the handoff lists the flows that start on an included screen. It reads the
-  project's newest version and needs what the project needs: there are no public links.
+  gives it as `link`, with `?version=draft` to show what was last saved, and the handoff lists the
+  flows that start on an included screen. Without `version` it plays the newest named version, the
+  head while none is named. It needs what the project needs: there are no public links.
 - Refused on saving, with file and line: an unknown screen, state, motion or flow start, a repeated
   flow id, `data-move` without `data-go`. Checks have no findings about links.
 
@@ -404,7 +405,8 @@ project may also hold revisions of screenshots, its [implementation](#design-and
 ## API
 
 - `GET /api/v1/projects/{p}/design`: `{ project, head, versions, total }`, the 200 newest
-  versions, newest first. 404 `project_not_found` for an unknown project or one that is not a
+  versions, newest first; when none of those is named, the newest named one takes the oldest's
+  place. 404 `project_not_found` for an unknown project or one that is not a
   design.
 - `GET /api/v1/projects/{p}/design/versions/{v}/files`: `v` a version id or `head`; every file
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in

@@ -7,7 +7,7 @@ it. Review state, comparison and export screens are in [review](review.md),
 
 The app loads workbench routes and styles on demand. Hover or keyboard focus on a project starts
 the route download. If the page cannot open, its error message offers **Reload**.
-Opening a design starts reading its known head alongside the route. The contracts
+Opening a design from its card starts reading the version the card shows alongside the route. The contracts
 generator emits a separate precompiled validator per schema so unused checks can stay out of the
 entry bundle. Heavy reads accept the query's cancellation signal, with separate limits of two
 concurrent design preview reads and two historical design file reads. The foreground can open immediately.
@@ -51,8 +51,9 @@ neither.
   Cards announce their position and total. Search and filters operate on the whole list.
   Browser find can only see mounted text.
 - A card (`ProjectCard.tsx`): one picture (a design's first screen live, else a thumbnail of the
-  newest revision), the name, a dot for a design, one status line and the progress bar. A design
-  counts screens and shows the failure count from the last completed pass in this browser for that
+  newest revision), the name, a dot for a design, one status line and the progress bar. A design's
+  picture, version, counts and link are of its newest named version, its head while none is named.
+  It counts screens and shows the failure count from the last completed pass in this browser for that
   version, check frame and check revision. Until then the card omits load status. Home keeps up to 200 such summaries
   and starts no coverage pass. Screenshot cards use a lazy image for the first pictured case.
   The server picks the theme and redirects to the thumbnail blob. Screenshots count
@@ -61,7 +62,7 @@ neither.
   another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
   another role or lose access; where only the Owner may move it, it says why and Move stays off.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
-  to check, something not decided or an approval not yet compared with the newest version;
+  to check, something not decided or an approval not yet compared with the version the card shows;
   **Changes requested**; **Approved** (everything is);
   **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
 - An organisation with no project says "No projects in <name> yet.", with **Add project** for its
@@ -361,7 +362,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   lists them. Review's frame says it and links to the other side.
 - `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
-  against the version it was built from, else the newest named one, else the head; the design's head is not polled there.
+  against the version the link names, else the one it was built from, else the newest named one, else
+  the head; the design's head is not polled there.
 - **Compare with design** (`?with=beside|alone|swipe|opacity`, `review/against`; a mode of Review,
   so its top bar, panels and dock are Review's; `b` changes the mode, Escape or the pressed icon
   stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
@@ -540,11 +542,18 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   warnings; a page that does not load is broken, with the reason; Break UI's **Broken** is broken,
   **Ugly** and **Fragile** warnings. What was not checked says so above the list, with **Check again**.
   Under the list, folded: sorted Break UI answers and not in the design.
-- **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
-  line says "v12 checkpoint 2"). The newest named version can be approved also while a draft
-  after it exists; one before it is read only, and a notice
-  says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after the version on view has **See the fix**. The head is asked again as the [live stream](#live-updates) says, else every 2 s while
-  the tab is visible, and files only for a new version id. A row says "Live", "Approved by …" (a state's approval names it) or its author, and the date;
+- **Versions**: an address without `version` shows the newest named version, the head while none is
+  named; every view of the design does, flows and Home's card included (`versions.ts`). So a
+  reviewer opens on a version that can be decided on, and moves to the next one when it is named.
+  The picker lists named versions and the head checkpoint ("v12 draft"; the status line says
+  "v12 checkpoint 2"). Choosing the draft writes `version=draft`, which shows the head and follows it
+  as it is saved; an id stays on that version. The newest named version can be approved also while a
+  draft after it exists; one before it, or an earlier checkpoint, is read only, and a notice says so
+  with **Show the latest** (`OlderVersion.tsx`); a comment fixed after the version on view has
+  **See the fix**, which opens the draft when only that has the fix. The review's comments and
+  standings are asked for at the version on screen. The head is asked again as the
+  [live stream](#live-updates) says, else every 2 s while the tab is visible, and files only for a
+  new version id. A row says "Live", "Approved by …" (a state's approval names it) or its author, and the date;
   the version's message is its hover label.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
@@ -655,7 +664,7 @@ With variants (`/design/screens/{screen}?compare=variants`, then `direction=` fo
 by side, two across (four at a phone size), each live at the same screen, state, skin and size
 ([which those are](#what-differs)). Below 1240 px they scroll above the right panel, two across, one
 where a page of two would be under about 300 px. A link with `direction=` alone opens the same. Today's
-design is the newest version.
+design is the head, whatever `version` says, and picks are used onto it.
 
 - The left panel is Review's: Theme, Content, the [Screens line](#the-screens-line), whose filter
   here offers **All** and **Changed** and has no badge, the screens and states, previous and next. The states are those of today's design and of every open variant.
