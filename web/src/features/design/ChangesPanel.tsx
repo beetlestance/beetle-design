@@ -6,6 +6,13 @@ import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
 import { selOf, type Changes } from './useChanges.js';
 
+/** The row's second line: what kind of thing changed and how. */
+function aboutOf({ kind, detail }: ChangeItem): string {
+  if (kind === 'Looks') return detail;
+  if (kind !== 'File') return `${kind} · ${detail}`;
+  return detail === 'file changed' ? kind : `File ${detail.replace('file ', '')}`;
+}
+
 function Item({ item, current, onPick }: { item: ChangeItem; current: boolean; onPick: () => void }) {
   const line = useRef<HTMLLIElement>(null);
   // The keys may choose one that the rail has scrolled away.
@@ -15,10 +22,9 @@ function Item({ item, current, onPick }: { item: ChangeItem; current: boolean; o
   return (
     <li ref={line}>
       <button type="button" className="dz-ch" aria-current={current} onClick={onPick}>
-        {item.kind !== 'Looks' && <span className="dz-chkind">{item.kind}</span>}
-        <span className={item.kind === 'Looks' ? 'dz-chtitle is-looks' : 'dz-chtitle'}>{item.title}</span>
-        <span className="dz-chdetail">{item.detail}</span>
-        {item.file && <span className="dz-chfile">{item.file}</span>}
+        <span className="dz-sev" aria-hidden="true" />
+        <span className="dz-chtitle">{item.title}</span>
+        <span className="dz-chdetail">{aboutOf(item)}</span>
       </button>
     </li>
   );

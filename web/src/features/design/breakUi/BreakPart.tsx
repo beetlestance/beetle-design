@@ -18,6 +18,11 @@ interface At {
   onOpen: (finding: Finding) => void;
 }
 
+interface HeadOf {
+  result: ScreenResult & { left: number };
+  onState: boolean;
+}
+
 /** One short line, with what can be done about it at its right. */
 function Say(props: { children: ReactNode; more?: string | undefined; action?: string; onAct?: () => void }) {
   const { children, more, action, onAct } = props;
@@ -35,20 +40,17 @@ function Say(props: { children: ReactNode; more?: string | undefined; action?: s
   );
 }
 
-function Head({ design, screen, result }: Pick<At, 'design' | 'screen'> & { result: ScreenResult }) {
-  const going = isGoing(result);
-  // One that ended early has its Try again beside what is said of it.
-  const ran = going || result.state === 'done';
+/** While it runs on the whole screen, the line under the panel's head says enough: no heading. */
+function Head({ design, screen, result, onState }: Pick<At, 'design' | 'screen'> & HeadOf) {
+  if (isGoing(result) && !onState) return null;
+  // Beside the heading only when no line of findings can carry it.
+  const clean = result.state === 'done' && result.left === 0;
   return (
     <div className="bk-head">
       <h3>Break UI</h3>
-      {ran && (
-        <button
-          type="button"
-          className="btn ghost"
-          onClick={() => (going ? stopBreak(design, screen) : startBreak(design, screen))}
-        >
-          {going ? 'Stop' : 'Break again'}
+      {clean && (
+        <button type="button" className="btn ghost" onClick={() => startBreak(design, screen)}>
+          Break again
         </button>
       )}
     </div>
@@ -192,11 +194,14 @@ function AtSize({ design, breaks }: { design: Design; breaks: BreakLook }) {
   );
 }
 
-function Running({ result }: { result: ScreenResult }) {
+function Running({ design, screen, result }: Pick<At, 'design' | 'screen'> & { result: ScreenResult }) {
   return (
     <div className="bk-run">
       <span role="status">{runningLine(result)}</span>
       <progress className="bk-bar" aria-label="Fields done" max={Math.max(1, result.fields)} value={result.done} />
+      <button type="button" className="btn ghost" onClick={() => stopBreak(design, screen)}>
+        Stop
+      </button>
     </div>
   );
 }
@@ -206,6 +211,8 @@ function Ended({ at, breaks }: { at: At; breaks: BreakLook }) {
   const again = { action: 'Try again', onAct: () => startBreak(at.design, at.screen) };
   if (result.state === 'failed') return <Say {...again}>Not tried. {result.reason}</Say>;
   const clean = result.state === 'done' && left.length === 0;
+  // Stopped early it can be tried again; done, broken again.
+  const redo = result.state === 'stopped' ? again : { ...again, action: 'Break again' };
   return (
     <>
       {clean ? (
@@ -217,28 +224,31 @@ function Ended({ at, breaks }: { at: At; breaks: BreakLook }) {
           <p className="bk-say">{result.tried}</p>
         </>
       ) : (
-        <Say {...(result.state === 'stopped' && again)}>{foundLine({ ...result, findings: left }, sorted)}</Say>
+        <Say {...redo}>{foundLine({ ...result, findings: left }, sorted)}</Say>
       )}
       <AtSize design={at.design} breaks={breaks} />
     </>
   );
 }
 
-export function BreakPart({ at, breaks }: { at: At; breaks: BreakLook }) {
+/** `onState`: under the state's checks, which name the browser themselves. */
+export function BreakPart({ at, breaks, onState = false }: { at: At; breaks: BreakLook; onState?: boolean }) {
   const { result, left } = breaks;
   const ran = result.state !== 'none';
+  const { design, screen } = at;
+  const ended = ran && !isGoing(result);
   return (
     <section className="bk-part" aria-label="Break UI">
-      <Head design={at.design} screen={at.screen} result={result} />
-      {!ran && <NotTried design={at.design} screen={at.screen} result={result} />}
-      {isGoing(result) && <Running result={result} />}
-      {ran && !isGoing(result) && <Ended at={at} breaks={breaks} />}
+      <Head {...{ design, screen, onState }} result={{ ...result, left: left.length }} />
+      {!ran && <NotTried design={design} screen={screen} result={result} />}
+      {isGoing(result) && <Running {...{ design, screen, result }} />}
+      {ended && <Ended at={at} breaks={breaks} />}
       {ran && <Levels at={at} findings={left} />}
-      {ran && !isGoing(result) && (
+      {ended && (
         <>
           <HeldUp result={result} open={left.length === 0} />
           <Unknown result={result} />
-          <p className="bk-say">Checked in {result.browser ?? thisBrowser}</p>
+          {!onState && <p className="bk-say">Checked in {result.browser ?? thisBrowser}</p>}
         </>
       )}
     </section>

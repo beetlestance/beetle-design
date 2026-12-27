@@ -211,17 +211,14 @@ function List(props: PanelProps & { said: boolean; component: Alone; whole: Pick
   const { reviewing, said, component, whole } = props;
   if (reviewing.failed)
     return (
-      <Message
-        small
-        role="alert"
-        actions={
-          <button type="button" className="btn ghost" onClick={reviewing.reload}>
-            Retry
-          </button>
-        }
-      >
-        <p>The comments could not be read.</p>
-      </Message>
+      <>
+        <p className="cm-check" role="alert">
+          The comments could not be read.
+        </p>
+        <button type="button" className="btn ghost dz-others" onClick={reviewing.reload}>
+          Retry
+        </button>
+      </>
     );
   const { open, earlier, resolved } = parted(reviewing, whole);
   return (

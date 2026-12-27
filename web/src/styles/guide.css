@@ -168,20 +168,20 @@ body:has(.bar-float) .banner {
 }
 .guide p {
   margin: 0 0 var(--space-10);
-  color: var(--body);
+  color: var(--ink);
 }
 .guide .guide-where {
   color: var(--ink);
   font-weight: var(--weight-strong);
 }
 .guide .guide-count {
-  margin-bottom: var(--space-4);
-  color: var(--mute);
+  margin-bottom: var(--space-10);
+  color: var(--body);
   font-size: var(--font-size-12);
 }
 .guide-title {
   margin: 0 0 var(--space-6);
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-16);
   font-weight: var(--weight-strong);
 }
 .guide-keys {

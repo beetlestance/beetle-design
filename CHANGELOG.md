@@ -25,6 +25,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - **Show labels** puts the names on a strip below the top bar and the bottom bar. The bars keep their
   height, and a chosen one of a group fills its whole segment.
 - The dot of a banner stands on the first line of its message.
+- Break UI is on a design's Findings with **State** chosen again, under the state's checks.
+- Design review is closer to the approved design: changes as cards, looser Inspect rows, quieter
+  Play choices, and lower-case "live" and "approved" in the version menu.
 
 ## 0.78.0
 

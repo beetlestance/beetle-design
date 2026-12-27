@@ -518,7 +518,7 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   lists and Approve follow the tab. State lists the comments made on the state on view or answered there by a
   fix, numbered as their pins are; one on a state the screen has no more is on its default state. Screen lists
   those of every state, each naming its state, with that state's numbers; its findings are Break UI's
-  and how many the checks found on each state. The page shows the pins of its own state on both. A component, a
+  and how many the checks found on each state; State has Break UI too, under its checks. The page shows the pins of its own state on both. A component, a
   Stylesheet page and a variant have no such tabs. The selected one (`?comment=`) shows its element and tag, offset,
   screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
   its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
@@ -958,12 +958,12 @@ them. An old `?try=` link opens the screen as designed.
 `features/design/breaking` has the values, the findings (`findings.ts`) and [the run](#the-run) behind
 `store.ts`; `features/design/breakUi` has its screens. It is the design's own: a direction has none.
 
-- **In Findings**: "11 fields, not tried yet" with **Break it**; while it runs, the fields done, a bar
-  and **Stop**; then the findings as **Broken**, **Ugly** and **Fragile**, each with the field, what
-  happens and the sizes, numbered; **What held up**, folded (open when nothing broke): a line for each
+- **In Findings**, on **Screen** and, under the checks, on **State**: "11 fields, not tried yet" with
+  **Break it**; while it runs, the fields done, a bar and **Stop**; then the findings as **Broken**,
+  **Ugly** and **Fragile**, each with the field, what happens and the sizes, numbered; **What held up**,
+  folded (open when nothing broke): a line for each
   field of data with what fits, and one each for the navigation's words and the other labels (`held.ts`);
-  **Break again**.
-  It is above the checks once it has run, below them before. While marks are asked for, a line says how many
+  **Break again**, beside the count of what broke. While marks are asked for, a line says how many
   of the findings listed for the size or condition on the board are marked: the number of numbers there.
   Under a condition without marks it says how many are listed for it.
 - **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
