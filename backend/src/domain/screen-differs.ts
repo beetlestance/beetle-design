@@ -140,6 +140,8 @@ export const newMemo = () => ({
   json: once((text) => ({ value: parsed(text) })),
   sheet: once(sheetOf),
   tags: once(markupTags),
+  /** The first text seen that reads so: versions that leave out the same hold one copy. */
+  same: once((text) => text),
 });
 
 export type Memo = ReturnType<typeof newMemo>;
@@ -182,6 +184,8 @@ export interface Version {
   tokens: () => Map<string, string>;
   /** Every fixture and the schema, parsed. */
   content: () => (readonly [string, unknown])[];
+  /** Whether some markup of it may take where a press leads from content. */
+  fedLinks: () => boolean;
   /** What is left out of its markup as saying only where a press leads (contracts/src/leads.ts). */
   leads: () => Leads;
   /** The version as a reader sees it: without that. */
@@ -189,6 +193,10 @@ export interface Version {
 }
 
 const isMarkup = (path: string) => /^(screens|components)\//.test(path);
+
+/* Content says where a press leads only through `data-attr-data-go`, or a link that reads a property
+   (`data-go="$to"`, the `$` perhaps as an entity); likewise for `move`. */
+const FED_LINK = /data-attr-data-(go|move)|data-(go|move)\s*=\s*["']?[$&]/i;
 
 function leadsIn(files: Files, memo: Memo): Leads {
   const under = (folder: string) => [...files].filter(([path]) => path.startsWith(folder));
@@ -207,13 +215,14 @@ export function readVersion(files: Files, memo: Memo = newMemo()): Version {
       const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).sort();
       return [...fixtures, 'content.schema.json'].map((p) => [p, jsonOf(memo, files.get(p))] as const);
     }),
+    fedLinks: lazy(() => [...files].some(([path, text]) => isMarkup(path) && FED_LINK.test(text))),
     leads: lazy(() => leadsIn(files, memo)),
     seen: lazy(() => {
       const { strip } = version.leads();
       let same = true;
       const seen = new Map(
         [...files].map(([path, text]): [string, string] => {
-          const left = isMarkup(path) ? strip(text) : text;
+          const left = isMarkup(path) ? memo.same(strip(text)) : text;
           same &&= left === text;
           return [path, left];
         }),
@@ -227,6 +236,8 @@ export function readVersion(files: Files, memo: Memo = newMemo()): Version {
 /** The content keys a screen takes a link or motion from that some content set does not have: the
     screen is then not drawn. Those keys are otherwise not compared once links are left out. */
 function lackedLinks(version: Version, screen: string): string[] {
+  // Spares walking the screen a second time, as written, where nothing can be found.
+  if (!version.fedLinks()) return [];
   const fed = placedBy(version, screen).fed.filter(({ name }) => name === 'data-go' || name === 'data-move');
   if (fed.length === 0) return [];
   const entry = stateEntry(version, screen) as { profiles?: string[] } | undefined;
