@@ -50,7 +50,8 @@ function useVersionPick(workspace: Workspace) {
   };
 }
 
-/** Opens Compare in Review: this screen, else the entry screen, one version against another. */
+/** Opens Compare in Review: this screen, else the entry screen, one version against another. The
+    component or Stylesheet page over it stays. */
 function useCompare(workspace: Workspace, screen: string | undefined) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -58,7 +59,8 @@ function useCompare(workspace: Workspace, screen: string | undefined) {
   return (version: Version, against: Version) => {
     const to = screen ?? entryOf(design);
     if (!to) return;
-    const next = { version: inAddress(answer, version), against: against.id };
+    const over = { component: params.get('component') ?? undefined, style: params.get('style') ?? undefined };
+    const next = { ...over, version: inAddress(answer, version), against: against.id };
     void navigate(screenPath(project, to) + carried(params, next));
   };
 }

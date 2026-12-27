@@ -85,7 +85,7 @@ export interface VersionRow {
   draft: boolean;
   /** How many checkpoints went into it, when the list reaches back far enough to say. */
   checkpoints: number | undefined;
-  /** The named version before a named one: what Compare sets it against. */
+  /** The named version before it: what Compare sets it against. */
   previous: Version | undefined;
 }
 
@@ -100,7 +100,7 @@ export function pickerRows({ versions, head, total }: DesignResponse): VersionRo
       label: version.name ?? draftOf(versions, version).name,
       draft: version.name === null,
       checkpoints: before || complete ? version.seq - (before?.seq ?? 0) : undefined,
-      previous: version.name === null ? undefined : before,
+      previous: before,
     };
   });
 }

@@ -1,5 +1,5 @@
 /* The rows of the versions menu of a design: the head checkpoint and the named versions, then what
-   can be done with the named one on view. Choosing an older one shows it read only. */
+   can be done with the one on view. Choosing an older one shows it read only. */
 import type { DesignResponse, DesignReviewResponse } from '@beetle-design/contracts';
 import type { MenuEntry } from '../../components/Menu.js';
 import { personOf } from '../../app/people.js';
@@ -32,17 +32,23 @@ interface Acts {
   onHandOff: (version: NamedVersion) => void;
 }
 
-/** Compare and Hand off, of the version on view, or of the newest named one while a draft is. */
-function actionsOf(row: VersionRow | undefined, { onCompare, onHandOff }: Acts): MenuEntry[] {
-  if (!row || row.version.name === null) return [];
-  const { version, previous } = row;
-  const name = version.name as string;
-  const compare: MenuEntry[] = previous
-    ? [{ id: ' compare', name: `Compare ${name} with ${previous.name}`, onPick: () => onCompare(version, previous) }]
-    : [];
+function compareOf({ version, label, draft, previous }: VersionRow, onCompare: Acts['onCompare']): MenuEntry[] {
+  if (!previous) return [];
+  const name = `Compare ${label}${draft ? ' draft' : ''} with ${previous.name}`;
+  return [{ id: ` compare ${version.id}`, name, onPick: () => onCompare(version, previous) }];
+}
+
+/** Compare, of the version on view and of a draft after it, and Hand off, of the version on view, or
+    of the newest named one while a draft is. */
+function actionsOf(rows: VersionRow[], shown: Version, { onCompare, onHandOff }: Acts): MenuEntry[] {
+  const newest = rows.find((r) => !r.draft);
+  const named = rows.find((r) => r.version.id === shown.id && !r.draft) ?? newest;
+  if (!named) return [];
+  const { version, label: name } = named;
+  const compared = rows.filter((r) => r.version.id === shown.id || (r.draft && shown.id === newest?.version.id));
   return [
     'line',
-    ...compare,
+    ...compared.flatMap((r) => compareOf(r, onCompare)),
     { id: ' handoff', name: `Hand off ${name}…`, onPick: () => onHandOff({ ...version, name }) },
   ];
 }
@@ -50,7 +56,6 @@ function actionsOf(row: VersionRow | undefined, { onCompare, onHandOff }: Acts):
 export function useVersionEntries(answer: DesignResponse, shown: Version, acts: Acts): MenuEntry[] {
   const rows = pickerRows(answer);
   const review = useDesignReview(answer.project.id).data;
-  const named = rows.find((r) => r.version.id === shown.id && r.version.name !== null);
   return [
     ...rows.map((row) => ({
       id: row.version.id,
@@ -60,6 +65,6 @@ export function useVersionEntries(answer: DesignResponse, shown: Version, acts: 
       checked: row.version.id === shown.id,
       onPick: () => acts.onPick(row.version),
     })),
-    ...actionsOf(named ?? rows.find((r) => r.version.name !== null), acts),
+    ...actionsOf(rows, shown, acts),
   ];
 }
