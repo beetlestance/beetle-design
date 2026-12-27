@@ -55,6 +55,13 @@
   flex: none;
   justify-content: flex-end;
   height: 28px;
+  /* Over what comes up beside it, which would take its presses; only the switch itself is pressed. */
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.pt-scoperow > * {
+  pointer-events: auto;
 }
 .pt-scoperow .seg.tray.pt-scope {
   display: flex;
