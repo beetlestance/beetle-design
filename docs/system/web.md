@@ -1211,7 +1211,7 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
   sized against the scale, so they take their room and read the same when the sheet is drawn below
   1:1; a component alone names its kinds the same way. Fit fits the width only, never above 1:1, and
-  the stage scrolls; `?component=<name>` brings that component's heading into view
+  the stage scrolls, also while two versions are compared, which is side by side only; `?component=<name>` brings that component's heading into view
   (`SheetHeads.tsx`). One frame draws the whole sheet, not only what is near the view; to keep it
   light it is asked for at most about 1000 elements' places.
 - **Hidden and floating components**: a sheet has no screen to open anything, so the frame shows

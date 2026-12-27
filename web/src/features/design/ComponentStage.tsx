@@ -39,6 +39,8 @@ export interface Compared {
   /** The caption, in place of the component's own. */
   what: string;
   note: string | undefined;
+  /** How many sides share the stage. */
+  across: number;
   /** The largest Fit, so that both sides are drawn at one scale, and this side's own. */
   most: number | undefined;
   onFit: (fit: number) => void;
@@ -86,7 +88,8 @@ function wrapOf({ sheet, kinds }: Staged, room: Extent, rects: Record<string, Re
 /** The page drawn, its scale and its place on the stage. */
 function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const { staged, look, viewport, zoom, marks } = props;
-  const { ref, room, wide } = useFit(viewport.width, viewport.height);
+  const { across, most, onFit }: Partial<Compared> = props.compared ?? {};
+  const { ref, room, wide } = useFit(viewport.width, viewport.height, across);
   const sections = staged.sheet === undefined ? [] : staged.groups.map((_, n) => sectionOf(n));
   const cells = [...staged.kinds.map((_, k) => cellOf(k)), ...sections];
   const parts = useMemo(() => partsOf(staged), [staged]);
@@ -103,8 +106,7 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const [frame, setFrame] = useState<Extent>({ width: viewport.width, height: viewport.height });
   const drawing = useDrawingSize(page, { cells, parts, rects, frame });
   const fit = fitOfPage(staged, room, drawing);
-  const scale = zoom.scaleOf({ scale: Math.min(fit, props.compared?.most ?? fit), wide });
-  const onFit = props.compared?.onFit;
+  const scale = zoom.scaleOf({ scale: Math.min(fit, most ?? fit), wide });
   useEffect(() => {
     if (drawing) onFit?.(fit);
   }, [fit, drawing]);
