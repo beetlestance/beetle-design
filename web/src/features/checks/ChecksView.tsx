@@ -1,7 +1,7 @@
 /* Checks, on both sides: what is wrong, how bad, where, and show me. The screens at the left,
    worst first; the distinct problems in the middle; the chosen one with its picture at the right.
    The screen (`of`), the severity (`show`) and the problem (`problem`) are in the link.
-   Styles: styles/checks.css. */
+   Styles: styles/checks.css and checks-notes.css. */
 import { useEffect, type ReactNode } from 'react';
 import { Message } from '../../components/Message.js';
 import { useQueryChange, type Change } from '../design/view.js';

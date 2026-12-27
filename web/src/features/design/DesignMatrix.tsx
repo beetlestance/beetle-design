@@ -12,7 +12,7 @@ import type { Frame } from '../review/useViewPrefs.js';
 import { DesignLoupe } from './DesignLoupe.js';
 import { resultOf } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
-import { findingsOf, plural as counted } from './findings.js';
+import { byPage, findingsOf, plural as counted } from './findings.js';
 import { Absent } from './NotInDesign.js';
 import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -56,6 +56,8 @@ interface RowSaid extends Stood {
   fails: boolean;
   /** What the checks found; 0 unless this browser has a result for every size and skin of it. */
   findings: number;
+  /** The same for each page alone, by `skin/viewport`. */
+  pages: ReadonlyMap<string, number>;
 }
 
 /** What is said of each state, by `screen/state`. */
@@ -100,6 +102,7 @@ const MatrixRow = memo(function MatrixRow(props: RowProps) {
               images={images}
               frame={frame}
               cell={`${screen.id}/${state.id}/${skin.id}/${viewport.id}`}
+              findings={props.pages.get(`${skin.id}/${viewport.id}`) ?? 0}
               reference={reference}
             />
           )),
@@ -211,6 +214,7 @@ function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screen
         ...standings.state(screen.id, state.id, fails),
         fails,
         findings: complete ? findingsOf(jobs, results).length : 0,
+        pages: complete ? byPage(jobs, results) : new Map(),
       };
     };
     return new Map(design.screens.flatMap((s) => s.states.map((t) => [`${s.id}/${t.id}`, of(s, t)] as const)));
@@ -376,7 +380,7 @@ export function DesignMatrix({ workspace, position }: MatrixProps) {
           style={{ ...style, ...grid }}
           ref={gridRef}
         >
-          <Head columns={columns} fitted={fitted} />
+          {rows.length > 0 && <Head columns={columns} fitted={fitted} />}
           {rows.length === 0 && <NoState design={workspace.design} params={params} onChange={view.change} />}
           <GridRows
             screens={rows}

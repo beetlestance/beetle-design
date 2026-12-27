@@ -34,6 +34,7 @@
   position: static;
   width: auto;
   min-height: 0;
+  gap: 0;
   padding: var(--rail-pad);
   overflow: auto;
   scrollbar-width: thin;
@@ -42,15 +43,44 @@
 .ck aside.ck-rail.dz-rail ul > li > .st-row,
 .ck aside.ck-rail.dz-rail > .st-row {
   width: 100%;
-  height: 34px;
+  height: 30px;
   margin: 0;
   padding-block: 0;
   padding-inline: var(--row-start) var(--row-end);
   border-radius: var(--r-sm);
+  color: var(--ink);
 }
 .ck aside.ck-rail.dz-rail ul > li > .st-row[aria-current='true'] {
   background: var(--press);
   box-shadow: var(--edge-field);
+}
+.ck aside.ck-rail ul {
+  gap: 0;
+}
+/* The other page's entry stands apart from the screens. */
+.ck aside.ck-rail li.ck-top {
+  margin-bottom: var(--space-6);
+}
+/* The count stands at the row's end. */
+.ck aside.ck-rail .dz-stname {
+  flex: 1;
+  max-width: none;
+}
+/* The line for the clean screens, under the others. */
+.ck aside.ck-rail.dz-rail > .ck-clean.st-row {
+  --row-start: var(--space-10);
+  --row-end: var(--space-10);
+  height: 36px;
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--ring-strong);
+  border-radius: 0;
+  color: var(--body);
+  font-size: var(--font-size-13);
+}
+.ck-clean .st-chev,
+.ck-clean .st-chev .ico {
+  width: 18px;
+  height: 18px;
 }
 .ck-list,
 .ck-detail {
@@ -99,6 +129,9 @@
   padding: var(--space-6) var(--space-6) var(--space-6) var(--space-10);
   border-radius: var(--r);
   background: var(--hover);
+}
+.ck-run .btn {
+  min-height: 32px;
 }
 .ck-run h3 {
   margin: 0;
@@ -182,72 +215,21 @@
   font-size: var(--font-size-12);
 }
 
-/* Above and under the list: what is no problem of a screen. */
-.ck-note {
-  margin: var(--space-6) var(--space-10);
-  color: var(--body);
-  font-size: var(--font-size-13);
-}
-.ck-note .btn {
-  margin-left: var(--space-8);
-}
-.ck-going {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding-bottom: var(--space-10);
-  border-bottom: 1px solid var(--ring);
-}
-.ck-going p {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--font-size-14);
-  font-weight: var(--weight-strong);
-}
-.ck-going .bk-bar {
-  height: 6px;
-}
-.ck-fold {
-  margin-top: var(--space-6);
-}
-.ck-fold > .btn {
-  margin: var(--space-6) var(--space-10);
-}
-.ck-lines {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ck-lines li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-  padding: var(--space-6) var(--space-10);
-  font-size: var(--font-size-12);
-  overflow-wrap: anywhere;
-}
-.ck-lines li > span {
-  display: grid;
-  min-width: 0;
-}
-.ck-lines li > span > span,
-.ck-lines small {
-  color: var(--body);
-  font-size: var(--font-size-12);
-}
-.ck-lines a.btn {
-  align-self: center;
-}
-
 .ck-detail {
   overflow: auto;
   scrollbar-width: thin;
 }
-/* A message stands free, as on a page. */
-.ck-detail:has(> .msg:not(.is-small)) {
-  background: none;
-  box-shadow: none;
+/* The panel's messages: the small one stands at its top, both titles in ink. */
+.ck-detail > .msg.is-small {
+  flex: none;
+  margin-block: 0 auto;
+}
+.ck-detail > .msg h2 {
+  color: var(--ink);
+  font-size: var(--font-size-14);
+}
+.ck-detail > .msg.is-small h2 {
+  font-size: var(--font-size-16);
 }
 .ck-pane {
   display: flex;
@@ -310,6 +292,13 @@
   padding: var(--space-8) var(--space-14);
   border-top: 1px solid var(--ring-strong);
   background: var(--float);
+}
+/* With no places to step through, the way there stands under what it belongs to. */
+.ck-go.is-bare {
+  position: static;
+  margin-top: calc(-1 * var(--space-4));
+  padding-block: 0 var(--space-14);
+  border-top: 0;
 }
 .ck-go:empty {
   display: none;
@@ -378,7 +367,7 @@
 .ck-nopic {
   display: grid;
   place-content: center;
-  min-height: 160px;
+  aspect-ratio: 16 / 8;
   margin: 0;
   padding: var(--space-24);
   border-radius: var(--r-sm);
@@ -388,6 +377,12 @@
   text-align: center;
 }
 
+/* Beside the list the panel is always there; only under it is it closed. Escape closes it too. */
+@container screen (width >= 1240px) {
+  .ck .panel-x {
+    display: none;
+  }
+}
 @container screen (width < 1240px) {
   .ck {
     grid-template-columns: 180px minmax(0, 1fr);

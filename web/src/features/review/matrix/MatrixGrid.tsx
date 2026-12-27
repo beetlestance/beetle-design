@@ -1,4 +1,6 @@
 import { useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { withChange } from '../ScreenTabs.js';
 import type { Problems, ReviewModel } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
@@ -76,7 +78,6 @@ function problemMarks(p: Problems): [string, string][] {
   const marks: [string, string | false][] = [
     ['is-fail', p.findings.length > 0 && `${p.findings.length} findings`],
     ['is-warn', p.changed.length > 0 && 'changed in this run'],
-    ['is-warn', p.known && 'known issue'],
     ['is-warn', p.notCaptured !== undefined && `not captured: ${p.notCaptured}`],
     ['is-warn', p.unlisted && 'not in the case list'],
     ['is-warn', p.missing.length > 0 && `${p.missing.length} missing`],
@@ -141,6 +142,24 @@ function RowHead(props: {
   );
 }
 
+/** A screen's name and how many states it has; the name opens Review on its first. */
+function SectionName({ row, first }: { row: Extract<Row, { kind: 'section' }>; first: Row | undefined }) {
+  const [params] = useSearchParams();
+  const said = <span className="dim">{row.note ?? `${row.count} ${row.count === 1 ? 'state' : 'states'}`}</span>;
+  if (first?.kind !== 'case' || first.removed)
+    return (
+      <>
+        {row.section} {said}
+      </>
+    );
+  const to = `?${withChange(params, { view: undefined, case: first.item.id, shot: undefined }).toString()}`;
+  return (
+    <>
+      <Link to={to}>{row.section}</Link> {said}
+    </>
+  );
+}
+
 function GridRow(props: {
   model: ReviewModel;
   layout: MatrixLayout;
@@ -159,8 +178,7 @@ function GridRow(props: {
     return (
       <div role="row" aria-rowindex={index + 2} className="mx-section" style={{ top }}>
         <div role="rowheader" aria-colindex={1} aria-colspan={layout.columns.length + 1}>
-          {row.section}{' '}
-          <span className="dim">{row.note ?? `${row.count} ${row.count === 1 ? 'state' : 'states'}`}</span>
+          <SectionName row={row} first={layout.rows[index + 1]} />
         </div>
       </div>
     );

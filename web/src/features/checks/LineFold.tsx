@@ -1,7 +1,6 @@
 /* A fold under Checks' list: what is worth knowing and is no problem of a screen. */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Fold } from '../../components/Fold.js';
 
 export interface Line {
   key: string;
@@ -12,35 +11,61 @@ export interface Line {
 
 const FIRST = 12;
 
-export function LineFold({ title, lines, note }: { title: string; lines: Line[]; note?: ReactNode }) {
+function Said({ line, listed }: { line: Line; listed: boolean | undefined }) {
+  const said = (
+    <>
+      <b>{line.title}</b>
+      {line.detail !== '' && <span>{line.detail}</span>}
+    </>
+  );
+  if (line.to === undefined) return <span>{said}</span>;
+  if (!listed) return <Link to={line.to}>{said}</Link>;
+  return (
+    <>
+      <span>{said}</span>
+      <Link className="btn ghost" to={line.to} aria-label={`Open ${line.title}`}>
+        Open
+      </Link>
+    </>
+  );
+}
+
+/** The line that opens and shuts a fold under the list. */
+export function FoldHead({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="ck-gaphead" aria-expanded={open} onClick={onToggle}>
+      <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+      {label}
+    </button>
+  );
+}
+
+/** `listed`: the fold says how many it holds, and each line has its own button. */
+export function LineFold(props: { title: string; lines: Line[]; note?: ReactNode; listed?: boolean }) {
+  const { title, lines, note, listed } = props;
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
   if (lines.length === 0) return null;
   return (
-    <div className="ck-fold">
-      <Fold label={`${title} ${lines.length}`} open={open} onToggle={() => setOpen(!open)}>
-        {note}
-        <ul className="ck-lines">
-          {(all ? lines : lines.slice(0, FIRST)).map((line) => (
-            <li key={line.key}>
-              <span>
-                <b>{line.title}</b>
-                <span>{line.detail}</span>
-              </span>
-              {line.to !== undefined && (
-                <Link className="btn ghost" to={line.to} aria-label={`Open ${line.title}`}>
-                  Open
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-        {lines.length > FIRST && (
-          <button type="button" className="btn ghost" aria-expanded={all} onClick={() => setAll(!all)}>
-            {all ? 'Show fewer' : `Show all ${lines.length}`}
-          </button>
-        )}
-      </Fold>
+    <div className="ck-gap">
+      <FoldHead label={listed ? `${title} ${lines.length}` : title} open={open} onToggle={() => setOpen(!open)} />
+      {open && (
+        <>
+          {note}
+          <ul className="ck-gaplines">
+            {(all ? lines : lines.slice(0, FIRST)).map((line) => (
+              <li key={line.key}>
+                <Said line={line} listed={listed} />
+              </li>
+            ))}
+          </ul>
+          {lines.length > FIRST && (
+            <button type="button" className="btn ghost" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? 'Show fewer' : `Show all ${lines.length}`}
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }

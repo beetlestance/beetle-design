@@ -35,9 +35,10 @@ export function loupeOffset(point: Point, image: Size, box: Size): Point {
   return { x: axis(point.x, image.width, box.width), y: axis(point.y, image.height, box.height) };
 }
 
-/** The loupe's size: at most 560 × 420, and never more than about half the window. */
+/** The room inside the loupe's 6 px frame (340 × 217 with it), never more than about half the
+    window. */
 export function loupeSize(win: Size): Size {
-  return { width: Math.round(Math.min(560, win.width * 0.45)), height: Math.round(Math.min(420, win.height * 0.6)) };
+  return { width: Math.round(Math.min(328, win.width * 0.45)), height: Math.round(Math.min(205, win.height * 0.6)) };
 }
 
 /** Where the loupe goes: beside the tile, on the right when it fits, else on the left, inside

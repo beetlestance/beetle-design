@@ -22,6 +22,8 @@ function stateOf(
   return query.data ? 'ready' : 'loading';
 }
 
+const hasRemoved = (index: { removed: unknown[] } | undefined) => index !== undefined && index.removed.length > 0;
+
 export function useMatrixCompare(
   model: ReviewModel,
   project: string,
@@ -32,16 +34,20 @@ export function useMatrixCompare(
   const after = model.revision.id;
   const name = useRevisionName(project);
   const earlier = useEarlier(project, after);
-  const query = useComparison(project, link.before, after);
+  // Off with no Before, the previous revision is compared, to say how many shots changed.
+  const query = useComparison(project, link.before ?? earlier.previous?.id, after);
   const index = query.data;
   const on = filters.changed && link.before !== undefined;
-  const withRemoved = on && (index?.removed.length ?? 0) > 0;
-  const beforeModel = useBeforeModel(project, link.before, withRemoved).data;
+  const beforeModel = useBeforeModel(project, link.before, on && hasRemoved(index)).data;
   const view = useMemo(
     () => (on && index ? changesView(index, model, beforeModel) : undefined),
     [on, index, model, beforeModel],
   );
   const state = stateOf(link.before, earlier.list.total, query);
+  const previous = earlier.previous && {
+    ...earlier.previous,
+    label: name(earlier.previous.id, earlier.previous.label),
+  };
   return {
     state,
     on,
@@ -49,10 +55,8 @@ export function useMatrixCompare(
     view,
     beforeModel,
     query,
-    previous: earlier.previous && { ...earlier.previous, label: name(earlier.previous.id, earlier.previous.label) },
-    label: link.before
-      ? name(link.before, index?.before.label)
-      : earlier.previous && name(earlier.previous.id, earlier.previous.label),
+    previous,
+    label: link.before ? name(link.before, index?.before.label) : previous?.label,
     before: link.before,
     turnOn: () => {
       if (link.before) setFilters({ ...filters, changed: true });

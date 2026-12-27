@@ -57,12 +57,8 @@ function Counts({ lead, counts }: { lead: ReactNode; counts: Count[] }) {
   return (
     <p className="mx-counts" role="status">
       {lead}
-      {counts.map(({ n, words, to }) => {
-        const body = (
-          <>
-            <b>{n.toLocaleString()}</b> {words}
-          </>
-        );
+      {counts.map(({ n, words, to }, i) => {
+        const body = `${i > 0 ? '· ' : ''}${n.toLocaleString()} ${words}`;
         return to ? (
           <Link key={words} className="mx-count" to={to}>
             {body}

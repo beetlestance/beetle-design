@@ -5,7 +5,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Message } from '../../../components/Message.js';
 import { BreakRun } from '../../checks/BreakRun.js';
 import { ChecksView, type Former } from '../../checks/ChecksView.js';
-import { NoPicture } from '../../checks/Detail.js';
 import { LineFold, type Line } from '../../checks/LineFold.js';
 import { counted, type ScreenRef } from '../../checks/problems.js';
 import { useSides } from '../../sides/context.js';
@@ -101,11 +100,14 @@ function Nothing({ model }: { model: ReviewModel }) {
   const { scannedCount, shotCount } = model;
   return (
     <Message art="empty" title={scannedCount === 0 ? 'Not scanned' : 'Nothing found'}>
-      <p>
-        {scannedCount === 0
-          ? 'These screenshots were not scanned, so they may still have problems.'
-          : `${scannedCount.toLocaleString()} of ${counted(shotCount, 'screenshot')} scanned.`}
-      </p>
+      {scannedCount === 0 ? (
+        <p>These screenshots were not scanned, so they may still have problems.</p>
+      ) : (
+        <>
+          <p>The scan found nothing in these screenshots.</p>
+          <p>{`${scannedCount.toLocaleString()} of ${counted(shotCount, 'screenshot')} scanned.`}</p>
+        </>
+      )}
     </Message>
   );
 }
@@ -119,19 +121,19 @@ function OneScreen(props: { screen: ScreenRef; model: ReviewModel; group: Group 
   const only = unscanned.length === 1 ? first?.name : undefined;
   if (!screen.note) return <Message art="empty" title="Nothing found on this screen" />;
   return (
-    <>
-      <div className="ck-pane">
-        <h2>{`${only ?? screen.title} was not ${only ? '' : 'all '}scanned`}</h2>
-        <NoPicture>It may still have problems.</NoPicture>
-      </div>
-      {first?.item && (
-        <div className="ck-go">
+    <Message
+      small
+      title={`${only ?? screen.title} was not ${only ? '' : 'all '}scanned`}
+      actions={
+        first?.item && (
           <Link className="btn" to={reviewSearch(params, { case: first.item.id })}>
             Open in Review
           </Link>
-        </div>
-      )}
-    </>
+        )
+      }
+    >
+      <p>It may still have problems.</p>
+    </Message>
   );
 }
 
