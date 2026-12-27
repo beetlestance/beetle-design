@@ -1,5 +1,6 @@
 import '../styles/matrix.css';
 import '../styles/checks.css';
+import '../styles/checks-notes.css';
 import '../styles/comments.css';
 import '../styles/compare.css';
 import '../styles/export.css';

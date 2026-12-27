@@ -49,7 +49,8 @@ The links open Beetle Design and need access to it.
 
 The **Export comments** icon beside × in the right panel's Comments tab, or `e`. `ExportDialog.tsx` (shared
 `components/Dialog.tsx`): **Comments to export** (`ExportPick.tsx`; comments on the revision
-on screen chosen at first, earlier ones collapsed and chosen only by hand), **Preview**
+on screen chosen at first, earlier ones collapsed and chosen only by hand; cases and versions by
+name, as the screens list and the version menu say them), **Preview**
 (`ExportPreview.tsx`: Markdown, or "As a pull request shows it" rendered by
 `RenderedReport.tsx` as React elements, never HTML), and **Download .md**
 (`<project>-<label>-comments.md`) or **Copy Markdown** (an alert offers download when the

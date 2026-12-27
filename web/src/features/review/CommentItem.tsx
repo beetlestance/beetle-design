@@ -80,6 +80,30 @@ function SeeThen({ model, comment, caseId }: { model: ReviewModel; comment: Revi
   );
 }
 
+/** The comment's state, which is also the way to it when another screenshot holds it; without a
+    state's name, the screenshot's own. */
+function WayThere(props: {
+  model: ReviewModel;
+  to: Shot | undefined;
+  state: string | undefined;
+  onShowShot: (shot: Shot) => void;
+}) {
+  const { model, to, state, onShowShot } = props;
+  if (!to) return state === undefined ? null : <span className="cm-from">{state}</span>;
+  const said = `Show ${shotLabel(model, to)}`;
+  return (
+    <button
+      type="button"
+      className="cm-go"
+      aria-label={state === undefined ? undefined : `${state}: ${said}`}
+      {...(state !== undefined && tip(said))}
+      onClick={() => onShowShot(to)}
+    >
+      {state ?? said}
+    </button>
+  );
+}
+
 /** The comment's number, status, the shot it was made on when another is shown, and Copy link. */
 function CommentHead(props: {
   model: ReviewModel;
@@ -101,33 +125,31 @@ function CommentHead(props: {
 }) {
   const { model, comment: c, n, current, from, caseId, check, onShowShot, onCopy, own, state } = props;
   const shot = model.shotById(c.shot);
+  const elsewhere = shot && shot.id !== current?.id ? shot : undefined;
   return (
     <div className="cm-head">
       <span className="cm-n" aria-hidden="true">
         {n}
       </span>
       <span className="cm-status">{check ? `${STATUS[c.status]} · check it` : STATUS[c.status]}</span>
-      {state !== undefined && <span className="cm-from">{state}</span>}
+      <WayThere model={model} to={elsewhere} state={state} onShowShot={onShowShot} />
       {from && <span className="cm-from">from {from}</span>}
-      {shot && shot.id !== current?.id && (
-        <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
-          Show {shotLabel(model, shot)}
-        </button>
-      )}
-      {from && <SeeThen model={model} comment={c} caseId={caseId} />}
-      <span className="cm-tools">
-        {own}
-        {onCopy && (
-          <button
-            type="button"
-            className="icon-btn cm-copy"
-            aria-label={`Copy link to comment ${n}`}
-            {...tip('Copy link')}
-            onClick={() => onCopy(c)}
-          >
-            <Icon name="link" />
-          </button>
-        )}
+      <span className="cm-end">
+        {from && <SeeThen model={model} comment={c} caseId={caseId} />}
+        <span className="cm-tools">
+          {own}
+          {onCopy && (
+            <button
+              type="button"
+              className="icon-btn cm-copy"
+              aria-label={`Copy link to comment ${n}`}
+              {...tip('Copy link')}
+              onClick={() => onCopy(c)}
+            >
+              <Icon name="link" />
+            </button>
+          )}
+        </span>
       </span>
     </div>
   );

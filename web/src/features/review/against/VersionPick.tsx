@@ -16,9 +16,10 @@ type Decision = DesignReviewResponse['decisions'][number];
 
 const STATUS = { approved: 'approved', changes: 'changes requested' } as const;
 
-function statusOf(row: VersionRow, decision: Decision | undefined): string {
-  if (decision) return STATUS[decision.decision];
-  return row.draft ? 'draft' : 'named';
+/** A decision or a draft is said with the name; a version with neither is just "named". */
+function nameOf(row: VersionRow, decision: Decision | undefined): { name: string; status?: string } {
+  const word = decision ? STATUS[decision.decision] : row.draft && 'draft';
+  return word ? { name: `${row.label} · ${word}` } : { name: row.label, status: 'named' };
 }
 
 /** Why this version is shown unless another is picked. */
@@ -43,8 +44,7 @@ function useEntries({ answer, review, ref, usual }: Against, side: DesignSide): 
     const at = when.format(new Date(decision?.decidedAt ?? version.createdAt));
     return {
       id: version.id,
-      name: row.label,
-      status: statusOf(row, decision),
+      ...nameOf(row, decision),
       hint: [version.message, `${by} · ${at}`].filter(Boolean).join('. '),
       checked: version.id === side.version.id,
       onPick: () => change({ version: version.id === usual?.id ? undefined : version.id }),

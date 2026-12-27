@@ -5,7 +5,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Message } from '../../../components/Message.js';
 import { BreakRun } from '../../checks/BreakRun.js';
 import { ChecksView, type Former } from '../../checks/ChecksView.js';
-import { NoPicture } from '../../checks/Detail.js';
 import { LineFold, type Line } from '../../checks/LineFold.js';
 import { counted, type ScreenRef } from '../../checks/problems.js';
 import { useSides } from '../../sides/context.js';
@@ -29,6 +28,37 @@ function forReview(params: URLSearchParams): URLSearchParams {
   return kept;
 }
 
+const unscannedIn = (model: ReviewModel, screens: Group[]) =>
+  screens.reduce((n, s) => n + unscannedOf(model, s).length, 0);
+
+/** The screen chosen, while a state of it is not scanned. */
+function useUnscannedScreen(model: ReviewModel, screens: Group[]) {
+  const of = useSearchParams()[0].get('of');
+  return screens.find((s) => s.id === of && unscannedOf(model, s).length > 0);
+}
+
+/** Over the list on such a screen: how much was not scanned, and what that means. */
+function Unscanned({ model, screens }: { model: ReviewModel; screens: Group[] }) {
+  const screen = useUnscannedScreen(model, screens);
+  if (!screen) return null;
+  const shots = unscannedOf(model, screen).reduce(
+    (n, u) => n + model.shotsOf(u.item?.id ?? '').filter((s) => !model.scanned(s.id)).length,
+    0,
+  );
+  return (
+    <div className="ck-note ck-missed ck-unscanned">
+      <span className="ck-sev" aria-hidden="true" />
+      {`${unscannedIn(model, screens).toLocaleString()} not scanned`}
+      <p>
+        {shots === 1
+          ? 'This screenshot was not scanned, so it may still have problems.'
+          : 'These screenshots were not scanned, so they may still have problems.'}
+      </p>
+      <div>Scans come with the screenshots.</div>
+    </div>
+  );
+}
+
 function Folds({ model, screens }: { model: ReviewModel; screens: Group[] }) {
   const params = forReview(useSearchParams()[0]);
   const sides = useSides();
@@ -37,7 +67,8 @@ function Folds({ model, screens }: { model: ReviewModel; screens: Group[] }) {
   const to = (caseId: string, shot?: string) => reviewSearch(params, { case: caseId, shot });
   const lines = (list: typeof units, detail: (key: string) => string): Line[] =>
     list.map((u) => ({ key: u.key, title: u.name, detail: detail(u.key), to: to(u.item?.id ?? u.key) }));
-  const unscanned = screens.reduce((n, s) => n + unscannedOf(model, s).length, 0);
+  // Said above the list instead, on a screen it is true of.
+  const unscanned = useUnscannedScreen(model, screens) ? 0 : unscannedIn(model, screens);
   return (
     <>
       {unscanned > 0 && (
@@ -101,11 +132,14 @@ function Nothing({ model }: { model: ReviewModel }) {
   const { scannedCount, shotCount } = model;
   return (
     <Message art="empty" title={scannedCount === 0 ? 'Not scanned' : 'Nothing found'}>
-      <p>
-        {scannedCount === 0
-          ? 'These screenshots were not scanned, so they may still have problems.'
-          : `${scannedCount.toLocaleString()} of ${counted(shotCount, 'screenshot')} scanned.`}
-      </p>
+      {scannedCount === 0 ? (
+        <p>These screenshots were not scanned, so they may still have problems.</p>
+      ) : (
+        <>
+          <p>The scan found nothing in these screenshots.</p>
+          <p>{`${scannedCount.toLocaleString()} of ${counted(shotCount, 'screenshot')} scanned.`}</p>
+        </>
+      )}
     </Message>
   );
 }
@@ -119,19 +153,19 @@ function OneScreen(props: { screen: ScreenRef; model: ReviewModel; group: Group 
   const only = unscanned.length === 1 ? first?.name : undefined;
   if (!screen.note) return <Message art="empty" title="Nothing found on this screen" />;
   return (
-    <>
-      <div className="ck-pane">
-        <h2>{`${only ?? screen.title} was not ${only ? '' : 'all '}scanned`}</h2>
-        <NoPicture>It may still have problems.</NoPicture>
-      </div>
-      {first?.item && (
-        <div className="ck-go">
+    <Message
+      small
+      title={`${only ?? screen.title} was not ${only ? '' : 'all '}scanned`}
+      actions={
+        first?.item && (
           <Link className="btn" to={reviewSearch(params, { case: first.item.id })}>
             Open in Review
           </Link>
-        </div>
-      )}
-    </>
+        )
+      }
+    >
+      <p>It may still have problems.</p>
+    </Message>
   );
 }
 
@@ -161,6 +195,7 @@ export function ChecksScreen({ model, project }: { model: ReviewModel; project: 
               onPress={undefined}
             />
           }
+          notes={<Unscanned model={model} screens={screens} />}
           foot={<Folds model={model} screens={screens} />}
           nothing={<Nothing model={model} />}
           onScreen={(screen) => (

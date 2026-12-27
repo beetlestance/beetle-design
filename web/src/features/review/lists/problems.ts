@@ -14,7 +14,7 @@ export interface Found {
 }
 
 export type ShotProblem = Problem &
-  ({ source: 'finding'; found: Found[] } | { source: 'missing'; unit: Unit; missing: Missing[] });
+  ({ source: 'finding'; found: Found[] } | { source: 'missing'; unit: Unit; missing: Missing[]; everywhere: boolean });
 
 const SEVERITY: Record<Finding['impact'], Severity> = {
   critical: 'error',
@@ -55,7 +55,7 @@ function findingProblem(model: ReviewModel, screen: Group, list: Found[]): ShotP
     key: `${screen.id}|${model.findingKey(first.finding)}`,
     screen: screen.id,
     severity: SEVERITY[first.finding.impact],
-    kind: first.finding.rule,
+    kind: first.finding.tool.startsWith('axe') ? 'Accessibility' : first.finding.rule,
     title: first.finding.message,
     where: [screen.title, statesSaid(places.map((f) => f.unit.title)), where].join(' · '),
     places: places.map(({ shot, unit }) => ({
@@ -73,18 +73,22 @@ function missingProblems(model: ReviewModel, screen: Group): ShotProblem[] {
       { seen: new Set(missing.map((m) => m.skin)), all: model.skins },
       { seen: new Set(missing.map((m) => m.viewport)), all: model.viewports },
     ]);
+    const everywhere = missing.length === model.skins.length * model.viewports.length;
     return [
       {
         source: 'missing',
         unit,
         missing,
+        everywhere,
         key: `${screen.id}|missing:${unit.key}`,
         screen: screen.id,
         severity: 'broken',
         kind: 'Missing screenshot',
         title: 'No screenshot was captured',
         where: [screen.title, unit.title, where].join(' · '),
-        places: missing.map((m) => ({ key: `${m.skin},${m.viewport}`, label: whereSaid(model, m) })),
+        places: everywhere
+          ? [{ key: '', label: 'Every theme and size' }]
+          : missing.map((m) => ({ key: `${m.skin},${m.viewport}`, label: whereSaid(model, m) })),
       },
     ];
   });

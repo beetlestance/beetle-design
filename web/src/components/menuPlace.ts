@@ -3,7 +3,7 @@
 
 export type Place = 'below' | 'above' | 'side';
 
-/** From the window's edge, from a bar, and from the panel. */
+/** From the window's edge, from a bar or the panel, and under the path for a card beside it. */
 const EDGE = 8;
 const GAP = 8;
 const NEAR = 4;
@@ -28,6 +28,15 @@ function floorUnder(anchor: DOMRect) {
   return dock && dock.top >= anchor.bottom ? dock.top : window.innerHeight;
 }
 
+/** From the left edge of its control. A project card's menu ends where its button does, and the
+    account's and Help's no further right than the top bar's pill. */
+function leftOf(card: HTMLElement, anchor: HTMLElement, at: DOMRect) {
+  const inCard = anchor.closest('.home-more') !== null;
+  const end = inCard ? at : anchor.closest('.chrome-tools, .rv-bar')?.getBoundingClientRect();
+  const wanted = end ? Math.min(at.left, end.right - card.offsetWidth) : at.left;
+  return within(wanted, EDGE, window.innerWidth - card.offsetWidth - EDGE);
+}
+
 function underOrOver(card: HTMLElement, anchor: HTMLElement, place: 'below' | 'above') {
   const at = anchor.getBoundingClientRect();
   const bar = (anchor.closest(BARS) ?? anchor).getBoundingClientRect();
@@ -38,14 +47,14 @@ function underOrOver(card: HTMLElement, anchor: HTMLElement, place: 'below' | 'a
   const below = (place === 'below') === keep;
   const room = below ? under : over;
   const height = Math.min(card.scrollHeight, room);
-  const left = within(at.left, EDGE, window.innerWidth - card.offsetWidth - EDGE);
-  put(card, left, below ? bar.bottom + GAP : bar.top - GAP - height, room);
+  const gap = anchor.closest('.home-more') ? NEAR : GAP;
+  put(card, leftOf(card, anchor, at), below ? bar.bottom + gap : bar.top - gap - height, room);
 }
 
 /** Beside the panel, over the picture, the first row level with the control. */
 function beside(card: HTMLElement, anchor: HTMLElement) {
   const panel = (anchor.closest('.dz-rail') ?? anchor).getBoundingClientRect();
-  const left = panel.right + NEAR;
+  const left = panel.right + GAP;
   // A panel as wide as the window has no side to open at.
   if (left + card.offsetWidth > window.innerWidth - EDGE) return underOrOver(card, anchor, 'below');
   const bar = document.querySelector('.rv-path')?.getBoundingClientRect();

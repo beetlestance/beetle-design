@@ -87,7 +87,7 @@ function Outcome({ move }: { move?: ProjectMoveResponse | undefined }) {
   return (
     <>
       {people && move && <Changes move={move} />}
-      <p className="dim">
+      <p className="dim ac-after">
         {people && 'The Owner and installation Admins keep access. '}Links to the project stay the same.
       </p>
     </>

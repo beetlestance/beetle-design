@@ -1,10 +1,8 @@
 import { screenPreview } from './preview.js';
 /* A design's problem looked at in one of its places: the picture, the part, and Review there. */
-import { partsOfPlace } from './breaking/findings.js';
-import { pageOf } from './breaking/store.js';
-import { profileOf } from './breaking/screen.js';
-import { ALL_SIZES, type BreakProblem } from './breakUi/breakProblems.js';
-import { drawnAt, findingLink } from './breakUi/link.js';
+import type { BreakProblem } from './breakUi/breakProblems.js';
+import { showBreak } from './breakUi/breakShot.js';
+import { reviewAt, type At } from './problemAt.js';
 import { NoPicture, type Shown } from '../checks/Detail.js';
 import { PartName } from '../../components/PartName.js';
 import type { Anchor } from '../../../frame/protocol.js';
@@ -13,7 +11,7 @@ import { stageOf } from './componentBoard.js';
 import type { ComponentProblem } from './componentProblems.js';
 import type { WrittenProblem } from './componentWritten.js';
 import type { Spot } from './componentFiles.js';
-import { resultOf, type Results } from './checkStore.js';
+import { resultOf } from './checkStore.js';
 import type { StyleProblem } from './stylesInUse/problems.js';
 import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
@@ -22,18 +20,9 @@ import { drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
-import type { ReadyWorkspace } from './workspace.js';
 
 export type DesignProblem = CheckProblem | BreakProblem | ComponentProblem | StyleProblem;
-
-export interface At {
-  workspace: ReadyWorkspace;
-  params: URLSearchParams;
-  results: Results;
-}
-
-const reviewAt = ({ workspace, params }: At, screen: string, change: Record<string, string | undefined>) =>
-  screenPath(workspace.project, screen) + carried(params, change);
+export type { At };
 
 function showLoad(at: At, { screen, state, profile, reason }: Unloaded): Shown {
   return {
@@ -87,58 +76,6 @@ function showCheck(at: At, finding: Finding, place: string): Shown {
   };
 }
 
-/** A finding of Break UI at a size or condition: its page there, with what breaks it. */
-function breakPage(design: Design, { at: screen, finding }: BreakProblem, place: string) {
-  const state = screen.states.find((s) => s.id === finding.state) ?? (screen.states[0] as (typeof screen.states)[0]);
-  const page = pageOf(design, screen, finding, place);
-  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
-  const { condition, viewport } = partsOfPlace(place);
-  const under = condition ? [condition] : [];
-  const picked = design.file.viewports.find((v) => v.id === viewport) ?? widest;
-  const drawn = drawnAt(design, picked, under);
-  const drawing = drawingOf(design, {
-    screen,
-    state,
-    profile: profileOf(screen),
-    skin: design.file.skins[0]?.id ?? '',
-    fixture: 'fixture' in page ? page.fixture : undefined,
-    conditions: drawn.conditions,
-  });
-  return { state, page, drawing, viewport: drawn.viewport, under, picked };
-}
-
-function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
-  const { design } = at.workspace;
-  const { finding, at: screen } = problem;
-  const place = asked === ALL_SIZES ? (finding.places[0] ?? '') : asked;
-  const { state, page, drawing, viewport, under, picked } = breakPage(design, problem, place);
-  const change = findingLink(design, finding, page, at.params);
-  return {
-    at: `${screen.title} · ${stateName(state.id)}`,
-    picture: (
-      <LivePicture
-        key={place}
-        drawing={drawing}
-        viewport={viewport}
-        anchor={finding.anchors[0]}
-        row={finding.row}
-        title={`${screen.title} with the content that breaks it`}
-      />
-    ),
-    on: finding.anchors[0] && (
-      <Part design={design} anchor={finding.anchors[0]} profile={profileOf(screen)} screen={screen.id} />
-    ),
-    more: <p className="ck-more">{finding.happens}</p>,
-    to: reviewAt(at, screen.id, {
-      ...change,
-      profile: profileOf(screen),
-      // The size or condition chosen here, not the one Review would pick.
-      vp: picked.id,
-      at: under.join(',') || undefined,
-    }),
-  };
-}
-
 /** The component alone, and the way to it in Review. */
 function showUnused({ workspace, params }: At, component: string): Shown {
   const { design, project } = workspace;
@@ -152,10 +89,12 @@ function showUnused({ workspace, params }: At, component: string): Shown {
     skin: design.file.skins[0]?.id ?? '',
     fixture: design.fixtures[profile],
   });
+  // A board of the picture's own size, so the component shows at its real size.
+  const board = { ...widest, width: 548, height: 342 };
   const title = titleOf(component);
   return {
     at: `${title} · on no screen`,
-    picture: <LivePicture drawing={drawing} viewport={widest} anchor={undefined} title={`${title} component`} />,
+    picture: <LivePicture drawing={drawing} viewport={board} anchor={undefined} title={`${title} component`} />,
     to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component }),
   };
 }

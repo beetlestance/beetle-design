@@ -245,7 +245,7 @@ function Box(props: ColumnProps) {
   return (
     <div
       ref={box}
-      className="vr-page"
+      className={workspace && !place ? 'vr-page is-empty' : 'vr-page'}
       data-w={at.viewport.width}
       style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}
     >

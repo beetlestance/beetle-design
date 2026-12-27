@@ -47,7 +47,7 @@ const STACKED_GUTTER = 12;
 const STACKED_TILE = 130;
 /** As a design's Matrix: the thumbnail height at Fit, and the room right of its grid. */
 const SHARED_TILE = 150;
-const SHARED_GUTTER = 16;
+const SHARED_GUTTER = 28;
 
 /** The cell of the case and shot in the link (the one last reviewed), or the first cell. */
 function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | null, shotId: string | null): Cell {
@@ -283,7 +283,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             folded={layout.folded}
             unfolded={layout.unfolded}
             onFold={toggleFold}
-            changes={cmp.view && cmp.index?.counts}
+            changes={cmp.view && cmp.index && cmp.index.changes > 0 ? cmp.index.counts : undefined}
           />
           {layout.caseRows.length > 0 && !(filters.changed && cmp.state === 'only') ? (
             <MatrixGrid

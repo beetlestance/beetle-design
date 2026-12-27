@@ -98,14 +98,13 @@ function OnlyOne({ after, before }: { after: Side; before: Side }) {
   ));
 }
 
-export function Diff(props: { after: Side; before: Side; size: Size; note?: ReactNode }) {
-  const { after, before, size, note } = props;
+export function Diff(props: { after: Side; before: Side; size: Size; caption?: ReactNode }) {
+  const { after, before, size, caption } = props;
   const { canvas, drawn } = useDiff(after.picture, before.picture);
   const outer = unionOf(after.picture, before.picture);
   const name = `${after.label} dimmed, with the pixels that differ from ${before.label} lit`;
   return (
-    // The dock names the mode and the canvas's name says what it shows: the caption has the count.
-    <Figure box={outer} note={note}>
+    <Figure box={outer} common={caption ? outer : undefined} caption={caption}>
       <div className={`shot-box size-${size} cmp-box cmp-diff`}>
         <div className="cmp-canvas-box" role="img" aria-label={name}>
           <canvas ref={canvas} className="cmp-canvas" />

@@ -57,7 +57,9 @@ export function showShot(at: At, problem: ShotProblem, place: string): Shown {
     at: unit.name,
     picture: (
       <NoPicture>
-        There is no picture: the bundle expects a screenshot{gap ? ` in ${whereSaid(at.model, gap)}` : ''} and has none.
+        {problem.everywhere
+          ? 'There is no picture: this state was not captured. Capture it and upload again.'
+          : `There is no picture: the bundle expects a screenshot${gap ? ` in ${whereSaid(at.model, gap)}` : ''} and has none.`}
       </NoPicture>
     ),
     to: item === undefined ? undefined : reviewSearch(at.params, { case: item }),

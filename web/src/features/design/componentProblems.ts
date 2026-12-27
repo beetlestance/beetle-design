@@ -31,7 +31,7 @@ function unused(component: string): ComponentProblem {
     kind: 'Components',
     title: `Nothing uses the ${title} component`,
     where: `Components · ${title} · on no screen`,
-    places: [{ key: 'all', label: 'Components' }],
+    places: [],
   };
 }
 

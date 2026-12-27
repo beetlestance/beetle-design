@@ -123,7 +123,7 @@ function TokenList({ everyone, query, tokens }: ListProps) {
             }}
           />
         ))}
-        {query.data && tokens.length === 0 && <li className="ac-row dim">No tokens yet</li>}
+        {query.data && tokens.length === 0 && <li className="ac-row ac-none dim">No tokens yet</li>}
       </ul>
       {query.hasNextPage && (
         <button type="button" className="btn ghost" onClick={() => void query.fetchNextPage()}>

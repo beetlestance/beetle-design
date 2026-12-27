@@ -6,15 +6,16 @@ export type PanelTab = 'uses' | 'comments' | 'findings' | 'changes';
 export function PanelTabs(props: {
   tab: PanelTab;
   comments: number;
-  /** Undefined while there is no count to give; 0 is not said. */
-  findings: number | undefined;
+  /** Undefined while there is no count to give; "…" while checking and "–" when not checked.
+      Findings say their 0, the other tabs do not. */
+  findings: number | '…' | '–' | undefined;
   /** Only while comparing, which is what gives the tab. */
   changes?: number | undefined;
   /** A component is on the stage: Uses stands first, and it has no findings. */
   uses?: boolean;
   onTab: (tab: PanelTab) => void;
 }) {
-  const tabs: { id: PanelTab; label: string; count: number | undefined }[] = [
+  const tabs: { id: PanelTab; label: string; count: number | string | undefined }[] = [
     { id: 'comments', label: 'Comments', count: props.comments },
     { id: 'findings', label: 'Findings', count: props.findings },
   ];
@@ -31,7 +32,7 @@ export function PanelTabs(props: {
             aria-current={props.tab === tab.id}
             onClick={() => props.tab !== tab.id && props.onTab(tab.id)}
           >
-            {tab.count ? `${tab.label} ${tab.count}` : tab.label}
+            {tab.count || (tab.id === 'findings' && tab.count === 0) ? `${tab.label} ${tab.count}` : tab.label}
           </button>
         ))}
       </span>

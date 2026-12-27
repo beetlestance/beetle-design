@@ -194,7 +194,7 @@ export function CommentHistory({
   return (
     <>
       {folded > 0 && (
-        <button type="button" className="cm-fold" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className="cm-fold cm-earlier" aria-expanded={all} onClick={() => setAll(!all)}>
           <Icon name={all ? 'down' : 'next'} />
           {all ? 'Hide earlier' : `${folded} earlier`}
         </button>

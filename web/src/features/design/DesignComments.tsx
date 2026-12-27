@@ -1,8 +1,8 @@
 /* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
-import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { ApproveFoot, ApprovingContext } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { useChangedHere } from './changed/context.js';
@@ -61,6 +61,18 @@ function Approval({ workspace, reviewing, holds, unread = false }: PanelProps & 
   );
 }
 
+/** An approval that holds: what has changed the state since, and, for a Viewer, who approved it,
+    which the foot says to everyone else. */
+function Holds(props: PanelProps) {
+  const { settled, readOnly } = props.reviewing;
+  return (
+    <>
+      {settled && <StandingLine status="approved">{`Approved, ${settled}.`}</StandingLine>}
+      {readOnly && <Approval {...props} holds />}
+    </>
+  );
+}
+
 /** An earlier approval that the installation does not yet hold here, while nothing says it is not
     to: what is being done about it. */
 function Pending({ workspace, reviewing, verdict }: PanelProps & { verdict: Verdict }) {
@@ -80,8 +92,7 @@ function StateStatus(props: PanelProps) {
   const { reviewing } = props;
   const { status, said, decision, place } = reviewing;
   const { approvals } = useChangedHere();
-  // Said at the panel's foot, which a Viewer does not have.
-  if (status === 'approved') return reviewing.readOnly ? <Approval {...props} holds /> : null;
+  if (status === 'approved') return <Holds {...props} />;
   const here = said.map((p) => p.comment);
   const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
   const line = (
@@ -104,19 +115,44 @@ function StateStatus(props: PanelProps) {
 }
 
 /** A draft or an older version, said over the comments as well as at the Approve it turns off. */
-const ClosedLine = ({ why }: { why: string }) => <StandingLine status="undecided">{why}</StandingLine>;
+const ClosedLine = ({ why }: { why: string }) => (
+  <StandingLine status="undecided" closed>
+    {why}
+  </StandingLine>
+);
+
+/** Where a Stylesheet page stands until it is approved, which the foot says. */
+function PageStatus({ reviewing }: { reviewing: Reviewing }) {
+  const approving = useContext(ApprovingContext);
+  if (!approving || approving.approved) return null;
+  const comments = reviewing.mine.map((p) => p.comment);
+  const open = comments.filter(isUnfixed).length;
+  const fixed = comments.filter((c) => c.status === 'fixed').length;
+  const status = open > 0 ? 'changes' : fixed > 0 ? 'fixed' : 'undecided';
+  return (
+    <StandingLine status={status}>
+      <Standing status={status} n={open || fixed} />
+    </StandingLine>
+  );
+}
+
+/** The line over the comments: of a state or a screen, or of a Stylesheet page. */
+function Stands({ component, ...props }: PanelProps & { component: Alone; whole: Whole | undefined }) {
+  if (component === 'page') return <PageStatus reviewing={props.reviewing} />;
+  return component ? null : <Decided {...props} />;
+}
 
 /** Where the state stands, and why it takes no decision. A variant takes none. */
 function Decided({ workspace, reviewing, whole }: PanelProps & { whole: Whole | undefined }) {
   return (
     <>
+      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
       {whole && whole.status !== 'approved' && (
         <StandingLine status={whole.status}>
           <Standing status={whole.status} n={whole.waits} />
         </StandingLine>
       )}
-      {!whole && !workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
-      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
+      {!whole && !workspace.direction && !reviewing.failed && <StateStatus {...{ workspace, reviewing }} />}
     </>
   );
 }
@@ -190,12 +226,8 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   // is nothing to press.
   const [params] = useQueryChange();
   const looking = reviewing.readOnly || params.has('against') || on === 'absent';
-  if (all > 0)
-    return (
-      <Message small>
-        <p>No open comments.</p>
-      </Message>
-    );
+  // With resolved ones only, their fold says it.
+  if (all > 0) return null;
   // Where the panel says it under the list, it is not said twice.
   if (said && !looking) return null;
   // How to start one stands where the first would.
@@ -211,17 +243,14 @@ function List(props: PanelProps & { said: boolean; component: Alone; whole: Pick
   const { reviewing, said, component, whole } = props;
   if (reviewing.failed)
     return (
-      <Message
-        small
-        role="alert"
-        actions={
-          <button type="button" className="btn ghost" onClick={reviewing.reload}>
-            Retry
-          </button>
-        }
-      >
-        <p>The comments could not be read.</p>
-      </Message>
+      <>
+        <p className="cm-check" role="alert">
+          The comments could not be read.
+        </p>
+        <button type="button" className="btn ghost dz-others" onClick={reviewing.reload}>
+          Retry
+        </button>
+      </>
     );
   const { open, earlier, resolved } = parted(reviewing, whole);
   return (
@@ -309,7 +338,7 @@ export function DesignComments(
           </b>
         </p>
       )}
-      {!component && <Decided {...{ workspace, reviewing, whole }} />}
+      <Stands {...{ workspace, reviewing, whole, component }} />
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">
           {writes.error.message}

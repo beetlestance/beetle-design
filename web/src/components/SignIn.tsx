@@ -55,8 +55,6 @@ interface Card {
   again?: boolean;
 }
 
-const variable = <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code>;
-
 /** The owner's email the provider did not vouch for, while there is no owner yet. */
 function unverified(Provider: string): Card {
   return {
@@ -111,7 +109,8 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined, li
   if (problem) return problemCard(problem, info);
   if (!info) return { title: 'Sign in to Beetle Design', lead: host, action: 'Sign in' };
   const action = `Sign in with ${info.provider}`;
-  if (!info.owned) return { title: 'Set up the owner', lead: <>Sign in with the email set in {variable}.</>, action };
+  if (!info.owned)
+    return { title: 'Set up the owner', lead: 'Sign in with the email set in BEETLE_DESIGN_OIDC_OWNER_EMAIL.', action };
   // An MCP client asked to sign in: sign-in comes back to the consent screen.
   if (link === 'app')
     return { title: 'Sign in to connect an app', lead: 'Nothing is shared until you approve it.', action };
@@ -131,6 +130,7 @@ export function SignIn({ ended = false, link = false }: { ended?: boolean; link?
   useBrowserZoom();
   return (
     <Message
+      className="sign-card"
       art="mark"
       level={1}
       title={shown.title}

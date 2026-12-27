@@ -98,8 +98,9 @@ function useDraft(shot: Shot | undefined, ready: boolean) {
   const [draft, setDraft] = useState<Draft>();
   return {
     composer: draft && shot && draft.shot === shot.id ? draft : undefined,
-    compose: (pin?: Pin) => {
-      if (ready && shot) setDraft({ shot: shot.id, pin });
+    /** `on`: a capture beside the one on screen, which the caller then picks. */
+    compose: (pin?: Pin, on: Shot | undefined = shot) => {
+      if (ready && on) setDraft({ shot: on.id, pin });
     },
     closeComposer: () => setDraft(undefined),
     setPin: (pin: Pin) => setDraft((d) => d && { ...d, pin }),
@@ -128,8 +129,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
       edit: addComment(input, newCommentId()),
       done: 'Comment saved.',
       what: 'The comment',
-      after: 'Your text is kept.',
-      plain: true,
+      after: 'Your text is kept in the comment box.',
     });
   };
   /** `goOn`: where to go once saved, when the press was taken earlier. */

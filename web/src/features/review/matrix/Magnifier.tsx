@@ -3,7 +3,7 @@ import type { ReviewModel, Shot } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
 import type { CaseRow, MatrixLayout } from './layout.js';
-import { imagePoint, loupeOffset, loupeSize, placeLoupe, type Rect } from './magnify.js';
+import { imagePoint, loupeOffset, loupeRoom, loupeSize, placeLoupe, type Rect } from './magnify.js';
 import { cellId } from './useGrid.js';
 import type { LoupeState, PointerAt } from './useLoupe.js';
 
@@ -58,7 +58,7 @@ function Loupe(props: { model: ReviewModel; shot: Shot; frame: Frame; rect: Rect
   const win = { width: window.innerWidth, height: window.innerHeight };
   const box = loupeSize(win);
   const at = pointer ? { x: pointer.x - rect.x, y: pointer.y - rect.y } : { x: rect.width / 2, y: 0 };
-  const offset = loupeOffset(imagePoint(frame, rect, image, at), image, box);
+  const offset = loupeOffset(imagePoint(frame, rect, image, at), image, loupeRoom(box));
   const place = placeLoupe(rect, box, win);
   const imageStyle = { left: offset.x, top: offset.y, width: image.width, height: image.height };
   return (

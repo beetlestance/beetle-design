@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../../app/account.js';
 import { personOf } from '../../../app/people.js';
-import { Fold } from '../../../components/Fold.js';
+import { FoldHead } from '../../checks/LineFold.js';
 import { when } from '../../home/when.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
 import { carried, screenPath, useQueryChange } from '../view.js';
@@ -86,7 +86,7 @@ function List({ workspace, onUndone }: { workspace: ReadyWorkspace; onUndone: (f
           {unsort.error.message}
         </p>
       )}
-      <ul className="ck-lines">
+      <ul className="ck-gaplines">
         {data?.sorted.map((entry) => (
           <Row
             key={entry.id}
@@ -121,14 +121,15 @@ export function SortedList({ workspace }: { workspace: ReadyWorkspace }) {
     box.current?.focus();
   };
   return (
-    <section ref={box} className="ck-fold" aria-label="Sorted" tabIndex={-1}>
+    <section ref={box} className="ck-gap" aria-label="Sorted" tabIndex={-1}>
       <p className="sr-only" role="status">
         {said}
       </p>
       {count > 0 && (
-        <Fold label={`Sorted ${count}`} open={open} onToggle={() => change({ sorted: open ? undefined : '1' })}>
-          <List workspace={workspace} onUndone={undone} />
-        </Fold>
+        <>
+          <FoldHead label={`Sorted ${count}`} open={open} onToggle={() => change({ sorted: open ? undefined : '1' })} />
+          {open && <List workspace={workspace} onUndone={undone} />}
+        </>
       )}
     </section>
   );

@@ -26,9 +26,19 @@ export interface PartRow {
   loose: boolean;
 }
 
+/** The spacing round and inside a part, in CSS pixels: top, right, bottom, left. `zoom` is how many
+    of the page's pixels one of them takes. */
+export interface PartBox {
+  margin: number[];
+  border: number[];
+  padding: number[];
+  zoom: number;
+}
+
 export interface PartDetail extends PartRef {
   width: number;
   height: number;
+  box: PartBox;
   /** The parts around it, the outermost first. */
   path: PartRef[];
   rows: PartRow[];
@@ -68,10 +78,13 @@ const ROW: Shape = {
   swatch: (v) => v === null || (typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v)),
   loose: (v) => typeof v === 'boolean',
 };
+const isSides = (v: unknown) => Array.isArray(v) && v.length === 4 && v.every(Number.isFinite);
+const BOX: Shape = { margin: isSides, border: isSides, padding: isSides, zoom: Number.isFinite };
 const DETAIL: Shape = {
   ...REF,
   width: Number.isFinite,
   height: Number.isFinite,
+  box: (v) => matches(v, BOX),
   path: isListOf(REF, PATH_MAX),
   rows: isListOf(ROW, ROWS_MAX),
 };

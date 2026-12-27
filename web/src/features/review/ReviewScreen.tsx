@@ -34,7 +34,7 @@ import { DesignVersionInPath } from './against/VersionPick.js';
 import { comparingOf } from './comparingDock.js';
 import { sizeEndsZoom, useStageZoom, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
-import { useLayers, useRoomToCompare } from './useLayers.js';
+import { useLayers } from './useLayers.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
 import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
@@ -146,7 +146,6 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const zoom = useStageZoom(sel.item?.id, enabled, against.on ? PAGES : undefined);
   const setPrefs = sizeEndsZoom(zoom, setStored);
   const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
-  useRoomToCompare(against.on || compare.active !== undefined, layers);
   const shown = shownCase(sel, compare);
   const name = useRevisionName(project)(model.revision.id, model.revision.label);
   const locked = lockedBy(name, sel, shown.removed, model.revision.cleared !== undefined);
@@ -296,7 +295,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
       {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
-      {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}
+      {layers.exportOpen && <ExportDialog project={project} model={model} {...layers.exportDialog} />}
     </div>
   );
 }

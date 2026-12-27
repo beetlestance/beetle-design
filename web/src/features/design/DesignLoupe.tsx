@@ -2,7 +2,7 @@
    keys and arithmetic as over screenshots; it takes no pointer events. */
 import { useEffect, useState } from 'react';
 import { useCellRect } from '../review/matrix/Magnifier.js';
-import { imagePoint, loupeOffset, loupeSize, placeLoupe, type Rect } from '../review/matrix/magnify.js';
+import { imagePoint, loupeOffset, loupeRoom, loupeSize, placeLoupe, type Rect } from '../review/matrix/magnify.js';
 import type { LoupeState, PointerAt } from '../review/matrix/useLoupe.js';
 import type { Frame } from '../review/useViewPrefs.js';
 import { screenPreview, sized } from './preview.js';
@@ -60,7 +60,7 @@ function Glass(props: {
   const win = { width: window.innerWidth, height: window.innerHeight };
   const box = loupeSize(win);
   const at = pointer ? { x: pointer.x - rect.x, y: pointer.y - rect.y } : { x: rect.width / 2, y: 0 };
-  const offset = loupeOffset(imagePoint(frame, rect, viewport, at), viewport, box);
+  const offset = loupeOffset(imagePoint(frame, rect, viewport, at), viewport, loupeRoom(box));
   const place = placeLoupe(rect, box, win);
   const src = screenPreview(design, { screen, state, profile, skin, viewport });
   if (!src || !screen.profiles.includes(profile)) return null;

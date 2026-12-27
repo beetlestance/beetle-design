@@ -6,7 +6,14 @@ import type { Finding, ScreenResult } from '../breaking/findings.js';
 import type { Row } from './rows.js';
 import { placeName, placesShort } from './words.js';
 
-export type BreakProblem = Problem & { source: 'break'; finding: Finding; at: ScreenDef; result: ScreenResult };
+/** `left` is every finding of the screen that is listed, in its order. */
+export type BreakProblem = Problem & {
+  source: 'break';
+  finding: Finding;
+  at: ScreenDef;
+  result: ScreenResult;
+  left: Finding[];
+};
 
 /** Every size the design has, at once. */
 export const ALL_SIZES = 'all';
@@ -28,6 +35,9 @@ export const breakProblems = (design: Design, rows: Row[]): BreakProblem[] =>
       finding,
       at: screen,
       result,
+      left,
+      // One picture serves them: going between them keeps the size chosen and the page drawn.
+      together: `${screen.id}|break`,
       key: `${screen.id}|break:${finding.key}`,
       screen: screen.id,
       severity: finding.level === 'broken' ? 'broken' : 'warning',

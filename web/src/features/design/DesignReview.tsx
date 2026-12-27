@@ -14,7 +14,7 @@ import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
 import { DesignTalk } from './DesignTalk.js';
 import { ReviewStage } from './ReviewStage.js';
-import { useCheckHere, findingsCount, type CheckedHere } from './useChecks.js';
+import { useCheckHere, type CheckedHere } from './useChecks.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
@@ -176,7 +176,7 @@ function Around(props: AroundProps) {
           <PanelTabs
             tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
             comments={props.counts.comments}
-            findings={props.counts.findings}
+            findings={props.counts.tab}
             onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
           />
         }
@@ -223,7 +223,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     fixture: breaks.fixture,
     conditions: breaks.conditions,
   };
-  const counts = countsOf(scoped, reviewing, findingsCount(checked), breaks.left.length);
+  const counts = countsOf(scoped, reviewing, checked, breaks.left.length);
   const list = useList(workspace, screen, view);
   // In full screen only the page and the pill are there.
   const { full } = view.play;

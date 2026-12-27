@@ -21,9 +21,9 @@ function metaOf({ version, draft }: VersionRow, answer: DesignResponse, review: 
 
 /** What the row has room for: live, approved, else its day. The rest is its hover label. */
 function statusOf({ version, draft }: VersionRow, answer: DesignResponse, review: DesignReviewResponse | undefined) {
-  if (version.id === answer.head.id) return draft ? 'Live · draft' : 'Live';
+  if (version.id === answer.head.id) return draft ? 'live · draft' : 'live';
   const approved = review?.decisions.some((d) => d.decision === 'approved' && d.version === version.id);
-  return approved ? 'Approved' : day.format(new Date(version.createdAt));
+  return approved ? 'approved' : day.format(new Date(version.createdAt));
 }
 
 interface Acts {
