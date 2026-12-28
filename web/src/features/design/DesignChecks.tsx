@@ -1,5 +1,6 @@
 /* The findings tab of a design's Review (`h`): what this browser found on the combination on view,
    by check, each outlined on the live page. Findings inform; they never hold back a decision. */
+import { SidePanel } from '../../components/SidePanel.js';
 import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -119,7 +120,7 @@ interface Frame {
 /** The panel's frame: its tabs, the way to hide it and what is on view. */
 export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { children: ReactNode }) {
   return (
-    <section className="rv-comments dz-comments dz-checks" aria-label="Findings">
+    <SidePanel className="rv-comments dz-comments dz-checks" aria-label="Findings">
       <div className="thread-head">
         {tabs}
         <button
@@ -135,7 +136,7 @@ export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { child
       {scope}
       {children}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }
 

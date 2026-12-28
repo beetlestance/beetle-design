@@ -1,6 +1,7 @@
 /* The comments on screens the version on view no longer has: answered here, without opening an old
    version. */
 import { onAScreen } from '@beetle-design/contracts';
+import { SidePanel } from '../../components/SidePanel.js';
 import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
@@ -28,7 +29,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
   const { gone, goneResolved, writes, selected } = reviewing;
   const parts = gone.some((p) => !onAScreen(p.comment));
   return (
-    <section
+    <SidePanel
       className="rv-comments dz-comments"
       aria-label={`Comments on ${parts ? 'what' : 'screens that'} ${parts ? 'is' : 'are'} gone`}
     >
@@ -61,6 +62,6 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
         </ResolvedFold>
       </KeepPictures>
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }

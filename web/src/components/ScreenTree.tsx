@@ -1,8 +1,9 @@
 /* The side panel of a review screen: its selects, one search with the filter inside it, and every
    screen with its states. The screen on view is open; a press on an open one folds it, and on any
    other goes to it. Rows carry a status mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { tip } from './HoverLabel.js';
+import { useComeAndGo } from './motion.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
@@ -299,11 +300,13 @@ function useOwn(props: TreeProps, query: string) {
 
 export function ScreenTree(props: TreeProps) {
   const { selects, steps, sections } = props;
+  const rail = useRef<HTMLElement>(null);
+  useComeAndGo(rail, 'rail');
   const { find, onChoice } = useFind(props);
   const { list, first, count } = useOwn(props, find.query);
   const own: RailSection = { id: 'screens', name: 'Screens', count, children: list };
   return (
-    <aside className="dz-rail st-tree" aria-label={sections ? 'Screens and components' : 'Screens'}>
+    <aside ref={rail} className="dz-rail st-tree" aria-label={sections ? 'Screens and components' : 'Screens'}>
       <div className="st-selects">{selects}</div>
       <Find line={{ ...props, onChoice }} find={find} first={first} of={sections ? 'the panel' : 'screens'} />
       {sections ? (

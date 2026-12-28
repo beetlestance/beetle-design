@@ -1,6 +1,7 @@
 /* The right panel while inspecting: nothing chosen, the way to choose; a part chosen, what it is,
    where it is and how it is drawn. A press on a line copies its value. */
 import { useState } from 'react';
+import { SidePanel } from '../../components/SidePanel.js';
 import { shift } from '../../components/motion.js';
 import type { PartDetail, PartRef, PartRow } from '../../../frame/parts-protocol.js';
 import { GROUPS } from '../../../frame/parts-protocol.js';
@@ -167,7 +168,7 @@ export function InspectPanel(
   const { inspect, onHide, onComment } = props;
   const { detail, chosen } = inspect;
   return (
-    <section className="rv-comments dz-comments ins" aria-label="Inspect">
+    <SidePanel className="rv-comments dz-comments ins" aria-label="Inspect">
       <div className="thread-head">
         <h2>Inspect</h2>
         <button type="button" className="icon-btn panel-x" aria-label="Close the panel" onClick={() => shift(onHide)}>
@@ -185,6 +186,6 @@ export function InspectPanel(
       <Pick {...props} />
       {detail && <Chosen {...props} detail={detail} onComment={onComment && (() => onComment(detail))} />}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }

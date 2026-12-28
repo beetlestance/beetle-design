@@ -1,6 +1,7 @@
 /* The Changes tab of the right panel while comparing with an earlier version: what looks different
    on the state on view, then what differs in the files. */
 import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { SidePanel } from '../../components/SidePanel.js';
 import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -119,7 +120,7 @@ function quietLine({ files, looks, before }: Changes): string | undefined {
 export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; children: ReactNode }) {
   const { tabs, onClose, children } = props;
   return (
-    <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
+    <SidePanel className="rv-comments dz-comments dz-changes" aria-label="Changes">
       <div className="thread-head">
         {tabs}
         <button
@@ -134,7 +135,7 @@ export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; chil
       </div>
       {children}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }
 

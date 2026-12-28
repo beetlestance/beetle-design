@@ -1,5 +1,6 @@
 /* The Findings tab of Review's panel (`h`): the case's facts, what is wrong with it, and what the
    uploaded scans found, each outlined on its screenshot when chosen. */
+import { SidePanel } from '../../components/SidePanel.js';
 import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -177,7 +178,7 @@ export function FindingsPanel(
   const { model, item, title, comments, onComments, onClose, scope } = props;
   const findings = model.problemsOf(item.id).findings.length;
   return (
-    <section className="rv-comments dz-checks" aria-label={`Findings of ${item.title}`}>
+    <SidePanel className="rv-comments dz-checks" aria-label={`Findings of ${item.title}`}>
       <FindingsHead {...{ comments, findings, onComments, onClose }} />
       {scope}
       <div className="pn-case">
@@ -188,7 +189,7 @@ export function FindingsPanel(
       <Found {...props} />
       <Scans model={model} item={item} />
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }
 
@@ -205,7 +206,7 @@ export function ScreenFindingsPanel(
 ) {
   const { model, whole, comments, onComments, onClose, scope, selected, onShow } = props;
   return (
-    <section className="rv-comments dz-checks" aria-label={`Findings of ${whole.title}`}>
+    <SidePanel className="rv-comments dz-checks" aria-label={`Findings of ${whole.title}`}>
       <FindingsHead {...{ comments, onComments, onClose }} findings={whole.counts.findings} />
       {scope}
       <div className="pn-case">
@@ -225,6 +226,6 @@ export function ScreenFindingsPanel(
           ),
       )}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }

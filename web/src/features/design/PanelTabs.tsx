@@ -1,6 +1,7 @@
 /* The head of Review's right panel, on either side: Comments and Findings; on a component, Uses
    and Comments; and Changes while either is compared with an earlier version. The one on view is
    selected. */
+import { useState } from 'react';
 import { Mark } from '../../components/motion.js';
 
 export type PanelTab = 'uses' | 'comments' | 'findings' | 'changes';
@@ -17,9 +18,13 @@ export function PanelTabs(props: {
   uses?: boolean;
   onTab: (tab: PanelTab) => void;
 }) {
+  // While the next state is checked the last count stands, so that no tab changes its width twice.
+  const [counted, setCounted] = useState(props.findings);
+  if (props.findings !== '…' && props.findings !== counted) setCounted(props.findings);
+  const findings = props.findings === '…' && typeof counted === 'number' ? counted : props.findings;
   const tabs: { id: PanelTab; label: string; count: number | string | undefined }[] = [
     { id: 'comments', label: 'Comments', count: props.comments },
-    { id: 'findings', label: 'Findings', count: props.findings },
+    { id: 'findings', label: 'Findings', count: findings },
   ];
   if (props.uses) tabs.splice(0, 2, { id: 'uses', label: 'Uses', count: undefined }, ...tabs.slice(0, 1));
   if (props.changes !== undefined) tabs.push({ id: 'changes', label: 'Changes', count: props.changes });

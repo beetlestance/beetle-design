@@ -1,6 +1,8 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
 import { useEffect, useMemo, useState } from 'react';
+import * as m from 'motion/react-m';
+import { shifting, timing } from '../../components/motion.js';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
@@ -171,6 +173,14 @@ function useScale(
   return { ref, scale };
 }
 
+/** A panel opened or closed by a press: the board goes to its new place and size by transform
+    alone, which the page in it is not told of. */
+const glide = (panels: string) => ({
+  layout: true,
+  layoutDependency: panels,
+  transition: { layout: shifting() ? timing('move') : { duration: 0 } },
+});
+
 export function ReviewStage(props: {
   workspace: ReadyWorkspace;
   look: Look;
@@ -187,6 +197,8 @@ export function ReviewStage(props: {
   onEscape: (() => void) | undefined;
   /** The page alone, as large as the window takes it. */
   full: boolean;
+  /** Which panels stand beside the board: it glides when a press changes that. */
+  panels: string;
   /** Pins and outlines over the page; undefined while it runs. */
   marks: Marks | undefined;
   onPick: (hit: Hit | null) => void;
@@ -206,10 +218,10 @@ export function ReviewStage(props: {
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <Caption hidden={props.full} workspace={workspace} what={captionOf(workspace.design, look, viewport, props)} />
-        <div
+        <m.div
+          {...glide(props.panels)}
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={viewport.width}
-          data-page={[look.screen.id, look.state.id, look.state.open, look.skin, look.profile, viewport.id].join('/')}
           style={{ width: viewport.width * scale, height: viewport.height * scale }}
         >
           {drawing.ok && (
@@ -241,7 +253,7 @@ export function ReviewStage(props: {
             />
           )}
           {failed !== undefined && <NotLoading reason={failed} onRetry={drawing.ok ? again : undefined} />}
-        </div>
+        </m.div>
       </figure>
     </div>
   );
