@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { checkDesignPreviewMarks, type DesignPreviewMarks } from '@beetle-design/contracts';
 import type { Anchor } from '../../../frame/protocol.js';
+import { outlineOf, placedAt } from './outline.js';
 import { sized } from './preview.js';
 import { previewRead } from './backgroundReads.js';
 
@@ -53,19 +54,18 @@ function ImageWithMarks({ url, width, title, mark }: Pick<Props, 'width' | 'titl
   const scale = width / original;
   const h = height * scale;
   const crop = mark === 'dz-box' ? Math.min(h, width / 1.6) : h;
-  const selected = rects[0];
+  // Cropped round what is outlined, where anything of it is seen.
+  const selected = rects[0] && (outlineOf(rects[0]) ?? rects[0]);
   const top = selected ? Math.max(0, Math.min(h - crop, (selected.y + selected.h / 2) * scale - crop / 2)) : 0;
   return (
     <div style={{ position: 'relative', height: crop, overflow: 'hidden' }}>
       <img src={picture.url} alt={title} style={{ position: 'absolute', left: 0, top: -top, width, height: h }} />
-      {rects.map((r, i) => (
-        <span
-          key={i}
-          className={mark}
-          aria-hidden="true"
-          style={{ left: r.x * scale, top: r.y * scale - top, width: r.w * scale, height: r.h * scale }}
-        />
-      ))}
+      {rects.map((r, i) => {
+        const seen = outlineOf(r);
+        if (!seen) return null;
+        const at = placedAt(seen, scale);
+        return <span key={i} className={mark} aria-hidden="true" style={{ ...at, top: at.top - top }} />;
+      })}
     </div>
   );
 }

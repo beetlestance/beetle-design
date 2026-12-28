@@ -3,6 +3,7 @@
 import { addressPattern } from '@beetle-design/contracts/address';
 import { anchorFor, finder, outerNamed, rowIndex } from './address.js';
 import { anchorKey, type Anchor, type Hit, type Rect, type Revealed } from './protocol.js';
+import { seenRects } from './visible.js';
 
 const visible = (r: DOMRect) => r.width > 0 && r.height > 0;
 
@@ -54,11 +55,8 @@ export function focusPart(screenPath: string, anchor: Revealed) {
   const before = first.getBoundingClientRect();
   bring(first, 'instant');
   const after = first.getBoundingClientRect();
-  const rects = targets.map((el) => {
-    const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
-    return { x, y, w, h };
-  });
-  return { rects, scrolled: before.left !== after.left || before.top !== after.top };
+  // Told after the scroll, so what is seen is what the picture shows.
+  return { rects: seenRects(targets), scrolled: before.left !== after.left || before.top !== after.top };
 }
 
 /** The element's address when it names that element alone: not a list's copy. */

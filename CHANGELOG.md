@@ -10,6 +10,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   as before. The MCP tool `read_review` and the command `design review` now answer pages of 50:
   pass `cursor` (`--cursor`) with `next` for the rest.
 
+- Outlines on saved pictures (earlier comments and Checks) now cover only the part of an element
+  that can be seen too. Saved pictures are drawn again once.
+- Inspect's margin and padding shading is cut where a window or a scrolling box cuts the element
+  off.
+
 ## 0.83.1
 
 - An outline over a live design now covers only the part of an element that can be seen, not all
