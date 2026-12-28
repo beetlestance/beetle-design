@@ -284,7 +284,8 @@ renderer setup, exact frame inputs, profile, state, viewport and measurement mod
 A new screen stamp can reuse identical inputs. The worker rebuilds the names for
 the current stamp and validates the results again. A missing or invalid entry
 requires a new measurement. An identical saved drawing can also supply a new
-version's preview address without a redraw.
+version's preview address without a redraw. The sweep links narrow views of
+secondary themes even when those combinations need no colour check.
 
 Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
 cache holds baseline findings and geometry by renderer setup, input stamp, state,
@@ -357,14 +358,21 @@ data and estimated overhead, excluding SQLite storage overhead. A small image ca
 survive eviction of its original. Larger requests use the original at the saved
 viewport, with no upscaling. A preview cannot write comparison results.
 
-Two cache reads can run alongside one uncached preview. A miss enters the capture
-queue, where the backend resolves the manifest again and the worker rechecks the cache.
-After identifying the browser version, cache hits need no Chromium page.
+The backend admits up to 64 cache reads independently of 32 captures. Two reads
+and one capture can run at once. Each queue skips disconnected waiters. After a
+miss the backend resolves the manifest again and the worker rechecks the cache.
+The worker can link a matching original or thumbnail by exact frame inputs
+before reserving a browser page. On-demand captures also save a thumbnail,
+including separately scrolled pictures. Small requests use the same resizing
+path on first and subsequent reads.
+
+The bundled image records its Headless Shell version at build time. Saved
+pictures can be read after restart before Chromium starts. The first launch
+verifies the reported version. A custom browser identifies itself on first use.
 One Chromium process serves the drawings, switching projects with a fresh profile.
 The worker asks for blob contents only on an input miss. A marked preview locates its
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
-The backend bounds the preview queue to 32 and skips disconnected waiters.
 
 A different fingerprint can still match only for paint geometry differences with identical
 text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most

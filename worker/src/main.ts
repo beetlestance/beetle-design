@@ -3,7 +3,7 @@ import { analysis } from './analysis.js';
 import { preview } from './preview.js';
 import type { Session } from './surface.js';
 import { createServer, type Socket } from 'node:net';
-import { readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
 import { count, metered, spent, timed } from './meter.js';
 import { chrome } from './chrome.js';
@@ -67,7 +67,11 @@ async function exclusive<T>(task: () => Promise<T>, scope = '', page: Page = 'bo
     advance();
   }
 }
-let product: string | undefined;
+// The immutable image records its bundled Headless Shell at build time.
+// A custom browser still has to identify itself through the debugging pipe.
+const manifest = '/app/chromium.product';
+let product =
+  process.env.CHROME === undefined && existsSync(manifest) ? readFileSync(manifest, 'utf8').trim() : undefined;
 let active: { scope: string; browser: Awaited<ReturnType<typeof chrome>> } | undefined;
 let idle: ReturnType<typeof setTimeout> | undefined;
 let closing = Promise.resolve();

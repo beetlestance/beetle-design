@@ -10,15 +10,20 @@ import type { Session } from './surface.js';
 
 type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string };
 type Job = { names: string[]; at: Target; colourOnly: boolean; load: string };
-function* checks({ design, screen, profile }: Group, stamp: string) {
+function* checks(session: Session, { design, screen, profile }: Group, stamp: string) {
   const { skins, viewports } = design.file;
   const wide = viewports.reduce((a, b) => (b.width > a.width ? b : a));
   for (const viewport of viewports)
     for (const skin of skins) {
       const colourOnly = skin !== skins[0];
-      if (colourOnly && viewport !== wide) continue;
       for (const state of screen.states) {
         const at = { design, screen, state, profile, skin: skin.id, viewport };
+        // Matrix also needs narrow views of secondary themes, even though
+        // the colour check only runs at the widest viewport.
+        if (colourOnly && viewport !== wide) {
+          reusePreview(session, at);
+          continue;
+        }
         yield {
           at,
           colourOnly,
@@ -103,7 +108,7 @@ export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise
       const group = { design, screen, profile };
       const stamp = await session.exclusive(() => identify(session, group, profile));
       let jobs: Job[] = [];
-      for (const next of checks(group, stamp)) {
+      for (const next of checks(session, group, stamp)) {
         jobs.push(next);
         if (jobs.length === 40) {
           await complete(wire, sessions, group, jobs);
