@@ -8,7 +8,8 @@ type Content = Record<string, unknown>;
 type Files = ReadonlyMap<string, string>;
 
 export interface FolderPage {
-  html: string;
+  /** Its markup, in `markup`: states that show the same share it. */
+  html: number;
   /** By profile, the names of the layers its content is made of, the later over the earlier. */
   content: Record<string, string[]>;
   /** Those of the state's own data alone. */
@@ -16,6 +17,7 @@ export interface FolderPage {
 }
 
 export interface Folders {
+  markup: string[];
   layers: Record<string, Content>;
   /** By screen, then state. */
   pages: Record<string, Record<string, FolderPage>>;
@@ -45,7 +47,13 @@ export function foldersOf(
   problems: FileProblem[],
 ): Folders | undefined {
   if (flat === source) return undefined;
-  const folders: Folders = { layers: layersOf(flat, problems), pages: {}, shown: {} };
+  const folders: Folders = { markup: [], layers: layersOf(flat, problems), pages: {}, shown: {} };
+  const at = new Map<string, number>();
+  const kept = (html: string) => {
+    const known = at.get(html) ?? folders.markup.push(html) - 1;
+    at.set(html, known);
+    return known;
+  };
   for (const { id, profiles } of screens) {
     const states = folderStates(flat, id);
     if (!states) continue;
@@ -54,7 +62,7 @@ export function foldersOf(
     for (const state of states) {
       const content = Object.fromEntries(profiles.map((p) => [p, contentFiles(flat, id, p, state.data)]));
       const own = state.data.map((name) => `fixtures/${id}~${name}.json`);
-      pages[state.id] = { html: pageOf(flat, id, state.id) ?? '', content, own };
+      pages[state.id] = { html: kept(pageOf(flat, id, state.id) ?? ''), content, own };
       for (const element of idsShown(source, id, state)) shown[element] ??= state.id;
     }
     folders.pages[id] = pages;
@@ -69,8 +77,10 @@ const pageAt = ({ folders }: Design, screen: string, state?: string): FolderPage
 };
 
 /** The markup drawn for a state: what it shows, or a flat screen's one file. */
-export const htmlOf = (design: Design, screen: string, state: string): string | undefined =>
-  pageAt(design, screen, state)?.html ?? design.html[screen];
+export function htmlOf(design: Design, screen: string, state: string): string | undefined {
+  const page = pageAt(design, screen, state);
+  return page ? design.folders?.markup[page.html] : design.html[screen];
+}
 
 /* The same object for the same layers, so that what is kept for a content is found again. */
 const merged = new WeakMap<Design['fixtures'], Map<string, Content>>();

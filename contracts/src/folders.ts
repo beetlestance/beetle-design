@@ -15,7 +15,7 @@ import {
   unionOf,
 } from './folder-files.js';
 
-export { fileHolding, type FolderState } from './folder-files.js';
+export { fileHolding, idsBeside, isBase64, type FolderState } from './folder-files.js';
 
 const COMPONENT = /^components\/[a-z0-9-]+\/([a-z0-9-]+\.html)$/;
 const LAYOUT = /^layouts\/([a-z0-9-]+\.html)$/;

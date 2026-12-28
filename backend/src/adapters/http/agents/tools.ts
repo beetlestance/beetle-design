@@ -147,7 +147,7 @@ const reads: AgentTool[] = [
     alternative: {
       argument: 'path',
       operation: 'readDesignHandoffFile',
-      parameter: { schema: text('One of the files handoff.json lists, such as README.md.', { maxLength: 100 }) },
+      parameter: { schema: text('One of the files handoff.json lists, such as README.md.', { maxLength: 120 }) },
     },
   },
   {

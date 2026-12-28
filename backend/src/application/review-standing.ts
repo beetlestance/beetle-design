@@ -1,5 +1,6 @@
 /* What a version a page shows says of a design's review: which approvals hold there, and which
    comments have no place in it (design-review.ts answers with it). */
+import { flatOf } from '@beetle-design/contracts/folders';
 import type { DesignComment, DesignPartApproval, DesignReviewResponse } from '@beetle-design/contracts';
 import { missingIn, screenStandings, screenStatesIn, stateKey } from '../domain/design-review.js';
 import { elementsOf } from '../domain/design-html.js';
@@ -24,17 +25,17 @@ const elementIds = boundedCache<string, ReadonlySet<string>>(
   (ids, key) => entryBytes(key) + 60 * ids.size,
 );
 
-function idsIn(files: readonly { path: string; sha256: string; text: string }[]) {
+function idsIn({ files, texts, where }: Pick<Parameters<typeof goneFrom>[1], 'files' | 'texts' | 'where'>) {
   return (path: string): ReadonlySet<string> => {
-    const file = files.find((f) => f.path === path);
-    if (!file) return new Set();
-    const cached = elementIds.get(file.sha256);
+    const text = texts.get(path);
+    if (text === undefined) return new Set();
+    // A screen kept as a folder is no one file: it is known by its version.
+    const key = files.find((f) => f.path === path)?.sha256 ?? `${where}|${path}`;
+    const cached = elementIds.get(key);
     if (cached) return cached;
     // Copied: an id cut out of the file would keep the file's whole text for as long as it is kept.
-    const ids = new Set(
-      elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [Buffer.from(e.id).toString()])),
-    );
-    elementIds.set(file.sha256, ids);
+    const ids = new Set(elementsOf(text).flatMap((e) => (e.id === undefined ? [] : [Buffer.from(e.id).toString()])));
+    elementIds.set(key, ids);
     return ids;
   };
 }
@@ -80,9 +81,18 @@ function goneFrom(
     texts,
     screens,
     where,
-  }: { files: Parameters<typeof idsIn>[0]; texts: Map<string, string>; screens: Set<string>; where: string },
+  }: {
+    files: readonly { path: string; sha256: string }[];
+    texts: ReadonlyMap<string, string>;
+    screens: Set<string>;
+    where: string;
+  },
 ) {
-  const places = { elements: idsIn(files), drawn: addressesIn(texts, where), styled: styleHeld(texts) };
+  const places = {
+    elements: idsIn({ files, texts, where }),
+    drawn: addressesIn(texts, where),
+    styled: styleHeld(texts),
+  };
   return comments.flatMap((c) => {
     const missing = missingIn(screens, places, c);
     return missing ? [{ comment: c.id, missing }] : [];
@@ -98,7 +108,7 @@ async function standingAt(
   const read = await readFiles(deps, at, version);
   if (!read.ok) return read;
   const { files } = read.value;
-  const texts = new Map(files.map((f) => [f.path, f.text]));
+  const texts = flatOf(new Map(files.map((f) => [f.path, f.text])));
   const screens = new Set(screenStatesIn(texts.get('states.json')).keys());
   const where = `${at.project}|${at.direction ?? ''}|${read.value.version.id}`;
   const gone = goneFrom(review.comments, { files, texts, screens, where });
@@ -125,7 +135,8 @@ export async function standingShown(
     nothing. */
 async function standing(deps: StandingDeps, at: Place, review: Stored, version: DesignVersion): Promise<Standing> {
   const read = await readFiles(deps, at, version.id);
-  const screens = screenStatesIn(read.ok ? read.value.files.find((f) => f.path === 'states.json')?.text : undefined);
+  const texts = flatOf(new Map(read.ok ? read.value.files.map((f) => [f.path, f.text]) : []));
+  const screens = screenStatesIn(texts.get('states.json'));
   // A direction takes no decision.
   const decisions = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
   const stored = { comments: review.comments, parts: review.parts };

@@ -1,5 +1,6 @@
 /* Reading a design small (D2 step 3): an outline instead of whole files, a search by text, and
    what one version changed against another by element. Pure: files in, answers out. */
+import { flatOf } from '@beetle-design/contracts/folders';
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
 import { textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
@@ -76,6 +77,21 @@ function ownClasses(text: string): { classes?: string[] } {
   return css.length ? { classes: classesOf(css.join('\n')) } : {};
 }
 
+const screensIn = (flat: ReadonlyMap<string, string>) =>
+  [...flat.keys()].flatMap((p) => /^screens\/([^/]+)\.html$/.exec(p)?.[1] ?? []).sort();
+
+/** The file of a screen and its elements; of one kept as a folder, its index and each part. */
+function writtenIn(files: ReadonlyMap<string, string>, screen: string) {
+  const one = (file: string) => ({ file, elements: summaries(files.get(file) ?? '') });
+  const file = `screens/${screen}.html`;
+  if (files.has(file)) return one(file);
+  const index = `screens/${screen}/index.html`;
+  const parts = [...files.keys()].filter(
+    (p) => p.startsWith(`screens/${screen}/`) && p.endsWith('.html') && p !== index,
+  );
+  return { ...one(index), ...(parts.length > 0 && { parts: parts.sort().map(one) }) };
+}
+
 /** A version's outline. `editing` is the caller's. */
 export function outline(
   version: string,
@@ -84,47 +100,51 @@ export function outline(
   flowsAt = '',
 ): DesignOutlineResponse {
   const design = rec(parse(files.get('design.json')));
-  const states = rec(rec(parse(files.get('states.json'))).screens);
+  const flat = flatOf(files);
+  const states = rec(rec(parse(flat.get('states.json'))).screens);
   const tokens = rec(parse(files.get('tokens.json')));
   const paths = [...files.keys()].sort();
   const named = (folder: string, ext: string) =>
     paths
       .filter((p) => p.startsWith(`${folder}/`) && p.endsWith(ext))
-      .map((p) => ({ name: p.slice(folder.length + 1, -ext.length), file: p }));
+      .map((p) => ({ name: p.slice(p.lastIndexOf('/') + 1, -ext.length), file: p }));
+  const parts = (folder: string) =>
+    named(folder, '.html').map(({ name, file }) => ({
+      name,
+      file,
+      elements: summaries(files.get(file) ?? ''),
+      ...ownClasses(files.get(file) ?? ''),
+    }));
+  const layouts = parts('layouts');
   return {
     version,
     entry: typeof design.entry === 'string' ? design.entry : '',
     skins: ids(design.skins),
     viewports: ids(design.viewports),
     profiles: ids(design.profiles),
-    screens: named('screens', '.html').map(({ name, file }) => {
+    screens: screensIn(flat).map((name) => {
       const s = rec(states[name]);
       return {
         id: name,
-        file,
         ...(typeof s.group === 'string' ? { group: s.group } : {}),
         profiles: Array.isArray(s.profiles) ? s.profiles.filter((p): p is string => typeof p === 'string') : [],
         states: ids(s.states),
-        elements: summaries(files.get(file) ?? ''),
+        ...writtenIn(files, name),
       };
     }),
-    components: named('components', '.html').map(({ name, file }) => ({
-      name,
-      file,
-      elements: summaries(files.get(file) ?? ''),
-      ...ownClasses(files.get(file) ?? ''),
-    })),
+    components: parts('components'),
+    ...(layouts.length > 0 && { layouts }),
     styles: named('styles', '.css').map(({ file }) => ({ file, classes: classesOf(files.get(file) ?? '') })),
     tokens: {
       all: strings(tokens.all),
       skins: Object.fromEntries(Object.entries(rec(tokens.skins)).map(([k, v]) => [k, strings(v)])),
     },
     keys: keysOf(parse(files.get('content.schema.json'))),
-    motions: motionsOf(files),
+    motions: motionsOf(flat),
     unheld: unheldStyles(files),
     // An agent's link is to look at what was just saved, which may be an unnamed draft.
-    flows: flowsOf(files).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}?version=draft` })),
-    actors: actorsOf(files),
+    flows: flowsOf(flat).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}?version=draft` })),
+    actors: actorsOf(flat),
     editing,
   };
 }

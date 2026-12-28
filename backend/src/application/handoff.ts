@@ -1,5 +1,6 @@
 /* Handing off a named version (D6): `handoff.json`, and the files of its .zip. Made when asked for and
    never stored; the same version, decisions, comments and sorted breaks give the same files. */
+import { flatOf, flatPath } from '@beetle-design/contracts/folders';
 import { tokensCss, type DesignFile, type DesignStates, type DesignTokens } from '@beetle-design/contracts';
 import type { DesignText } from '../domain/design.js';
 import type { Files } from '../domain/handoff-parts.js';
@@ -67,12 +68,15 @@ async function approvedFiles(
     if (decision !== 'approved' || out.has(version)) continue;
     const read = await readDesignFiles(deps, project, version);
     if (!read.ok) return read;
-    out.set(version, filesOf(read.value.files));
+    out.set(version, flatOf(filesOf(read.value.files)));
   }
   return { ok: true, value: out };
 }
 
-async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Outcome<HandoffSource>> {
+/** What a handoff is made from, with the version's files as they are written. */
+type Source = HandoffSource & { written: Files };
+
+async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Outcome<Source>> {
   const project = await deps.designs.design(request.project);
   if (!project) return fail(404, 'project_not_found', 'No such design.');
   const names = await deps.designs.named(project.id);
@@ -92,7 +96,8 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
     value: {
       ...{ project, comments, decisions, sorted },
       version: version.value,
-      files: filesOf(read.value.files),
+      files: flatOf(filesOf(read.value.files)),
+      written: filesOf(read.value.files),
       names: new Map(names.map((v) => [v.id, v])),
       ...{ approved: approved.value, lapsed },
       all: request.all,
@@ -103,20 +108,24 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
 }
 
 /** The version's own files for the screens in the handoff; states.json without the others. */
-function designFiles({ files }: HandoffSource, { data, components }: HandoffParts): DesignText[] {
+function designFiles({ files, written }: Source, { data, components }: HandoffParts): Files {
   const kept = new Set(data.screens.map((s) => s.id));
-  const states = parsed<DesignStates>(files, 'states.json');
-  const screens = Object.fromEntries(Object.entries(states.screens).filter(([id]) => kept.has(id)));
+  const states = parsed<DesignStates | null>(written, 'states.json');
+  const screens = Object.fromEntries(Object.entries(states?.screens ?? {}).filter(([id]) => kept.has(id)));
+  const known = new Set(Object.keys(parsed<DesignStates>(files, 'states.json').screens));
   const isKept = (path: string) => {
-    if (path.startsWith('screens/')) return kept.has(path.slice('screens/'.length, -'.html'.length));
-    return !path.startsWith('components/') || components.has(path);
+    const read = flatPath(path);
+    const screen = /^screens\/(.+)\.html$/.exec(read)?.[1];
+    // Words may be written under the name of no screen.
+    if (screen !== undefined) return kept.has(screen) || !known.has(screen);
+    return !read.startsWith('components/') || components.has(read);
   };
-  return [...files]
-    .filter(([path]) => isKept(path))
-    .map(([path, text]) => ({
-      path: `design/${path}`,
-      text: path === 'states.json' && data.leftOut.length > 0 ? `${JSON.stringify({ screens }, null, 2)}\n` : text,
-    }));
+  const own = `${JSON.stringify({ screens }, null, 2)}\n`;
+  return new Map(
+    [...written]
+      .filter(([path]) => isKept(path))
+      .map(([path, text]) => [path, path === 'states.json' && data.leftOut.length > 0 ? own : text]),
+  );
 }
 
 export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): Promise<Outcome<Handoff>> {
@@ -129,9 +138,9 @@ export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): P
   const design = designFiles(source.value, parts);
   const { name } = parsed<DesignFile>(files, 'design.json');
   const rest = [
-    { path: 'preview.html', text: previewOf(deps.previewPage, parts.data, name, filesOf(design)) },
+    { path: 'preview.html', text: previewOf(deps.previewPage, parts.data, name, design) },
     { path: 'tokens.css', text: css },
-    ...design,
+    ...[...design].map(([path, text]) => ({ path: `design/${path}`, text })),
   ];
   const paths = ['README.md', 'handoff.json', ...rest.map((f) => f.path)];
   const data: HandoffData = { ...parts.data, files: paths };

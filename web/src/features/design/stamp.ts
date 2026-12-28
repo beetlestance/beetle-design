@@ -43,7 +43,9 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
     shown,
     design.tokens,
     page.styles,
-    ...(design.folders?.pages[screen.id] ? [design.folders.pages[screen.id]] : []),
+    ...(design.folders?.pages[screen.id]
+      ? [Object.values(design.folders.pages[screen.id] ?? {}).map((p) => [design.folders?.markup[p.html], p.content])]
+      : []),
   ];
 }
 

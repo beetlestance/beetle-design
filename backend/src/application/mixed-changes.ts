@@ -1,6 +1,7 @@
 /* The states whose approval does not hold and that components or pages did not change alone: which of
    those the screen draws, and what else changed (docs/system/designs.md#approving-components-and-pages).
    Someone approving such a part is offered these states with it. Nothing is stored. */
+import { isContentFor } from '@beetle-design/contracts/folders';
 import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { stateKey, type StateDecision } from '../domain/design-review.js';
 import { partKey } from '../domain/design-units.js';
@@ -50,7 +51,10 @@ async function foundOn(
       ['markup', any((path) => path === `screens/${screen}.html`)],
       ['pieces', loose.some((path) => after.files.has(path))],
       ['removed', loose.some((path) => !after.files.has(path))],
-      ['content', any((path) => path.startsWith('fixtures/') || path === 'content.schema.json')],
+      [
+        'content',
+        any((path) => (path.startsWith('fixtures/') && isContentFor(path, screen)) || path === 'content.schema.json'),
+      ],
       ['design', any((path) => path === 'design.json')],
       ['states', entry(before) !== entry(after)],
     ];

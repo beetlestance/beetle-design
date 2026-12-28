@@ -10,7 +10,7 @@ import {
   PROP_PREFIX,
   textKeyOf,
 } from '@beetle-design/contracts/attributes';
-import { isFolded } from '@beetle-design/contracts/folders';
+import { flatOf, isContentFor, isFolded } from '@beetle-design/contracts/folders';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -313,7 +313,8 @@ function readerOf(files: Files, parse: (text: string) => Element[], most = mostP
 }
 
 /** `parse` may answer from what it has read before; its elements are not changed here. */
-export function partsOf(files: Files, screen: string, parse = elementsOf): Parts {
+export function partsOf(written: Files, screen: string, parse = elementsOf): Parts {
+  const files = flatOf(written);
   const file = `screens/${screen}.html`;
   // A folder's parts are read together and drawn a state at a time, which is what the frame counts.
   const { parts, visit } = readerOf(files, parse, isFolded(files.get(file)) ? Infinity : mostPlaced);
@@ -330,7 +331,7 @@ export function whyNotLoading(parts: Parts, opens: string | undefined): string |
 
 /** How many screens place a component, also through others. */
 export const screensPlacing = (files: Files, component: string): number =>
-  [...files.keys()]
+  [...flatOf(files).keys()]
     .flatMap((path) => /^screens\/(.+)\.html$/.exec(path)?.[1] ?? [])
     .filter((screen) => partsOf(files, screen).components.has(component)).length;
 
@@ -356,7 +357,8 @@ export function changedFor(
   now: Files,
   { components, kinds }: Pick<Parts, 'components' | 'kinds'>,
 ): string[] {
-  const uses = (path: string) => isShared(path) || path === `screens/${screen}.html` || components.has(path);
+  const uses = (path: string) =>
+    (isShared(path) && isContentFor(path, screen)) || path === `screens/${screen}.html` || components.has(path);
   const paths = [...new Set([...before.keys(), ...now.keys()])].filter(uses);
   const drawn = (files: Files, path: string) => {
     const text = files.get(path);

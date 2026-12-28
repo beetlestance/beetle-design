@@ -1,5 +1,6 @@
 /* Notes for the builder (`builderNotes`) in a handoff: from the fields its screens show, each screen
    with the kinds its own content gives them. */
+import { contentOf } from '@beetle-design/contracts/folders';
 import { builderNotes, contentFields, type DesignHandoffResponse } from '@beetle-design/contracts';
 import type { Files, Parts } from './handoff-parts.js';
 
@@ -15,7 +16,7 @@ const json = (files: Files, path: string) => JSON.parse(files.get(path) ?? 'null
 /** The fields one screen shows: a key in a list's rows is the row's own field where there is one. */
 function fieldsOn(files: Files, schema: unknown, { screen, parts }: Shown) {
   const profile = screen.profiles.includes('ideal') ? 'ideal' : screen.profiles[0];
-  const all = contentFields(schema, json(files, `fixtures/${profile}.json`) ?? {});
+  const all = contentFields(schema, contentOf(files, { screen: screen.id, profile: profile ?? 'ideal' }) ?? {});
   const names = new Set(all.map((f) => f.name));
   const shown = new Set(
     parts.bound.map(({ list, key, full }) =>

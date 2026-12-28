@@ -2,6 +2,7 @@
    changed. It uses its own file, its states, the components it places, the style rules that can
    match them, the tokens those rules read and the content keys they bind. design.json is every
    screen's. A missed difference is worse than an extra one, so what cannot be judged counts. */
+import { contentOf as mergedContent, dataLists, flatOf, isContentFor } from '@beetle-design/contracts/folders';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
 import { leadsOf, markupTags, type Leads } from '@beetle-design/contracts/leads';
@@ -182,7 +183,7 @@ export interface Version {
   memo: Memo;
   sheet: () => Judged[];
   tokens: () => Map<string, string>;
-  /** Every fixture and the schema, parsed. */
+  /** Every fixture, a folder screen's content by layer, and the schema, parsed. */
   content: () => (readonly [string, unknown])[];
   /** Whether some markup of it may take where a press leads from content. */
   fedLinks: () => boolean;
@@ -205,7 +206,8 @@ function leadsIn(files: Files, memo: Memo): Leads {
   return leadsOf({ components, screens, css: cssOf(files) }, memo.tags);
 }
 
-export function readVersion(files: Files, memo: Memo = newMemo()): Version {
+export function readVersion(written: Files, memo: Memo = newMemo()): Version {
+  const files = flatOf(written);
   const version: Version = {
     files,
     memo,
@@ -242,17 +244,18 @@ function lackedLinks(version: Version, screen: string): string[] {
   if (fed.length === 0) return [];
   const entry = stateEntry(version, screen) as { profiles?: string[] } | undefined;
   const schema = jsonOf(version.memo, version.files.get('content.schema.json'));
-  const contents = (entry?.profiles ?? []).map((profile) => ({
-    fixture: jsonOf(version.memo, version.files.get(`fixtures/${profile}.json`)),
-    schema,
-  }));
+  const read = (path: string) => jsonOf(version.memo, version.files.get(path));
+  const lists = dataLists(version.files, screen);
+  const contents = (entry?.profiles ?? []).flatMap((profile) =>
+    lists.map((data) => ({ fixture: mergedContent(version.files, { screen, profile, data }, read), schema })),
+  );
   const lacked = fed.filter(({ read }) => contents.some((c) => valuesOf(c, read).includes(undefined)));
   return [...new Set(lacked.map(({ read }) => [...read.chain, read.key].join('.')))].sort();
 }
 
 /** What each content key the screen binds holds, in every fixture and in the schema. */
-function contentOf(version: Version, keys: readonly string[]): unknown[] {
-  const read = version.content();
+function contentOf(version: Version, screen: string, keys: readonly string[]): unknown[] {
+  const read = version.content().filter(([path]) => isContentFor(path, screen));
   return keys.map((key) => {
     const path = key.split('.');
     const inSchema = path.flatMap((part) => ['properties', part]);
@@ -325,7 +328,7 @@ export function madeOf(version: Version, screen: string): string {
     files.get('design.json') ?? null,
     stateEntry(version, screen) ?? null,
     [...drawn],
-    contentOf(version, keys),
+    contentOf(version, screen, keys),
     stylesOf(version, sources, elements),
   ]);
 }

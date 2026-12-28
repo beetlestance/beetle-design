@@ -1,6 +1,7 @@
 /* Picks: the next version made from a different direction for each of several screens. A file only
    one screen uses comes from that screen's direction. A file screens share is taken from whichever
    picked direction changed it, unless two changed it differently. By whole file, as ever. Pure. */
+import { flatOf, flatPath } from '@beetle-design/contracts/folders';
 import { withChanges, type DirectionChange } from './direction.js';
 import { differingScreens } from './screen-pair.js';
 import { partsOf, type Files } from './handoff-parts.js';
@@ -26,7 +27,7 @@ export interface Taken {
 /** The screens that place a component, in any of the versions. */
 function placing(path: string, versions: readonly Files[]): Set<string> {
   const users = new Set<string>();
-  for (const files of versions)
+  for (const files of versions.map(flatOf))
     for (const file of files.keys()) {
       const screen = /^screens\/(.+)\.html$/.exec(file)?.[1];
       if (screen !== undefined && partsOf(files, screen).components.has(path)) users.add(screen);
@@ -36,9 +37,10 @@ function placing(path: string, versions: readonly Files[]): Set<string> {
 
 /** The one screen that uses a file; undefined when screens share it. */
 function ownerOf(path: string, versions: readonly Files[]): string | undefined {
-  const own = /^screens\/(.+)\.html$/.exec(path)?.[1];
-  if (own !== undefined || !path.startsWith('components/')) return own;
-  const users = placing(path, versions);
+  const read = flatPath(path);
+  const own = /^screens\/(.+)\.html$/.exec(read)?.[1];
+  if (own !== undefined || !read.startsWith('components/')) return own;
+  const users = placing(read, versions);
   return users.size === 1 ? [...users][0] : undefined;
 }
 

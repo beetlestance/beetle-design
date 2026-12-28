@@ -48,7 +48,10 @@ export function stateAddress(shown: Shown, screen: PreviewData['screens'][number
 function pageOf(data: PreviewData, screen: string, state: string, profile: string) {
   const page = data.pages?.[screen]?.[state];
   if (!page) return { html: data.html[screen] ?? '', fixture: data.fixtures[profile] ?? {} };
-  return { html: page.html, fixture: mergeContent((page.content[profile] ?? []).map((name) => data.layers?.[name])) };
+  return {
+    html: data.markup?.[page.html] ?? '',
+    fixture: mergeContent((page.content[profile] ?? []).map((name) => data.layers?.[name])),
+  };
 }
 
 export function payloadOf(data: PreviewData, { screen, state, skin, profile }: Shown, key: number): LoadPayload {

@@ -122,6 +122,14 @@ export function unionOf(files: Files, screen: string, states: readonly FolderSta
 export const idsIn = (text: string): string[] =>
   [...text.matchAll(/\sdata-id\s*=\s*["']([^"']+)["']/g)].map((m) => m[1] as string);
 
+/** The ids the other files of the same folder screen write; none for any other file. */
+export function idsBeside(files: Files, path: string): string[] {
+  const folder = /^screens\/[a-z0-9-]+\//.exec(path)?.[0];
+  if (folder === undefined) return [];
+  const others = [...files.keys()].filter((p) => p !== path && p.startsWith(folder) && p.endsWith('.html'));
+  return others.flatMap((p) => idsIn(files.get(p) ?? ''));
+}
+
 /** The file of a folder screen that writes the element; the path itself for any other file, and for an
     element no file writes. */
 export function fileHolding(files: Files, path: string, id: string): string {
@@ -140,6 +148,9 @@ function sourceOf(files: Files, path: string): string {
 }
 
 const TYPES: Record<string, string> = { svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png' };
+
+/** The path is a picture kept as base64, since a design's files are text. */
+export const isBase64 = (path: string): boolean => /^(design\/)?assets\/.+\.(webp|png)$/.test(path);
 
 /** A picture as an address the page can draw by itself. Only SVG is text; the others are base64. */
 function pictureOf(files: Files, path: string): string {

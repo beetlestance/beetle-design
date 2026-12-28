@@ -130,7 +130,10 @@
                   "maxLength": 100,
                   "description": "Where a press goes: a screen, screen.state, back, or prop:name."
                 },
-                "move": { "type": "string", "maxLength": 100 },
+                "move": {
+                  "type": "string",
+                  "maxLength": 100
+                },
                 "opens": {
                   "type": "string",
                   "maxLength": 300,
@@ -140,6 +143,94 @@
                   "type": "string",
                   "maxLength": 60,
                   "description": "Literal text, cut to 60 characters."
+                }
+              }
+            }
+          },
+          "parts": {
+            "type": "array",
+            "description": "The other files of a screen kept as a folder, whose own index.html is file: each view and dialog with its elements.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "elements"],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "A workspace path, such as screens/inbox.html."
+                },
+                "elements": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "tag"],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                        "description": "An element's data-id within its file."
+                      },
+                      "tag": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "parent": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                        "description": "An element's data-id within its file."
+                      },
+                      "class": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "k": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "data-k, data-v or a data-bind key."
+                      },
+                      "each": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "use": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "The component a bd-use places."
+                      },
+                      "data": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "The content object a bd-use reads from."
+                      },
+                      "slot": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "The slot a bd-slot names."
+                      },
+                      "go": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "description": "Where a press goes: a screen, screen.state, back, or prop:name."
+                      },
+                      "move": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "opens": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "description": "What it opens: a data-id, or an address such as m1/mn."
+                      },
+                      "text": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "description": "Literal text, cut to 60 characters."
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -217,7 +308,10 @@
                   "maxLength": 100,
                   "description": "Where a press goes: a screen, screen.state, back, or prop:name."
                 },
-                "move": { "type": "string", "maxLength": 100 },
+                "move": {
+                  "type": "string",
+                  "maxLength": 100
+                },
                 "opens": {
                   "type": "string",
                   "maxLength": 300,
@@ -240,6 +334,104 @@
           }
         }
       }
+    },
+    "layouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "file", "elements"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A workspace path, such as screens/inbox.html."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "tag"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "tag": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "parent": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "class": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "k": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "data-k, data-v or a data-bind key."
+                },
+                "each": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "use": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The component a bd-use places."
+                },
+                "data": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The content object a bd-use reads from."
+                },
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The slot a bd-slot names."
+                },
+                "go": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
+                },
+                "move": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "opens": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What it opens: a data-id, or an address such as m1/mn."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Literal text, cut to 60 characters."
+                }
+              }
+            }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The classes its own <style> names."
+          }
+        }
+      },
+      "description": "The page frames screens place with <bd-use layout>."
     },
     "styles": {
       "type": "array",
@@ -293,7 +485,10 @@
         "additionalProperties": false,
         "required": ["name", "used"],
         "properties": {
-          "name": { "type": "string", "maxLength": 200 },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
           "used": {
             "type": "array",
             "maxItems": 100,
@@ -302,12 +497,23 @@
               "additionalProperties": false,
               "required": ["file", "line", "selector", "speeds"],
               "properties": {
-                "file": { "type": "string", "maxLength": 120 },
-                "line": { "type": "integer", "minimum": 1 },
-                "selector": { "type": "string", "maxLength": 200 },
+                "file": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "selector": {
+                  "type": "string",
+                  "maxLength": 200
+                },
                 "speeds": {
                   "type": "array",
-                  "items": { "type": "string" },
+                  "items": {
+                    "type": "string"
+                  },
                   "description": "The times and easings the rule gives it: a token's name, else what is written."
                 }
               }
@@ -325,11 +531,25 @@
         "additionalProperties": false,
         "required": ["id", "name", "start", "link"],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "start": { "type": "string", "description": "A screen, or screen.state." },
-          "goal": { "type": "string" },
-          "steps": { "type": "array", "items": { "type": "string" } },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "description": "A screen, or screen.state."
+          },
+          "goal": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "link": {
             "type": "string",
             "description": "The address that plays it, also on a phone; signing in is needed."
@@ -346,10 +566,22 @@
         "additionalProperties": false,
         "required": ["id", "name", "start"],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "start": { "type": "string", "description": "A screen, or screen.state." },
-          "places": { "type": "object", "additionalProperties": { "type": "string" } }
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "description": "A screen, or screen.state."
+          },
+          "places": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
         }
       },
       "description": "The actors of flows.json: who Play can be viewed as."
@@ -362,7 +594,10 @@
         "additionalProperties": false,
         "required": ["file", "components", "repeated", "examples"],
         "properties": {
-          "file": { "type": "string", "maxLength": 120 },
+          "file": {
+            "type": "string",
+            "maxLength": 120
+          },
           "components": {
             "type": "integer",
             "minimum": 0,
@@ -381,8 +616,15 @@
               "additionalProperties": false,
               "required": ["selector", "markup"],
               "properties": {
-                "selector": { "type": "string", "maxLength": 200 },
-                "markup": { "type": "string", "maxLength": 120, "description": "A file holding an element it matches." }
+                "selector": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "markup": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "A file holding an element it matches."
+                }
               }
             }
           }

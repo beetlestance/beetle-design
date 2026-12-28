@@ -1,6 +1,7 @@
 /* Agents' editing API for a design (D2 step 3): small reads (outline, one element, search, what
    changed) and edits by operation, all or none, as one checkpoint after the head they were
    written against. Screens an edit touches are locked to its holder (decision 006). */
+import { fileHolding, flatPath, idsBeside } from '@beetle-design/contracts/folders';
 import { setImmediate } from 'node:timers/promises';
 import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from '@beetle-design/contracts';
 import { applyOperations, screenOf, type DesignOperation } from '../domain/design-edit.js';
@@ -60,7 +61,7 @@ export async function readOutline(deps: EditDeps, at: Place, version: string) {
 function drawnAt(files: ReadonlyMap<string, string>, file: string, address: string) {
   const screen = screenOf(file);
   const found = screen === undefined ? undefined : partsOf(files, screen).addresses.get(address);
-  return found && { ...found, address };
+  return found && { file: fileHolding(files, found.file, found.id), id: found.id, address };
 }
 
 export async function readElement(
@@ -72,12 +73,12 @@ export async function readElement(
   const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
   const { files } = read.value;
-  const drawn = id.includes('/') ? drawnAt(files, file, id) : { file, id };
+  const drawn = id.includes('/') ? drawnAt(files, file, id) : { file: fileHolding(files, file, id), id };
   if (!drawn) return fail(404, 'element_not_found', `${file} has no element ${id}.`);
   const text = files.get(drawn.file);
   if (text === undefined || !drawn.file.endsWith('.html'))
     return fail(404, 'element_not_found', `No markup file ${drawn.file}.`);
-  const written = 'address' in drawn ? { screens: screensPlacing(files, drawn.file) } : {};
+  const written = 'address' in drawn ? { screens: screensPlacing(files, flatPath(drawn.file)) } : {};
   try {
     const value = { version: read.value.version.id, ...drawn, ...written, ...markupOf(text, drawn.id) };
     return { ok: true as const, value };
@@ -148,12 +149,12 @@ export interface Edit extends Place {
 
 /** The files with an id on every element, a file at a time. */
 async function withIds(files: readonly DesignText[], random: () => number): Promise<DesignText[]> {
-  const out: DesignText[] = [];
+  const all = new Map(files.map((f) => [f.path, f.text]));
   for (const { path, text } of files) {
-    out.push({ path, text: path.endsWith('.html') ? ensureIds(text, random).text : text });
+    if (path.endsWith('.html')) all.set(path, ensureIds(text, random, idsBeside(all, path)).text);
     await setImmediate();
   }
-  return out;
+  return [...all].map(([path, text]) => ({ path, text }));
 }
 
 /** Creates a design from an agent's or a person's files: a new project named as its design.json
