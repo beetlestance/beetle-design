@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { useLeaving } from './motion.js';
+import { useComeAndGo } from './motion.js';
 import { isRow, Row, type MenuEntry, type MenuRow } from './MenuRows.js';
 
 /** Which row takes focus as a card opens: the chosen one or the first, the last, or none. A card the
@@ -125,7 +125,7 @@ export function MenuCard(props: CardProps) {
   const own = useRef<HTMLDivElement>(null);
   const card = props.cardRef ?? own;
   useCard(card, props.place, props.start);
-  useLeaving(card);
+  useComeAndGo(card, 'menu');
   const onKeyDown = useKeys(onClose, card);
   const icons = entries.filter(isRow).some((e) => e.icon !== undefined);
   const pick = (row: MenuRow, element: HTMLElement) => {

@@ -1,7 +1,10 @@
 import '../../app/workbenchStyles.js';
 /* A design's route: asks for its versions and the files of the one shown, then draws Matrix,
    Review or Checks. */
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useRoutes, useSearchParams, type Location } from 'react-router-dom';
+import { NotFound } from '../../app/NotFound.js';
+import { Held } from '../../components/Held.js';
+import { ViewPressed } from '../sides/pressed.js';
 import { signInCode } from '../../app/account.js';
 import { ApiError } from '../../app/api.js';
 import { Banner } from '../../components/Banner.js';
@@ -20,13 +23,13 @@ import { useCoverage } from './useCoverage.js';
 import { useKeptForDesign } from './useKeptForDesign.js';
 import { ChangedContext, ComponentChanges } from './changed/context.js';
 import { useChanged } from './changed/useChanged.js';
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { useJustUpdated } from './useJustUpdated.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { askedVersion, designPath } from './view.js';
 import type { ReadyWorkspace, Workspace } from './workspace.js';
-import { useBreakEnds } from './breaking/store.js';
+import { useBreakEnds, useContents } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { OlderVersion } from './OlderVersion.js';
 import { askedId, DRAFT, isOlder } from './versions.js';
@@ -85,21 +88,43 @@ function useWorkspace(project: string) {
   return { workspace, design: shown.design, files: shown.files };
 }
 
-/** Keep only the scroll coordinates. Leaving the grid unmounts every preview
-    before Review or Checks starts drawing. */
-function Views({ workspace, view }: { workspace: ReadyWorkspace; view: View }) {
-  const position = useRef({ version: '', top: 0, left: 0 });
-  if (view === 'matrix') return <DesignMatrix workspace={workspace} position={position} />;
-  if (view === 'review') return <DesignReview workspace={workspace} />;
-  return <DesignChecksScreen workspace={workspace} />;
+/** Where the Matrix was scrolled to, which is all that is kept of it. */
+type Position = RefObject<{ version: string; top: number; left: number }>;
+
+/** The views by their address under `design`, at whichever location they are asked at. */
+function Views({
+  workspace,
+  position,
+  location,
+}: {
+  workspace: ReadyWorkspace;
+  position: Position;
+  location: Location;
+}) {
+  return useRoutes(
+    [
+      { index: true, element: <DesignMatrix workspace={workspace} position={position} /> },
+      { path: 'checks', element: <DesignChecksScreen workspace={workspace} /> },
+      { path: 'screens/:screen', element: <DesignReview workspace={workspace} /> },
+      { path: '*', element: <NotFound /> },
+    ],
+    location,
+  );
 }
 
-function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
+const viewAt = (pathname: string): View => {
+  const [, under = ''] = /\/design\/?(.*)$/.exec(pathname) ?? [];
+  if (under.startsWith('screens/')) return 'review';
+  return under.startsWith('checks') ? 'checks' : 'matrix';
+};
+
+function Loaded({ workspace, position, location }: { workspace: Workspace; position: Position; location: Location }) {
   const [prefs] = useViewPrefs();
+  const view = viewAt(location.pathname);
   if (workspace.design)
     return (
       <>
-        <Views view={view} workspace={{ ...workspace, design: workspace.design }} />
+        <Views {...{ position, location }} workspace={{ ...workspace, design: workspace.design }} />
         {workspace.older ? <OlderVersion workspace={workspace} /> : <SidesUnknown />}
       </>
     );
@@ -159,7 +184,7 @@ function Waiting(props: { project: string; error: Error | null; pending: boolean
   const missing = error !== null && codeOf(error) === 'project_not_found';
   return (
     <Chrome>
-      <main className={`dz-stage is-waiting surround-${surround}`}>
+      <main className={`dz-stage is-waiting surround-${surround}`} data-pending={pending || undefined}>
         <div className="stage-note">
           {slow && (
             <Message role="status" going="Opening">
@@ -202,10 +227,13 @@ function Compared({ workspace, children }: { workspace: Workspace; children: Rea
   );
 }
 
-function Design({ project, view }: { project: string; view: View }) {
+function Design({ project }: { project: string }) {
+  const position = useRef({ version: '', top: 0, left: 0 });
   const { workspace, design, files } = useWorkspace(project);
   const { both } = useSides();
   useBreakEnds(workspace?.design);
+  // Checks asks what every screen shows: worked out ahead, while there is nothing else to do.
+  useContents(workspace?.design);
   const error = design.error ?? files.error;
   const signIn = signInCode(error);
   if (signIn)
@@ -222,12 +250,16 @@ function Design({ project, view }: { project: string; view: View }) {
   return (
     <>
       {workspace ? (
-        <div className={both ? 'rv dz has-sides' : 'rv dz'}>
-          <Compared workspace={workspace}>
-            <Loaded workspace={workspace} view={view} />
-          </Compared>
+        <Compared workspace={workspace}>
+          <Held id={viewAt} chosen={ViewPressed}>
+            {(location) => (
+              <div className={both ? 'rv dz has-sides' : 'rv dz'}>
+                <Loaded {...{ workspace, position, location }} />
+              </div>
+            )}
+          </Held>
           {workspace.coverage.runner}
-        </div>
+        </Compared>
       ) : (
         <Waiting project={project} error={error} pending={design.isPending} failed={failed} />
       )}
@@ -255,12 +287,12 @@ function NotRead({ error, onRetry }: { error: Error; onRetry: () => void }) {
   );
 }
 
-export function DesignScreen({ view }: { view: View }) {
+export function DesignScreen() {
   const { project = '' } = useParams();
   const [params] = useSearchParams();
   return (
     <SidesProvider key={project} project={project} side="design" params={params}>
-      <Design project={project} view={view} />
+      <Design project={project} />
     </SidesProvider>
   );
 }

@@ -1,8 +1,8 @@
 /* The right panel of a component or a sheet: what uses it, its comments and, while it is compared
    with an earlier version, what looks different, as tabs. */
 import { useState, type ReactNode } from 'react';
+import { shift } from '../../components/motion.js';
 import type { Anchor } from '../../../frame/protocol.js';
-import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
@@ -113,7 +113,7 @@ function UsesTab(props: Parameters<typeof PageUses>[0] & { tabs: ReactNode; onCl
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(onClose)}
+          onClick={() => shift(onClose)}
           {...tip('Close the panel')}
         >
           <span aria-hidden="true">×</span>

@@ -1,7 +1,7 @@
 /* The head of Review's right panel, on either side: Comments and Findings; on a component, Uses
    and Comments; and Changes while either is compared with an earlier version. The one on view is
    selected. */
-import { moved } from '../../components/motion.js';
+import { Mark } from '../../components/motion.js';
 
 export type PanelTab = 'uses' | 'comments' | 'findings' | 'changes';
 
@@ -32,8 +32,9 @@ export function PanelTabs(props: {
             type="button"
             className="tab pt-tab"
             aria-current={props.tab === tab.id}
-            onClick={() => props.tab !== tab.id && moved(() => props.onTab(tab.id))}
+            onClick={() => props.tab !== tab.id && props.onTab(tab.id)}
           >
+            {props.tab === tab.id && <Mark id="panel-mark" line />}
             {tab.count || (tab.id === 'findings' && tab.count === 0) ? `${tab.label} ${tab.count}` : tab.label}
           </button>
         ))}

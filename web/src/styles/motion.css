@@ -1,6 +1,6 @@
-/* How things move. Colour answers a press at once; what opens comes from where it belongs and leaves
-   sooner than it came; what is chosen slides to its new place. Nothing moves with reduced motion.
-   Moves between states are components/motion.ts's view transitions. */
+/* How things move. Colour answers a press at once. What is chosen slides, panels, menus and dialogs
+   come and go, and the board glides: all of that is components/motion.tsx. Nothing else moves, and
+   nothing at all with reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   :where(button, a, input, select, [role='button'], [role='tab']) {
     transition:
@@ -18,18 +18,6 @@
       background-color var(--motion-short) var(--motion-ease);
   }
 
-  .menu:popover-open {
-    animation: mv-menu var(--motion-short) var(--motion-ease) backwards;
-  }
-  .dialog-scrim {
-    animation: mv-fade var(--motion-move) var(--motion-ease) backwards;
-  }
-  .dialog {
-    animation: mv-dialog var(--motion-move) var(--motion-ease) backwards;
-  }
-  .rv-composer {
-    animation: mv-card var(--motion-short) var(--motion-ease) backwards;
-  }
   :root[data-labels='on'][data-opening='labels'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before {
     animation: mv-strip var(--motion-move) var(--motion-ease) backwards;
   }
@@ -37,7 +25,7 @@
     animation: mv-fade var(--motion-move) var(--motion-ease) backwards;
   }
 }
-/* The copy of what closed (components/motion.ts). */
+/* The copy of what closed (components/motion.tsx). */
 .is-leaving,
 .is-leaving *,
 .is-leaving::before {
@@ -50,240 +38,29 @@
   display: flex;
 }
 
-/* A change is one move: the whole page is captured, the drawn design with it, and every part moves
-   on one clock. components/motionParts.ts names the parts and marks them: `changed` says something
-   else than it did, `kept` is there before and after, `bar` and `panel` are surfaces. What is the
-   same does not fade; what differs fades through, so two are never read at once. */
-::view-transition {
-  pointer-events: none;
+/* Behind the words of what is chosen, and the only thing that says so: it slides (components/motion.tsx).
+   A line under a tab of the right panel is the same, drawn thin. */
+:is(.tab-list .tab, .seg button).has-mark {
+  position: relative;
+  isolation: isolate;
 }
-:root:active-view-transition [data-vt]:is(.rv-path, .rv-bar, .rv-dock, .dz-rail, .mx-panel, .rv-comments) {
+:is(.tab-list .tab, .seg button).has-mark:is([aria-pressed='true'], [aria-selected='true']),
+:is(.tab-list .tab, .seg button).has-mark:is([aria-pressed='true'], [aria-selected='true']):not(:disabled):hover {
+  background: none;
   box-shadow: none;
 }
-
-/* What is chosen: only its mark slides. The words stay, so the mark is drawn apart from them while
-   it moves. No control's own transition runs meanwhile, or the old mark is seen fading behind. */
-:root:active-view-transition :is(.tab-list .tab, .sd-toggle .seg button, .pt-scope button, .rv-dock .seg button) {
-  transition: none !important;
-}
-:root:active-view-transition
-  :is(
-    .tab-list .tab[aria-selected='true'],
-    .sd-toggle .seg button[aria-pressed='true'],
-    .pt-scope button[aria-pressed='true'],
-    .rv-dock [aria-label='A press on the page'] button[aria-pressed='true']
-  ) {
-  position: relative;
-  background: none !important;
-  box-shadow: none !important;
-}
-:root:active-view-transition
-  :is(
-    .tab-list .tab[aria-selected='true'],
-    .sd-toggle .seg button[aria-pressed='true'],
-    .pt-scope button[aria-pressed='true'],
-    .rv-dock [aria-label='A press on the page'] button[aria-pressed='true']
-  )::before {
-  content: '';
+.mv-mark {
   position: absolute;
+  z-index: -1;
   inset: 0;
-  border-radius: inherit;
   background: var(--color-press);
   box-shadow: var(--edge-field);
+  pointer-events: none;
 }
-:root:active-view-transition .tab-list .tab[aria-selected='true']::before {
-  view-transition-name: view-mark;
-}
-:root:active-view-transition .sd-toggle .seg button[aria-pressed='true']::before {
-  view-transition-name: side-mark;
-}
-:root:active-view-transition .pt-scope button[aria-pressed='true']::before {
-  view-transition-name: scope-mark;
-}
-:root:active-view-transition .rv-dock [aria-label='A press on the page'] button[aria-pressed='true']::before {
-  view-transition-name: mode-mark;
-}
-:root:active-view-transition .rv-comments .pt-head .tab.pt-tab[aria-current='true']::after {
-  view-transition-name: panel-mark;
-}
-
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: var(--motion-move);
-  animation-timing-function: var(--motion-ease);
-}
-::view-transition-group(view-mark),
-::view-transition-group(side-mark),
-::view-transition-group(scope-mark),
-::view-transition-group(mode-mark),
-::view-transition-group(panel-mark) {
-  animation-duration: var(--motion-short);
-}
-/* The mark takes its new width with the slide, and does not fade on the way. */
-::view-transition-old(view-mark),
-::view-transition-old(side-mark),
-::view-transition-old(scope-mark),
-::view-transition-old(mode-mark),
-::view-transition-old(panel-mark) {
-  animation: none;
-  opacity: 0;
-}
-::view-transition-new(view-mark),
-::view-transition-new(side-mark),
-::view-transition-new(scope-mark),
-::view-transition-new(mode-mark),
-::view-transition-new(panel-mark) {
-  height: 100%;
-  animation: none;
-}
-
-/* A surface is drawn by its group and holds still: it takes its new size with what is on it
-   unstretched, and only that fades. */
-::view-transition-group(.kept.bar),
-::view-transition-group(.kept.panel) {
-  overflow: clip;
-  border-radius: var(--space-24);
-  background: var(--color-float);
-  box-shadow: var(--shadow-float);
-}
-::view-transition-group(.kept.panel) {
-  border-radius: var(--radius-lg);
-}
-::view-transition-old(.bar),
-::view-transition-new(.bar),
-::view-transition-old(.panel),
-::view-transition-new(.panel),
-::view-transition-old(caption),
-::view-transition-new(caption) {
-  width: 100%;
-  height: 100%;
-  overflow: clip;
-  object-fit: none;
-  object-position: left top;
-}
-::view-transition-old(tools-bar),
-::view-transition-new(tools-bar) {
-  object-position: right top;
-}
-::view-transition-old(tool-dock),
-::view-transition-new(tool-dock) {
-  object-position: center;
-}
-::view-transition-old(.bar):only-child,
-::view-transition-new(.bar):only-child {
-  border-radius: var(--space-24);
-  box-shadow: var(--shadow-float);
-}
-::view-transition-old(.panel):only-child,
-::view-transition-new(.panel):only-child {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
-}
-/* A bar of two rows (frame.css). */
-@media (width < 1000px) {
-  ::view-transition-group(tool-dock),
-  ::view-transition-old(tool-dock),
-  ::view-transition-new(tool-dock) {
-    border-radius: var(--radius-lg);
-  }
-}
-
-/* What says the same as before: the new comes in over the old, which stays whole under it, so what
-   is alike holds still and what is not (a chosen row, a count) changes with the rest. */
-::view-transition-old(*),
-::view-transition-new(*) {
-  mix-blend-mode: normal;
-}
-::view-transition-old(.kept) {
-  animation-name: none;
-}
-::view-transition-new(.kept) {
-  animation-name: mv-over;
-}
-
-/* Something else in the same place: the old is gone before the new is read. */
-::view-transition-old(*):only-child,
-::view-transition-old(.changed) {
-  animation-name: mv-out;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-}
-::view-transition-new(*):only-child,
-::view-transition-new(.changed) {
-  animation-name: mv-in;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-}
-/* A panel that opens or closes in its view slides over the whole move, in step with what makes it
-   room. Between views it goes and comes with the rest. */
-:root:not([data-vt-view])::view-transition-new(side-panel):only-child {
-  animation: mv-panel var(--motion-move) var(--motion-ease) both;
-}
-:root:not([data-vt-view])::view-transition-old(side-panel):only-child {
-  animation: mv-panel-out var(--motion-move) var(--motion-ease) both;
-}
-::view-transition-new(view-mark):only-child,
-::view-transition-new(side-mark):only-child,
-::view-transition-new(scope-mark):only-child,
-::view-transition-new(mode-mark):only-child,
-::view-transition-new(panel-mark):only-child {
-  animation: mv-mark var(--motion-move) var(--motion-ease) both;
-}
-
-/* `translate` and `scale`, which leave a part's own `transform` in place. */
+/* `translate`, which leaves a part's own `transform` in place. */
 @keyframes mv-fade {
   from {
     opacity: 0;
-  }
-}
-@keyframes mv-over {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes mv-out {
-  45%,
-  to {
-    opacity: 0;
-  }
-}
-@keyframes mv-in {
-  from,
-  30% {
-    opacity: 0;
-  }
-}
-@keyframes mv-menu {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-    scale: 0.98;
-  }
-}
-@keyframes mv-dialog {
-  from {
-    opacity: 0;
-    translate: 0 8px;
-    scale: 0.98;
-  }
-}
-@keyframes mv-card {
-  from {
-    opacity: 0;
-    translate: 0 4px;
-  }
-}
-@keyframes mv-panel {
-  from {
-    opacity: 0;
-    translate: 16px 0;
-  }
-}
-@keyframes mv-panel-out {
-  to {
-    opacity: 0;
-    translate: 16px 0;
   }
 }
 @keyframes mv-strip {
@@ -292,9 +69,16 @@
     translate: 0 -16px;
   }
 }
-@keyframes mv-mark {
-  from,
-  60% {
-    opacity: 0;
-  }
+
+/* A view and the one that replaces it (components/Held.tsx): at rest neither has a box. */
+.held {
+  display: contents;
+}
+.held.is-over {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: var(--color-bg);
 }

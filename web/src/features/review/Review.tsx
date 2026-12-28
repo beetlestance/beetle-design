@@ -51,7 +51,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
         <PathBar project={known.name} />
         <ScreenTabs talk={review && <TalkButtons why="the revision is on its way" />} />
       </header>
-      <main id="review-main" className="rv-main" aria-label="Screenshot">
+      <main id="review-main" className="rv-main" aria-label="Screenshot" data-pending={query.isPending || undefined}>
         <h1 className="sr-only">{known.name}</h1>
         <StageNote surround={review ? prefs.surround : 'dark'}>
           {slow && (

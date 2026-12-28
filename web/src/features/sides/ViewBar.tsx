@@ -1,11 +1,12 @@
 /* The top bar's second pill, the same on both sides: the side, the views, comments and findings,
    then the theme and Help. */
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { useReadOnly } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
-import { moved } from '../../components/motion.js';
+import { Mark } from '../../components/motion.js';
 import { ThemeButton } from '../../components/Theme.js';
 import { HelpMenu } from '../review/help/HelpMenu.js';
+import { ViewPressed } from './pressed.js';
 import { SideToggle, type Place } from './SideToggle.js';
 import { TalkButtons } from './TalkButtons.js';
 
@@ -22,6 +23,8 @@ export function ViewBar<V extends string>(props: {
   talk?: ReactNode;
 }) {
   const { place, views, view, onView, main, onGuide, talk } = props;
+  const pressed = useContext(ViewPressed);
+  const chosen = views.find(([id]) => id === pressed)?.[0] ?? view;
   const readOnly = useReadOnly();
   return (
     <div className="rv-bar">
@@ -33,12 +36,13 @@ export function ViewBar<V extends string>(props: {
               key={id}
               type="button"
               role="tab"
-              aria-selected={view === id}
+              aria-selected={chosen === id}
               aria-controls={main}
-              className="tab"
+              className="tab has-mark"
               {...tip(title)}
-              onClick={() => view !== id && moved(() => onView(id))}
+              onClick={() => chosen !== id && onView(id)}
             >
+              {chosen === id && <Mark id="view-mark" />}
               {name}
             </button>
           ))}

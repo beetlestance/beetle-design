@@ -3,7 +3,6 @@
    ready, and again when that changes. Only messages from this frame, well formed and answering
    the latest load, are heard. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { onceCaptured } from '../../components/motionHold.js';
 import {
   anchorKey,
   parseFromFrame,
@@ -258,7 +257,7 @@ function useFocusBack(frame: RefObject<HTMLIFrameElement | null>, running: boole
 const waited = (frame: RefObject<HTMLIFrameElement | null>, waits: boolean) =>
   frame.current?.toggleAttribute('data-pending', waits);
 
-/** Draws what is asked for with the render that asks, so that a move sees at once that it waits. */
+/** Draws what is asked for with the render that asks; `data-pending` says it has not been answered. */
 function useDraws(
   props: LiveFrameProps,
   frame: RefObject<HTMLIFrameElement | null>,
@@ -266,9 +265,7 @@ function useDraws(
 ) {
   useLayoutEffect(() => void (props.inert || waited(frame, true)), []);
   useLayoutEffect(() => {
-    // A page already on screen waits for a move to capture it (motionHold.ts).
-    if (frame.current?.hasAttribute('data-pending')) send.current();
-    else onceCaptured(() => send.current());
+    send.current();
   }, [props.payload, props.turn, props.replay !== undefined]);
 }
 

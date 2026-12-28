@@ -1,6 +1,6 @@
 /* The right panel for comments on screens that are gone: each under its old name, with the agent's
    note, how the screenshot was, and Resolve or Reopen. */
-import { moved } from '../../components/motion.js';
+import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
 import { ResolvedFold } from '../../components/Fold.js';
@@ -61,7 +61,7 @@ export function GonePanel(props: PanelProps) {
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(onClose)}
+          onClick={() => shift(onClose)}
           {...tip('Close the panel (Escape)')}
         >
           <span aria-hidden="true">×</span>

@@ -29,8 +29,8 @@ export function useFit(width: number, height: number, across?: number, gap = GAP
       const next = { width: (all - gap * (n - 1)) / n, height: high };
       setSpace((was) => (was.width === next.width && was.height === next.height ? was : next));
     };
-    // Read with every draw as well: no observer is told while a move holds the page still, and the
-    // board must have its new size before it is captured.
+    // Read with every draw as well, so that the board has its new size in the draw that makes it
+    // room, which is what it glides from.
     take(roomOf(stage));
     const watch = new ResizeObserver(([entry]) => entry && take(entry.contentRect));
     watch.observe(stage);

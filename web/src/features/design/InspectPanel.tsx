@@ -1,11 +1,11 @@
 /* The right panel while inspecting: nothing chosen, the way to choose; a part chosen, what it is,
    where it is and how it is drawn. A press on a line copies its value. */
 import { useState } from 'react';
+import { shift } from '../../components/motion.js';
 import type { PartDetail, PartRef, PartRow } from '../../../frame/parts-protocol.js';
 import { GROUPS } from '../../../frame/parts-protocol.js';
 import { anchorKey } from '../../../frame/protocol.js';
 import { copyText } from '../../app/files.js';
-import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
@@ -170,7 +170,7 @@ export function InspectPanel(
     <section className="rv-comments dz-comments ins" aria-label="Inspect">
       <div className="thread-head">
         <h2>Inspect</h2>
-        <button type="button" className="icon-btn panel-x" aria-label="Close the panel" onClick={() => moved(onHide)}>
+        <button type="button" className="icon-btn panel-x" aria-label="Close the panel" onClick={() => shift(onHide)}>
           <span aria-hidden="true">×</span>
         </button>
       </div>

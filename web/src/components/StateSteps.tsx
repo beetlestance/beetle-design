@@ -2,7 +2,6 @@
    the states one by one. Styles: styles/tree.css. */
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
-import { moved } from './motion.js';
 
 export interface Steps {
   /** The place on view; below zero when what is on view is not one of them, and only how many
@@ -36,7 +35,7 @@ function Step({ way, to, onStep, noun, keyless }: StepProps) {
       // The hover label's hint cannot hold brackets, so they are dropped from the name.
       {...tip(to ? `${way}: ${to.replace(/[()]/g, '')}${key}` : `${way} ${noun}${key}`)}
       disabled={to === undefined}
-      onClick={() => moved(() => onStep(next ? 1 : -1))}
+      onClick={() => onStep(next ? 1 : -1)}
     >
       <Icon name={next ? 'next' : 'prev'} />
     </button>

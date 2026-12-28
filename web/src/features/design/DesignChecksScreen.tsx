@@ -12,6 +12,7 @@ import { breakProblems } from './breakUi/breakProblems.js';
 import { DesignRun } from './breakUi/DesignRun.js';
 import { useRows } from './breakUi/rows.js';
 import { isGoing } from './breaking/findings.js';
+import { useContents } from './breaking/store.js';
 import { SortedList } from './breakUi/SortedList.js';
 import { checkProblems } from './checkProblems.js';
 import { foundIn, resultOf, retry } from './checkStore.js';
@@ -144,11 +145,15 @@ const OWN_ROWS = [
 const ownRows = (problems: readonly DesignProblem[]): ScreenRef[] =>
   OWN_ROWS.filter((row) => problems.some((p) => p.screen === row.id));
 
+const waitsFor = (done: boolean) => (done ? undefined : true);
+
 export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace }) {
   const [params, change] = useQueryChange();
   const plan = useCheckPlan(workspace);
   const rows = useRows(workspace);
   const { design } = workspace;
+  // Break UI's part of the list comes once every screen is worked out, which the view waits for.
+  const worked = useContents(design, true);
   const ofComponents = useComponentProblems(design);
   // Styles in use shows the link's theme, else the design's of the reader's own.
   const inUse = useInUse(design, plan, lookOf(design, params, useTheme()).skin.id);
@@ -165,7 +170,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   return (
     <>
       <DesignTop workspace={workspace} view="checks" />
-      <main id="design-main" className="ck" aria-label="Checks">
+      <main id="design-main" className="ck" aria-label="Checks" data-pending={waitsFor(worked)}>
         <h1 className="sr-only">{`${workspace.answer.project.name}: Checks`}</h1>
         <p className="sr-only" role="status">
           {plan.finished && inUse.done ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}

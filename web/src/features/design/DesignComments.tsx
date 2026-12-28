@@ -1,7 +1,7 @@
 /* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
+import { shift } from '../../components/motion.js';
 import { personOf } from '../../app/people.js';
-import { moved } from '../../components/motion.js';
 import { ApproveFoot, ApprovingContext } from '../../components/ApproveFoot.js';
 import { EndedApproval } from '../../components/EndedApproval.js';
 import { when } from '../home/when.js';
@@ -325,7 +325,7 @@ export function DesignComments(
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(() => reviewing.setPanel('none'))}
+          onClick={() => shift(() => reviewing.setPanel('none'))}
           {...tip('Close the panel (t)')}
         >
           <span aria-hidden="true">×</span>

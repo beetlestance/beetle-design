@@ -43,15 +43,13 @@
   color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
-.rv-comments .pt-head .tab.pt-tab[aria-current='true']::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+.rv-comments .pt-head .pt-tab > .mv-mark {
+  top: auto;
+  z-index: 0;
   height: 2px;
   border-radius: var(--radius-4);
   background: var(--color-ink);
+  box-shadow: none;
 }
 
 /* Screen or State: with no first line it has the row to itself. */

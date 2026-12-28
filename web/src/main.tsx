@@ -21,11 +21,14 @@ import './styles/uploads.css';
 import './styles/styles-in-use.css';
 import './styles/motion.css';
 import { App } from './app/App.js';
+import { MotionRoot } from './components/motion.js';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The page has no #root element.');
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <MotionRoot>
+      <App />
+    </MotionRoot>
   </StrictMode>,
 );
