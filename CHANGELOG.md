@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.85.0
 
 - The app was compared with its approved design again, and what differed was brought back to it:
   spacing, sizes, colours and icons in Review, Compare, Checks, Break UI, Play, Variants, Inspect,
