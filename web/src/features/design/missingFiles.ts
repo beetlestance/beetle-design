@@ -39,7 +39,7 @@ function assemble(answer: DesignFilesResponse, texts: Map<string, string>): Desi
   const { version, reused } = answer;
   if (!reused) return answer;
   const files = [...answer.files];
-  if (files.length + reused.length > 600) return;
+  if (files.length + reused.length > 2000) return;
   for (const f of files) texts.set(f.sha256, f.text);
   for (const ref of reused) {
     const text = texts.get(ref.sha256);

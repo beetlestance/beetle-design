@@ -228,7 +228,7 @@
           },
           "by": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 2000,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -247,7 +247,7 @@
           },
           "needs": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 2000,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -290,7 +290,7 @@
           },
           "by": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 2000,
             "items": {
               "type": "object",
               "additionalProperties": false,

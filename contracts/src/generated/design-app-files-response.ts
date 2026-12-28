@@ -42,7 +42,7 @@ export const designAppFilesResponseSchema = {
     },
     "files": {
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 2000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -68,7 +68,7 @@ export const designAppFilesResponseSchema = {
     },
     "known": {
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 2000,
       "description": "Of the checksums sent, those a named version has. One that is not listed is from none.",
       "items": {
         "type": "object",

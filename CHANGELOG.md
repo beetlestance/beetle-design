@@ -24,6 +24,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   it shows all of it.
 - The sample design, Mossy, is laid out this way and looks the same. A new installation gets it; others keep
   the sample they have. Its state with a comment open, which did not load, now shows a comment box.
+- A design may hold 2,000 files, from 600, and one save 2,000 changes, from 200; 4 MiB together as before.
 - `data-vars` gives styles sample numbers from the content, such as a card's position.
 - The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
 - Going from Implementation back to Design swaps the two, as the other way does. After a change of tab in Design,

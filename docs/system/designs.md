@@ -373,7 +373,7 @@ refused as any stale save is.
 
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
-- Only the paths above; at most 600 files, 256 KiB each, 4 MiB together, UTF-8.
+- Only the paths above; at most 2000 files, 256 KiB each, 4 MiB together, UTF-8.
 - `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.
 - Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the

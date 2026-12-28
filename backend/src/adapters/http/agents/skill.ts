@@ -188,7 +188,7 @@ Edit live:
 - \`read_outline\`, \`read_element\` only what you need, a small \`edit_design\`, check it, go on. Save early: every edit
   is a version of its own; \`name_version\` only when the work is ready for review.
 - To change a part everywhere, edit its component once; in one place only, its \`bd-use\` or the content it reads.
-- Pull files to disk only to rewrite many of them. Send each part as you finish it, at most 200 operations a request.
+- Pull files to disk only to rewrite many of them. Send each part as you finish it, at most 2000 operations a request.
 - On \`head_moved\`, read again and redo your edit on what is there now. Never overwrite another person's edit.
 
 Check what changed:
