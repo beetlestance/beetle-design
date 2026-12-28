@@ -259,19 +259,21 @@ const ON_PAGE: readonly Panel[] = ['comments', 'gone', 'none'];
 type On = 'screen' | 'component' | 'page';
 
 function panelsOn(on: On, comparing: boolean): readonly Panel[] {
-  if (on === 'component') return ON_COMPONENT;
   if (on === 'page') return ON_PAGE;
-  return comparing ? [...ON_SCREEN, 'changes'] : ON_SCREEN;
+  const panels = on === 'component' ? ON_COMPONENT : ON_SCREEN;
+  return comparing ? [...panels, 'changes'] : panels;
 }
 
-/** The panel the link names. Else a screen's comments, its changes while it is compared with an
-    earlier version, and a component's uses unless the link names one of its comments. */
+/** The panel the link names. Else a component's comments where the link names one of them; else
+    the changes of a screen or component compared with an earlier version; else a screen's comments
+    and a component's uses. */
 function panelOf(params: URLSearchParams, on: On): Panel {
   const comparing = params.has('against');
   const found = panelsOn(on, comparing).find((p) => p === params.get('panel'));
   if (found) return found;
-  if (on === 'component' && !params.has('comment')) return 'uses';
-  return on === 'screen' && comparing ? 'changes' : 'comments';
+  if (on === 'component' && params.has('comment')) return 'comments';
+  if (comparing && on !== 'page') return 'changes';
+  return on === 'component' ? 'uses' : 'comments';
 }
 
 /** The panel and the finding chosen in it, both in the link. Asking for a panel's list ends

@@ -614,6 +614,14 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   choice. Escape, or the dock's Compare again, returns. The dock has
   the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
   drawn out of sight so that what looks different is measured.
+- **Compare a component or a sheet**: the same two sides, with **Changes** as a third tab beside
+  Uses and Comments, on view when comparing starts. It lists **Looks different** alone. The two
+  boards are matched kind by kind, by component and variant (`boardLooks.ts`): the board's own cells,
+  headings and names are not counted, and each drawing is measured from its own corner, so a kind
+  that only moved is not listed. On a sheet the lines stand under their component's name. A line
+  outlines the element on both sides and scrolls the stage to it; `j` and `k` step through the lines
+  in place of the panel's list. While the link names no `sel`, the first line of the component it
+  names is chosen; else the first line, outlined without scrolling from that component.
 - **Variants**: the dock's Compare again, [above](#compare-on-variants).
 - **Findings** (the right panel's second tab; `?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in

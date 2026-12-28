@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Comparing a component or a sheet has the **Changes** tab: each thing that looks different,
+  outlined on Before and After and scrolled to, with `j` and `k` to step through. Parts that only
+  moved on the sheet are not counted.
 - While comparing a screen, **Looks different** stands above **Changed in the files** in the
   Changes tab. `j` and `k` follow that order, and the first line that looks different is chosen
   once both pages are measured.

@@ -1,5 +1,5 @@
-/* The head of Review's right panel, on either side: Comments and Findings, and Changes while a
-   design is compared with an earlier version; on a component, Uses and Comments. The one on view is
+/* The head of Review's right panel, on either side: Comments and Findings; on a component, Uses
+   and Comments; and Changes while either is compared with an earlier version. The one on view is
    selected. */
 export type PanelTab = 'uses' | 'comments' | 'findings' | 'changes';
 

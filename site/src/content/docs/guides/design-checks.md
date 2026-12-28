@@ -212,6 +212,9 @@ view and the one before it. Both are drawn live, side by side, with two lists:
 
 Press `j` and `k` to go through both lists; the element is outlined in both pages.
 
+A component, or a sheet of them, has the same **Changes** tab with **Looks different** alone. On a
+sheet each line stands under its component, and choosing one scrolls to it.
+
 ## Where it runs
 
 The checks, and Break UI, run in your browser and nothing is sent to the server, so the result is yours alone:

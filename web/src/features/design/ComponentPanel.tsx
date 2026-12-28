@@ -1,10 +1,12 @@
-/* The right panel of a component or a sheet: what uses it, and its comments, as tabs. */
-import { useState } from 'react';
+/* The right panel of a component or a sheet: what uses it, its comments and, while it is compared
+   with an earlier version, what looks different, as tabs. */
+import { useState, type ReactNode } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
+import { ChangesShell, LooksList, type Looked } from './ChangesPanel.js';
 import type { ComponentPage } from './componentSheets.js';
 import { variantSaid, type ComponentIndex, type ComponentUses, type Kind } from './componentUses.js';
 import { DesignComments } from './DesignComments.js';
@@ -84,6 +86,44 @@ function PageUses(props: { page: ComponentPage; name: string; index: ComponentIn
   });
 }
 
+/** Uses, Comments and, while comparing, Changes with how many there are. */
+function Tabs({ reviewing, changes }: { reviewing: Reviewing; changes: Looked | undefined }) {
+  const { panel, setPanel } = reviewing;
+  return (
+    <PanelTabs
+      uses
+      tab={panel === 'uses' || panel === 'changes' ? panel : 'comments'}
+      comments={unresolvedHere(reviewing)}
+      findings={undefined}
+      changes={changes && (changes.looks.items?.length ?? 0)}
+      onTab={(tab) => setPanel(tab === 'findings' ? 'comments' : tab)}
+    />
+  );
+}
+
+/** The Uses tab. */
+function UsesTab(props: Parameters<typeof PageUses>[0] & { tabs: ReactNode; onClose: () => void }) {
+  const { tabs, onClose, ...uses } = props;
+  return (
+    <section className="rv-comments dz-comments" aria-label="Uses">
+      <div className="thread-head">
+        {tabs}
+        <button
+          type="button"
+          className="icon-btn panel-x"
+          aria-label="Close the panel"
+          onClick={onClose}
+          {...tip('Close the panel')}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <PageUses {...uses} />
+      <ApproveFoot />
+    </section>
+  );
+}
+
 export function ComponentPanel(props: {
   workspace: ReadyWorkspace;
   page: ComponentPage;
@@ -93,18 +133,12 @@ export function ComponentPanel(props: {
   elements: Anchor[];
   /** While comparing. */
   byScreen?: boolean;
+  changes?: Looked | undefined;
 }) {
-  const { workspace, page, name, index, reviewing, elements } = props;
+  const { workspace, page, name, index, reviewing, elements, changes } = props;
   const { panel, setPanel, writing } = reviewing;
-  const tabs = (
-    <PanelTabs
-      uses
-      tab={panel === 'uses' ? 'uses' : 'comments'}
-      comments={unresolvedHere(reviewing)}
-      findings={undefined}
-      onTab={(tab) => setPanel(tab === 'uses' ? 'uses' : 'comments')}
-    />
-  );
+  const onClose = () => setPanel('none');
+  const tabs = <Tabs reviewing={reviewing} changes={changes} />;
   return (
     <>
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
@@ -116,23 +150,11 @@ export function ComponentPanel(props: {
           component={page.sheet ? 'sheet' : true}
         />
       )}
-      {panel === 'uses' && (
-        <section className="rv-comments dz-comments" aria-label="Uses">
-          <div className="thread-head">
-            {tabs}
-            <button
-              type="button"
-              className="icon-btn panel-x"
-              aria-label="Close the panel"
-              onClick={() => setPanel('none')}
-              {...tip('Close the panel')}
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-          <PageUses {...{ page, name, index }} byScreen={props.byScreen ?? false} />
-          <ApproveFoot />
-        </section>
+      {panel === 'uses' && <UsesTab {...{ page, name, index, tabs, onClose }} byScreen={props.byScreen ?? false} />}
+      {panel === 'changes' && changes && (
+        <ChangesShell tabs={tabs} onClose={onClose}>
+          <LooksList changes={changes} />
+        </ChangesShell>
       )}
       {writing.draft && <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />}
     </>

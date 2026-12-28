@@ -1,6 +1,6 @@
 /* The Changes tab of the right panel while comparing with an earlier version: what looks different
    on the state on view, then what differs in the files. */
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
@@ -49,8 +49,11 @@ function useKeptHeight(measured: boolean) {
   return ref;
 }
 
+/** What the list of what looks different reads; a component has no files listed, so no `files`. */
+export type Looked = Pick<Changes, 'looks' | 'files' | 'combo' | 'index' | 'select'>;
+
 /** What the two pages on view show differently, whatever changed it. */
-function LooksList({ changes }: { changes: Changes }) {
+export function LooksList({ changes }: { changes: Looked }) {
   const { looks, files, combo, index, select } = changes;
   const from = files?.length ?? 0;
   const { items = [] } = looks;
@@ -65,7 +68,14 @@ function LooksList({ changes }: { changes: Changes }) {
       </p>
       <ul ref={list}>
         {items.map((item, i) => (
-          <Item key={selOf(item, i)} item={item} current={from + i === index} onPick={() => select(from + i)} />
+          <Fragment key={selOf(item, i)}>
+            {item.group !== items[i - 1]?.group && (
+              <li className="dz-chgroup">
+                <h4>{item.group}</h4>
+              </li>
+            )}
+            <Item item={item} current={from + i === index} onPick={() => select(from + i)} />
+          </Fragment>
         ))}
       </ul>
     </section>
@@ -104,10 +114,9 @@ function quietLine({ files, looks, before }: Changes): string | undefined {
   return looks.items.length === 0 ? 'Nothing changed.' : undefined;
 }
 
-export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
-  const { changes, tabs, onClose } = props;
-  const { before } = changes;
-  const quiet = quietLine(changes);
+/** The tab's frame: the tabs and the way to close it, what is listed, and Approve's foot. */
+export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; children: ReactNode }) {
+  const { tabs, onClose, children } = props;
   return (
     <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
       <div className="thread-head">
@@ -122,6 +131,18 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {children}
+      <ApproveFoot />
+    </section>
+  );
+}
+
+export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
+  const { changes, tabs, onClose } = props;
+  const { before } = changes;
+  const quiet = quietLine(changes);
+  return (
+    <ChangesShell tabs={tabs} onClose={onClose}>
       {quiet !== undefined && (
         <p className="dz-quiet" role="status">
           {quiet}
@@ -129,7 +150,6 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
       )}
       {quiet === undefined && before && <LooksList changes={changes} />}
       {quiet === undefined && <FilesList changes={changes} />}
-      <ApproveFoot />
-    </section>
+    </ChangesShell>
   );
 }

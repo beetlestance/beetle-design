@@ -11,7 +11,7 @@ import { defaultState } from './usePlay.js';
 
 /** The page's own name; no screen of a design can take it. */
 const PAGE = 'bd component';
-const PAGE_FILE = `screens/${PAGE}.html`;
+export const BOARD_FILE = `screens/${PAGE}.html`;
 
 /** Kinds of a component drawn at once; the rest are only counted. */
 export const MOST_KINDS = 12;
@@ -274,16 +274,16 @@ export function partsOf({ design, kinds }: Staged): Anchor[] {
 }
 
 /** An element of the component's file as kind `k` draws it on the page. */
-export const onPage = (k: number, id: string): Anchor => ({ file: PAGE_FILE, id: `bdk${k}/${id}` });
+export const onPage = (k: number, id: string): Anchor => ({ file: BOARD_FILE, id: `bdk${k}/${id}` });
 
 /** A kind's own cell, which its label stands under. */
-export const cellOf = (k: number): Anchor => ({ file: PAGE_FILE, id: `bdw${k}` });
+export const cellOf = (k: number): Anchor => ({ file: BOARD_FILE, id: `bdw${k}` });
 
 /** A kind's own outermost element. */
-export const rootOfKind = (k: number): Anchor => ({ file: PAGE_FILE, id: `bdk${k}` });
+export const rootOfKind = (k: number): Anchor => ({ file: BOARD_FILE, id: `bdk${k}` });
 
 /** A component's part of a sheet, which its heading stands over. */
-export const sectionOf = (n: number): Anchor => ({ file: PAGE_FILE, id: `bdg${n}` });
+export const sectionOf = (n: number): Anchor => ({ file: BOARD_FILE, id: `bdg${n}` });
 
 /** The kind a cell or a use of the page stands for, and the element within it. */
 function drawnIn(kinds: Drawn[], id: string) {

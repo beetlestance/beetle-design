@@ -1,5 +1,6 @@
 /* A sheet's headings for a reader, where the page draws them (`componentBoard.ts`), what a heading
-   says of a component that shows nothing, and the way to the component the link names. */
+   says of a component that shows nothing, and the way to the component the link names or to the
+   change chosen while comparing. */
 import { useEffect, useRef, type Ref, type RefObject } from 'react';
 import { anchorKey, type Rect } from '../../../frame/protocol.js';
 import { labelOf, onPage, rootOfKind, sectionOf, type Group, type Staged } from './componentBoard.js';
@@ -28,6 +29,33 @@ export function useScrollTo(name: string | undefined, drawn: boolean): RefObject
     });
     return () => cancelAnimationFrame(soon);
   }, [name, drawn]);
+  return ref;
+}
+
+/** Brings the chosen change's outline into view; `of` names the choice, and is undefined where
+    there is none to go to. Only the stage is scrolled, never what clips a drawing. */
+export function useReveal(of: string | undefined, found: boolean): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (of === undefined || !found) return undefined;
+    let soon = 0;
+    // After a sheet has come to its component (useScrollTo).
+    soon = requestAnimationFrame(() => {
+      soon = requestAnimationFrame(() => {
+        const box = ref.current?.querySelector('.dz-box');
+        const stage = box?.closest('.dz-stage');
+        if (!box || !stage) return;
+        const [at, room] = [box.getBoundingClientRect(), stage.getBoundingClientRect()];
+        const across = at.left >= room.left && at.right <= room.right;
+        if (seen(box) && across) return;
+        stage.scrollBy?.({
+          top: at.top - room.top - Math.max(BAR, (room.height - at.height) / 2),
+          left: across ? 0 : at.left - room.left - Math.max(0, (room.width - at.width) / 2),
+        });
+      });
+    });
+    return () => cancelAnimationFrame(soon);
+  }, [of, found]);
   return ref;
 }
 
