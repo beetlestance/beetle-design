@@ -5,6 +5,7 @@ import type { Anchor, Hit, Rect, Revealed, Severity } from '../../../frame/proto
 import { BreakMarks } from './breakUi/BreakMarks.js';
 import type { NumberedMark } from './breakUi/marks.js';
 import type { Finding } from './breaking/findings.js';
+import { outlineOf, placedAt } from './outline.js';
 
 export interface Pin extends Hit {
   comment: string;
@@ -100,7 +101,8 @@ function Chosen({ frame, hit }: { frame: Frame; hit: Hit }) {
       <span
         className="dz-chosen"
         data-chosen={`${hit.fx} ${hit.fy}`}
-        style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
+        // With nothing of it seen, the comment box still has a place to stand by.
+        style={placedAt(outlineOf(r) ?? r, scale)}
       />
     )
   );
@@ -112,14 +114,40 @@ function Boxes({ frame, anchors }: { frame: Frame; anchors: Revealed[] }) {
   const places = (a: Revealed) =>
     (frame.rects[anchorKey(a)] ?? []).filter((_, i) => a.row === undefined || i === a.row);
   return anchors.flatMap((a) =>
-    places(a).map((r, i) => (
-      <span
-        key={`${anchorKey(a)} ${i}`}
-        className="dz-box"
-        aria-hidden="true"
-        style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
-      />
-    )),
+    places(a).map((r, i) => {
+      const seen = outlineOf(r);
+      const key = `${anchorKey(a)} ${i}`;
+      return seen && <span key={key} className="dz-box" aria-hidden="true" style={placedAt(seen, scale)} />;
+    }),
+  );
+}
+
+/** A found element's name, above it or, at the page's top, under it. */
+const Named = ({ r, scale, children }: { r: Rect; scale: number; children: string }) => (
+  <b className={r.y * scale < 28 ? 'is-under' : undefined}>{children}</b>
+);
+
+/** One place of a finding: outlined round what is seen, named by where the whole element is. */
+function FoundBox({ r, scale, tone, name }: { r: Rect; scale: number; tone: string; name: string | undefined }) {
+  const seen = outlineOf(r);
+  const label = name !== undefined && (
+    <Named r={r} scale={scale}>
+      {name}
+    </Named>
+  );
+  return (
+    <>
+      {seen && (
+        <span className={`dz-found ${tone}`} aria-hidden="true" style={placedAt(seen, scale)}>
+          {seen === r && label}
+        </span>
+      )}
+      {seen !== r && label && (
+        <span className="dz-found is-named" aria-hidden="true" style={placedAt(r, scale)}>
+          {label}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -130,16 +158,13 @@ function FoundBoxes({ frame, found }: { frame: Frame; found: Found[] }) {
   return order.flatMap((f, n) =>
     f.anchors.flatMap((a) =>
       (frame.rects[anchorKey(a)] ?? []).map((r, i) => (
-        <span
+        <FoundBox
           key={`${n} ${anchorKey(a)} ${i}`}
-          className={`dz-found is-${f.severity}${f.selected ? ' is-sel' : ''}`}
-          aria-hidden="true"
-          style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
-        >
-          {f.selected && i === 0 && (
-            <b className={r.y * scale < 28 ? 'is-under' : undefined}>{f.name ?? `el:${a.id}`}</b>
-          )}
-        </span>
+          r={r}
+          scale={scale}
+          tone={`is-${f.severity}${f.selected ? ' is-sel' : ''}`}
+          name={f.selected && i === 0 ? (f.name ?? `el:${a.id}`) : undefined}
+        />
       )),
     ),
   );
