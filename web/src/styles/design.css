@@ -138,6 +138,9 @@
   color: var(--cap-dark);
   font-weight: var(--weight-strong);
 }
+.dz-changed {
+  color: var(--cap-dark-strong);
+}
 .dz-changed .cmp-dot {
   display: inline-block;
   margin-right: var(--space-6);
@@ -501,7 +504,7 @@
   color: var(--ink);
 }
 .dz-changes h3 {
-  margin: 0 0 var(--space-6) var(--space-2);
+  margin: var(--space-6) var(--space-4) var(--space-6);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
   color: var(--body);
@@ -519,8 +522,8 @@
   flex: none;
 }
 .dz-changes section p {
-  margin: 0 var(--space-2) var(--space-8);
-  color: var(--mute);
+  margin: 0 var(--space-4) var(--space-4);
+  color: var(--body);
   font-size: var(--font-size-12);
 }
 /* A sheet's lines, under their component. */
@@ -546,8 +549,11 @@
   text-align: left;
   cursor: pointer;
 }
-.dz-ch:hover {
+.dz-ch:is(:hover, [aria-current='true']) {
   background: var(--hover);
+}
+.dz-ch[aria-current='true'] {
+  color: var(--ink);
 }
 .dz-ch .dz-sev {
   margin-top: calc((1.45em - 8px) / 2);
@@ -739,7 +745,7 @@ html:has(.dz-stage.surround-light),
   flex-wrap: wrap;
   gap: var(--space-4) var(--space-10);
   margin: var(--space-2) 0 0;
-  color: var(--body);
+  color: var(--ink);
   font-size: var(--font-size-12);
 }
 .dz-mxnote .is-changes {

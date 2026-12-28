@@ -22,7 +22,7 @@ import { useCompareSide } from './useCompareSide.js';
 import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-const GAP = 16;
+const GAP = 24;
 
 /** Two versions side by side are only looked at. */
 export const COMPARING = {
@@ -80,7 +80,8 @@ function Figures(props: PairProps) {
       <CompareFigure
         key={`${screen.id} ${id}`}
         {...side}
-        label={`${name} · ${screen.title} · ${stateName(changes.state.id)}`}
+        label={name}
+        title={`${name} · ${screen.title} · ${stateName(changes.state.id)}`}
         note={label === 'After' ? foundBy(changes) : undefined}
         viewport={look.viewport}
         scale={zoom.scaleOf(fit)}
@@ -162,7 +163,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const { options, way, pick } = useWays(workspace, screen, against, changes);
   // Side by side, two pages share the width.
   const across = way === 'beside' ? 2 : 1;
-  const fit = useFit(viewport.width * across + (across > 1 ? GAP * 2 : 0), viewport.height);
+  const fit = useFit(viewport.width, viewport.height, across, GAP);
   const stop = () => change(stopComparing(params));
   // Held here, so that Approve goes on to the next with the panel away too.
   const list = useDesignList({

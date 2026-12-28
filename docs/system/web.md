@@ -602,7 +602,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
 - **Compare** (`?against=<version>`): from the dock's Compare, or "Compare v2 with v1" at the end of the picker
   (for the version on view, and also for a draft after the newest named one, "Compare v3 draft with v2"),
   the two versions live side by side, between Review's [screens list](#the-screens-line) and its right
-  panel. After's caption ends with what the pages draw differently (**Changed · N regions**). The right
+  panel, 24 px apart. Each caption names its side and version (**Before · v1**), and After's ends with
+  what the pages draw differently (**Changed · N regions**). The right
   panel has a third tab, **Changes** (`panel=changes`), only while comparing and on view when
   comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
   state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
@@ -1303,7 +1304,8 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   page's ink stands behind the drawing, on a sheet and on a component's own page.
 - One frame draws the whole sheet, not only what is near the
   view; to keep it light it is asked for at most about 1000 elements' places.
-- **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens.
+- **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens;
+  what is open is strong.
 - **Comments** are those of every component on the sheet, pinned where each is drawn. Each stays on
   its own component: choosing one, or following its link, goes to `?component=<its component>`.
 - **Approve** covers every component of the sheet (`ComponentPage.names`). Its row is approved only
@@ -1370,7 +1372,8 @@ its page modes off. A case the design lacks keeps the comments of the design's s
 
 `components/RailSections.tsx`: any number of sections in a fixed order, one open. Those after it
 stand at the bottom of the panel above previous and next, those before it at the top, and only the
-open one's list scrolls. A heading has a chevron, the name and how many rows it lists. The open one
+open one's list scrolls. A heading has a chevron, the name and how many rows it lists, and 8 px
+stand under each one above the open section. The open one
 is in the link (`?list=`). A design
 with neither components nor a Stylesheet page, screenshot Review and Compare on variants have no
 sections.

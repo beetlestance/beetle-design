@@ -119,14 +119,16 @@ const ClosedLine = ({ why }: { why: string }) => (
   </StandingLine>
 );
 
-/** Where a Stylesheet page stands until it is approved, which the foot says. */
-function PageStatus({ reviewing }: { reviewing: Reviewing }) {
+/** Where a Stylesheet page stands until it is approved, which the foot says. `asked`: said only
+    while a comment waits, as of a component. */
+function PageStatus({ reviewing, asked = false }: { reviewing: Reviewing; asked?: boolean }) {
   const approving = useContext(ApprovingContext);
   if (!approving || approving.approved) return null;
   const comments = reviewing.mine.map((p) => p.comment);
   const open = comments.filter(isUnfixed).length;
   const fixed = comments.filter((c) => c.status === 'fixed').length;
   const status = open > 0 ? 'changes' : fixed > 0 ? 'fixed' : 'undecided';
+  if (asked && status === 'undecided') return null;
   return (
     <StandingLine status={status}>
       <Standing status={status} n={open || fixed} />
@@ -134,10 +136,10 @@ function PageStatus({ reviewing }: { reviewing: Reviewing }) {
   );
 }
 
-/** The line over the comments: of a state or a screen, or of a Stylesheet page. */
+/** The line over the comments: of a state or a screen, a component or a Stylesheet page. */
 function Stands({ component, ...props }: PanelProps & { component: Alone; whole: Whole | undefined }) {
-  if (component === 'page') return <PageStatus reviewing={props.reviewing} />;
-  return component ? null : <Decided {...props} />;
+  if (component) return <PageStatus reviewing={props.reviewing} asked={component !== 'page'} />;
+  return <Decided {...props} />;
 }
 
 /** Where the state stands, and why it takes no decision. A variant takes none. */

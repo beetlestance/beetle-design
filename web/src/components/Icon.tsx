@@ -112,19 +112,14 @@ const PATHS = {
   next: <path d="M9 18l6-6-6-6" />,
   edit: <path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3" />,
   reply: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4" />,
-  trash: <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" />,
-  filter: <path d="M3 5h18l-7 8v6l-4-2v-4z" />,
+  trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
+  filter: <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />,
   component: (
     <path d="M12 3l3.5 3.5L12 10 8.5 6.5zM6.5 8.5L10 12l-3.5 3.5L3 12zM17.5 8.5L21 12l-3.5 3.5L14 12zM12 14l3.5 3.5L12 21l-3.5-3.5z" />
   ),
   lines: <path d="M2 5h20M2 12h20M2 19h20" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
-  copy: (
-    <>
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-    </>
-  ),
+  copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   approve: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   panel: (
     <>

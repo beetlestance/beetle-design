@@ -3,14 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageCaption } from '../../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Hit, type Rect } from '../../../../frame/protocol.js';
-import { useSides } from '../../sides/context.js';
 import { anchorsOf, FrameMarks, type Marks } from '../FrameMarks.js';
 import { InspectOverlay } from '../InspectOverlay.js';
 import { LiveFrame, type FrameResult } from '../LiveFrame.js';
 import { whileOn, type PartInspecting } from '../PartSide.js';
 import { chosenAnchors, frameLinks } from '../useInspect.js';
 import { drawingOf, type Design, type ScreenDef } from '../model.js';
-import { liveWords, NotLoading } from '../ReviewStage.js';
+import { LiveSaid, NotLoading } from '../ReviewStage.js';
 import type { BoardZoom } from '../useBoardZoom.js';
 import { useFit } from '../useFit.js';
 import type { ReviewView } from '../useReviewView.js';
@@ -137,7 +136,6 @@ export function StylesheetStage(props: StageProps) {
   const width = room.width > 0 ? Math.min(viewport.width, Math.floor(room.width)) : viewport.width;
   const scale = zoom.scaleOf({ scale: 1, wide: room.width > 0 ? room.width / width : 1 });
   const art = useArt(page);
-  const { both } = useSides();
   const percent = Math.round(scale * 100);
   useEffect(() => onScale(percent), [percent, onScale]);
   return (
@@ -145,7 +143,7 @@ export function StylesheetStage(props: StageProps) {
       <figure className="dz-fig" style={{ width: width * scale }}>
         <PageCaption
           what={props.said?.what ?? [page.title, look.skin.label].join(' · ')}
-          from={props.said ? props.said.note : liveWords(workspace, both)}
+          from={props.said ? props.said.note : <LiveSaid workspace={workspace} />}
         />
         {/* The frame fills the stage, and a long page scrolls inside it. */}
         <Board {...props} {...art} width={width} scale={scale} height={Math.max(1, room.height)} />
