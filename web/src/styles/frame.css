@@ -150,7 +150,8 @@
    above it keeps clear of both. */
 @container screen (width < 1000px) {
   .rv > * {
-    --panel-bottom: 134px;
+    /* The bar's own height (ViewDock), its room below and a gap; two rows until it is known. */
+    --panel-bottom: calc(44px + var(--bar-height, 90px));
   }
   .rv-dock {
     flex-wrap: wrap;

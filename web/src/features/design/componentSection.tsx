@@ -25,6 +25,8 @@ export const toComponent = (name: string): Change => ({
   list: 'components',
   style: undefined,
   case: undefined,
+  // A change chosen while comparing is the component's that is left.
+  sel: undefined,
   comment: undefined,
   finding: undefined,
   break: undefined,
@@ -121,7 +123,8 @@ export function useComponentRows({ design, project }: ReadyWorkspace) {
   const on = params.get('component') ?? undefined;
   const goTo = (name: string) => {
     pressed = on === undefined;
-    // A component opens on its uses, whichever tab the screen was left on; a closed panel stays.
+    // A component opens on its uses, or its changes while comparing, whichever tab the screen was
+    // left on; a closed panel stays.
     const reset = on === undefined && params.get('panel') !== 'none';
     change({ ...toComponent(name), ...(reset && { panel: undefined }) });
   };

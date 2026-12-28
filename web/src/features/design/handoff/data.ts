@@ -1,11 +1,10 @@
 /* A named version's handoff, as the installation says it: which screens are approved there, and what
    is still open. Asked for with every screen, so the dialog's choice needs no second answer. */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { checkDesignHandoffResponse, type DesignDecision, type DesignHandoffResponse } from '@beetle-design/contracts';
+import { checkDesignHandoffResponse, type DesignHandoffResponse } from '@beetle-design/contracts';
 import { getFile, getJson } from '../../../app/api.js';
 import { saveFile } from '../../../app/files.js';
 import { pathOf } from '../data.js';
-import type { Version } from '../versions.js';
 
 export type Handoff = DesignHandoffResponse;
 export type HandoffScreen = Handoff['screens'][number];
@@ -24,20 +23,6 @@ export function useHandoff(project: string, version: string) {
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-}
-
-/** What changed for a screen since it was approved, on a named version after that one. The decision is
-    in the key: a new one is asked about again, and nothing else changes the answer. */
-export function useChangedSince(project: string, version: Version, decision: DesignDecision | undefined) {
-  const asks = version.name !== null && decision?.decision === 'approved' && decision.version !== version.id;
-  const { data } = useQuery({
-    queryKey: ['design-handoff', project, version.id, decision?.screen, decision?.version],
-    queryFn: () => read(project, version.id),
-    enabled: asks,
-    staleTime: Infinity,
-  });
-  if (!asks) return undefined;
-  return data?.screens.find((s) => s.id === decision.screen)?.changed;
 }
 
 /** Saves the .zip and answers its name. */

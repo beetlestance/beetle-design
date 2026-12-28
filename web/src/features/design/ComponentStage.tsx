@@ -1,9 +1,9 @@
 /* The component on the stage, or a sheet's components: their kinds, live, each named where there is
    more than one, and the pins of their comments. Fit fits the drawings, not the page: the frame keeps the viewport's width, so the design
    is the one of that size, and the stage shows the part of it that is drawn on. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
 import { useBoardSteps } from './useBoardSteps.js';
-import { notesOf, SheetHeads, useScrollTo } from './SheetHeads.js';
+import { notesOf, SheetHeads, useReveal, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
 import { useSides } from '../sides/context.js';
@@ -53,6 +53,8 @@ export interface Compared {
   /** How the frame drew its elements, for this combination. */
   combo: string;
   onLook: (elements: Measured[] | undefined, combo: string) => void;
+  /** Names the chosen change, where this side is the one to bring into view. */
+  reveal?: string | undefined;
 }
 
 function captionOf({ name, look, viewport, staged }: ComponentStageProps): string {
@@ -161,6 +163,18 @@ function saidOf(props: ComponentStageProps, live: ReturnType<typeof liveWords>) 
   return { what: compared.what, from: compared.note, onMeasured: compared.onLook, look: compared.combo };
 }
 
+/** A side that cannot be drawn says so to the comparison, and the outlined change is brought into
+    view once the frame says where it is. */
+function useComparing({ compared, marks }: ComponentStageProps, failed: unknown, rects: Record<string, Rect[]>) {
+  const { combo, onLook, reveal } = compared ?? {};
+  const broken = useEffectEvent(() => onLook?.(undefined, combo ?? ''));
+  useEffect(() => {
+    if (failed !== undefined) broken();
+  }, [failed, combo]);
+  const [box] = marks.boxes;
+  return useReveal(reveal, box !== undefined && !!rects[anchorKey(box)]?.length);
+}
+
 /** Inspect's outlines, while it is on. */
 function Outlines(props: {
   inspected: PartInspecting | undefined;
@@ -195,9 +209,10 @@ export function ComponentStage(props: ComponentStageProps) {
   });
   const failed = failureOf(staged, drawing, result);
   const said = saidOf(props, liveWords(workspace, both));
+  const figure = useComparing(props, failed, rects);
   return (
     <div className="dz-fit" ref={ref}>
-      <figure className="dz-fig" style={{ width: at.width }}>
+      <figure className="dz-fig" ref={figure} style={{ width: at.width }}>
         <PageCaption what={said.what} from={said.from} />
         <div
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}

@@ -244,6 +244,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   switch has the row to itself. It scrolls with the list. In Tab order it follows the tabs. A status
   that counts open comments says only "2 open comments" beside its dot; a screen reader also hears
   "Changes requested".
+- **An approval that has ended** (`EndedApproval.tsx`), on a state's status line and in the foot of
+  a component or Stylesheet page: **Approved at v25**, the version it was approved at, with who
+  approved it and when behind its hover label (keyboard and screen readers have it too); under it
+  **Changed since. Approve again.** A Viewer reads only "Changed since.", and where the versions
+  could not be compared it says "Could not be compared." in its place. No files are named and there
+  is no Undo. Only the first line shares the Screen/State switch's row.
 - **Foot** (`ApproveFoot.tsx`): who approved and when stands above Approve; where a later comment
   ended the approval, "Approved by …, before a later comment" is directly above the button.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
@@ -601,17 +607,27 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
   state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
   Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
-  **Changed in the files** lists elements (from
+  **Looks different** stands first, then **Changed in the files**, which lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
   view: all but other screens' own and components that neither version places on it, directly or
   through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
-  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state; a state picked in the screens list, or a comment, clears the
+  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
+  step through both lists as they stand) outlines the element in both; one from the files also shows
+  its screen and state. While the link names none, the first line that looks different is chosen once
+  both pages are measured, and with none the first file change; a state picked in the screens list, or a comment, clears the
   choice. Escape, or the dock's Compare again, returns. The dock has
   the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
   drawn out of sight so that what looks different is measured.
+- **Compare a component or a sheet**: the same two sides, with **Changes** as a third tab beside
+  Uses and Comments, on view when comparing starts. It lists **Looks different** alone. The two
+  boards are matched kind by kind, by component and variant (`boardLooks.ts`): the board's own cells,
+  headings and names are not counted, and each drawing is measured from its own corner, so a kind
+  that only moved is not listed. On a sheet the lines stand under their component's name. A line
+  outlines the element on both sides and scrolls the stage to it; `j` and `k` step through the lines
+  in place of the panel's list. While the link names no `sel`, the first line of the component it
+  names is chosen; else the first line, outlined without scrolling from that component.
 - **Variants**: the dock's Compare again, [above](#compare-on-variants).
 - **Findings** (the right panel's second tab; `?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in

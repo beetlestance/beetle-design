@@ -8,7 +8,7 @@ import { changeItems, concerns, screenOf, stateOf, type ChangeItem } from './cha
 import { useDesignFiles } from './data.js';
 import { stateName, type ScreenDef } from './model.js';
 import { useDesignChanges } from './reviewData.js';
-import { useLooks } from './useLooks.js';
+import { useLooks, type Looks } from './useLooks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -32,9 +32,40 @@ function useListed(files: ChangeItem[] | undefined, concerned: (item: ChangeItem
   return { listed, here: here.length, elsewhere, all, toggle: () => setAll(!all) };
 }
 
-/** The next of the listed lines after `from`, or the one before it. */
-const beside = (order: number[], from: number, by: 1 | -1) =>
-  by > 0 ? order.find((i) => i > from) : order.filter((i) => i < from).at(-1);
+/** The line `j` or `k` goes to: through what looks different, then the files, as the panel has
+    them. */
+function stepped(by: 1 | -1, at: { sel: string; index: number; different: number[]; listed: number[] }) {
+  const { sel, index, different, listed } = at;
+  const order = [...different, ...listed];
+  // A state or comment chosen in the panels: the keys start again from the first.
+  if (sel === 'none') return order[0];
+  const here = order.indexOf(index);
+  if (here >= 0) return order[here + by];
+  // A file on another screen, or a line that no longer looks different or is not measured yet, which
+  // stands between the two lists.
+  if (by > 0) return listed.find((i) => i > index);
+  return listed.filter((i) => i < index).at(-1) ?? different.at(-1);
+}
+
+/** The line chosen while the link names none: the first that looks different, else the first file
+    listed. Undefined until both pages are measured, so that no file line moves the screen early. */
+function firstChoice(looks: Looks, files: ChangeItem[] | undefined, listed: number[]) {
+  const look = looks.items?.[0];
+  if (look) return selOf(look, 0);
+  const measured = looks.items !== undefined || looks.failed;
+  return measured && files ? String(listed[0] ?? 'none') : undefined;
+}
+
+/** That choice, kept for the place it was made for: a file's may show another state, which is
+    measured in turn and must not choose again. */
+function useFirst(of: string, named: boolean) {
+  const [first, setFirst] = useState<{ of: string; sel: string }>();
+  const sel = first?.of === of ? first.sel : undefined;
+  const offer = (found: string | undefined) => {
+    if (!named && sel === undefined && found !== undefined) setFirst({ of, sel: found });
+  };
+  return { sel, offer };
+}
 
 /** The changes, the one chosen (`sel` in the link) and how to choose another. */
 export function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against: string) {
@@ -46,10 +77,17 @@ export function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against
   const files = compared.items;
   const { before } = compared;
   const list = useListed(files, (item) => !before || concerns(item, before, design, screen.id));
-  const sel = params.get('sel') ?? String(list.listed[0] ?? 'none');
+  const asked = params.get('state');
+  const first = useFirst(
+    [screen.id, asked, skin.id, viewport.id, profile.id, design.versionId, against].join(),
+    params.has('sel'),
+  );
+  const sel = params.get('sel') ?? first.sel ?? 'none';
   const inFiles = files?.[Number(sel)];
-  const state = stateOf(inFiles, design, screen, params.get('state'));
+  const state = stateOf(inFiles, design, screen, asked);
   const looks = useLooks([screen.id, state.id, skin.id, viewport.id, profile.id, design.versionId, against].join());
+  first.offer(firstChoice(looks, files, list.listed));
+  // Numbered files first, as `sel` in a link counts them; the panel lists what looks different first.
   const items = files && [...files, ...(looks.items ?? [])];
   const index = items?.findIndex((item, i) => selOf(item, i) === sel) ?? -1;
   const select = (to: number) => {
@@ -65,12 +103,8 @@ export function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against
   };
   const step = (by: 1 | -1) => {
     const from = files?.length ?? 0;
-    const order = [...list.listed, ...(looks.items ?? []).map((_, i) => from + i)];
-    // A state or comment chosen in the panels: the keys start again from the first.
-    if (sel === 'none') return select(order[0] ?? -1);
-    // One that no longer looks different, or is not measured yet, stands between the two lists.
-    const at = index >= 0 ? index : by > 0 ? from - 1 : from;
-    select(beside(order, at, by) ?? -1);
+    const different = (looks.items ?? []).map((_, i) => from + i);
+    select(stepped(by, { sel, index, different, listed: list.listed }) ?? -1);
   };
   const combo = `${screen.title} · ${stateName(state.id)}, ${skin.label} · ${viewport.label} ${viewport.width}`;
   return { ...compared, files, list, looks, combo, state, index, selected: items?.[index], select, step };

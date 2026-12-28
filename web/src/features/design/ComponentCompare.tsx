@@ -1,9 +1,11 @@
 /* A component, or a sheet of them, compared with an earlier version: drawn as each version draws it,
-   at one scale, side by side or laid over each other, with its uses, comments and Approve. */
+   at one scale, side by side or laid over each other, with its uses, comments, what looks different
+   and Approve. */
 import { useMemo, useState } from 'react';
-import type { Anchor } from '../../../frame/protocol.js';
+import type { Anchor, Measured } from '../../../frame/protocol.js';
 import { Message } from '../../components/Message.js';
 import { liveModes, shownMode, type LiveWay } from '../review/compare/modes.js';
+import { inKinds, onBoardOf, useBoardChanges } from './boardLooks.js';
 import { ChangedRegions } from './ChangedRegions.js';
 import { approvalOf, choicesOf, lookedAt, marksOn, presses } from './ComponentReview.js';
 import { ComponentPanel } from './ComponentPanel.js';
@@ -55,6 +57,7 @@ interface StageProps {
   way: LiveWay;
   zoom: BoardZoom;
   looks: Looks;
+  changes: ReturnType<typeof useBoardChanges>;
   reviewing: Reviewing;
   onElements: (elements: Anchor[]) => void;
   onScale: (percent: number) => void;
@@ -71,11 +74,49 @@ const foundBy = ({ items }: Looks) => {
 const NO_MARKS = { pins: [], draft: undefined, boxes: [] };
 const UNPRESSED = { onPick: () => undefined, onSelect: () => undefined, onElements: undefined };
 
+/** The chosen change's element on one side's board; none where that side lacks it. */
+const chosenOn = (staged: Staged, { changes }: StageProps) =>
+  changes.selected?.anchor && onBoardOf(staged, changes.selected.anchor);
+
+/** What one side's frame measured, told to the comparison as both sides name it. */
+const reported = (side: Side, staged: Staged, { looks }: StageProps) => {
+  const report = looks.report(side.label === 'Before' ? 'before' : 'after');
+  return (elements: Measured[] | undefined, combo: string) => report(elements && inKinds(staged, elements), combo);
+};
+
+/** The side the chosen change is brought into view on: After, or Before where only it has it. */
+function revealedOn(props: StageProps): Side['label'] {
+  const [, after] = props.sides;
+  return typeof after.staged === 'object' && chosenOn(after.staged, props) ? 'After' : 'Before';
+}
+
+type OneProps = StageProps & { side: Side };
+
+/** A press places a comment on After; Before is only looked at. */
+const takenBy = (staged: Staged, { side, reviewing, props, onElements }: OneProps) =>
+  side.label === 'After'
+    ? presses({ staged, reviewing, press: () => undefined, kind: 0, name: props.name, setElements: onElements })
+    : UNPRESSED;
+
+/** The comments' pins on After, and on both the chosen change. */
+function marksFor(staged: Staged, props: OneProps) {
+  const marks = props.side.label === 'After' ? marksOn(staged, props.reviewing, 0) : NO_MARKS;
+  const box = chosenOn(staged, props);
+  return { ...marks, boxes: box ? [box] : [] };
+}
+
+/** Before, out of sight while After is alone, has nothing to bring into view. */
+function revealFor(props: OneProps) {
+  const { label } = props.side;
+  const unseen = label === 'Before' && props.way === 'alone';
+  return revealedOn(props) === label && !unseen ? props.changes.reveal : undefined;
+}
+
 /** One side drawn. The comments are on the version shown: only After takes them. */
 function OneSide(
   props: StageProps & { side: Side; most: number | undefined; onFit: (label: Side['label'], fit: number) => void },
 ) {
-  const { side, view, looks, zoom, reviewing, most, onFit, onScale, title } = props;
+  const { side, view, looks, zoom, most, onFit, onScale, title } = props;
   const { workspace, name } = props.props;
   const { staged, label } = side;
   const after = label === 'After';
@@ -86,17 +127,14 @@ function OneSide(
         <Message small title={`${title} is not in ${side.version}`} />
       </div>
     );
-  const taking = after
-    ? presses({ staged, reviewing, press: () => undefined, kind: 0, name, setElements: props.onElements })
-    : UNPRESSED;
   return (
     <ComponentStage
       {...{ workspace, staged, zoom, name }}
-      {...taking}
+      {...takenBy(staged, props)}
       look={view.look}
       viewport={view.look.viewport}
       conditions={undefined}
-      marks={after ? marksOn(staged, reviewing, 0) : NO_MARKS}
+      marks={marksFor(staged, props)}
       onScale={after ? onScale : () => undefined}
       compared={{
         what: nameOf(side),
@@ -105,7 +143,8 @@ function OneSide(
         most,
         onFit: (fit) => onFit(label, fit),
         combo: looks.combo,
-        onLook: looks.report(after ? 'after' : 'before'),
+        onLook: reported(side, staged, props),
+        reveal: revealFor(props),
       }}
     />
   );
@@ -138,18 +177,19 @@ function Beside(props: StageProps) {
   );
 }
 
-const overlaid = (side: Side, staged: Staged, { view, looks }: StageProps): OverlaySide => ({
+const overlaid = (side: Side, staged: Staged, props: StageProps): OverlaySide => ({
   name: nameOf(side),
   design: staged.design,
   look: {
     screen: staged.screen,
     state: staged.state,
-    profile: view.look.profile.id,
-    skin: view.look.skin.id,
+    profile: props.view.look.profile.id,
+    skin: props.view.look.skin.id,
     fixture: staged.fixture,
   },
-  combo: looks.combo,
-  onLook: looks.report(side.label === 'Before' ? 'before' : 'after'),
+  anchor: chosenOn(staged, props),
+  combo: props.looks.combo,
+  onLook: reported(side, staged, props),
 });
 
 function Stage(props: StageProps) {
@@ -224,14 +264,18 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
   );
   const reviewing = useReviewing(workspace, lookedAt({ workspace, screen, name, page }, view, drawn, first));
   const title = page.title;
+  const changes = useBoardChanges({
+    ...{ before: sides[0].staged, after: staged, looks, name },
+    combo: `${title}, ${look.skin.label} · ${look.viewport.label} ${look.viewport.width}`,
+  });
   const panel = (
     <PartApproving workspace={workspace} {...approvalOf(workspace, page)}>
-      <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} byScreen />
+      <ComponentPanel {...{ workspace, page, name, index, reviewing, elements, changes }} byScreen />
     </PartApproving>
   );
   const stage = (
     <Stage
-      {...{ props, title, view, sides, zoom, looks, reviewing }}
+      {...{ props, title, view, sides, zoom, looks, changes, reviewing }}
       way={ways.way}
       onElements={setElements}
       onScale={setPercent}
@@ -243,6 +287,7 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
     <PartShell
       {...{ ...props, view, reviewing, zoom, percent, ways, stage, panel, said, choices }}
       long={!!page.sheet}
+      onStep={changes.step}
     />
   );
 }
