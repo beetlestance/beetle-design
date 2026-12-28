@@ -24,6 +24,9 @@ export interface Picture {
   over?: ((rects: Record<string, Rect[]>, scale: number) => ReactNode) | undefined;
 }
 
+/** Says a picture is on its way until `there` (components/Keep.tsx waits for it). */
+const until = (there: boolean) => (there ? undefined : true);
+
 function useWidth() {
   const [width, setWidth] = useState(0);
   const measure = (element: HTMLDivElement | null) => {
@@ -57,7 +60,7 @@ export function LivePicture({ drawing, viewport, anchor, row, title, anchors, ov
   if (failed !== undefined) return <NoPicture>There is no picture: the page does not load. {failed}</NoPicture>;
   const scale = Math.min(width / viewport.width, TALLEST / viewport.height);
   return (
-    <div ref={measure} className="ck-shot">
+    <div ref={measure} className="ck-shot" data-pending={until(result !== undefined)}>
       {drawing.ok && width > 0 && (
         <div className="ck-frame" style={{ width: viewport.width * scale, height: viewport.height * scale }}>
           <LiveFrame
@@ -96,7 +99,7 @@ export function SavedPicture({
   const scale = Math.min(width / viewport.width, TALLEST / viewport.height);
   const w = viewport.width * scale;
   return (
-    <div ref={measure} className="ck-shot">
+    <div ref={measure} className="ck-shot" data-pending={until(width > 0)}>
       {width > 0 && (
         <div className="ck-frame" style={{ width: w, height: viewport.height * scale }}>
           {anchor ? (

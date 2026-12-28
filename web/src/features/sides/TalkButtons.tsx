@@ -1,9 +1,9 @@
 /* At the top right on both sides and on every view: comments (`t`) and findings (`h`), each with its
    count. A view that shows neither keeps both in their places, off, and says where they are. */
 import type { ReactNode } from 'react';
+import { shift } from '../../components/motion.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { moved } from '../../components/motion.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 
 export interface TalkState {
@@ -63,7 +63,7 @@ function Talk(props: { kind: keyof typeof KINDS; state: TalkState | undefined; w
       aria-expanded={state?.expanded}
       aria-disabled={off}
       {...tip(hint)}
-      onClick={() => !off && state && moved(state.onToggle)}
+      onClick={() => !off && state && shift(state.onToggle)}
     >
       <Icon name={kind.icon} />
       <ShortLabel text={kind.name} />

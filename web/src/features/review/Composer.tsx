@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { useLeaving } from '../../components/motion.js';
+import { useComeAndGo } from '../../components/motion.js';
 import { useBesideChosen } from './useBesideChosen.js';
 
 export type Pin = { x: number; y: number };
@@ -81,7 +81,7 @@ export function Composer(
   const { field, button: placeButton } = useFocusAfterPlacing(props.placing, props.pin !== undefined);
   const trimmed = text.trim();
   const form = useRef<HTMLFormElement>(null);
-  useLeaving(form);
+  useComeAndGo(form, 'card');
   const style = useBesideChosen(form, props.pin !== undefined || props.placing);
   const send = async () => {
     if (!trimmed || saving) return;

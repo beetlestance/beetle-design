@@ -1,6 +1,7 @@
 /* The right panel for comments on screens that are gone: each under its old name, with the agent's
    note, how the screenshot was, and Resolve or Reopen. */
-import { moved } from '../../components/motion.js';
+import { SidePanel } from '../../components/SidePanel.js';
+import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
 import { ResolvedFold } from '../../components/Fold.js';
@@ -54,14 +55,14 @@ export function GonePanel(props: PanelProps) {
   const list = goneComments(model, work.file);
   const resolved = goneComments(model, work.file, true);
   return (
-    <section className="rv-comments" aria-label="Comments on screens that are gone">
+    <SidePanel className="rv-comments" aria-label="Comments on screens that are gone">
       <div className="thread-head">
         <h2>Gone screens</h2>
         <button
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(onClose)}
+          onClick={() => shift(onClose)}
           {...tip('Close the panel (Escape)')}
         >
           <span aria-hidden="true">×</span>
@@ -82,6 +83,6 @@ export function GonePanel(props: PanelProps) {
         </ResolvedFold>
       </KeepPictures>
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }

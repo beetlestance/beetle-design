@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Picture } from './model.js';
 import type { Size } from './useViewPrefs.js';
+import { remember, seen } from '../../components/pictures.js';
 import { Message } from '../../components/Message.js';
 
 /** One image at review size. The box keeps the image's aspect ratio (`--w` and `--h`, set by the
@@ -15,7 +16,9 @@ export function ShotImage(props: {
   children?: ReactNode;
 }) {
   const { picture, alt, size, alone, children } = props;
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  // One shown before is drawn in the same frame, as when the stage is laid out another way.
+  const [before] = useState(() => seen(picture.src));
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>(before ? 'ready' : 'loading');
   const [thumbFailed, setThumbFailed] = useState(false);
   if (state === 'failed')
     return (
@@ -46,8 +49,11 @@ export function ShotImage(props: {
         alt={alt}
         width={picture.width}
         height={picture.height}
-        decoding="async"
-        onLoad={() => setState('ready')}
+        decoding={before ? 'sync' : 'async'}
+        onLoad={() => {
+          remember(picture.src);
+          setState('ready');
+        }}
         onError={() => setState('failed')}
       />
       {children}

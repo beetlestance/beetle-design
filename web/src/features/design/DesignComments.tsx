@@ -1,7 +1,8 @@
 /* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
+import { SidePanel } from '../../components/SidePanel.js';
+import { shift } from '../../components/motion.js';
 import { personOf } from '../../app/people.js';
-import { moved } from '../../components/motion.js';
 import { ApproveFoot, ApprovingContext } from '../../components/ApproveFoot.js';
 import { EndedApproval } from '../../components/EndedApproval.js';
 import { when } from '../home/when.js';
@@ -318,14 +319,14 @@ export function DesignComments(
   const { writes, writing } = reviewing;
   const n = unresolvedHere(reviewing);
   return (
-    <section className="rv-comments dz-comments" aria-label="Comments">
+    <SidePanel className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
         <button
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(() => reviewing.setPanel('none'))}
+          onClick={() => shift(() => reviewing.setPanel('none'))}
           {...tip('Close the panel (t)')}
         >
           <span aria-hidden="true">×</span>
@@ -350,6 +351,6 @@ export function DesignComments(
       </KeepPictures>
       {variant && reviewing.pin && <HowTo {...variant} />}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }

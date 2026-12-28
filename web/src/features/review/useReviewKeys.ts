@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
+import { Leaving } from '../../components/Held.js';
+import { snap } from '../../components/motion.js';
 import { shortcutSettings, shortcutsPaused } from '../../components/settings.js';
 import { resolvePress } from '../../components/shortcuts.js';
 
@@ -19,15 +21,21 @@ export function pressedKeys(event: KeyboardEvent): string[] {
 }
 
 export function useReviewKeys(keys: KeyMap): void {
+  // A view on its way out (components/Held.tsx) takes none.
+  const leaving = useContext(Leaving);
   const current = useRef(keys);
+  const off = useRef(leaving);
   useEffect(() => {
     current.current = keys;
+    off.current = leaving;
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (off.current) return;
       const name = pressedKeys(event).find((n) => current.current[n] !== undefined);
       if (name === undefined) return;
       event.preventDefault();
+      snap();
       // Held down, Approve would go on through states nobody looked at.
       if (!(event.repeat && name === 'a')) current.current[name]?.();
     };

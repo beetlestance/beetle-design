@@ -1,5 +1,6 @@
 /* The Comments tab of Review's right panel. */
-import { moved } from '../../components/motion.js';
+import { SidePanel } from '../../components/SidePanel.js';
+import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
 import { useState, type ReactNode } from 'react';
@@ -160,7 +161,7 @@ function PanelHead(props: { comments: number; findings: number | undefined } & H
         type="button"
         className="icon-btn panel-x"
         aria-label="Close the panel"
-        onClick={() => moved(onClose)}
+        onClick={() => shift(onClose)}
         {...tip('Close the panel (t or Escape)')}
       >
         <span aria-hidden="true">×</span>
@@ -186,7 +187,7 @@ export function NoCommentsPanel(
 ) {
   const { title, design, scope, ...head } = props;
   return (
-    <section className="rv-comments" aria-label={`Comments on ${title}`}>
+    <SidePanel className="rv-comments" aria-label={`Comments on ${title}`}>
       <PanelHead {...head} comments={design?.count.left ?? 0} findings={undefined} onFindings={() => undefined} />
       {scope}
       <DesignSlot design={design} />
@@ -195,7 +196,7 @@ export function NoCommentsPanel(
           <p>No comments on this screen state.</p>
         </Message>
       )}
-    </section>
+    </SidePanel>
   );
 }
 
@@ -266,7 +267,7 @@ export function CommentsPanel(
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
   const each = { model, current: shot, people, caseId: item.id, ...actions };
   return (
-    <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
+    <SidePanel className="rv-comments" aria-label={`Comments on ${item.title}`}>
       <PanelHead
         comments={entry.comments.filter((c) => c.status !== 'resolved').length + (design?.count.left ?? 0)}
         findings={model.problemsOf(item.id).findings.length}
@@ -288,7 +289,7 @@ export function CommentsPanel(
         </Own>
       )}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }
 
@@ -319,7 +320,7 @@ export function ScreenCommentsPanel(
   }));
   const each = { model, current: shot, people, caseId, ...actions };
   return (
-    <section className="rv-comments" aria-label={`Comments on ${whole.title}`}>
+    <SidePanel className="rv-comments" aria-label={`Comments on ${whole.title}`}>
       <PanelHead
         comments={whole.counts.comments + (design?.count.left ?? 0)}
         findings={whole.counts.findings}
@@ -347,6 +348,6 @@ export function ScreenCommentsPanel(
         </Own>
       )}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }

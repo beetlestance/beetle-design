@@ -1,5 +1,6 @@
 /* The row window owns the cells; only visible images get a source. */
 import { memo, useCallback, useState } from 'react';
+import { arrived } from '../../components/pictures.js';
 import type { MatrixImages } from './matrixImages.js';
 import { Link } from 'react-router-dom';
 import type { Frame } from '../review/useViewPrefs.js';
@@ -52,7 +53,7 @@ function Cell(props: CellProps) {
     <div className="dz-cell is-idle" data-w={pageWidth} data-cell={cell} style={frame ? undefined : cellSize(viewport)}>
       {src ? (
         <>
-          <span className="dz-ph">{failed === src ? 'No picture' : 'Drawn when scrolled to'}</span>
+          {failed === src ? <span className="dz-ph">No picture</span> : <span className="dz-wait" />}
           {failed !== src && (
             <img
               key={src}
@@ -60,7 +61,10 @@ function Cell(props: CellProps) {
               alt=""
               className="dz-cell-page"
               style={{ objectFit: frame === 'crop' ? 'cover' : 'contain' }}
-              onLoad={images.finished}
+              onLoad={(event) => {
+                arrived(event);
+                images.finished();
+              }}
               onError={() => {
                 setFailed(src);
                 images.finished();

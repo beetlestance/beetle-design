@@ -1,8 +1,9 @@
 /* The right panel of a component or a sheet: what uses it, its comments and, while it is compared
    with an earlier version, what looks different, as tabs. */
 import { useState, type ReactNode } from 'react';
+import { SidePanel } from '../../components/SidePanel.js';
+import { shift } from '../../components/motion.js';
 import type { Anchor } from '../../../frame/protocol.js';
-import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
@@ -106,14 +107,14 @@ function Tabs({ reviewing, changes }: { reviewing: Reviewing; changes: Looked | 
 function UsesTab(props: Parameters<typeof PageUses>[0] & { tabs: ReactNode; onClose: () => void }) {
   const { tabs, onClose, ...uses } = props;
   return (
-    <section className="rv-comments dz-comments cp-uses" aria-label="Uses">
+    <SidePanel className="rv-comments dz-comments cp-uses" aria-label="Uses">
       <div className="thread-head">
         {tabs}
         <button
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(onClose)}
+          onClick={() => shift(onClose)}
           {...tip('Close the panel')}
         >
           <span aria-hidden="true">×</span>
@@ -121,7 +122,7 @@ function UsesTab(props: Parameters<typeof PageUses>[0] & { tabs: ReactNode; onCl
       </div>
       <PageUses {...uses} />
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }
 

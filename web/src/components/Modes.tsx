@@ -36,6 +36,7 @@ export function Modes(props: {
   return (
     <Segment
       label="A press on the page"
+      mark="mode-mark"
       tray
       choices={MODES.filter((m) => !(readOnly && m.id === 'comment')).map((m) => ({
         key: m.id,

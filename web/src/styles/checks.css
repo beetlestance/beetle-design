@@ -231,6 +231,15 @@
 .ck-detail > .msg.is-small h2 {
   font-size: var(--font-size-16);
 }
+/* The picture shown stays until the next one is in (components/Keep.tsx). */
+.kept {
+  position: relative;
+}
+.kept > .is-coming {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+}
 .ck-pane {
   display: flex;
   flex-direction: column;
