@@ -19,7 +19,7 @@ import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
 import type { Importer } from '../../ports/importer.js';
 import { importPath, importRoutes, importTimeout } from './import-routes.js';
 import { stagedImports } from '../../application/staged-imports.js';
-import { bodyDeadline } from './body-deadline.js';
+import { limitTimes } from './body-deadline.js';
 import { compareRoutes } from './compare-routes.js';
 import { comparisons } from '../../application/compare-revisions.js';
 import type { RegionService } from '../../application/changed-regions.js';
@@ -111,8 +111,9 @@ export const exportReference = (commentId: string): string =>
  * minutes, whose socket may also stay quiet that long while the archive is unpacked): an 8 MiB
  * chunk then needs about 28 KB/s (≈ 230 kbit/s), and a slower link should send smaller pieces
  * (the protocol accepts any chunk up to 8 MiB). A connection that sends nothing for 30 s is
- * closed, headers must arrive within 10 s, and 64 connections at once is far above what
- * `push` (one request at a time) and the web app need, while bounding slow-client attacks.
+ * closed, unless a change that has arrived is worked on, which has the same 5 minutes. Headers must
+ * arrive within 10 s, and 64 connections at once is far above what `push` (one request at a time)
+ * and the web app need, while bounding slow-client attacks.
  */
 export const serverLimits = {
   requestTimeout: importTimeout,
@@ -345,12 +346,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     return undefined;
   });
 
-  const deadline = bodyDeadline(serverLimits.bodyTimeout, (request) =>
-    (request.routeOptions.url ?? '').startsWith(importPath),
-  );
-  app.addHook('onRequest', async (request, reply) => deadline.start(request, reply));
-  app.addHook('onResponse', async (request) => deadline.stop(request));
-
+  limitTimes(app, serverLimits.bodyTimeout, importPath);
   openRoutes(app, options);
   const session = sessionsFor(app, options);
   const compareDeps = compareDepsOf(options);
