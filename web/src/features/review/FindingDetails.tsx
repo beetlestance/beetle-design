@@ -7,6 +7,13 @@ import type { Finding, ReviewModel } from './model.js';
 import { labelOf } from './selection.js';
 
 const TONES: Record<Finding['impact'], Tone> = { critical: 'fail', serious: 'fail', moderate: 'warn', minor: 'mute' };
+/** The word for each impact, the same as Checks uses. */
+const WORDS: Record<Finding['impact'], string> = {
+  critical: 'Error',
+  serious: 'Error',
+  moderate: 'Warning',
+  minor: 'Warning',
+};
 
 /** Copies the selector; the button says so for two seconds, or that the browser refused. */
 export function CopySelector({ selector }: { selector: string }) {
@@ -64,7 +71,7 @@ function FindingHead(props: {
   const place = shot && [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant];
   return (
     <div className="fd-top">
-      <Chip tone={TONES[finding.impact]}>{finding.impact}</Chip>
+      <Chip tone={TONES[finding.impact]}>{WORDS[finding.impact]}</Chip>
       <code className="fd-rule">{finding.rule}</code>
       {place && <span className="dim">{place.filter(Boolean).join(' · ')}</span>}
       {onClose && (
