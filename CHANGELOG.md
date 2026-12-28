@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A finding on a screenshot says **Error** or **Warning**, the words Checks uses, not axe's
+  own “serious” or “moderate”.
+
 ## 0.81.0
 
 - Matrix, Home and Checks reuse pictures saved during comparison and Checks. Cached
