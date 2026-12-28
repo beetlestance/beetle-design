@@ -1,15 +1,15 @@
 /** Run missing Checks and Styles in use after comparisons finish. */
 import type { Channel } from '@beetle-design/contracts/render';
-import type { DesignAnalysisRequest, DesignResults } from '@beetle-design/contracts';
+import type { DesignResults } from '@beetle-design/contracts';
 import type { Unit } from '../../web/renderer.js';
 import { identify } from './inputs.js';
-import { run } from './analysis.js';
-import { version } from './preview.js';
-import { count, timed } from './meter.js';
+import { run, measure, checkNames } from './analysis.js';
+import { version, reusePreview, type Target } from './preview.js';
+import { count, timed, checkWidth } from './meter.js';
 import type { Session } from './surface.js';
 
 type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string };
-type Job = { names: string[]; request: DesignAnalysisRequest; load: string };
+type Job = { names: string[]; at: Target; colourOnly: boolean; load: string };
 function* checks({ design, screen, profile }: Group, stamp: string) {
   const { skins, viewports } = design.file;
   const wide = viewports.reduce((a, b) => (b.width > a.width ? b : a));
@@ -18,37 +18,32 @@ function* checks({ design, screen, profile }: Group, stamp: string) {
       const colourOnly = skin !== skins[0];
       if (colourOnly && viewport !== wide) continue;
       for (const state of screen.states) {
-        const suffix = [stamp, state.id, skin.id, viewport.id, colourOnly ? 'colour' : ''].join('|');
-        const names = ['c|' + suffix];
-        if (viewport === wide && profile === screen.profiles[0]) names.push('u|' + suffix);
+        const at = { design, screen, state, profile, skin: skin.id, viewport };
         yield {
-          names,
+          at,
+          colourOnly,
+          names: checkNames(at, stamp, colourOnly),
           load: ['c', stamp, state.id, 'load'].join('|'),
-          request: {
-            kind: 'check',
-            screen: screen.id,
-            state: state.id,
-            profile,
-            skin: skin.id,
-            viewport: viewport.id,
-            colourOnly,
-          },
         } satisfies Job;
       }
     }
 }
 
 /** Whether a check is still to be made: its state loads, and an answer is missing. */
-function wanted({ load, names }: Job, known: Map<string, boolean>) {
+function wanted(session: Session, { load, names, at }: Job, known: Map<string, boolean>) {
   count('checks');
   const loads = known.get(load) === true;
   const missing = names.some((n) => !known.has(n));
   if (!loads) count('notLoading');
-  else if (!missing) count('checksKnown');
+  else if (!missing) {
+    count('checksKnown');
+    reusePreview(session, at);
+  }
   return loads && missing;
 }
 
-async function complete(wire: Channel, session: Session, group: Group, jobs: Job[]) {
+async function complete(wire: Channel, sessions: Session[], group: Group, jobs: Job[]) {
+  const session = sessions[0]!;
   const names = [...new Set(jobs.flatMap((j) => [j.load, ...j.names]))];
   const entries = await timed('backend', async () => {
     await wire.send({ names });
@@ -71,28 +66,37 @@ async function complete(wire: Channel, session: Session, group: Group, jobs: Job
     results.push(...loads.results);
     await flush();
   }
-  for (const job of jobs) {
+  const pending = jobs.filter((job) => wanted(session, job, known));
+  for (let i = 0; i < pending.length;) {
+    const width = checkWidth(pending.length - i);
     session.signal.throwIfAborted();
-    if (!wanted(job, known)) continue;
-    try {
-      const answer = await run(session, design, job.request);
-      count('checked');
-      results.push(...answer.results.filter((r) => !r.name.endsWith('|load')));
-    } catch {
-      session.signal.throwIfAborted();
-      count('failed');
-      console.warn('Check incomplete. A later request can retry it.');
-      // Checks that keep failing must not leave the backend hearing nothing.
-      await wire.send({ results: [] });
+    const answers = await Promise.allSettled(
+      pending.slice(i, i + width).map(({ at, colourOnly }, index) => {
+        const lane = sessions[index]!;
+        return lane.exclusive(() => measure(lane, at, colourOnly, true));
+      }),
+    );
+    session.signal.throwIfAborted();
+    i += width;
+    for (const answer of answers) {
+      if (answer.status === 'fulfilled') {
+        count('checked');
+        results.push(...answer.value.results.filter((r) => !r.name.endsWith('|load')));
+      } else {
+        count('failed');
+        console.warn('Check incomplete. A later request can retry it.');
+        await wire.send({ results: [] });
+      }
     }
     if (due()) await flush();
   }
   await flush();
 }
 
-export async function sweep(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
+export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise<Session>, job: unknown[]) {
   const design = await version(wire, JSON.stringify([job[3], job[1], null]));
   const session = await open();
+  const sessions = [session, await open('secondary')];
   for (const screen of design.screens) count('states', screen.states.length);
   for (const screen of design.screens)
     for (const profile of screen.profiles) {
@@ -102,11 +106,11 @@ export async function sweep(wire: Channel, open: () => Promise<Session>, job: un
       for (const next of checks(group, stamp)) {
         jobs.push(next);
         if (jobs.length === 40) {
-          await complete(wire, session, group, jobs);
+          await complete(wire, sessions, group, jobs);
           jobs = [];
         }
       }
-      if (jobs.length) await complete(wire, session, group, jobs);
+      if (jobs.length) await complete(wire, sessions, group, jobs);
     }
   await wire.send('done');
 }

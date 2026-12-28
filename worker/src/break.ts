@@ -1,7 +1,7 @@
 import type { Channel } from '@beetle-design/contracts/render';
 import { profileOf, runScreen, type Control, type Run, type ScreenContent, type Unit } from '../../web/renderer.js';
 import { measurements, measurementKey } from './measurements.js';
-import { type Session } from './surface.js';
+import { surfaceKey, type Session } from './surface.js';
 import { count, timed } from './meter.js';
 import { identify, validated } from './inputs.js';
 
@@ -10,9 +10,22 @@ type Bench = Control['bench'];
 type Saved = { findings: Awaited<ReturnType<Bench['look']>>; rects: Awaited<ReturnType<Bench['rects']>> };
 const saved = measurements(4 * 1024 * 1024);
 const contents = new WeakMap<Screen['screen'], WeakRef<ScreenContent>>();
-async function content(session: Session, { design, screen }: Screen) {
-  const previous = contents.get(screen)?.deref();
+const reading = new WeakMap<Screen['screen'], Promise<ScreenContent>>();
+async function content(session: Session, at: Screen) {
+  const previous = contents.get(at.screen)?.deref();
   if (previous) return previous;
+  // Two baseline checks may arrive together. Their screen index is identical.
+  const pending = reading.get(at.screen);
+  if (pending) return pending;
+  const next = readContent(session, at);
+  reading.set(at.screen, next);
+  try {
+    return await next;
+  } finally {
+    reading.delete(at.screen);
+  }
+}
+async function readContent(session: Session, { design, screen }: Screen) {
   await session.browser.inspect('select', design);
   const c = await session.browser.inspect('content', screen.id);
   const states = new Map(c.states.map(([k, s]) => [k, screen.states.find((state) => state.id === s.id)!]));
@@ -50,7 +63,8 @@ function pages(session: Session, stamp: string) {
       await current;
       session.signal.throwIfAborted();
       const { conditions, ...plain } = payload;
-      const body = original && !conditions?.length && saved.get(measurementKey(session, stamp, original, plain, size));
+      const body =
+        original && !conditions?.length && saved.get(measurementKey(session, stamp, original, surfaceKey(plain, size)));
       cached = body ? (JSON.parse(body) as Saved) : undefined;
       const kind = original ? 'baseline' : 'fixture';
       count(cached ? 'baselinesReused' : `${kind}s`);

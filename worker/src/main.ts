@@ -137,6 +137,7 @@ async function openSession(scope: string, signal: AbortSignal, page: Page, varia
       async draw(side, payload, size, only) {
         const instance = await browser();
         signal.throwIfAborted();
+        if (page === 'secondary') return (await instance.secondary()).draw(side, payload, size, only);
         return instance.draw(side, payload, size, only);
       },
       async focus(anchor) {
@@ -147,7 +148,9 @@ async function openSession(scope: string, signal: AbortSignal, page: Page, varia
       },
       async capture(side) {
         signal.throwIfAborted();
-        return (await browser()).capture(side);
+        const instance = await browser();
+        if (page === 'secondary') return (await instance.secondary()).capture();
+        return instance.capture(side);
       },
     },
   };
@@ -183,13 +186,14 @@ async function run(socket: Socket) {
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
   const page = pageFor(job);
-  const open = () => openSession(scope, stop.signal, page, job[0] === 'analysis' && job[4] != null);
+  const open = (target: Page = page) =>
+    openSession(scope, stop.signal, target, job[0] === 'analysis' && job[4] != null);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
   const { about, quiet } = aboutOf(job);
   await metered(about, { quiet, signal: stop.signal }, () => serve(wire, open, job, stop.signal));
 }
-async function serve(wire: Channel, open: () => Promise<Session>, job: unknown[], signal: AbortSignal) {
+async function serve(wire: Channel, open: (page?: Page) => Promise<Session>, job: unknown[], signal: AbortSignal) {
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'preview') {

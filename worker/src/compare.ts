@@ -6,7 +6,7 @@ import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.j
 import { DrawingFailed } from './chrome.js';
 import { clocked, count, timed } from './meter.js';
 import { digest, equivalent } from './images.js';
-import { address, surface, type Session } from './surface.js';
+import { address, surface, surfaceKey, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
 function planned(value: unknown) {
   if (!Array.isArray(value) || value.length !== 4) throw new Error('Invalid job');
@@ -46,7 +46,8 @@ async function image(session: Session, { unit, drawing }: Step, side: 'from' | '
   const { design, screen, state } = unit[side];
   const page = clocked('payload', () => drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }));
   if (!page.ok) throw new Error('Invalid page');
-  const image = await surface(session, page.payload, drawing.viewport, side);
+  const inputs = clocked('payload', () => surfaceKey(page.payload, drawing.viewport, unit[side]));
+  const image = await surface(session, page.payload, drawing.viewport, side, inputs);
   const target = { design, screen, state, profile: unit.profile, skin: unit.skin, viewport: drawing.viewport };
   if (side === 'to') await preparePreview(session, target, image);
   else if (session.images.available(image.id))

@@ -1,6 +1,6 @@
 import { scale } from './thumbnails.js';
 import type { Unit, Drawing } from '../../web/renderer.js';
-import type { Image } from './images.js';
+import { imageId, type Image } from './images.js';
 import {
   checkDesignPreviewRequest,
   type DesignPreviewRequest,
@@ -126,7 +126,7 @@ async function sendPicture(
   await wire.send(bytes.toString('base64'));
 }
 
-type Target = Unit['to'] & { profile: string; skin: string; viewport: Drawing['viewport'] };
+export type Target = Unit['to'] & { profile: string; skin: string; viewport: Drawing['viewport'] };
 type Finding = { anchor: { file: string; id: string } | null };
 
 function onHome({ design, skin, screen, state, profile, viewport }: Target) {
@@ -185,6 +185,36 @@ async function outlines(
       await images.thumbnail(moved, png);
       break;
     }
+  }
+}
+
+// A new version has new preview addresses even when every frame input
+// matches. Attach the existing picture without loading a browser page.
+export function reusePreview(session: Session, at: Target, inputs?: string) {
+  if (session.variant) return;
+  const { design, screen, state, profile, skin, viewport } = at;
+  const { images } = session;
+  try {
+    const key = address(session, design.versionId, {
+      screen: screen.id,
+      state: state.id,
+      profile,
+      skin,
+      viewport: viewport.id,
+    });
+    if (images.saved(key)) return;
+    if (!inputs) {
+      const page = drawingOf(design, at);
+      if (!page.ok) return;
+      inputs = surfaceKey(page.payload, viewport, at);
+    }
+    const id = imageId(session.setup, inputs);
+    if (!images.available(id)) return;
+    images.remember(key, id);
+    if (onHome(at)) images.remember(address(session, design.versionId, { skin }), id);
+    count('previewsLinked');
+  } catch {
+    count('previewFailures');
   }
 }
 

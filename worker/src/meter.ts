@@ -2,6 +2,7 @@
    minute while it runs, so that a long one can be read before it is over. The parts of a job are
    timed where they happen; the job they belong to follows them through every await. */
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { availableParallelism } from 'node:os';
 import { readFileSync } from 'node:fs';
 
 type Spent = { n: number; ms: number; max: number };
@@ -75,6 +76,18 @@ function used() {
 const mib = (file: string) => Math.round(Number(read(file)) / 1024 / 1024);
 /** What the processes hold themselves: the rest of `now` is mostly files kept in memory, which can go. */
 const own = () => Math.round(Number(/^anon (\d+)/m.exec(read('memory.stat'))?.[1] ?? 0) / 1024 / 1024);
+// Leave at least a third of the container for another page's working set.
+// Without cgroup limits use one page unless the host has spare CPU capacity.
+export function checkWidth(remaining: number) {
+  if (remaining < 2 || availableParallelism() < 2) return 1;
+  const [quota, period] = read('cpu.max').trim().split(' ').map(Number);
+  if (quota && period && quota < 2 * period) return 1;
+  const limit = mib('memory.max');
+  const parallel = !(limit > 0) || (limit >= 1024 && own() < (limit * 2) / 3);
+  count(parallel ? 'parallelBatches' : 'memoryLimitedBatches');
+  return parallel ? 2 : 1;
+}
+
 const rounded = (all: Map<string, Spent>) =>
   Object.fromEntries(
     [...all]

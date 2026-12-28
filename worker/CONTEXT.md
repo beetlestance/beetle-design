@@ -8,8 +8,9 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
 - `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
-- `src/measurements.ts` bounds recent checks and baseline geometry by serialized size.
-- `src/sweep.ts` requests only missing results after save.
+- `src/measurements.ts` bounds baseline findings and geometry by serialized size.
+- `src/check-cache.ts` stores validated Checks and Styles in use by exact frame inputs on disk.
+- `src/sweep.ts` requests missing results after save, using up to two reserved pages within the worker budget.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.

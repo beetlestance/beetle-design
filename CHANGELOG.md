@@ -25,6 +25,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## 0.81.0
 
+- After comparison, background Checks can use both existing worker pages when
+  CPU and memory allow. Unchanged drawings can reuse Checks, Styles in use and
+  previews across checkpoints. New drawings can supply the next comparison
+  before Checks change the page.
+
 - Matrix, Home and Checks reuse pictures saved during comparison and Checks. Cached
   pictures can load while the worker draws a different preview. Preparing pictures
   adds work to the first comparison and check of a version.
