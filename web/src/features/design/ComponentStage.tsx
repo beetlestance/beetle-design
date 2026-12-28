@@ -15,7 +15,7 @@ import { chosenAnchors, frameLinks } from './useInspect.js';
 import { drawingOf, titleOf, type Design, type Drawing } from './model.js';
 import { LiveSaid, NotLoading } from './ReviewStage.js';
 import type { BoardZoom } from './useBoardZoom.js';
-import { fitOf, useDrawingSize, type Extent } from './useDrawingSize.js';
+import { downOf, fitOf, useDrawingSize, type Extent, type Reach } from './useDrawingSize.js';
 import { useFit } from './useFit.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -40,15 +40,22 @@ export interface ComponentStageProps {
   compared?: Compared | undefined;
 }
 
+export interface Fitted {
+  fit: number;
+  /** The drawing's height, in the page's pixels. */
+  tall: number;
+}
+
 export interface Compared {
   /** The caption, in place of the component's own. */
   what: string;
   note: ReactNode;
   /** How many sides share the stage. */
   across: number;
-  /** The largest Fit, so that both sides are drawn at one scale, and this side's own. */
-  most: number | undefined;
-  onFit: (fit: number) => void;
+  /** The largest Fit and the taller drawing, so that both sides have one scale and one height. */
+  most: Fitted | undefined;
+  /** This side's own. */
+  onFit: (own: Fitted) => void;
   /** How the frame drew its elements, for this combination. */
   combo: string;
   onLook: (elements: Measured[] | undefined, combo: string) => void;
@@ -77,7 +84,16 @@ function placed({ sheet }: Staged, room: Extent, drawing: Extent | undefined, vi
   const width = Math.max(Math.min(room.width, viewport * scale), (drawing?.width ?? 0) * scale);
   const height = Math.max(room.height, (drawing?.height ?? 0) * scale);
   const left = sheet === undefined ? (width - viewport * scale) / 2 : 0;
-  return { width, height, left, frame: height / scale };
+  return { width, height, left, top: 0, frame: height / scale };
+}
+
+/** Compared, the box is as high as the drawings and shows the part of the page they are on: the page
+    keeps its own height, so that nothing in it is laid out anew. */
+function boxed(at: ReturnType<typeof placed>, down: Reach | undefined, tall: number, scale: number) {
+  if (!down) return at;
+  const high = Math.min(at.frame, tall);
+  const from = Math.max(0, Math.min((down.from + down.to - high) / 2, at.frame - high));
+  return { ...at, height: high * scale, top: -from * scale };
 }
 
 /** Fit shows a component whole; a sheet, which scrolls, to its width and no larger than it is. */
@@ -108,11 +124,26 @@ function askedOf({ staged, marks, inspected }: ComponentStageProps, own: Anchor[
   return [...(anchorsOf(marks) ?? []), ...chosenAnchors(whileOn(inspected)), ...own, ...roots];
 }
 
+/** What a compared side shares with the other: one Fit, and a box as high as the taller drawing. */
+function useShared(compared: Compared | undefined, own: { fit: number; down: Reach | undefined }) {
+  const { fit, down } = own;
+  const { most, onFit } = compared ?? {};
+  const tall = down ? down.to - down.from : 0;
+  const drawn = down !== undefined;
+  useEffect(() => {
+    if (drawn) onFit?.({ fit, tall });
+  }, [fit, tall, drawn]);
+  return {
+    fit: Math.min(fit, most?.fit ?? fit),
+    boxOf: (at: ReturnType<typeof placed>, scale: number) =>
+      compared ? boxed(at, down, Math.max(tall, most?.tall ?? 0), scale) : at,
+  };
+}
+
 /** The page drawn, its scale and its place on the stage. */
 function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const { staged, look, viewport, zoom } = props;
-  const { across, most, onFit }: Partial<Compared> = props.compared ?? {};
-  const { ref, room, wide } = useFit(viewport.width, viewport.height, across);
+  const { ref, room, wide } = useFit(viewport.width, viewport.height, props.compared?.across);
   const setting = useSettingOf(props, room);
   const sections = staged.sheet === undefined ? [] : staged.groups.map((_, n) => sectionOf(n));
   const kinds = staged.kinds.map((_, k) => cellOf(k));
@@ -128,12 +159,11 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   });
   const page = [html, look.skin.id, look.profile.id, JSON.stringify(props.conditions)].join();
   const [frame, setFrame] = useState<Extent>({ width: viewport.width, height: viewport.height });
-  const drawing = useDrawingSize(page, { cells, parts, rects, frame });
+  const measure = { cells, parts, rects, frame };
+  const drawing = useDrawingSize(page, measure);
   const fit = fitOfPage(staged, room, drawing);
-  const scale = zoom.scaleOf({ scale: Math.min(fit, most ?? fit), wide });
-  useEffect(() => {
-    if (drawing) onFit?.(fit);
-  }, [fit, drawing]);
+  const shared = useShared(props.compared, { fit, down: drawing && downOf(measure) });
+  const scale = zoom.scaleOf({ scale: shared.fit, wide });
   const widths = staged.sheet === undefined ? [] : kinds.map((a) => rects[anchorKey(a)]?.[0]?.w ?? 0);
   steps.take({ of: setting, scale, fits: !zoom.panned, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
   const at = placed(staged, room, drawing, viewport.width, scale);
@@ -141,7 +171,15 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
     setFrame({ width: viewport.width, height: at.frame });
   const anchors = askedOf(props, [...cells, ...parts]);
   const drawn = drawing !== undefined;
-  return { ref, scale, at, anchors, drawn, notes: steps.notes, design: withBoard(staged.design, html) };
+  return {
+    ref,
+    scale,
+    at: shared.boxOf(at, scale),
+    anchors,
+    drawn,
+    notes: steps.notes,
+    design: withBoard(staged.design, html),
+  };
 }
 
 /** Why there is nothing to show: no kind draws, or the page does not. */
@@ -217,7 +255,10 @@ export function ComponentStage(props: ComponentStageProps) {
           data-w={at.width / scale}
           style={{ width: at.width, height: at.height }}
         >
-          <div className="cp-page" style={{ left: at.left, width: viewport.width * scale, height: at.height }}>
+          <div
+            className="cp-page"
+            style={{ left: at.left, top: at.top, width: viewport.width * scale, height: at.frame * scale }}
+          >
             {drawing.ok && (
               <LiveFrame
                 payload={drawing.payload}

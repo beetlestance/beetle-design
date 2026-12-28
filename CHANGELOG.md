@@ -13,6 +13,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A component's Uses are one even list, with what is open in strong type. Its Comments say how many
   are open, as a state's do. The caption over a component or a Stylesheet page has the dot of what
   is live.
+- Comparing two versions of a design, Comment works on the newer version's page, Beside or Alone: the
+  comment is the design's, on that version and the state on view, and its pins show there. In Swipe
+  and Difference it is off and says why, for components too.
+- A component or a sheet of them compared stands in a box as high as its drawing, not the stage.
+- Below a desktop's width two versions compared stand one above the other, each at the full width.
 - The Findings panel says "Checking…" in its heading until a state's checks are in.
 
 ## 0.84.0

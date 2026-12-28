@@ -10,7 +10,8 @@ import { ChangedRegions } from './ChangedRegions.js';
 import { approvalOf, choicesOf, lookedAt, marksOn, presses } from './ComponentReview.js';
 import { ComponentPanel } from './ComponentPanel.js';
 import { toComponent } from './componentSection.js';
-import { ComponentStage } from './ComponentStage.js';
+import { writingIn } from './compareModes.js';
+import { ComponentStage, type Fitted } from './ComponentStage.js';
 import { stageOf, type Staged } from './componentBoard.js';
 import { pageOf, type ComponentPage } from './componentSheets.js';
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
@@ -114,7 +115,7 @@ function revealFor(props: OneProps) {
 
 /** One side drawn. The comments are on the version shown: only After takes them. */
 function OneSide(
-  props: StageProps & { side: Side; most: number | undefined; onFit: (label: Side['label'], fit: number) => void },
+  props: StageProps & { side: Side; most: Fitted | undefined; onFit: (label: Side['label'], own: Fitted) => void },
 ) {
   const { side, view, looks, zoom, most, onFit, onScale, title } = props;
   const { workspace, name } = props.props;
@@ -141,7 +142,7 @@ function OneSide(
         note: after ? foundBy(looks) : undefined,
         across: props.way === 'alone' ? 1 : 2,
         most,
-        onFit: (fit) => onFit(label, fit),
+        onFit: (own) => onFit(label, own),
         combo: looks.combo,
         onLook: reported(side, staged, props),
         reveal: revealFor(props),
@@ -152,11 +153,13 @@ function OneSide(
 
 function Beside(props: StageProps) {
   const { sides, way } = props;
-  const [fits, setFits] = useState<Partial<Record<Side['label'], number>>>({});
-  const onFit = (label: Side['label'], fit: number) =>
-    setFits((was) => (was[label] === fit ? was : { ...was, [label]: fit }));
+  const [fits, setFits] = useState<Partial<Record<Side['label'], Fitted>>>({});
+  const onFit = (label: Side['label'], own: Fitted) => setFits((was) => ({ ...was, [label]: own }));
   const known = Object.values(fits);
-  const most = known.length > 0 ? Math.min(...known) : undefined;
+  const most =
+    known.length > 0
+      ? { fit: Math.min(...known.map((k) => k.fit)), tall: Math.max(...known.map((k) => k.tall)) }
+      : undefined;
   return (
     <div className="dz-sides is-boards">
       {sides.map((side) => {
@@ -262,7 +265,10 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
     0,
     drawn.kinds.findIndex((k) => k.component === name),
   );
-  const reviewing = useReviewing(workspace, lookedAt({ workspace, screen, name, page }, view, drawn, first));
+  const reviewing = writingIn(
+    ways.way,
+    useReviewing(workspace, lookedAt({ workspace, screen, name, page }, view, drawn, first)),
+  );
   const title = page.title;
   const changes = useBoardChanges({
     ...{ before: sides[0].staged, after: staged, looks, name },

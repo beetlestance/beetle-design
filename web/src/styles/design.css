@@ -498,6 +498,10 @@
   display: flex;
   align-items: flex-start;
 }
+/* Below a desktop: Before above After, each at the full width. */
+.dz-pair.is-stacked {
+  flex-direction: column;
+}
 /* The whole tab in one line: nothing changed, or it is still being looked at. */
 .dz-changes > .dz-quiet {
   padding: 0 var(--space-4);

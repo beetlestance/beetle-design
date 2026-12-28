@@ -6,7 +6,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
 import { stopComparing } from './AgainstPick.js';
 import { CompareButton } from './CompareButton.js';
-import { COMPARING } from './DesignCompare.js';
+import { laidOver, modesOff } from './compareModes.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop, type Choices } from './DesignTop.js';
 import type { ScreenDef } from './model.js';
@@ -71,7 +71,7 @@ function useKeys({ reviewing, ways }: ShellProps) {
   const pick = (way: LiveWay) => change({ way: way === 'beside' ? undefined : way });
   useReviewKeys({
     t: () => reviewing.toggle('comments'),
-    c: reviewing.newComment,
+    c: laidOver(ways.way) ? undefined : reviewing.newComment,
     b: () => pick(nextMode(ways.options, ways.way) as LiveWay),
     Escape: stop,
   });
@@ -89,7 +89,7 @@ function Dock(props: ShellProps & { chrome: ReturnType<typeof useStageChrome> })
       zoom={{ zoom, scale: percent / 100 }}
       playing={undefined}
       compare={<CompareButton workspace={workspace} on onStop={stop} ways={<WayTray {...ways} onPick={pick} />} />}
-      play={{ mode: 'comment', onMode: () => undefined, off: { inspect: COMPARING.inspect, play: COMPARING.play } }}
+      play={{ mode: 'comment', onMode: () => undefined, off: modesOff(ways.way) }}
     />
   );
 }
