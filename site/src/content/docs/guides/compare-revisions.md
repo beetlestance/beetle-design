@@ -56,7 +56,7 @@ pair is shown; `b` steps through it:
 | Alone | After only, with the outlines |
 | Swipe | One image, Before left of a handle and After right of it. Drag it, or focus it and press `←` `→` (5% a step), `Home`, `End` |
 | Both skins | After in each skin |
-| Difference | After dimmed, the pixels that differ lit amber |
+| Difference | After faint, the pixels that differ in red |
 
 Swipe and Difference need both captures, so they are off for added, removed and ambiguous
 captures; the hover label says why. Alone, Swipe and Difference do not name a side in a caption: the dock names

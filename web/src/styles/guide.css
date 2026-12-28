@@ -102,6 +102,9 @@
    holds; the bar keeps its shape. It hides with an unpinned bar. */
 .bar-float {
   position: absolute;
+  /* Behind the bar, which it slides out from. */
+  z-index: -2;
+  display: flex;
   box-sizing: border-box;
   width: max-content;
   padding: var(--space-6);
@@ -137,7 +140,7 @@
   }
 }
 /* A banner stands over it. */
-body:has(.bar-float) .banner {
+body:has(.bar-float:not(.is-kept *)) .banner {
   bottom: 144px;
 }
 

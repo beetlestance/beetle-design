@@ -127,6 +127,12 @@ function stageOf({ pathname, search }: Location): string {
   return over ? `${view}:${over}` : view;
 }
 
+/** Their places in the top bar. */
+const ORDER = ['review', 'matrix', 'checks'];
+const placeOf = (stage: string) => ORDER.indexOf(stage.split(':')[0] as string);
+/** The three views stay ready; what Compare and a component put on the stage does not. */
+const keepsStage = (stage: string) => ORDER.includes(stage);
+
 function Loaded({ workspace, position, location }: { workspace: Workspace; position: Position; location: Location }) {
   const [prefs] = useViewPrefs();
   const view = viewAt(location.pathname);
@@ -260,7 +266,7 @@ function Design({ project }: { project: string }) {
     <>
       {workspace ? (
         <Compared workspace={workspace}>
-          <Held id={stageOf} chosen={ViewPressed}>
+          <Held id={stageOf} order={placeOf} keeps={keepsStage} chosen={ViewPressed}>
             {(location) => (
               <div className={both ? 'rv dz has-sides' : 'rv dz'}>
                 <Loaded {...{ workspace, position, location }} />

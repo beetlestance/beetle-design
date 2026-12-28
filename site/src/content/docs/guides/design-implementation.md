@@ -82,7 +82,7 @@ show at the same size, one above the other in a window narrower than a desktop's
 
 - **Beside**: one next to the other.
 - **Alone**: the screenshot by itself.
-- **Swipe**: drag the line, press where it should go, use the arrow keys, or move the slider above the bar.
+- **Swipe**: drag the line, press where it should go, or use the arrow keys.
 - **Opacity**: fade the screenshot over the design, with the slider above the bar.
 
 **Difference** is off here: the design is a live page, not a picture, so its pixels cannot be compared.

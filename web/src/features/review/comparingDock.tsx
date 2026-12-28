@@ -1,7 +1,7 @@
 /* The dock's Compare group on Review: the icon alone until something is compared, then the ways
    of comparing beside it. Compare with design comes first, then the version before, then the board
    or the other theme (Dock.tsx). */
-import { commentOff, ShareRange } from './against/useWithDesign.js';
+import { commentOff, OpacityRange } from './against/useWithDesign.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -68,17 +68,17 @@ function offered({ sel, side, compare }: ScreenState, after: string) {
   return { off: design };
 }
 
-/** What the dock's Compare group holds, the icon and the ways of comparing, and the slider of Swipe
-    and Opacity that floats above the bar. */
+/** What the dock's Compare group holds, the icon and the ways of comparing, and the slider of
+    Opacity that floats above the bar. */
 export function comparingOf(state: ScreenState) {
   const { sel, side, compare, against } = state;
   if (side && against.on) {
-    const overlaid = (against.mode === 'swipe' || against.mode === 'opacity') && sel.shot;
+    const fading = against.mode === 'opacity' && sel.shot;
     return {
       commentOff: commentOff(state),
       tray: against.tray,
       lead: <CompareWithDesign side={side} sel={sel} on />,
-      float: overlaid && <ShareRange against={against} />,
+      float: fading && <OpacityRange against={against} />,
     };
   }
   const cmp = compare.active;

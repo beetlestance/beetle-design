@@ -3,6 +3,22 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.90.0
+
+- **Views slide** like pages: Review, Matrix, Checks and Home move left or right in the order of their
+  tabs, while the bars and panels stay and glide to their new size. The right panel's tabs do the same.
+- A view you go back to is still there: nothing is loaded again and it is scrolled where you left it.
+- **Compare** moves between its ways: the boards grow, shrink and slide from where they stood instead of
+  being loaded again.
+- **Show labels** moves the bars, on and off: each grows or shrinks to its new size, its icons go to
+  their new places, and the strip of names slides out from under it and back. The bottom bar moves the
+  same way when Compare's ways open and close in it.
+- Play's controls and the Opacity slider slide out from behind the bottom bar, and back.
+- **Swipe** between a design and its screenshot is the one between two versions: drag from anywhere,
+  with both sides named on the handle. The extra slider under it is gone.
+- **Difference** is no longer a black page. It shows the page faint and grey with what differs in red,
+  and the page as it is where nothing differs, for live designs and for screenshots.
+
 ## 0.89.1
 
 - Switching views is quick again: a press waits at most a quarter of a second, and never for a picture. Pictures

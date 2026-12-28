@@ -2,20 +2,29 @@
    Guide, Keyboard shortcuts and the Show labels switch. The `?` key still opens the guide. */
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../components/Icon.js';
-import { labelsOpening } from '../../../components/motion.js';
+import { moveNames } from '../../../components/barMove.js';
 import { setLabels, useLabels } from '../../../components/settings.js';
 import { ShortLabel } from '../../../components/ShortLabel.js';
 import { MenuButton, type MenuEntry } from '../../../components/Menu.js';
 import { ShortcutsDialog } from './ShortcutsDialog.js';
 
 /** Show labels applies to every screen with the top pills: `data-labels` on the root element. */
+const showing = new Set<object>();
+
 function useLabelsOnPage(on: boolean) {
   useEffect(() => {
     const root = document.documentElement;
-    if (on) root.dataset.labels = 'on';
-    else delete root.dataset.labels;
+    const menu = {};
+    if (on) showing.add(menu);
+    const say = () => {
+      if (showing.size > 0) root.dataset.labels = 'on';
+      else delete root.dataset.labels;
+    };
+    say();
+    // The view that leaves has its menu too: the names stay while another shows them.
     return () => {
-      delete root.dataset.labels;
+      showing.delete(menu);
+      queueMicrotask(say);
     };
   }, [on]);
 }
@@ -37,10 +46,7 @@ export function HelpMenu({ onGuide }: { onGuide?: (() => void) | undefined }) {
       checked: labels,
       toggle: true,
       stays: true,
-      onPick: () => {
-        if (!labels) labelsOpening();
-        setLabels(!labels);
-      },
+      onPick: () => moveNames(!labels, () => setLabels(!labels)),
     },
   ];
   return (

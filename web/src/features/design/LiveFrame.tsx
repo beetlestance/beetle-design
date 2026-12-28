@@ -3,81 +3,21 @@
    ready, and again when that changes. Only messages from this frame, well formed and answering
    the latest load, are heard. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import {
-  anchorKey,
-  parseFromFrame,
-  type Anchor,
-  type FromFrame,
-  type Hit,
-  type LoadPayload,
-  type Measured,
-  type Rect,
-  type Revealed,
-  type ToFrame,
-} from '../../../frame/protocol.js';
-import type { PartDetail, PartRef, PartsFromFrame, Pointed } from '../../../frame/parts-protocol.js';
+import { anchorKey, parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../frame/protocol.js';
+import type { PartsFromFrame } from '../../../frame/parts-protocol.js';
 import type { PlayToFrame } from '../../../frame/play-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
-import type { Replay } from './moves.js';
 import { acted } from './quiet.js';
-import type { FrameGuide } from './usePlayGuide.js';
 import { sameDrawing, sharing } from './sharing.js';
+import type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
+import { atOnce, seconds } from '../../components/motion.js';
 import { relayPinch } from '../review/usePinch.js';
+
+export type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
 
 /** A frame that has not answered by now is said not to; that answer's `ms` is this. */
 export const ANSWER_MS = 5000;
-
-export interface FrameResult {
-  ok: boolean;
-  reason: string | null;
-  ms: number;
-}
-
-export interface LiveFrameProps {
-  payload: Omit<LoadPayload, 'key'>;
-  width: number;
-  height: number;
-  scale: number;
-  title: string;
-  /** Changes when the frame must answer anew for a page it may already show. */
-  turn?: number | undefined;
-  /** Out of the tab order and deaf to the pointer: a thumbnail. */
-  inert?: boolean;
-  /** Drawn with nothing moving, for one too small to be read. */
-  still?: boolean;
-  onResult?: ((result: FrameResult) => void) | undefined;
-  /** Run mode opened this data-id, or closed everything. */
-  onOpened?: ((id: string | null) => void) | undefined;
-  /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
-  play?:
-    { go: (to: string, move: string | null) => void; takeMove: () => string | undefined; pace: number } | undefined;
-  /** Play through a flow's steps: asks what can be pressed, for the rings. */
-  guide?: FrameGuide | undefined;
-  /** A move to show again: the page it came from, then this one with its motion. */
-  replay?: Replay | undefined;
-  /** Elements to report the places of, again after each draw, scroll and resize. */
-  anchors?: Anchor[] | undefined;
-  /** The part under Inspect's pointer: asked for with them, and alone when only it changes. */
-  hovered?: Anchor | undefined;
-  /** Scrolled to once drawn, and when it changes. */
-  reveal?: Revealed | undefined;
-  onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
-  onElements?: ((anchors: Anchor[]) => void) | undefined;
-  onPick?: ((hit: Hit | null) => void) | undefined;
-  /** How every element is drawn, after each draw, at each width and when `look` changes. */
-  onMeasured?: ((elements: Measured[], look: string) => void) | undefined;
-  /** Names what is on view, and comes back with what was measured of it. */
-  look?: string | undefined;
-  /** Inspect: the part under the pointer, or pressed. */
-  onPointed?: ((part: Pointed | null, press: boolean) => void) | undefined;
-  onEscape?: (() => void) | undefined;
-  /** The parts there are, asked for again after each draw. */
-  onParts?: ((parts: PartRef[]) => void) | undefined;
-  /** The part to say how it is drawn, and where that is said. */
-  detailed?: PartRef | undefined;
-  onDetail?: ((detail: PartDetail | null) => void) | undefined;
-}
 
 const silent: FrameResult = {
   ok: false,
@@ -92,6 +32,8 @@ interface LinkState {
   drawn: Omit<LoadPayload, 'key'> | undefined;
   turn: number | undefined;
   open: string | null;
+  /** Of the page last asked for. */
+  answered: boolean;
 }
 
 interface Links {
@@ -261,18 +203,80 @@ const waited = (frame: RefObject<HTMLIFrameElement | null>, waits: boolean) =>
 function useDraws(
   props: LiveFrameProps,
   frame: RefObject<HTMLIFrameElement | null>,
-  send: { readonly current: () => void },
+  { link, send }: { link: { readonly current: LinkState }; send: { readonly current: () => void } },
 ) {
-  useLayoutEffect(() => void (props.inert || waited(frame, true)), []);
+  // Again on coming back to a view that was kept: what was not answered before it went is asked anew.
+  useLayoutEffect(() => {
+    if (link.current.answered) return;
+    link.current.drawn = undefined;
+    if (isAwaited(props)) waited(frame, true);
+  }, []);
   useLayoutEffect(() => {
     send.current();
   }, [props.payload, props.turn, props.replay !== undefined]);
 }
 
+type Ref<T> = { readonly current: T };
+
+/** A page that is late for the view it is in comes in on the empty board. */
+function comeIn(frame: HTMLIFrameElement | null) {
+  if (!frame || atOnce() || frame.closest('[inert]')) return;
+  frame.animate([{ opacity: 0 }, { opacity: 1 }], seconds('short') * 1000);
+}
+
+/** Hears the frame for as long as it is on the page. */
+function useAnswers(
+  of: {
+    link: Ref<LinkState>;
+    latest: Ref<LiveFrameProps>;
+    timer: { current: ReturnType<typeof setTimeout> | undefined };
+    frame: Ref<HTMLIFrameElement | null>;
+    loads: Heard['loads'];
+  },
+  does: { post: Post; ask: Ref<() => void>; reveal: Ref<() => void>; measure: Ref<() => void>; send: Ref<() => void> },
+) {
+  const { link, latest, timer, frame, loads } = of;
+  useLayoutEffect(() => {
+    const state = link.current;
+    let first = !state.answered && !latest.current.inert;
+    const { post, ask, reveal, measure, send } = does;
+    const calls = { post: post.current, ask: ask.current, reveal: reveal.current, measure: measure.current };
+    const drawn = () => {
+      if (first) comeIn(frame.current);
+      first = false;
+      state.answered = true;
+      waited(frame, false);
+    };
+    const links: Links = { state, to: latest, timer, drawn, ...calls };
+    const onMessage = (event: MessageEvent) => {
+      if (!frame.current || event.source !== frame.current.contentWindow) return;
+      const message = parseFromFrame(event.data);
+      if (message) heard(message, links, { frame: frame.current, loads, send: send.current });
+    };
+    window.addEventListener('message', onMessage);
+    // A runtime that never starts (blocked or missing) is said, not left blank.
+    if (!state.ready) timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearTimeout(timer.current);
+    };
+  }, [loads]);
+}
+
+/** Whether what shows it waits for it: a thumbnail comes when it comes. */
+const isAwaited = ({ inert, awaited }: LiveFrameProps) => !inert || awaited === true;
+
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
-  const link = useRef<LinkState>({ ready: false, key: 0, drawn: undefined, turn: undefined, open: null });
+  const link = useRef<LinkState>({
+    ready: false,
+    key: 0,
+    drawn: undefined,
+    turn: undefined,
+    open: null,
+    answered: false,
+  });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useLayoutEffect(() => {
@@ -314,32 +318,15 @@ function useFrameLink(props: LiveFrameProps) {
     const same = before && sameDrawing(before, payload);
     Object.assign(state, { drawn: payload, turn });
     if (same && !latest.current.replay) return;
-    state.open = payload.open;
-    if (!inert) waited(frame, true);
+    Object.assign(state, { open: payload.open, answered: false });
+    if (isAwaited(latest.current)) waited(frame, true);
     postPage(payload, { state, props: latest.current, loads, still });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });
 
-  useLayoutEffect(() => {
-    const state = link.current;
-    const does = { post: post.current, ask: ask.current, reveal: reveal.current, measure: measure.current };
-    const links: Links = { state, to: latest, timer, drawn: () => waited(frame, false), ...does };
-    const onMessage = (event: MessageEvent) => {
-      if (!frame.current || event.source !== frame.current.contentWindow) return;
-      const message = parseFromFrame(event.data);
-      if (message) heard(message, links, { frame: frame.current, loads, send: send.current });
-    };
-    window.addEventListener('message', onMessage);
-    // A runtime that never starts (blocked or missing) is said, not left blank.
-    if (!state.ready) timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
-    return () => {
-      window.removeEventListener('message', onMessage);
-      clearTimeout(timer.current);
-    };
-  }, [loads]);
-
-  useDraws(props, frame, send);
+  useAnswers({ link, latest, timer, frame, loads }, { post, ask, reveal, measure, send });
+  useDraws(props, frame, { link, send });
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed, props.guide?.ring]);
   useEffect(() => ask.current(), [asked]);
   useHovered(props, link, post);
@@ -352,8 +339,14 @@ function useFrameLink(props: LiveFrameProps) {
 
 function Frame(props: LiveFrameProps & { onLeft: () => void }) {
   const { width, height, scale, title, inert = false, onLeft } = props;
-  const { frame } = useFrameLink(props);
+  const { frame, link } = useFrameLink(props);
   const loads = useRef(0);
+  const before = useRef(false);
+  // It said it was ready while its view was off the page, and nobody heard: start it again.
+  useLayoutEffect(() => {
+    if (before.current && !link.current.ready) onLeft();
+    before.current = true;
+  }, []);
   const style: CSSProperties = { width, height, transform: `scale(${scale})` };
   return (
     <iframe
