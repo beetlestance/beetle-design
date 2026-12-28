@@ -892,10 +892,12 @@ press do nothing but tell), `wheel` and
 `gesture` (a pinch, [above](#zoom)), `acted` (a press, scroll or key in it) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. The live frame's
 `rects` also say, as `seen`, what is left of an element that an ancestor cuts by its overflow
-(`visible.ts`, which the worker's frame does not include). Outlines (comments, Compare, Checks,
-Break UI, Inspect) are drawn round that part, and not at all where nothing is left; pins, numbers,
-names, sizes, Inspect's margin and padding and its distances stay with the whole element.
-Pictures saved by the worker are outlined round the whole element. It removes `script`, `iframe`,
+(`visible.ts`). The worker's `focus` says the same, after it has scrolled, in a saved picture's
+marks. Outlines (comments, Compare, Checks, Break UI, Inspect, and those on saved pictures) are
+drawn round that part, and not at all where nothing is left; Inspect's margin and padding are cut
+on the sides where the element is, though not by a box that cuts only the margin. Pins, numbers,
+names, sizes and Inspect's distances stay with the whole element. Marks saved without `seen` are
+outlined whole. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
 2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
 (`differences.ts`); an endless animation is measured where it begins.
@@ -964,7 +966,10 @@ stay. For `:has(> ul)` only lists directly under a hidden root need to stay for 
 Simple sibling selectors cannot reach into a hidden root. A sibling's direct child can, so
 the worker keeps matching children. More complex relationships keep matches throughout the
 tree. Parsed relative selectors are reused while the CSS rule and its selector text stay the
-same. Each drawing resolves its own elements and runs axe again. The worker plans
+same. The worker indexes visibility rules, media queries and keyframes once per
+stylesheet in `checks/sheetIndex.ts`. Replacing the sheet gives it a fresh index.
+Each drawing resolves its own elements, evaluates media queries at the current
+viewport and runs axe again. The worker plans
 hidden edits before taking layout snapshots. When there are no edits it audits the
 intact page directly. It uses axe's element references for findings and nearby
 targets while the audit layout is still in place.

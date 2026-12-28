@@ -148,7 +148,7 @@ type Drawn = { took: Record<string, number>; answer: unknown; load: number; read
 
 function operations(call: ReturnType<typeof driverCall>) {
   let last: object | undefined;
-  return async function inspect<K extends keyof typeof Driver>(
+  async function inspect<K extends keyof typeof Driver>(
     method: K,
     ...args: Parameters<(typeof Driver)[K]>
   ): Promise<Awaited<ReturnType<(typeof Driver)[K]>>> {
@@ -163,7 +163,17 @@ function operations(call: ReturnType<typeof driverCall>) {
     if (method === 'check') parts('check', (result as { took?: Record<string, number> }).took);
     if (method === 'select') last = args[0] as object;
     return result as Awaited<ReturnType<(typeof Driver)[K]>>;
-  };
+  }
+
+  async function read<K extends 'stamp' | 'coverage' | 'content'>(
+    data: Parameters<typeof Driver.select>[0],
+    method: K,
+    ...args: Parameters<(typeof Driver)[K]>
+  ) {
+    await inspect('select', data);
+    return inspect(method, ...args);
+  }
+  return { inspect, read };
 }
 async function initialise(send: ReturnType<typeof pipe>, session: string, driver: string) {
   const evaluate = async (expression: string) => {
@@ -198,7 +208,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
     size = width + 'x' + height;
   }
   return {
-    inspect: operations(call),
+    ...operations(call),
     async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
       if (width * height > 8000000) throw new Error('Viewport too large');
       await resize(width, height);
@@ -246,12 +256,10 @@ export async function chrome(driver: string, signal: AbortSignal) {
     const send = pipe(child.stdio[3] as Writable, child.stdio[4] as Readable);
     const product = field((await send('Browser.getVersion')).product);
     const current = await page(send, driver);
-    // Checks use the current page. Cold previews share the other page with
-    // Break UI and the earlier version. Cache reads need neither page.
+    // Only a comparison routes by side. Other jobs own a specific page.
     let previous: ReturnType<typeof page> | undefined;
     const secondary = () => (previous ??= page(send, driver));
-    const target = (side: string) =>
-      side === 'from' || side === 'break' || side === 'preview' ? secondary() : current;
+    const target = (side: string) => (side === 'from' ? secondary() : current);
     return {
       product,
       close,

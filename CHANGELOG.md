@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.84.0
+
+- Coverage and missing previews can use either idle renderer page while a long check is running.
+  Checks reuse the stylesheet index and still audit each drawing separately.
+- Outlines on saved pictures (earlier comments and Checks) now cover only the part of an element
+  that can be seen too. Inspect's margin and padding shading is cut where a window or a scrolling
+  box cuts the element off.
+- `GET …/design/review` takes `limit` and `cursor` and then answers one page of comments and
+  decisions, unresolved comments first, with `total` and `next`. Without them it answers everything,
+  as before. The MCP tool `read_review` and the command `design review` now answer pages of 50:
+  pass `cursor` (`--cursor`) with `next` for the rest.
+- The first visit after this update can take longer: saved pictures and check results are made again
+  once, on demand.
+
 ## 0.83.1
 
 - An outline over a live design now covers only the part of an element that can be seen, not all

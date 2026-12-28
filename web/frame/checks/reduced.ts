@@ -2,6 +2,7 @@
    design's own `prefers-reduced-motion` queries are answered as if it were on while the styles are
    read, and put back after. Fades and colours are not motion: only what slides, scales, turns or
    scrolls is said. */
+import { sheets, sheetIndex } from './sheetIndex.js';
 import { once, styleOf } from './measures.js';
 import { hold } from '../still.js';
 import { isShown, visibleBody, type Problem } from './problem.js';
@@ -23,22 +24,9 @@ const MOVES =
 /** A time this short is how many designs write "none". */
 const NONE_MS = 10;
 
-export const sheets = () => [...document.styleSheets, ...document.adoptedStyleSheets];
-
-/** Every rule under these, the ones in groups too. */
-export function* rulesOf(rules: CSSRuleList): Generator<CSSRule> {
-  for (const rule of rules) {
-    yield rule;
-    if ('cssRules' in rule && !(rule instanceof CSSKeyframesRule)) yield* rulesOf(rule.cssRules as CSSRuleList);
-  }
-}
-
 /** Answers the setting's queries as on, and gives back how to undo it. */
 function ask(): () => void {
-  const medias = sheets().flatMap((sheet) => [
-    sheet.media,
-    ...[...rulesOf(sheet.cssRules)].flatMap((rule) => (rule instanceof CSSMediaRule ? [rule.media] : [])),
-  ]);
+  const medias = sheets().flatMap((sheet) => sheetIndex(sheet).media);
   const undo = medias
     .filter((media) => QUERY.test(media.mediaText))
     .map((media) => {
@@ -52,14 +40,17 @@ function ask(): () => void {
 /** The keyframes in force, by name; a later one of the same name wins. */
 function keyframes(): Map<string, CSSKeyframesRule> {
   const out = new Map<string, CSSKeyframesRule>();
-  const walk = (rules: CSSRuleList) => {
-    for (const rule of rules)
-      if (rule instanceof CSSKeyframesRule) out.set(rule.name, rule);
-      else if (rule instanceof CSSMediaRule && !matchMedia(rule.media.mediaText).matches) continue;
-      else if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList);
-  };
-  for (const sheet of sheets()) if (matchMedia(sheet.media.mediaText || 'all').matches) walk(sheet.cssRules);
+  for (const sheet of sheets()) {
+    if (!matchMedia(sheet.media.mediaText || 'all').matches) continue;
+    for (const rule of sheetIndex(sheet).frames) if (active(rule)) out.set(rule.name, rule);
+  }
   return out;
+}
+
+function active(rule: CSSKeyframesRule) {
+  for (let parent = rule.parentRule; parent; parent = parent.parentRule)
+    if (parent instanceof CSSMediaRule && !matchMedia(parent.media.mediaText).matches) return false;
+  return true;
 }
 
 /** The moving properties of a motion. One with the same value from start to end stands still. */
@@ -87,6 +78,7 @@ const nth = (list: string[], i: number) => list[i % list.length] ?? '';
 type Said = Pick<Problem, 'rule' | 'message' | 'found'>;
 
 function animations(s: CSSStyleDeclaration, frames: Map<string, CSSKeyframesRule>): Said[] {
+  if (s.animationName === 'none') return [];
   const [times, states] = [listed(s.animationDuration), listed(s.animationPlayState)];
   return listed(s.animationName).flatMap((name, i): Said[] => {
     if (name === 'none' || ms(nth(times, i)) <= NONE_MS || nth(states, i) === 'paused') return [];
@@ -104,6 +96,7 @@ function animations(s: CSSStyleDeclaration, frames: Map<string, CSSKeyframesRule
 
 /** `all` is not said: which of its properties ever change cannot be seen here. */
 function transitions(s: CSSStyleDeclaration): Said[] {
+  if (s.transitionDuration === '0s' || s.transitionProperty === 'all') return [];
   const times = listed(s.transitionDuration);
   const moved = listed(s.transitionProperty).filter((name, i) => MOVES.test(name) && ms(nth(times, i)) > NONE_MS);
   if (moved.length === 0) return [];

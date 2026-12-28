@@ -1,6 +1,8 @@
-/* The chosen part's margin and padding shaded on the live page, each side with its length. */
+/* The chosen part's margin and padding shaded on the live page, each side with its length, and cut
+   where the part is. */
 import type { Rect } from '../../../frame/protocol.js';
 import type { PartBox } from '../../../frame/parts-protocol.js';
+import { shadedOf } from './outline.js';
 import { samePart, type Inspecting } from './useInspect.js';
 
 interface Band {
@@ -82,7 +84,10 @@ export function InspectBands({ at, scale, inspect }: { at: Rect; scale: number; 
   const measuring = inspect.hover && !samePart(inspect.chosen, inspect.hover);
   const box = !measuring && samePart(inspect.chosen, inspect.detail) ? inspect.detail?.box : undefined;
   if (!box) return null;
-  return bandsOf(at, box).map((band) => {
+  return bandsOf(at, box).map((whole) => {
+    const shaded = shadedOf(whole.box, at);
+    if (!shaded) return null;
+    const band = { ...whole, box: shaded };
     const place = placeOf(band, at, box, scale);
     return (
       <span

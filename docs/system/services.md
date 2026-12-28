@@ -275,8 +275,8 @@ The background pass can reserve both existing pages for distinct checks. It uses
 page when fewer than two CPUs are available, the container has less than 1 GiB, or
 anonymous memory reaches two thirds of the limit. This controls new work. It does
 not release memory already held by Chromium. Both pages finish before a batch is
-published in plan order. Break UI and uncached previews share the second page
-between batches.
+published in plan order. The same CPU and memory limits apply when other jobs
+ask to use the spare page.
 
 The worker stores up to 16 MiB of private check and style results on its disposable
 SQLite volume, including estimated entry overhead. Keys include the project and
@@ -311,10 +311,15 @@ The socket reader scans each incoming chunk once and joins a message at its newl
 Each version sends components, CSS, tokens and schema to the driver once. Chromium Headless Shell keeps
 separate browser contexts for the two sides. Each page keeps its version's shared inputs.
 
-Between comparison steps the second page serves Break UI and uncached previews
-while the first runs Checks and Styles in use for the same project. Each page stays reserved through
-measurement or capture. A comparison or a project change waits for both pages to
-finish. A failed operation retires the browser once both pages are free. Concurrent
+Between comparison steps the second page serves Break UI while the first runs
+individual Checks and Styles in use. Coverage and uncached previews reserve
+either idle page. A busy frame can block even a read of its driver's inputs.
+Coverage gets the stamp and opening targets in one call. After two priority
+requests pass a waiting job, the oldest eligible job runs first. A request can
+still use a spare page while the oldest job needs the busy page. This fallback
+stops at a waiting comparison or project change. A reservation lasts through
+the final read, measurement or capture.
+A comparison or a project change waits for both pages to finish. A failed operation retires the browser once both pages are free. Concurrent
 jobs share the container CPU and memory counters, so their readings overlap.
 The worker allows a Checks call the same 30 seconds as its frame. Other browser
 commands keep their 25-second deadline. The worker records command timeouts under

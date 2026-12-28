@@ -1,4 +1,4 @@
-import { validated, identify } from './inputs.js';
+import { coverage, validated, identify } from './inputs.js';
 import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, profileOf, type Unit } from '../../web/renderer.js';
@@ -106,9 +106,7 @@ export async function run(session: Session, data: Unit['to']['design'], q: Desig
   if (!profile || !screen.profiles.includes(profile)) throw new Error('Missing profile');
   return session.exclusive(async () => {
     if (q.kind === 'coverage') {
-      const stamp = await identify(session, at, profile);
-      await session.browser.inspect('select', data);
-      const reasons = await session.browser.inspect('coverage', screen.id, profile);
+      const { stamp, reasons } = await coverage(session, at, profile);
       return validated(screen.states.map((state, i) => loaded(stamp, state.id, reasons[i]!)));
     }
     const state = screen.states.find((s) => s.id === q.state);

@@ -97,10 +97,10 @@ function versionHeader(options: Options): Record<string, string> {
   return { 'if-match': tag.startsWith('"') ? tag : `"${tag}"` };
 }
 
-function queryOf(names: readonly string[], options: Options): string {
+function queryOf({ query: names = [], defaults = {} }: Command, options: Options): string {
   const query = new URLSearchParams();
   for (const name of names) {
-    const value = text(options, name);
+    const value = text(options, name) ?? defaults[name];
     if (value !== undefined) query.set(name, value);
   }
   return query.size ? `?${query}` : '';
@@ -121,7 +121,7 @@ export async function requestOf(
   command: Command,
   { given, options, project }: { given: readonly string[]; options: Options; project: string | undefined },
 ): Promise<Request> {
-  const path = `/api/v1${pathOf(command, given, project)}${queryOf(command.query ?? [], options)}`;
+  const path = `/api/v1${pathOf(command, given, project)}${queryOf(command, options)}`;
   const { method } = operationOf(command.operation);
   const version = command.ifMatch ? versionHeader(options) : {};
   const { body, type } = await contentOf(command, options);
