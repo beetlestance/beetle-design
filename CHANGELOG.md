@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.89.0
 
 - Switching views no longer flickers. What is on screen stays until the next view has drawn, and
   nothing fades to a blank on the way. Matrix, Home and Checks pictures arrive over a quiet fill,
