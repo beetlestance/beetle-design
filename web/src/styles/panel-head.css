@@ -85,11 +85,11 @@
    empty panel's message does not. The 10px is the panel's gap. */
 .rv-comments
   > .pt-scoperow
-  + :is(.cm-decision, .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
+  + :is(.cm-decision:not(.is-ended), .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
 .rv-comments
   > .pt-scoperow
   + .cm-side:empty
-  + :is(.cm-decision, .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
+  + :is(.cm-decision:not(.is-ended), .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
 .rv-comments > .pt-scoperow + .cm-side > h3:first-child {
   box-sizing: border-box;
   min-height: 28px;
@@ -121,7 +121,8 @@
 /* Of an ended approval only the first line shares the switch's row. */
 .rv-comments > .pt-scoperow + .cm-decision.is-ended,
 .rv-comments > .pt-scoperow + .cm-side:empty + .cm-decision.is-ended {
-  margin-right: var(--space-4) !important;
+  min-height: 28px;
+  margin-right: var(--space-4);
 }
 .rv-comments > .pt-scoperow + .cm-decision.is-ended .ap-ended-at,
 .rv-comments > .pt-scoperow + .cm-side:empty + .cm-decision.is-ended .ap-ended-at {
