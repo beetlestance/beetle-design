@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from 'react';
 import { Leaving } from '../../components/Held.js';
-import { snap } from '../../components/motion.js';
+import { useSnap } from '../../components/motion.js';
 import { shortcutSettings, shortcutsPaused } from '../../components/settings.js';
 import { resolvePress } from '../../components/shortcuts.js';
 
@@ -25,6 +25,7 @@ export function useReviewKeys(keys: KeyMap): void {
   const leaving = useContext(Leaving);
   const current = useRef(keys);
   const off = useRef(leaving);
+  const snap = useRef(useSnap());
   useEffect(() => {
     current.current = keys;
     off.current = leaving;
@@ -35,7 +36,7 @@ export function useReviewKeys(keys: KeyMap): void {
       const name = pressedKeys(event).find((n) => current.current[n] !== undefined);
       if (name === undefined) return;
       event.preventDefault();
-      snap();
+      snap.current();
       // Held down, Approve would go on through states nobody looked at.
       if (!(event.repeat && name === 'a')) current.current[name]?.();
     };

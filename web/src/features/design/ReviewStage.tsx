@@ -2,7 +2,7 @@
    or an older version. A state that does not load says why. */
 import { useEffect, useMemo, useState } from 'react';
 import * as m from 'motion/react-m';
-import { shifting, timing } from '../../components/motion.js';
+import { shifting, still, timing } from '../../components/motion.js';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
@@ -176,7 +176,7 @@ function useScale(
 /** A panel opened or closed by a press: the board goes to its new place and size by transform
     alone, which the page in it is not told of. */
 const glide = (panels: string) => ({
-  layout: true,
+  layout: !still(),
   layoutDependency: panels,
   transition: { layout: shifting() ? timing('move') : { duration: 0 } },
 });

@@ -2,7 +2,7 @@
    closes comes and goes (`useComeAndGo`), and the board glides to the room a panel leaves it. Nothing
    else moves: what a view shows is replaced only by what has drawn (features/design/HeldViews.tsx).
    A shortcut switches at once, and nothing moves with reduced motion. */
-import { LazyMotion, MotionConfig } from 'motion/react';
+import { LazyMotion, MotionConfig, useInstantLayoutTransition } from 'motion/react';
 import * as m from 'motion/react-m';
 import { animate } from 'motion/mini';
 import { useLayoutEffect, type ReactNode, type RefObject } from 'react';
@@ -16,11 +16,21 @@ function seconds(token: 'fast' | 'short' | 'move'): number {
 /** `--motion-ease`. */
 const EASE = [0.2, 0, 0, 1] as const;
 
-const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false;
+/** Reduced motion: nothing is given to move. */
+export const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false;
 
 /* The last thing done was a shortcut: what it changes, changes at once. */
 let snapped = false;
-export const snap = () => void (snapped = true);
+
+/** Says a shortcut is about to make a change. */
+export function useSnap(): () => void {
+  const instant = useInstantLayoutTransition();
+  return () => {
+    snapped = true;
+    // Not even the one frame a move of no length would take.
+    instant();
+  };
+}
 for (const press of ['pointerdown', 'keydown'] as const)
   addEventListener(press, () => void (snapped = false), { capture: true });
 
@@ -62,7 +72,7 @@ export function Mark({ id, line }: { id: string; line?: boolean }) {
     <m.span
       className={line ? 'mv-mark is-line' : 'mv-mark'}
       aria-hidden="true"
-      layoutId={id}
+      {...(still() ? {} : { layoutId: id })}
       transition={{ layout: marking() ? timing('short') : { duration: 0 } }}
       style={line ? {} : { borderRadius: 999 }}
     />

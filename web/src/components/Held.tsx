@@ -58,7 +58,10 @@ function keepFocus(to: HTMLElement) {
     from.getAttribute('role') === 'tab'
       ? '[role="tab"][aria-selected="true"]'
       : label && `${from.tagName}[aria-label="${CSS.escape(label)}"]`;
-  if (same) to.querySelector<HTMLElement>(same)?.focus({ preventScroll: true });
+  if (!same) return;
+  // Nothing takes focus while it is inert, which the new view is until this draw.
+  to.inert = false;
+  to.querySelector<HTMLElement>(same)?.focus({ preventScroll: true });
 }
 
 /** `id` says which view an address has; `holds`, whether one waits for the next. `chosen` tells the
