@@ -10,6 +10,8 @@ import {
   isFedProperty,
   isFillable,
   PROP_PREFIX,
+  VARS_ATTR,
+  varsOf,
 } from '@beetle-design/contracts/attributes';
 import { DesignError } from './error.js';
 
@@ -143,4 +145,11 @@ export function ownIds(elements: readonly Element[], taken: Set<string>) {
     if (free !== id) renamed.set(id, free);
   }
   if (renamed.size > 0) for (const el of elements) rename(el, renamed);
+}
+
+/** `data-vars`: the numbers of an object of the content, as custom properties. */
+export function setVars(el: HTMLElement, value: unknown) {
+  const vars = varsOf(value);
+  if (!vars) throw new DesignError(`${VARS_ATTR}="${el.getAttribute(VARS_ATTR)}" is not an object of names to numbers`);
+  for (const [property, number] of vars) el.style.setProperty(property, number);
 }

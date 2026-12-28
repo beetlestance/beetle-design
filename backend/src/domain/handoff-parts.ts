@@ -9,6 +9,7 @@ import {
   KIND_ATTR,
   PROP_PREFIX,
   textKeyOf,
+  VARS_ATTR,
 } from '@beetle-design/contracts/attributes';
 import { flatOf, isContentFor, isFolded } from '@beetle-design/contracts/folders';
 import { elementsOf, type Element } from './design-html.js';
@@ -29,8 +30,8 @@ export interface Parts {
   /** The content keys it binds, each with the list whose rows it is in. A row's key is as the row
       names it; `full` is the whole key it falls back to, when `data` makes that another one. */
   bound: { list: string | null; key: string; full?: string }[];
-  /** The objects `data` reads from, as whole keys, and where each is read. */
-  data: { path: string; read: Read; file: string; line: number }[];
+  /** The objects `data` and `data-vars` read from, as whole keys, and where each is read. */
+  data: { path: string; read: Read; file: string; line: number; vars?: true }[];
   /** What a use's property says a press does (`data-go` and the like), as it gives it. */
   links: { file: string; line: number; name: string; value: string }[];
   /** The content that says what a press does, or `maxlength`: checked against every value it has. */
@@ -208,6 +209,7 @@ function rowsIn(parts: Parts, el: Element, key: string, at: At): At {
 function noteAttribute(parts: Parts, el: Element, written: [string, string], at: At) {
   const { name, value, at: from } = placedAttribute(...written, at);
   if (binds(name, value)) parts.bound.push(bindingOf(from, value));
+  if (name === VARS_ATTR) parts.data.push({ ...dataAt(el, at, value), vars: true });
   const target = name.slice(ATTR_PREFIX.length);
   // On a `bd-use` it is a property, read where the component puts it.
   if (el.tag === 'bd-use' || !name.startsWith(ATTR_PREFIX) || !emptyRemoves(target)) return;

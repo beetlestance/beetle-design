@@ -10,6 +10,7 @@ import {
   isMarkName,
   MARK_PREFIX,
   PROP_PREFIX,
+  varsOf,
 } from '@beetle-design/contracts/attributes';
 import { rulesOf, styleLineRules } from './css-rules.js';
 import type { Element } from './design-html.js';
@@ -140,12 +141,29 @@ function contentOf(files: Files) {
     fixtures.some((f) => isObject(member(f, path)) || valuesOf({ fixture: f, schema }, read).some(isObject));
 }
 
+/** Whether every fixture that says something there says names and numbers, and one of them does. */
+function measured(files: Files) {
+  const json = (name: string) => JSON.parse(files.get(name) ?? 'null') as unknown;
+  const schema = json('content.schema.json');
+  const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).map(json);
+  return ({ read }: Parts['data'][number]): boolean => {
+    const said = fixtures.flatMap((fixture) => valuesOf({ fixture, schema }, read)).filter((v) => v !== undefined);
+    return said.length > 0 && said.every((value) => varsOf(value) !== undefined);
+  };
+}
+
+const noObject = ({ path, vars }: Parts['data'][number]) =>
+  vars
+    ? `has data-vars="…" reading "${path}", which is not an object of names to numbers in the content`
+    : `has data="…" reading "${path}": neither content.schema.json nor a fixture has an object there`;
+
 /** `data` that no screen's content has, followed through the components as the frame follows it. */
 function* dataProblems(files: Files, reading: Reading, say: Say): Generator<void, void> {
   const screens = [...files.keys()].flatMap((path) => /^screens\/(.+)\.html$/.exec(path)?.[1] ?? []);
   const seen = new Set<string>();
   // Read once, and only when some screen uses `data`.
   let namesObject: ReturnType<typeof contentOf> | undefined;
+  let namesNumbers: ReturnType<typeof measured> | undefined;
   for (const screen of screens) {
     const { data, deep } = reading.parts(screen);
     if (deep && !seen.has(`${deep.file} ${deep.line}`)) {
@@ -154,13 +172,10 @@ function* dataProblems(files: Files, reading: Reading, say: Say): Generator<void
     }
     for (const use of data) {
       const key = `${use.file} ${use.line} ${use.path}`;
-      if (seen.has(key) || (namesObject ??= contentOf(files))(use)) continue;
+      const holds = use.vars ? (namesNumbers ??= measured(files)) : (namesObject ??= contentOf(files));
+      if (seen.has(key) || holds(use)) continue;
       seen.add(key);
-      say(
-        use.file,
-        use.line,
-        `has data="…" reading "${use.path}": neither content.schema.json nor a fixture has an object there`,
-      );
+      say(use.file, use.line, noObject(use));
     }
     yield;
   }
