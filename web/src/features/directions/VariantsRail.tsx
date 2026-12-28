@@ -50,19 +50,24 @@ function changingAt({ view }: Props, screen: string, state: string | undefined) 
   };
 }
 
+/** At a row's end: the one variant that changes it by name, several by their number. */
+function changersSaid(differing: Direction[], unread: boolean): Pick<TreeState, 'note' | 'by'> {
+  const [only] = differing;
+  if (differing.length > 1) return { note: variantsSaid(differing.length) };
+  return only ? { by: only.name } : { note: unread ? 'not compared' : undefined };
+}
+
 /** A screen's states, each saying which variants change it there. */
 function rowsOf(props: Props, screen: string): TreeState[] {
   const { view, current } = props;
   return statesIn(props, screen).map((s) => {
     const { differing, unread } = changingAt(props, screen, s.id);
-    const [only] = differing;
-    const said = differing.length === 1 ? only?.name : variantsSaid(differing.length);
     return {
       key: s.id,
       title: stateName(s.id),
       current: screen === view.screen?.id && s.id === current,
       mark: differing.length > 0 ? REASON_SHOWN.changed.mark : undefined,
-      note: differing.length > 0 ? said : unread ? 'not compared' : undefined,
+      ...changersSaid(differing, unread),
       facts: differing.length > 0 ? ['changed'] : [],
       unread,
       onPick: () => view.go(screen, s.id),

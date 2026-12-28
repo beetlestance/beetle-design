@@ -6,7 +6,7 @@ import { hashOf } from '../../../frame/hash.js';
 import { parseMarkup } from './markup.js';
 import type { Names } from './styles.js';
 
-const KEYS = /^data-(k|v|each|when|bind-.+|attr-.+)$/;
+const KEYS = /^data-(k|v|each|when|vars|bind-.+|attr-.+)$/;
 
 export interface Page extends Names {
   classes: Set<string>;

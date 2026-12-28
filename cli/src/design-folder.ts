@@ -1,5 +1,6 @@
 /* A design's files to and from this computer, byte for byte: create it from a folder, write its
    files to one, print one, or put one in place. */
+import { isBase64 } from '@beetle-design/contracts/folders';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { bytesOf } from './call.js';
@@ -22,11 +23,17 @@ function textOf(bytes: Buffer, path: string): string {
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
-    throw wrong(`${path} is not text. Put an image or font in a component or style as a data: address.`);
+    throw wrong(
+      `${path} is not text. A picture goes in assets/, as .webp, .png or .svg; a font in a style as a data: address.`,
+    );
   }
 }
 
-const designPath = /^[a-z0-9.-]+(\/[a-z0-9.-]+)?$/;
+const designPath = /^[a-z0-9.-]+(\/[a-z0-9.-]+){0,3}$/;
+
+/** A design's files travel as text: a picture as its base64. */
+const read = (bytes: Buffer, path: string, from: string) =>
+  isBase64(path) ? bytes.toString('base64') : textOf(bytes, from);
 
 const projectOf = (at: Settings) => {
   if (!at.project) throw wrong('Name the project with --project, or run beetle-design init.');
@@ -56,7 +63,7 @@ export async function createDesign(
     const inside = relative(folder, file).split(sep).join('/');
     // Hidden files, and what stands in hidden folders such as .git, are not the design's.
     if (inside.split('/').some((part) => part.startsWith('.'))) continue;
-    files.push({ path: inside, text: textOf(await readFile(file), file) });
+    files.push({ path: inside, text: read(await readFile(file), inside, file) });
   }
   return sendJson(at, 'POST', path, { files, ...(message && { message }), ...(organisation && { organisation }) });
 }
@@ -74,7 +81,7 @@ export async function pullDesign(
     // Never outside the folder, whatever the installation answers.
     if (!designPath.test(path) || path.includes('..')) throw new Failure(`Refused an odd path: ${path}`);
     await mkdir(dirname(join(folder, path)), { recursive: true });
-    await writeFile(join(folder, path), text);
+    await writeFile(join(folder, path), text, isBase64(path) ? 'base64' : 'utf8');
   }
   return { version: found.version, files: found.files.length, folder };
 }
@@ -107,7 +114,7 @@ export async function putFile(
   const [path, local] = given;
   if (!path || !local)
     throw wrong('design put needs a design path and a local file: design put styles/app.css app.css');
-  const text = textOf(await bytesOf(local), local);
+  const text = read(await bytesOf(local), path, local);
   const { version, files } = await versionFiles(at, 'head', options.direction);
   const there = files.find((file) => file.path === path);
   if (there?.text === text) return { version, unchanged: true };

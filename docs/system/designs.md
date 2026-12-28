@@ -16,7 +16,7 @@ image. Only a worker request for missing inputs opens the version's file blobs.
 
 | Path | Holds |
 | --- | --- |
-| `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
+| `design.json` | Name, entry screen, optionally `screens` (the order of the screens), skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
 | `states.json` | Per screen: the profiles it claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
@@ -25,12 +25,61 @@ image. Only a worker request for missing inputs opens the version's file blobs.
 | `styles/motion.css` | The design's [motions](#motions): `@keyframes`, by name |
 | `flows.json` | Optional: the [flows](#prototype), each an id, a name, where it starts and perhaps a goal and steps, and the actors (`design-flows`) |
 | `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
-| `screens/<id>.html` | A screen |
+| `screens/<id>.html` | A screen written as one file |
+| `screens/<id>/…`, `components/<group>/…`, `layouts/`, `locales/`, `assets/` | A screen kept [as a folder](#screens-as-folders), and what such screens use |
 
 Names are lower case, digits and hyphens, up to 40 characters.
 
 An element that shows a status is marked `data-tone="<name>"` and uses that tone's tokens
 (`color.<name>`, `color.<name>-*`); the viewer's [checks](web.md#checks) compare the two.
+
+### Screens as folders
+
+[How a design is laid out](design-structure.md) shows the whole folder. A state is a
+record: only what it shows is put on the page. Code: `contracts/src/folder-files.ts` and `folders.ts`
+(reading, shared by server and page), `backend/src/domain/folder-checks.ts` (saving),
+`web/src/features/design/folders.ts` (the viewer).
+
+| Path | Holds |
+| --- | --- |
+| `screens/<id>/index.html` | What every state of the screen has, with `<bd-part name="panel"></bd-part>` where a part goes |
+| `screens/<id>/views/<name>.html`, `dialogs/<name>.html` | A part. It may hold `<bd-part>` itself, at most 3 deep |
+| `screens/<id>/states.json` | `profiles`, optionally `group`, `show` and `data` for every state, and the states (`design-screen-states`) |
+| `screens/<id>/data/default.json`, `data/<name>.json` | Sample data; a named file holds only what differs |
+| `locales/<lang>/common.json`, `locales/<lang>/<id>.json` | Words, of several screens and of one. English is drawn, else the first language |
+| `components/<group>/<name>.html` | A component; the group is only a folder, and names are unique |
+| `layouts/<name>.html` | A page frame, placed with `<bd-use layout="workbench">`. It is written as a component and not listed as one |
+| `assets/<name>.svg`, `.webp`, `.png` | A picture, shown with `<img src="assets/…">`. The last two are base64 in the API's `text`; the command and the handoff's .zip write the picture itself |
+
+```json
+{ "id": "findings-none", "show": { "panel": "views/findings" }, "data": ["no-findings"], "open": "m1/menu" }
+```
+
+- **`show`** names the part for each place, over the screen's own `show`; `null`, or no part, leaves
+  the place empty. `<bd-part>` itself leaves no element.
+- **`data`** is read in order over `default`: objects merge, lists and values replace, `null` takes a
+  key away. A state's content is, the later winning: the common words, the screen's words,
+  `fixtures/<profile>.json` when there is one, `default`, the state's data; then the schema's defaults.
+- **`open`** opens an element of what the state shows, as `start.open` does in a flat design. In Play,
+  `data-opens` reaches only what is on the page: go to a dialog that another state shows with
+  `data-go="screen.state"`.
+- **`data-vars="card.size"`** takes an object of names to numbers from the content and sets each as a
+  custom property on the element, `{ "width": 320 }` as `--width: 320`, for the styles to use
+  (`calc(var(--width) * 1px)`). Numbers only.
+- **Identity.** A `data-id` is unique in the screen's folder. Comments, states and Compare keep
+  `screens/<id>.html` and the address, so nothing depends on which file writes an element; edits and
+  `read_element` take that name too and find the file. A state is Changed only when what it draws did.
+- **Read as one file.** `flatOf` gives everything that asks about a screen the same view of both
+  kinds: each part once in one page, layouts as components, content in layers. `pageOf` is one state's
+  own page, which the frame, the worker and `preview.html` draw. States that show the same parts share
+  a page, so going between them changes text in place.
+- A design may hold both kinds. Move one screen at a time: a screen is either a file or a folder.
+  `states.json` keeps the flat ones and is not needed without any.
+
+Saving refuses, with file and line: a part, layout, picture, data file or `open` that is not there; a file nothing
+uses; an id written twice in a screen; two components or layouts of one name; and in screens' folders
+and layouts, text or a read attribute written out, a `style` attribute, a `data:` picture and
+`data-when` or `data-mark-*` by state (shared components that still use those work). `data-when="empty:…"` stays.
 
 ### Groups of screens
 
@@ -82,8 +131,7 @@ and in the viewer `web/src/features/design/drawn.ts`.
 - **`<template data-piece>`**: markup a design only repeats, such as a picture, a sample drawing or
   a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
   not listed or counted as one, and Inspect names the nearest component around it that is not a
-  piece. Checks reads one that uses a component or holds a control as part of the interface
-  ([web](web.md#checks)); any other is a picture. A comment on one still opens it.
+  piece. A comment on one still opens it.
 - **`<template data-sheet="Controls">`**: a label of 1 to 40 characters. Components with the same
   one are shown together, as one [sheet](web.md#component-sheets), instead of each on its own page.
   It changes nothing of how a component is used or drawn on a screen, and a comment stays on its own
@@ -205,8 +253,7 @@ are base styles and are not counted. The viewer does not show it.
 ### Seen on their own
 
 Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
-[Checks](web.md#checks) warns of one nothing uses, of markup copied by hand, and of controls, rows
-and blocks written by hand or again. A person or an agent may
+[Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent may
 [comment on a component](#comments-on-a-component).
 
 Structure is a component's, data is not. A row, cell, card, list or table is a component with named
@@ -326,7 +373,7 @@ refused as any stale save is.
 
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
-- Only the paths above; at most 600 files, 256 KiB each, 4 MiB together, UTF-8.
+- Only the paths above; at most 2000 files, 256 KiB each, 4 MiB together, UTF-8.
 - `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.
 - Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the
@@ -470,7 +517,7 @@ edits and `fix` for its Admins; writes with CSRF). Every read takes
 
 | Route | Answer |
 | --- | --- |
-| `GET /outline` | Screens (states, claimed profiles, elements), components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out. `version` is the head to send as `base` |
+| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out. `version` is the head to send as `base` |
 | `GET /elements?file=&id=` | One element's markup with its children and its line |
 | `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
 | `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), against the version before unless named |
@@ -492,7 +539,8 @@ Operations, each an object with one member (`design-operations-request`):
 | `setFixture` | `{ "profile": "empty", "key": "inbox.title", "value": "Nothing yet" }`; digits index lists |
 | `writeFile`, `deleteFile` | Creates a file that does not exist yet; deletes one |
 
-- `file` and `id` name an element where it is written. An address (`m1/title`) is refused: the
+- `file` and `id` name an element where it is written; `screens/<id>.html` and `components/<name>.html` also find
+  it in a [folder](#screens-as-folders), and the answer names the file. `replace` needs the real file. An address (`m1/title`) is refused: the
   refusal names the component file and id, on how many screens it is used, and what to edit to
   change only one use. `read_element` with an address answers that file, id and markup, with
   `address` and `screens`.
@@ -506,7 +554,7 @@ Operations, each an object with one member (`design-operations-request`):
   (`operation`, `path`, `line`, `message`): 409 `head_moved` (the base is not the head; the
   message names the head), 422 `operation_refused` (an operation cannot apply: unknown element,
   text matched twice, missing file) or `design_invalid`, 423 `screen_locked`.
-- **Locks** (decision 006): a batch that changes `screens/<id>.html` is refused while another
+- **Locks** (decision 006): a batch that changes `screens/<id>.html`, or the screen's folder or words, is refused while another
   holder (the credential and the `agent` name) has that screen's lock; once it is stored, its
   holder takes the lock.
   A lock lasts 45 seconds; `PUT /locks/{screen}` renews it while an agent thinks. Locks are kept
@@ -654,6 +702,8 @@ query parameters plus the request schema from `contracts/`.
 connection, every tool's HTTP operation and an example of each editing operation, written from
 the tool list, `operations.json` and the schemas built into the backend, with the installation's
 origin.
+It has agents make a new design [in folders](design-structure.md), with a small whole design as
+the example (`skill-folders.ts`), edit a flat one as it is, and move a screen only when asked.
 
 ## Handoff
 
@@ -1023,8 +1073,9 @@ any version.
 
 At startup, unless `BEETLE_DESIGN_SAMPLE=off`, the backend installs `/app/sample-design`
 (`BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, the repository's `backend/sample-design/`: the Mossy app's
-three screens and a flow that opens a task) as project `_design`, named version v1, through the same checks. Marker
+three screens [as folders](design-structure.md), the example of the layout, and a flow that opens a task) as project `_design`, named version v1, through the same checks. Marker
 `data/backend/sample-design-installed`: a removed sample design is never put back. While its
 newest version is still the installation's own, a release whose sample files differ adds them as
-the next named version; once anyone else adds a version, it is kept as it is. A refusal warns and
+the next named version; once anyone else adds a version, it is kept as it is, and so is a sample from before 0.91.0, whose
+screens are single files. A refusal warns and
 startup goes on.

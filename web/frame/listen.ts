@@ -139,7 +139,7 @@ function unheld(key: number) {
 /** The page on screen was made into the one asked for where it is. */
 function changed(payload: LoadPayload, shared: number): boolean {
   if (drawn?.shared !== shared || !shown) return false;
-  return patch(shown, payload, drawn.reads) || rebind(shown, payload, drawn);
+  return patch(shown, payload, drawn) || rebind(shown, payload, drawn);
 }
 
 function cursor(payload: LoadPayload) {

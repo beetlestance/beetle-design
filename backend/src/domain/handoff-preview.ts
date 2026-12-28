@@ -1,5 +1,6 @@
 /* A handoff's preview.html: the page the web build made (`web/preview`), with one version's data written
    into it. Design text cannot end the element it is in, and the page's own policy admits no other script. */
+import { contentFiles, flatOf, folderStates, pageOf } from '@beetle-design/contracts/folders';
 import {
   previewSlots,
   type DesignFile,
@@ -41,13 +42,35 @@ function folder(files: Files, prefix: string, extension: string): Record<string,
 }
 
 const moveOf = (files: Files) => {
-  const { move } = parsed<DesignFile>(files, 'design/design.json');
+  const { move } = parsed<DesignFile>(files, 'design.json');
   return move === undefined ? {} : { move };
 };
 
-function dataOf(data: HandoffParts['data'], name: string, files: Files): PreviewData {
-  const { all, skins } = parsed<DesignTokens>(files, 'design/tokens.json');
-  const fixtures = Object.keys(folder(files, 'design/fixtures/', '.json'));
+/** The pages and content of the screens kept as folders; nothing for a design without them. */
+function foldersOf(files: Files, screens: readonly HandoffScreen[]): Pick<PreviewData, 'pages' | 'markup' | 'layers'> {
+  const markup: string[] = [];
+  const kept = (html: string) => (markup.includes(html) ? markup.indexOf(html) : markup.push(html) - 1);
+  const pages: NonNullable<PreviewData['pages']> = {};
+  const used = new Set<string>();
+  for (const { id, profiles } of screens) {
+    const states = folderStates(files, id);
+    if (!states) continue;
+    const pageFor = (state: string, data: string[]) => {
+      const content = Object.fromEntries(profiles.map((p) => [p, contentFiles(files, id, p, data)]));
+      for (const path of Object.values(content).flat()) used.add(path);
+      return { html: kept(pageOf(files, id, state) ?? ''), content };
+    };
+    pages[id] = Object.fromEntries(states.map((state) => [state.id, pageFor(state.id, state.data)]));
+  }
+  if (Object.keys(pages).length === 0) return {};
+  return { pages, markup, layers: Object.fromEntries([...used].map((path) => [path, parsed(files, path)])) };
+}
+
+function dataOf(data: HandoffParts['data'], name: string, written: Files): PreviewData {
+  const files = flatOf(written);
+  const { all, skins } = parsed<DesignTokens>(files, 'tokens.json');
+  const fixtures = Object.keys(folder(files, 'fixtures/', '.json')).filter((f) => !f.includes('~'));
+  const folders = foldersOf(files, data.screens);
   return {
     name,
     version: data.version.name,
@@ -56,18 +79,19 @@ function dataOf(data: HandoffParts['data'], name: string, files: Files): Preview
     viewports: data.viewports,
     profiles: data.profiles,
     screens: data.screens.map((s) => screenOf(s, data.version.name)),
-    html: folder(files, 'design/screens/', '.html'),
-    components: folder(files, 'design/components/', '.html'),
-    fixtures: Object.fromEntries(fixtures.map((f) => [f, parsed(files, `design/fixtures/${f}.json`)])),
+    html: Object.fromEntries(Object.entries(folder(files, 'screens/', '.html')).filter(([id]) => !folders.pages?.[id])),
+    components: folder(files, 'components/', '.html'),
+    fixtures: Object.fromEntries(fixtures.map((f) => [f, parsed(files, `fixtures/${f}.json`)])),
+    ...folders,
     tokens: { all, skins } as TokenSets,
-    css: Object.values(folder(files, 'design/styles/', '.css')).join('\n'),
-    schema: parsed(files, 'design/content.schema.json'),
+    css: Object.values(folder(files, 'styles/', '.css')).join('\n'),
+    schema: parsed(files, 'content.schema.json'),
   };
 }
 
 const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 
-/** `name` is the design's own, from design.json; `files` are the handoff's, by path. */
+/** `name` is the design's own, from design.json; `files` are the design's in the handoff, by path. */
 export function previewOf(page: string, data: HandoffParts['data'], name: string, files: Files): string {
   const json = JSON.stringify(dataOf(data, name, files)).replaceAll('<', '\\u003c');
   // Split on the page's own places only: a design's text may hold the same words.

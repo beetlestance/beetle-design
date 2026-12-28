@@ -18,7 +18,8 @@ const DRAWN = /^bdk(\d+)\//;
 
 function subjectOf(design: Design, staged: Staged, page: ComponentPage, profile: string): Subject {
   // The page's content is what its uses read, which the design's own fixtures do not have.
-  const board = { ...staged.design, fixtures: { ...staged.design.fixtures, [profile]: staged.fixture } };
+  const board: Design = { ...staged.design, fixtures: { ...staged.design.fixtures, [profile]: staged.fixture } };
+  delete board.folders;
   const subject = screenSubject(board, { id: staged.screen.id, title: page.title }, profile);
   return {
     ...subject,

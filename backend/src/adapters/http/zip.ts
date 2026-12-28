@@ -1,4 +1,4 @@
-/* A .zip of small text files, for downloads the installation makes itself: the agent skill and a
+/* A .zip of small files, given as text or as base64, for downloads the installation makes itself: the agent skill and a
    design's handoff. The same files always make the same bytes. */
 import { crc32, deflateRawSync } from 'node:zlib';
 
@@ -26,13 +26,13 @@ function fieldsOf(name: Buffer, data: Buffer, packed: Buffer): Buffer {
   return fields;
 }
 
-export function zipOf(files: readonly { path: string; text: string }[]): Buffer {
+export function zipOf(files: readonly { path: string; text: string; base64?: boolean }[]): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
-  for (const { path, text } of files) {
+  for (const { path, text, base64 } of files) {
     const name = Buffer.from(path, 'utf8');
-    const data = Buffer.from(text, 'utf8');
+    const data = Buffer.from(text, base64 ? 'base64' : 'utf8');
     const packed = deflateRawSync(data);
     const fields = fieldsOf(name, data, packed);
     const local = Buffer.concat([signature(0x04034b50), fields, name, packed]);

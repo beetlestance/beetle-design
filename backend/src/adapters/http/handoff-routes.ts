@@ -1,5 +1,6 @@
 /* Handing off a named version of a design (D6): handoff.json, one of its files, or the .zip. The
    credentials of the design's other reads: any role on the project, or a token with read. */
+import { isBase64 } from '@beetle-design/contracts/folders';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { readHandoff, readHandoffFiles, type HandoffDeps, type HandoffRequest } from '../../application/handoff.js';
 import { answer, bad, design, designScope, projectOf, type DesignSession } from './design-http.js';
@@ -46,7 +47,7 @@ export function handoffRoutes(app: FastifyInstance, deps: HandoffDeps, session: 
 
     route(scope, `${handoff}/files`, async (asked, request, reply) => {
       const { path } = request.query as Query;
-      if (!path || path.length > 100) return bad(reply, 'Need path, one of the files handoff.json lists.');
+      if (!path || path.length > 120) return bad(reply, 'Need path, one of the files handoff.json lists.');
       const read = await readHandoffFiles(deps, asked);
       if (!read.ok) return answer(reply, read);
       const file = read.value.files.find((f) => f.path === path);
@@ -62,7 +63,7 @@ export function handoffRoutes(app: FastifyInstance, deps: HandoffDeps, session: 
         .type('application/zip')
         .header('Content-Disposition', `attachment; filename="${fileName(data.project.id, data.version.name)}"`)
         .header('X-Content-Type-Options', 'nosniff')
-        .send(zipOf(files));
+        .send(zipOf(files.map((f) => (isBase64(f.path) ? { ...f, base64: true } : f))));
     });
   });
 }

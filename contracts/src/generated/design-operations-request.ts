@@ -34,7 +34,7 @@ export const designOperationsRequestSchema = {
     "operations": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 200,
+      "maxItems": 2000,
       "items": {
         "type": "object",
         "minProperties": 1,

@@ -1,0 +1,4 @@
+{
+  "profiles": ["ideal"],
+  "states": [{ "id": "default" }]
+}

@@ -2,6 +2,7 @@
    People approve a screen's states at a version, so each screen says whether those approvals still
    hold here; it is approved only when every state is.
    Pure: the caller reads the version, the versions approved, the decisions and the comments. */
+import { folderStates, writtenAt } from '@beetle-design/contracts/folders';
 import { targetOf } from '@beetle-design/contracts/links';
 import {
   fingerprint,
@@ -70,6 +71,13 @@ function seenFiles(files: Files): Files {
   return found;
 }
 
+/** A file as the design has it, of one of these versions. */
+function writtenPath(path: string, screen: string, versions: readonly Files[]): string {
+  const states = versions.some((files) => folderStates(files, screen) !== undefined);
+  if (path === 'states.json' && states) return `screens/${screen}/states.json`;
+  return versions.map((files) => writtenAt(files, path).path).find((found) => found !== path) ?? path;
+}
+
 type Status = Pick<HandoffScreen, 'status' | 'at' | 'changed'>;
 
 /** The screen's approvals, each with the named version it was made at, oldest version first. */
@@ -91,7 +99,8 @@ function approvalStatus(
     const before = source.approved.get(changed.id);
     // Where a press leads is no change here either.
     const files = before ? changedFor(screen, seenFiles(before), seenFiles(source.files), parts) : [];
-    return { status: 'changed', at: changed.name, changed: files };
+    const named = [...new Set(files.map((path) => writtenPath(path, screen, [source.files, before ?? source.files])))];
+    return { status: 'changed', at: changed.name, changed: named };
   }
   const newest = approvals.at(-1)?.at;
   if (newest && newest.seq > source.version.seq) return { status: 'later', at: newest.name };
@@ -127,7 +136,7 @@ function screensOf(source: HandoffSource) {
     const screen: HandoffScreen = {
       id,
       title: titleOf(id),
-      file: `design/screens/${id}.html`,
+      file: `design/screens/${id}${folderStates(source.files, id) ? '/index.html' : '.html'}`,
       ...statusOf(
         source,
         id,

@@ -107,7 +107,17 @@ function actorsPart({ actors = [] }: HandoffData): string {
   return `## Who views it\n\nSome places differ by who is looking; \`preview.html\` does not apply this.\n\n${rows.join('\n')}\n`;
 }
 
-const filesPart = ({ skins, profiles }: HandoffData) => `## What is here
+/** The rows for a design whose screens are folders, which hold their own states and content. */
+const folderRows = (files: readonly string[]) =>
+  files.some((path) => /^design\/screens\/[^/]+\//.test(path))
+    ? `| \`design/screens/<screen>/\` | A screen: \`index.html\`, its \`views/\` and \`dialogs/\`, \`states.json\` (which parts and data each state shows; \`<bd-part name>\` is where a part goes) and \`data/\` |
+| \`design/locales/\` | The words, by language: \`common.json\` and one file for each screen |
+| \`design/layouts/\` | Page frames, placed with \`<bd-use layout="…">\` |
+| \`design/assets/\` | Pictures |
+`
+    : '';
+
+const filesPart = ({ skins, profiles, files }: HandoffData) => `## What is here
 
 | Path | Use it for |
 | --- | --- |
@@ -119,7 +129,7 @@ const filesPart = ({ skins, profiles }: HandoffData) => `## What is here
 | \`design/states.json\` | Each screen's states and the content it is designed for |
 | \`design/screens/\`, \`design/components/\` | The markup |
 | \`design/styles/\` | The styles, with the widths where the layout changes. You may reuse them |
-| \`design/design.json\` | The design's name, skins, viewports and content profiles |
+${folderRows(files)}| \`design/design.json\` | The design's name, skins, viewports and content profiles |
 `;
 
 const markup = `## Read the markup

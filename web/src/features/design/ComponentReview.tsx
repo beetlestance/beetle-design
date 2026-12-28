@@ -20,6 +20,7 @@ import { useComponentIndex, type ComponentIndex } from './componentUses.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
 import type { Marks } from './FrameMarks.js';
+import { contentOfAll } from './folders.js';
 import type { ScreenDef } from './model.js';
 import { PartApproving } from './partApproval.js';
 import { partsOfPage } from './partStands.js';
@@ -211,7 +212,7 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
   const view = useReviewView(workspace, screen, false);
   const { look, state } = view;
   const breaks = useBreakLook(workspace, screen, { ...look, state, marked: false });
-  const base = breaks.fixture ?? workspace.design.fixtures[look.profile.id] ?? {};
+  const base = breaks.fixture ?? contentOfAll(workspace.design, look.profile.id) ?? {};
   const { staged, kind, press } = useStaged(props, base);
   const [elements, setElements] = useState<Anchor[]>([]);
   const reviewing = useReviewing(workspace, lookedAt(props, view, staged, kind));

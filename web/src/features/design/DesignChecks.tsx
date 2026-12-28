@@ -86,6 +86,12 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
   const { findings, dropped, reviewing } = props;
   const groups = CHECKS.map((check) => ({ check, list: findings.filter((f) => f.check === check) }));
   const clean = groups.filter((g) => g.list.length === 0).map((g) => g.check.toLowerCase());
+  if (findings.length === 0)
+    return (
+      <Message small>
+        <p>Nothing found: {clean.join(', ')}</p>
+      </Message>
+    );
   return (
     <>
       {groups
@@ -103,9 +109,7 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
           </section>
         ))}
       {dropped > 0 && <p className="empty-note">{dropped} more, the least severe, are not listed.</p>}
-      {clean.length > 0 && (
-        <p className={findings.length > 0 ? 'dz-clean' : 'dz-clean is-none'}>Nothing found: {clean.join(', ')}</p>
-      )}
+      {clean.length > 0 && <p className="dz-clean">Nothing found: {clean.join(', ')}</p>}
     </>
   );
 }
@@ -142,21 +146,29 @@ export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { child
 
 function Checked({ checked, version, reviewing }: { checked: CheckedHere; version: string; reviewing: Reviewing }) {
   const { result, findings } = checked;
-  if (!result) return null;
+  if (!result)
+    return (
+      <Message small role="status">
+        <p>Checking…</p>
+      </Message>
+    );
   if (result.reason === null) return <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />;
   return (
-    <>
-      <Message small role="alert">
-        <p>
-          {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
-        </p>
-      </Message>
-      {result.loads && (
-        <button type="button" className="btn ghost dz-others" onClick={() => retry(version)}>
-          Check again
-        </button>
-      )}
-    </>
+    <Message
+      small
+      role="alert"
+      actions={
+        result.loads && (
+          <button type="button" className="btn ghost" onClick={() => retry(version)}>
+            Check again
+          </button>
+        )
+      }
+    >
+      <p>
+        {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
+      </p>
+    </Message>
   );
 }
 
@@ -174,7 +186,7 @@ export function DesignChecks(props: {
   return (
     <FindingsPanel {...frame}>
       <div className="pn-case" role="status">
-        <h2>{checked.result ? title : 'Checking…'}</h2>
+        <h2>{title}</h2>
       </div>
       <Checked checked={checked} version={version} reviewing={reviewing} />
       {below}

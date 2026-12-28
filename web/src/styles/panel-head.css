@@ -79,27 +79,20 @@
 }
 
 /* A first line (a status, a heading, a fold, "Checking…", an error) comes up beside the switch and
-   keeps clear of it; it wraps, and the lines after it have the whole width. A comment, a list or an
-   empty panel's message does not. The 10px is the panel's gap. */
-.rv-comments
-  > .pt-scoperow
-  + :is(.cm-decision:not(.is-ended), .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
+   keeps clear of it; it wraps, and the lines after it have the whole width. A comment, a list or a
+   message does not. The 10px is the panel's gap. */
+.rv-comments > .pt-scoperow + :is(.cm-decision:not(.is-ended), .cm-sidehead, .pn-case, .dz-gone, .cm-check),
 .rv-comments
   > .pt-scoperow
   + .cm-side:empty
-  + :is(.cm-decision:not(.is-ended), .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
+  + :is(.cm-decision:not(.is-ended), .cm-sidehead, .pn-case, .dz-gone, .cm-check),
 .rv-comments > .pt-scoperow + .cm-side > h3:first-child {
   box-sizing: border-box;
   min-height: 28px;
   margin-right: 126px !important;
 }
-.rv-comments
-  > .pt-scoperow
-  + :is(.cm-decision, .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
-.rv-comments
-  > .pt-scoperow
-  + .cm-side:empty
-  + :is(.cm-decision, .cm-sidehead, .pn-case, .dz-gone, .cm-check, .msg.is-small[role]:not(.cm-unread)),
+.rv-comments > .pt-scoperow + :is(.cm-decision, .cm-sidehead, .pn-case, .dz-gone, .cm-check),
+.rv-comments > .pt-scoperow + .cm-side:empty + :is(.cm-decision, .cm-sidehead, .pn-case, .dz-gone, .cm-check),
 .rv-comments > .pt-scoperow + .cm-side:not(:empty) {
   margin-top: calc(-28px - var(--space-10)) !important;
 }
@@ -108,8 +101,8 @@
 .rv-comments > .pt-scoperow + .cm-side > h3:first-child {
   align-content: center;
 }
-.rv-comments > .pt-scoperow + :is(.cm-decision, .dz-gone, .msg.is-small[role]:not(.cm-unread)),
-.rv-comments > .pt-scoperow + .cm-side:empty + :is(.cm-decision, .dz-gone, .msg.is-small[role]:not(.cm-unread)) {
+.rv-comments > .pt-scoperow + :is(.cm-decision, .dz-gone),
+.rv-comments > .pt-scoperow + .cm-side:empty + :is(.cm-decision, .dz-gone) {
   padding-block: var(--space-4);
 }
 .rv-comments > .pt-scoperow + :is(.dz-gone),
@@ -125,15 +118,6 @@
 .rv-comments > .pt-scoperow + .cm-decision.is-ended .ap-ended-at,
 .rv-comments > .pt-scoperow + .cm-side:empty + .cm-decision.is-ended .ap-ended-at {
   max-width: calc(100% - 126px);
-}
-/* A message that is the first line reads from the left, at its own height. */
-.rv-comments > .pt-scoperow + :is(.msg.is-small[role]:not(.cm-unread)),
-.rv-comments > .pt-scoperow + .cm-side:empty + :is(.msg.is-small[role]:not(.cm-unread)) {
-  flex: none;
-  align-self: stretch;
-  align-items: flex-start;
-  padding-inline: var(--space-4);
-  text-align: left;
 }
 /* An opened Break UI finding: its back line is the first line. */
 .rv-comments > .pt-scoperow + .bk-part {

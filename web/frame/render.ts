@@ -10,11 +10,12 @@ import {
   isMarkName,
   MARK_PREFIX,
   PROP_PREFIX,
+  VARS_ATTR,
 } from '@beetle-design/contracts/attributes';
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
-import { fromOf, ownIds, setFilled } from './fill.js';
+import { fromOf, ownIds, setFilled, setVars } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles, setStyles } from './scoped.js';
@@ -218,6 +219,7 @@ function bindAttribute(b: Binding, to: Bind, a: Written) {
     bindText(b, el, a.value, at);
   } else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
   else if (a.name === 'data-when') bindWhen(b, el, a.value);
+  else if (a.name === VARS_ATTR) setVars(el as HTMLElement, found(b, el, 'shape', a.value, at));
   else bindNamed(b, to, a);
 }
 

@@ -3,9 +3,9 @@
    (frame/render.ts): slot content becomes what it says, and a row becomes content of its own. */
 import { drawnForKind, isBooleanAttribute, KIND_ATTR } from '@beetle-design/contracts/attributes';
 import type { LoadPayload } from '../../../frame/protocol.js';
-import { fillFromUse, setFilled } from '../../../frame/fill.js';
+import { fillFromUse, setFilled, setVars } from '../../../frame/fill.js';
 import { contentOf, DesignError, reasonOf } from '../../../frame/render.js';
-import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, PROP_PREFIX, VARS_ATTR } from '@beetle-design/contracts/attributes';
 import { within, type Context, type Sample } from './componentUses.js';
 import { parseComponent, parseMarkup } from './markup.js';
 import type { Design } from './model.js';
@@ -76,6 +76,7 @@ function bind(r: Resolving, copy: Element, name: string, at: Context): boolean {
   else if (name === 'data-v') copy.setAttribute('value', String(valueAt(r, key, at) ?? ''));
   else if (name.startsWith('data-bind-'))
     copy.setAttribute(`data-${name.slice('data-bind-'.length)}`, String(Boolean(valueAt(r, key, at))));
+  else if (name === VARS_ATTR) setVars(copy as HTMLElement, needed(r, key, at));
   else if (name === 'data-when') return whenEmpty(r, copy, key, at);
   else if (name.startsWith(ATTR_PREFIX) && !key.startsWith(PROP_PREFIX)) setFilled(copy, name, needed(r, key, at));
   else return false;

@@ -1,6 +1,7 @@
 {
   "name": "Mossy",
   "entry": "inbox",
+  "screens": ["inbox", "task-detail", "settings"],
   "skins": [{ "id": "light", "label": "Light" }, { "id": "dark", "label": "Dark" }],
   "viewports": [
     { "id": "phone", "label": "Phone", "width": 390, "height": 844 },

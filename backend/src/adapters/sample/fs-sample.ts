@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
+import { isBase64 } from '@beetle-design/contracts/folders';
 import type { BundleFile } from '../../domain/bundle.js';
 import { limits } from '../../domain/limits.js';
 import type { SampleBundle, SampleDesign } from '../../ports/sample.js';
@@ -58,7 +59,10 @@ export function fsSampleDesign(folder: string, dataDir: string): SampleDesign {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   return {
     files: async () =>
-      (await readFolder(folder)).map((file) => ({ path: file.path, text: decoder.decode(file.bytes) })),
+      (await readFolder(folder)).map(({ path, bytes }) => ({
+        path,
+        text: isBase64(path) ? Buffer.from(bytes).toString('base64') : decoder.decode(bytes),
+      })),
     installed: () => present(installed),
     recordInstalled: () => writeFile(installed, 'The sample design was installed here once.\n', { mode: 0o600 }),
   };

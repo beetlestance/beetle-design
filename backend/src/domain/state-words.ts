@@ -3,6 +3,7 @@
    states left out. Wrappers, classes and element ids are not in it, so markup moved into another
    screen's file reads the same. What a style rule hides is still in it. It only narrows which states a moved one could be; whether two are
    drawn the same is the browser's to find (docs/system/designs.md#states-that-moved). */
+import { contentOf, folderStates, pageOf } from '@beetle-design/contracts/folders';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, KIND_ATTR, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import type { Element } from './design-html.js';
@@ -189,15 +190,17 @@ export interface StateEntry {
 export function saidBy(version: Version, { screen, state, open, profiles }: StateEntry, sources: string[]): Opened {
   const { files, memo } = version;
   const json = (path: string) => memo.json(files.get(path) ?? 'null').value;
+  const data = folderStates(files, screen)?.find((s) => s.id === state)?.data ?? [];
   const reading = (profile: string): Reading => ({
     version,
     state,
-    fixture: json(`fixtures/${profile}.json`),
+    fixture: contentOf(files, { screen, profile, data }, json),
     schema: json('content.schema.json'),
     said: [],
   });
   const top: At = { base: [], given: new Map(), depth: 0 };
-  const roots = memo.elements(files.get(`screens/${screen}.html`) ?? '').filter((el) => !el.parent);
+  const page = pageOf(files, screen, state) ?? files.get(`screens/${screen}.html`) ?? '';
+  const roots = memo.elements(page).filter((el) => !el.parent);
   const words = profiles.map((profile): Opened['words'][number] => {
     const one = reading(profile);
     for (const el of roots) visit(one, el, top);

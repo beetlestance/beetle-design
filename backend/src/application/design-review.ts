@@ -1,5 +1,6 @@
 /* Comments, decisions (D2 step 4) and sorted content breaks (D4) on a design: small operations per item. The installation
    stamps ids, times and authors, and checks each anchor against the version it names. */
+import { flatOf, flatPath } from '@beetle-design/contracts/folders';
 import {
   historyLimit,
   type DesignComment,
@@ -145,8 +146,11 @@ export async function readDesignReview(
 /** The files of a version of the place; undefined when it has no such version. */
 export async function versionFiles(deps: DesignReviewDeps, at: Place, version: string) {
   const read = await readFiles(deps, at, version);
-  return read.ok ? new Map(read.value.files.map((f) => [f.path, f.text])) : undefined;
+  return read.ok ? flatOf(new Map(read.value.files.map((f) => [f.path, f.text]))) : undefined;
 }
+
+/** An element as a comment keeps it: in its screen or component, whichever file of a folder writes it. */
+const asKept = <T extends { file: string }>(element: T): T => ({ ...element, file: flatPath(element.file) });
 
 export async function addDesignComment(
   deps: DesignReviewDeps,
@@ -158,11 +162,12 @@ export async function addDesignComment(
   if (gone) return gone;
   const files = await versionFiles(deps, at, request.version);
   if (!files) return refused('comment_refused', [unknownVersion(request.version, at)]);
-  const problems = [...anchorProblems(files, request), ...moveProblems(files, request)];
+  const pinned = { ...request, element: asKept(request.element) };
+  const problems = [...anchorProblems(files, pinned), ...moveProblems(files, pinned)];
   if (problems.length) return refused('comment_refused', problems);
   const comment: DesignComment = {
     id: `c${deps.runtime.newId().slice(0, 12)}`,
-    ...request,
+    ...pinned,
     status: 'open',
     at: deps.runtime.now().toISOString(),
     by: actor.name,
@@ -218,13 +223,17 @@ async function fixRefusal(deps: DesignReviewDeps, at: Place, step: CommentStep) 
   return problems.length ? refused('comment_refused', problems) : undefined;
 }
 
+const placedIn = (step: CommentStep): CommentStep =>
+  step.kind === 'fix' && step.place ? { ...step, place: { ...step.place, element: asKept(step.place.element) } } : step;
+
 /** Marks a comment fixed, resolved or reopened, replies to it or rewrites its words. */
 export async function changeDesignComment(
   deps: DesignReviewDeps,
   at: Place,
-  { id, step }: { id: string; step: CommentStep },
+  { id, step: asked }: { id: string; step: CommentStep },
   actor: Actor,
 ): Promise<Outcome<DesignComment>> {
+  const step = placedIn(asked);
   if (step.kind === 'fix' && !actor.fixes) return fail(403, 'agent_only', 'Only an agent does that, with its token.');
   const gone = (await absent(deps, at)) ?? (await fixRefusal(deps, at, step));
   if (gone) return gone;

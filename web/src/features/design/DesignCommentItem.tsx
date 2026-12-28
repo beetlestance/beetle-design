@@ -253,7 +253,7 @@ function partSaid(workspace: ReadyWorkspace, placed: Placed, design: ReadyWorksp
   const { comment: c, spot, noRow } = placed;
   const part = c.component ? onComponentSaid(workspace, c, spot.element, name) : onPart(name, spot.element.id);
   const { row } = spot.element;
-  const look = { screen: spot.screen, profile: c.look.profile };
+  const look = { screen: spot.screen, state: spot.state, profile: c.look.profile };
   const listed = row && listedAt(design, spot.element, look);
   const said = row && listed ? onRowSaid(part, listed, row.number) : part;
   return noRow ? `${said}, which has moved` : said;

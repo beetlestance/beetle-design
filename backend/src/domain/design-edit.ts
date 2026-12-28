@@ -2,6 +2,7 @@
    changes only that, in order, on the files of the base version. The caller checks the result
    as a whole (designChecks) and stores it as one checkpoint, or refuses every operation.
    Pure: files in, files out. */
+import { fileHolding, flatPath, idsBeside } from '@beetle-design/contracts/folders';
 import type { DesignOperationsRequest } from '@beetle-design/contracts';
 import { designPathPattern, type DesignProblem } from './design.js';
 import { elementsOf, ensureIds, insert, MarkupError, move, remove, setAttribute } from './design-html.js';
@@ -34,8 +35,13 @@ const jsonText = (value: unknown, before: string) =>
 
 function readFile(files: Map<string, string>, path: string): string {
   const text = files.get(path);
-  if (text === undefined) throw new Refusal(path, 'does not exist');
-  return text;
+  if (text !== undefined) return text;
+  const folder = path.replace(/\.html$/, '/');
+  const kept = [...files.keys()].some((p) => p.startsWith(folder) && path.startsWith('screens/'));
+  throw new Refusal(
+    path,
+    kept ? `does not exist: the screen is kept in ${folder}; name one of its files` : 'does not exist',
+  );
 }
 
 function readJson(files: Map<string, string>, path: string): unknown {
@@ -131,19 +137,31 @@ function refuseAddress(files: Map<string, string>, path: string, ids: readonly s
   const address = ids.find((id) => id.includes('/'));
   if (address === undefined) return;
   const screen = screenOf(path);
-  const found = screen === undefined ? undefined : partsOf(files, screen).addresses.get(address);
-  if (!found) {
+  // Read as it is now: an operation before this one may have changed it.
+  const drawn = screen === undefined ? undefined : partsOf(new Map(files), screen).addresses.get(address);
+  if (!drawn) {
     const why = screen === undefined ? 'an address is only a screen’s: use the data-id here' : 'it is not drawn';
     throw new Refusal(path, `has no element ${address} to edit; ${why}`);
   }
   const use = address.slice(0, address.lastIndexOf('/'));
-  const users = screensPlacing(files, found.file);
+  const found = { file: fileHolding(files, drawn.file, drawn.id), id: drawn.id };
+  const users = screensPlacing(new Map(files), drawn.file);
   // A use inside a component is written there, not in the screen.
   const own = use.includes('/') ? 'the use it is drawn by' : `the bd-use ${use}`;
   throw new Refusal(
     path,
     `does not hold ${address}: it is element ${found.id} of ${found.file}, used on ${users} ${users === 1 ? 'screen' : 'screens'}. Edit it with file ${found.file} and id ${found.id}, which changes every use; to change only this one, edit ${own} or the content it reads`,
   );
+}
+
+/** The file an edit of these elements is made in: a screen kept as a folder, and a component, may be
+    named as `screens/inbox.html` and `components/button.html` wherever they are kept. */
+function holding(files: Map<string, string>, asked: string, ids: readonly string[]): string {
+  refuseAddress(files, asked, ids);
+  const held = [...new Set(ids.map((id) => fileHolding(files, asked, id)))];
+  if (held.length > 1)
+    throw new Refusal(asked, `keeps ${ids.join(' and ')} in different files: remove one and insert it in the other`);
+  return held[0] ?? asked;
 }
 
 function markup(files: Map<string, string>, path: string, edit: (text: string) => string): void {
@@ -159,7 +177,8 @@ function markup(files: Map<string, string>, path: string, edit: (text: string) =
 type Args = { [K in keyof DesignOperation]-?: NonNullable<DesignOperation[K]> };
 type Handlers = { [K in keyof Args]: (files: Map<string, string>, arg: Args[K]) => string };
 
-function replaceOnce(files: Map<string, string>, { file, old, new: next }: Args['replace']): string {
+function replaceOnce(files: Map<string, string>, { file: asked, old, new: next }: Args['replace']): string {
+  const file = fileHolding(files, asked, '');
   const text = readFile(files, file);
   const first = text.indexOf(old);
   if (first === -1) throw new Refusal(file, 'does not contain the old text');
@@ -174,23 +193,23 @@ const handlers: Handlers = {
     setJson(files, 'tokens.json', skin === 'all' ? ['all', name] : ['skins', skin, name], value ?? undefined);
     return 'tokens.json';
   },
-  setAttribute: (files, { file, id, name, value }) => {
-    refuseAddress(files, file, [id]);
+  setAttribute: (files, { file: asked, id, name, value }) => {
+    const file = holding(files, asked, [id]);
     markup(files, file, (t) => setAttribute(t, id, name, value));
     return file;
   },
-  insert: (files, { file, target, at, html }) => {
-    refuseAddress(files, file, [target]);
+  insert: (files, { file: asked, target, at, html }) => {
+    const file = holding(files, asked, [target]);
     markup(files, file, (t) => insert(t, target, at, html));
     return file;
   },
-  move: (files, { file, id, target, at }) => {
-    refuseAddress(files, file, [id, target]);
+  move: (files, { file: asked, id, target, at }) => {
+    const file = holding(files, asked, [id, target]);
     markup(files, file, (t) => move(t, id, target, at));
     return file;
   },
-  remove: (files, { file, id }) => {
-    refuseAddress(files, file, [id]);
+  remove: (files, { file: asked, id }) => {
+    const file = holding(files, asked, [id]);
     markup(files, file, (t) => remove(t, id));
     return file;
   },
@@ -230,7 +249,7 @@ const idsIn = (text: string | undefined) =>
 function idsAfterEnsuring(files: Map<string, string>, path: string, random: () => number): Set<string> {
   const text = files.get(path);
   if (text === undefined || !path.endsWith('.html')) return new Set();
-  const withIds = ensureIds(text, random).text;
+  const withIds = ensureIds(text, random, idsBeside(files, path)).text;
   files.set(path, withIds);
   return idsIn(withIds);
 }
@@ -240,7 +259,8 @@ function applyOne(
   op: DesignOperation,
   random: () => number,
 ): { path: string; ids: string[] } {
-  const target = op.insert?.file ?? op.writeFile?.file;
+  const { insert: into } = op;
+  const target = into ? fileHolding(files, into.file, into.target) : op.writeFile?.file;
   if (target === undefined) return { path: apply(files, op), ids: [] };
   // Elements already there get their ids first, so the answer names only what was inserted.
   const known = idsAfterEnsuring(files, target, random);
@@ -264,7 +284,7 @@ function giveIds(files: Map<string, string>, path: string, random: () => number)
   const text = files.get(path);
   if (text === undefined || !path.endsWith('.html')) return;
   try {
-    files.set(path, ensureIds(text, random).text);
+    files.set(path, ensureIds(text, random, idsBeside(files, path)).text);
   } catch (e) {
     if (!(e instanceof MarkupError)) throw e;
   }
@@ -293,5 +313,5 @@ export function applyOperations(
   return { ok: true, edited: { files, touched, inserted } };
 }
 
-/** The screen a path belongs to, for locks: `screens/<id>.html`. */
-export const screenOf = (path: string): string | undefined => /^screens\/([a-z0-9-]+)\.html$/.exec(path)?.[1];
+/** The screen a path belongs to, for locks: `screens/<id>.html`, or a file of its folder or its words. */
+export const screenOf = (path: string): string | undefined => /^screens\/([a-z0-9-]+)\.html$/.exec(flatPath(path))?.[1];

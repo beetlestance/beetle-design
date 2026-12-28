@@ -3,6 +3,33 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.91.0
+
+- **Screens as folders.** A screen can be a folder of small files: an `index.html`, its views and dialogs,
+  its states and its sample data, with words in `locales/`, page frames in `layouts/` and pictures in `assets/`.
+  A state says which parts it shows and what data differs, and only that is put on the page.
+  [How a design is laid out](docs/system/design-structure.md) shows it all. Designs written as before
+  work and look as they did, and a design can move one screen at a time.
+- Agents make new designs in this layout: the skill explains it with a small complete design, and says how to
+  move an older design one screen at a time.
+- **Checks** warns of how a design is built, only where a web standard or a widely used tool advises against it,
+  and names that source: more than 1,400 elements, pictures loaded unseen or without a size, `data:`
+  pictures over 4 KB, motion of positions or sizes, rules that match nothing or are written twice, `!important`, and
+  `style` attributes. None stops an approval or a save.
+- Checks no longer warns of controls, rows and blocks written by hand instead of as components: that is a design's
+  own choice, not a standard.
+- Empty, loading and error messages stand in the middle of their panel everywhere: in the left list, Checks,
+  Findings, Comments, Changes and Inspect.
+- In the left list a status such as "changed" is always whole. A long name is shortened instead, and pointing at
+  it shows all of it.
+- The sample design, Mossy, is laid out this way and looks the same. A new installation gets it; others keep
+  the sample they have. Its state with a comment open, which did not load, now shows a comment box.
+- A design may hold 2,000 files, from 600, and one save 2,000 changes, from 200; 4 MiB together as before.
+- `data-vars` gives styles sample numbers from the content, such as a card's position.
+- The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
+- Going from Implementation back to Design swaps the two, as the other way does. After a change of tab in Design,
+  the slide between those tabs was played again.
+
 ## 0.90.0
 
 - **Views slide** like pages: Review, Matrix, Checks and Home move left or right in the order of their

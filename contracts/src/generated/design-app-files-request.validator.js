@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designAppFilesRequest = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-app-files-request.schema.json","title":"DesignAppFilesRequest","description":"Which named version's app files are asked for, and the checksums of the files the app holds now.","type":"object","additionalProperties":false,"required":["files"],"properties":{"version":{"type":"string","pattern":"^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$","description":"A named version, by name or id. The newest named version without it."},"files":{"type":"array","maxItems":600,"items":{"$ref":"#/$defs/held"}}},"$defs":{"held":{"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string","pattern":"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-app-files-request.schema.json","title":"DesignAppFilesRequest","description":"Which named version's app files are asked for, and the checksums of the files the app holds now.","type":"object","additionalProperties":false,"required":["files"],"properties":{"version":{"type":"string","pattern":"^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$","description":"A named version, by name or id. The newest named version without it."},"files":{"type":"array","maxItems":2000,"items":{"$ref":"#/$defs/held"}}},"$defs":{"held":{"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string","pattern":"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}};
 const schema32 = {"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string","pattern":"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}};
 const pattern4 = new RegExp("^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$", "u");
 const pattern5 = new RegExp("^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$", "u");
@@ -70,8 +70,8 @@ errors++;
 if(data.files !== undefined){
 let data1 = data.files;
 if(Array.isArray(data1)){
-if(data1.length > 600){
-const err4 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
+if(data1.length > 2000){
+const err4 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
 if(vErrors === null){
 vErrors = [err4];
 }

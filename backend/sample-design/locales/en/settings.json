@@ -1,0 +1,8 @@
+{
+  "settings": {
+    "title": "Settings",
+    "name": { "label": "Name" },
+    "email": { "label": "Email" },
+    "notifications": "Notifications"
+  }
+}

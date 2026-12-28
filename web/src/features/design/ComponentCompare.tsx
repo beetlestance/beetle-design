@@ -16,6 +16,7 @@ import { stageOf, type Staged } from './componentBoard.js';
 import { pageOf, type ComponentPage } from './componentSheets.js';
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
 import { LiveOverlay, type OverlaySide } from './LiveOverlay.js';
+import { contentOfAll } from './folders.js';
 import type { Design } from './model.js';
 import { PartApproving } from './partApproval.js';
 import { PartShell, usePartZoom, type PartProps, type Ways } from './PartShell.js';
@@ -37,7 +38,9 @@ function useStagedPage(design: Design | undefined, now: Design, page: ComponentP
       return uses ? [{ name, uses }] : [];
     });
     if (members.length === 0) return 'absent';
-    return stageOf(design, members, design.fixtures[profile] ?? {}, { sheet: page.sheet ? page.title : undefined });
+    return stageOf(design, members, contentOfAll(design, profile) ?? {}, {
+      sheet: page.sheet ? page.title : undefined,
+    });
   }, [design, index, page, profile]);
 }
 

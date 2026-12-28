@@ -31,6 +31,11 @@ export interface PreviewData {
   html: Record<string, string>;
   components: Record<string, string>;
   fixtures: Record<string, Record<string, unknown>>;
+  /** By screen kept as a folder, then state: its own page in `markup`, and the layers of its content
+      by profile. */
+  pages?: Record<string, Record<string, { html: number; content: Record<string, string[]> }>>;
+  markup?: string[];
+  layers?: Record<string, unknown>;
   tokens: TokenSets;
   css: string;
   schema: Record<string, unknown>;

@@ -817,7 +817,7 @@ export const designReviewResponseSchema = {
           },
           "by": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 2000,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -842,7 +842,7 @@ export const designReviewResponseSchema = {
           },
           "needs": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 2000,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -896,7 +896,7 @@ export const designReviewResponseSchema = {
           },
           "by": {
             "type": "array",
-            "maxItems": 600,
+            "maxItems": 2000,
             "items": {
               "type": "object",
               "additionalProperties": false,

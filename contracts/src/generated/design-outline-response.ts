@@ -160,6 +160,100 @@ export const designOutlineResponseSchema = {
                 }
               }
             }
+          },
+          "parts": {
+            "type": "array",
+            "description": "The other files of a screen kept as a folder, whose own index.html is file: each view and dialog with its elements.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file",
+                "elements"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "A workspace path, such as screens/inbox.html."
+                },
+                "elements": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "tag"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                        "description": "An element's data-id within its file."
+                      },
+                      "tag": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "parent": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                        "description": "An element's data-id within its file."
+                      },
+                      "class": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "k": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "data-k, data-v or a data-bind key."
+                      },
+                      "each": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "use": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "The component a bd-use places."
+                      },
+                      "data": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "The content object a bd-use reads from."
+                      },
+                      "slot": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "The slot a bd-slot names."
+                      },
+                      "go": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "description": "Where a press goes: a screen, screen.state, back, or prop:name."
+                      },
+                      "move": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "opens": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "description": "What it opens: a data-id, or an address such as m1/mn."
+                      },
+                      "text": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "description": "Literal text, cut to 60 characters."
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -267,6 +361,111 @@ export const designOutlineResponseSchema = {
           }
         }
       }
+    },
+    "layouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "file",
+          "elements"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A workspace path, such as screens/inbox.html."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "tag"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "tag": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "parent": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "class": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "k": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "data-k, data-v or a data-bind key."
+                },
+                "each": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "use": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The component a bd-use places."
+                },
+                "data": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The content object a bd-use reads from."
+                },
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The slot a bd-slot names."
+                },
+                "go": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
+                },
+                "move": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "opens": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What it opens: a data-id, or an address such as m1/mn."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Literal text, cut to 60 characters."
+                }
+              }
+            }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The classes its own <style> names."
+          }
+        }
+      },
+      "description": "The page frames screens place with <bd-use layout>."
     },
     "styles": {
       "type": "array",

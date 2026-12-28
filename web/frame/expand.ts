@@ -33,6 +33,8 @@ export interface Source {
   parse: (html: string) => ParentNode;
   /** Reading rather than drawing: what cannot be placed is left out. */
   lenient?: boolean;
+  /** How many components may be at one depth. */
+  most?: number;
 }
 
 const DEEPEST = 8;
@@ -176,13 +178,14 @@ function place(source: Source, use: Element, ids: Set<string>) {
 }
 
 export function expand(source: Source, root: Element) {
+  const { most = MOST } = source;
   const ids = new Set([...root.querySelectorAll('[id]')].map((el) => el.id));
   for (let pass = 0; pass < DEEPEST; pass += 1) {
     const uses = root.querySelectorAll('bd-use');
     if (uses.length === 0) return;
-    if (uses.length > MOST) {
+    if (uses.length > most) {
       if (source.lenient) return;
-      throw new DesignError(`${source.screenPath} places more than ${MOST} components`);
+      throw new DesignError(`${source.screenPath} places more than ${most} components`);
     }
     // One given to a slot the component does not have is gone by now.
     for (const use of uses) if (root.contains(use)) place(source, use, ids);

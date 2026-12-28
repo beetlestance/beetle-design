@@ -1,5 +1,6 @@
 /* What the preview shows, as its address says it: `#screen=inbox&state=menu-open&skin=dark&vp=phone&profile=ideal`,
    and `bare=1` for the page alone. */
+import { mergeContent } from '@beetle-design/contracts/folders';
 import type { PreviewData } from '@beetle-design/contracts/preview';
 import type { LoadPayload } from '../frame/protocol.js';
 
@@ -43,7 +44,18 @@ export function stateAddress(shown: Shown, screen: PreviewData['screens'][number
   return addressOf(shown, { screen: screen.id, state, profile: kept });
 }
 
+/** The markup and content of a state: its own page's in a folder, else the screen's and the profile's. */
+function pageOf(data: PreviewData, screen: string, state: string, profile: string) {
+  const page = data.pages?.[screen]?.[state];
+  if (!page) return { html: data.html[screen] ?? '', fixture: data.fixtures[profile] ?? {} };
+  return {
+    html: data.markup?.[page.html] ?? '',
+    fixture: mergeContent((page.content[profile] ?? []).map((name) => data.layers?.[name])),
+  };
+}
+
 export function payloadOf(data: PreviewData, { screen, state, skin, profile }: Shown, key: number): LoadPayload {
+  const { html, fixture } = pageOf(data, screen.id, state.id, profile.id);
   return {
     key,
     skin: skin.id,
@@ -51,9 +63,9 @@ export function payloadOf(data: PreviewData, { screen, state, skin, profile }: S
     css: data.css,
     schema: data.schema,
     components: data.components,
-    screen: data.html[screen.id] ?? '',
+    screen: html,
     screenPath: `screens/${screen.id}.html`,
-    fixture: data.fixtures[profile.id] ?? {},
+    fixture,
     open: state.open,
     state: state.id,
     run: true,

@@ -2,7 +2,7 @@
    screen with its states. The screen on view is open; a press on an open one folds it, and on any
    other goes to it. Rows carry a status mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { tip } from './HoverLabel.js';
+import { cutTip, tip } from './HoverLabel.js';
 import { useComeAndGo } from './motion.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
@@ -44,6 +44,13 @@ const Count = ({ n }: { n: number | undefined }) =>
     </span>
   ) : null;
 
+/** Cut where the row has no room for it, and then whole in its label. */
+export const Name = ({ children }: { children: string }) => (
+  <span className="dz-stname" {...cutTip(children)}>
+    {children}
+  </span>
+);
+
 export function StateRow({ state }: { state: TreeState }) {
   return (
     <li>
@@ -55,8 +62,9 @@ export function StateRow({ state }: { state: TreeState }) {
         {...(state.hint && tip(state.hint))}
       >
         <Mark mark={state.mark ?? 'none'} said={state.unsaid || state.note?.startsWith(state.mark ?? 'none')} />
-        <span className="dz-stname">{state.title}</span>
+        <Name>{state.title}</Name>
         {state.note && <span className="dz-fails">{state.note}</span>}
+        {state.by && <span className="st-by">{state.by}</span>}
         <Count n={state.count} />
       </button>
     </li>
@@ -95,7 +103,7 @@ function Screen({ screen, onPress }: { screen: Row; onPress: () => void }) {
         <span className="st-chev">
           <Icon name="next" />
         </span>
-        <span className="dz-stname">{screen.title}</span>
+        <Name>{screen.title}</Name>
         {screen.tag && <span className="st-tag">{screen.tag}</span>}
         {screen.picked && (
           <span className="st-picked">

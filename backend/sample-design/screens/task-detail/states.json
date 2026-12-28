@@ -1,0 +1,7 @@
+{
+  "profiles": ["ideal"],
+  "states": [
+    { "id": "default" },
+    { "id": "comment-open", "show": { "comment": "dialogs/comment" }, "data": ["comment"] }
+  ]
+}

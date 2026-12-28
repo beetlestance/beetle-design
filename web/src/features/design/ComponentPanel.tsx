@@ -40,10 +40,12 @@ function KindRow({ kind }: { kind: Kind }) {
 }
 
 /** Every kind, those not drawn too; one kind needs no row of its own, and while comparing the
-    screens are listed whatever the kind. */
-function Uses({ uses, byScreen = false }: { uses: ComponentUses; byScreen?: boolean }) {
+    screens are listed whatever the kind. `among`: under a component's name, with others listed. */
+function Uses({ uses, byScreen = false, among }: { uses: ComponentUses; byScreen?: boolean; among?: boolean }) {
   if (uses.screens.length === 0)
-    return (
+    return among ? (
+      <p className="pn-where cp-none">No screen uses it.</p>
+    ) : (
       <Message small>
         <p>No screen uses it.</p>
       </Message>
@@ -70,7 +72,7 @@ function Member(props: { name: string; uses: ComponentUses; open: boolean; byScr
           <span className="sr-only">{uses.total === 1 ? ' use' : ' uses'}</span>
         </span>
       </button>
-      {open && <Uses uses={uses} byScreen={byScreen} />}
+      {open && <Uses uses={uses} byScreen={byScreen} among />}
     </div>
   );
 }

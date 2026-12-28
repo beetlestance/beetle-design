@@ -2,6 +2,7 @@
    folded into one line. */
 import { useState } from 'react';
 import { Icon } from '../../components/Icon.js';
+import { Name } from '../../components/ScreenTree.js';
 import { counted, rankScreens, SEVERITY_NAMES, type Problem, type RankedScreen, type ScreenRef } from './problems.js';
 
 function Row({ screen, current, onPick }: { screen: RankedScreen; current: boolean; onPick: () => void }) {
@@ -14,7 +15,7 @@ function Row({ screen, current, onPick }: { screen: RankedScreen; current: boole
             <span className="sr-only">{`${SEVERITY_NAMES[screen.worst]}: `}</span>
           </>
         )}
-        <span className="dz-stname">{screen.title}</span>
+        <Name>{screen.title}</Name>
         {screen.note && <span className="dz-fails">{screen.note}</span>}
         {screen.count > 0 && (
           <span className="ck-count">
