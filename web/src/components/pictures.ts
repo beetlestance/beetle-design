@@ -23,6 +23,7 @@ function reveal() {
 
 /** Shown before, on this page: it can be asked for in the same draw. */
 export const seen = (src: string) => shown.has(src);
+export const remember = (src: string) => void shown.add(src);
 
 /** Before a source is set on `image`: whether it has to come in, or is there at once. */
 export function expect(image: HTMLImageElement, src: string): void {
