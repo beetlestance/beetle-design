@@ -1,6 +1,6 @@
-/* The Changes tab of the right panel while comparing with an earlier version: what differs in the
-   files, then what looks different on the state on view. */
-import { useEffect, useRef, type ReactNode } from 'react';
+/* The Changes tab of the right panel while comparing with an earlier version: what looks different
+   on the state on view, then what differs in the files. */
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
@@ -35,12 +35,27 @@ function saidOf({ items, failed }: Changes['looks']): string {
   return items.length > 0 ? `${items.length} looking different` : 'Nothing looks different here.';
 }
 
+/** While another state is measured the list keeps the height it had, so that what is under it
+    stays where it is. */
+function useKeptHeight(measured: boolean) {
+  const ref = useRef<HTMLUListElement>(null);
+  const height = useRef(0);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    if (!list) return;
+    list.style.minHeight = measured ? '' : `${height.current}px`;
+    if (measured) height.current = list.offsetHeight;
+  });
+  return ref;
+}
+
 /** What the two pages on view show differently, whatever changed it. */
 function LooksList({ changes }: { changes: Changes }) {
   const { looks, files, combo, index, select } = changes;
   const from = files?.length ?? 0;
   const { items = [] } = looks;
   const said = saidOf(looks);
+  const list = useKeptHeight(looks.items !== undefined);
   return (
     <section aria-label="Looks different">
       <h3>{looks.items ? `Looks different · ${items.length}` : 'Looks different'}</h3>
@@ -48,7 +63,7 @@ function LooksList({ changes }: { changes: Changes }) {
       <p role="status" className={items.length > 0 ? 'sr-only' : undefined}>
         {said}
       </p>
-      <ul>
+      <ul ref={list}>
         {items.map((item, i) => (
           <Item key={selOf(item, i)} item={item} current={from + i === index} onPick={() => select(from + i)} />
         ))}
@@ -112,8 +127,8 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
           {quiet}
         </p>
       )}
-      {quiet === undefined && <FilesList changes={changes} />}
       {quiet === undefined && before && <LooksList changes={changes} />}
+      {quiet === undefined && <FilesList changes={changes} />}
       <ApproveFoot />
     </section>
   );

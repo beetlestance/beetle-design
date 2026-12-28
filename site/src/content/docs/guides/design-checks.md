@@ -205,10 +205,10 @@ its own. Say what is required, and set the limits your product really has.
 Open the version picker in Review and choose **Compare** at its foot, such as **Compare v3 with v2**: the version on
 view and the one before it. Both are drawn live, side by side, with two lists:
 
-- **Changed in the files**: the elements, tokens and files that were edited.
 - **Looks different**: what the two pages on view draw differently, such as "8 px taller" or
   "background #5bb89a → #4f8cff". One edited line of CSS shows here on every element it reaches.
   Change the skin or viewport to compare there.
+- **Changed in the files**: the elements, tokens and files that were edited.
 
 Press `j` and `k` to go through both lists; the element is outlined in both pages.
 

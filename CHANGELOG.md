@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- While comparing a screen, **Looks different** stands above **Changed in the files** in the
+  Changes tab. `j` and `k` follow that order, and the first line that looks different is chosen
+  once both pages are measured.
+
 - A finding on a screenshot says **Error** or **Warning**, the words Checks uses, not axe's
   own “serious” or “moderate”.
 

@@ -601,14 +601,16 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
   state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
   Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
-  **Changed in the files** lists elements (from
+  **Looks different** stands first, then **Changed in the files**, which lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
   view: all but other screens' own and components that neither version places on it, directly or
   through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
-  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state; a state picked in the screens list, or a comment, clears the
+  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
+  step through both lists as they stand) outlines the element in both; one from the files also shows
+  its screen and state. While the link names none, the first line that looks different is chosen once
+  both pages are measured, and with none the first file change; a state picked in the screens list, or a comment, clears the
   choice. Escape, or the dock's Compare again, returns. The dock has
   the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
   drawn out of sight so that what looks different is measured.
