@@ -8,8 +8,9 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
 - `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
-- `src/measurements.ts` bounds recent checks and baseline geometry by serialized size.
-- `src/sweep.ts` requests only missing results after save.
+- `src/measurements.ts` bounds baseline findings and geometry by serialized size.
+- `src/check-cache.ts` stores validated Checks and Styles in use by exact frame inputs on disk.
+- `src/sweep.ts` requests missing results after save, using up to two reserved pages within the worker budget.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.
@@ -21,7 +22,9 @@ It uses the shared contracts and the public renderer entry in web.
   The driver uses `web/driver.ts` and the restricted `web/frame/worker.ts` page.
 
 Use the worker image with Compose. Keep the browser sandbox enabled. The container has a
-private cache volume and shares only the socket directory with the backend. To develop on
+private cache volume and shares only the socket directory with the backend.
+The image records the bundled browser product in `/app/chromium.product` for
+cache reads before first launch. An explicit `CHROME` bypasses this file. To develop on
 Linux, build with `npm run build:worker`, set `BEETLE_DESIGN_RENDER_SOCKET` to the same
 private path in both processes and set `RENDER_CACHE` to a writable SQLite path. Set
 `CHROME` to the Headless Shell binary and `FONT_MANIFEST` to a sorted SHA-256 listing of the

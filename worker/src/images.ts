@@ -1,3 +1,4 @@
+import { checkCache } from './check-cache.js';
 import { thumbnails } from './thumbnails.js';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,6 +8,7 @@ import { clocked, count, timed } from './meter.js';
 sharp.cache(false);
 sharp.concurrency(1);
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
+export const imageId = (setup: string, key: string) => digest(setup + key);
 export type Image = { fresh: boolean; id: string; hash: string; pixels: () => Promise<Uint8Array> };
 
 // Only paint geometry differences on two fitting pages need a pixel comparison.
@@ -41,7 +43,7 @@ export function archive(path: string) {
     draw: () => Promise<string>,
     capture: () => Promise<Uint8Array>,
   ): Promise<Image> => {
-    const id = digest(setup + key);
+    const id = imageId(setup, key);
     const known = clocked('cache', () => {
       const found = get.get(id);
       if (found) touch.run(Date.now(), id);
@@ -86,7 +88,7 @@ export function archive(path: string) {
     if (put.run(id, '', null, png, Date.now()).changes) reserve(png.byteLength + 256);
     return id;
   }
-  return { image, savePreview, ...thumbnails(db, original) };
+  return { image, checks: checkCache(db), savePreview, ...thumbnails(db, original) };
 }
 const raw = async (image: Image) => {
   const png = await image.pixels();

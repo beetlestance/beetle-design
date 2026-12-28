@@ -1,18 +1,11 @@
 import { digest } from './images.js';
-import { surfaceKey, type Session } from './surface.js';
+import type { Session } from './surface.js';
 
-export function measurementKey(
-  session: Session,
-  stamp: string,
-  state: string,
-  payload: object,
-  size: { width: number; height: number },
-) {
-  return digest(JSON.stringify([stamp, state, session.setup, surfaceKey(payload, size)]));
+export function measurementKey(session: Session, stamp: string, state: string, inputs: string) {
+  return digest(JSON.stringify([stamp, state, session.setup, inputs]));
 }
 
-// The sweep and viewers can request the same job before the backend has
-// received its batch. Keep only compact answers, never payloads or screens.
+// Keep only compact baseline findings and rectangles, never payloads or screens.
 export function measurements(limit: number) {
   const saved = new Map<string, string>();
   let bytes = 0;

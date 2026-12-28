@@ -97,6 +97,8 @@ COPY --from=worker-fonts /usr/share/fonts/ /usr/share/fonts/
 RUN mkdir -p /run/render /cache /app \
  && chown node:node /run/render /cache \
  && fc-cache -f \
+ && dpkg-query -W -f='${Version}' chromium-headless-shell | sed -E 's/^([0-9]+:)?([0-9.]+)-.*/HeadlessChrome\/\2/' > /app/chromium.product \
+ && grep -Eq '^HeadlessChrome/[0-9]+(\.[0-9]+){3}$' /app/chromium.product \
  && find /usr/share/fonts -type f -exec sha256sum {} + | sort > /app/fonts.sha256 \
  && test -s /app/fonts.sha256
 COPY --from=build /src/dist/worker /app

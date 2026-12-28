@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { checkDesignPreviewMarks, type DesignPreviewMarks } from '@beetle-design/contracts';
 import { count, timed } from './meter.js';
 
-const WIDTH = 640;
+export const THUMB_WIDTH = 640;
 const LIMIT = 128 * 1024 * 1024;
 
 export function scale(png: Uint8Array, width: number) {
@@ -47,7 +47,7 @@ export function thumbnails(db: DatabaseSync, original: (id: string) => Uint8Arra
   }
   async function thumbnail(id: string, png: Uint8Array) {
     if (used.run(Date.now(), id).changes) return;
-    const data = await scale(png, WIDTH);
+    const data = await scale(png, THUMB_WIDTH);
     if (put.run(id, data, Date.now()).changes) bytes += data.byteLength + 128;
     while (bytes > LIMIT) bytes -= Number(evict.get()?.n);
   }
@@ -61,7 +61,7 @@ export function thumbnails(db: DatabaseSync, original: (id: string) => Uint8Arra
     const entry = find.get(key);
     if (!entry) return;
     const id = String(entry.id);
-    const thumb = width <= WIDTH ? (small.get(id)?.png as Uint8Array | undefined) : undefined;
+    const thumb = width <= THUMB_WIDTH ? (small.get(id)?.png as Uint8Array | undefined) : undefined;
     const png = thumb ?? original(id);
     if (!png) return;
     if (thumb) {

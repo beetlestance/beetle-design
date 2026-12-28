@@ -54,23 +54,30 @@ function lane() {
     return next;
   };
 }
-const reads = [lane(), lane()] as const;
-const capture = lane();
-let cursor = 0;
-let waiting = 0;
+function queue(concurrency: number, limit: number) {
+  const lanes = Array.from({ length: concurrency }, lane);
+  let cursor = 0,
+    waiting = 0;
+  return async function schedule<T>(task: () => Promise<T>) {
+    if (waiting >= limit) throw new Error('Preview queue full');
+    waiting++;
+    try {
+      return await lanes[cursor++ % concurrency]!(task);
+    } finally {
+      waiting--;
+    }
+  };
+}
+
+// A long capture must never consume a cache-read slot.
+const read = queue(2, 64);
+const capture = queue(1, 32);
 export async function renderPreview(deps: WorkspaceDeps, target: Target, signal: AbortSignal) {
-  if (waiting >= 32) throw new Error('Preview queue full');
-  waiting++;
-  try {
-    const read = reads[cursor++ % reads.length]!;
-    const hit = await read(() => render(deps, target, signal, true));
-    if (hit) return hit;
-    const result = await capture(() => render(deps, target, signal, false));
-    if (!result) throw new Error('Missing preview response');
-    return result;
-  } finally {
-    waiting--;
-  }
+  const hit = await read(() => render(deps, target, signal, true));
+  if (hit) return hit;
+  const result = await capture(() => render(deps, target, signal, false));
+  if (!result) throw new Error('Missing preview response');
+  return result;
 }
 
 function readPng(data: unknown) {

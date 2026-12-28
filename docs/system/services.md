@@ -267,12 +267,27 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
 
 The worker sends only drawing verdicts during comparison. After all comparisons for
 a save, including earlier approvals, the backend requests missing Checks and Styles in use.
-That pass draws its own pages, including first versions, new states and sizes skipped
-after an early difference. Explicit comparisons do not schedule Checks. Viewers can
-still request individual checks. The worker asks for
-existing names in batches of up to 120. Coverage can resolve opening targets without
-a visual pass. A 2 MiB cache lets overlapping requests reuse recent checks before a batch
-reaches storage. Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
+Explicit comparisons do not schedule Checks. Viewers can still request individual
+checks. The worker asks for existing names in batches of up to 120. Coverage can
+resolve opening targets without a visual pass.
+
+The background pass can reserve both existing pages for distinct checks. It uses one
+page when fewer than two CPUs are available, the container has less than 1 GiB, or
+anonymous memory reaches two thirds of the limit. This controls new work. It does
+not release memory already held by Chromium. Both pages finish before a batch is
+published in plan order. Break UI and uncached previews share the second page
+between batches.
+
+The worker stores up to 16 MiB of private check and style results on its disposable
+SQLite volume, including estimated entry overhead. Keys include the project and
+renderer setup, exact frame inputs, profile, state, viewport and measurement mode.
+A new screen stamp can reuse identical inputs. The worker rebuilds the names for
+the current stamp and validates the results again. A missing or invalid entry
+requires a new measurement. An identical saved drawing can also supply a new
+version's preview address without a redraw. The sweep links narrow views of
+secondary themes even when those combinations need no colour check.
+
+Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
 cache holds baseline findings and geometry by renderer setup, input stamp, state,
 payload and size. Eviction causes the baseline to be measured again.
 
@@ -323,9 +338,13 @@ The worker draws missing sides concurrently. It captures each newly drawn curren
 surface once and uses that PNG for both previews and any pixel comparison.
 An earlier drawing needs pixels only for a pixel comparison or a preview request.
 If only a fingerprint is saved, the worker verifies it on redraw before attaching pixels.
-Checks can also prepare settled drawings and up to eight distinct finding anchors
-per drawing, stopping after the first scroll. Checks captures have separate keys
-and cannot supply comparison evidence. Incomplete images, variants and additional
+On a first save or a combination skipped by comparison, the background pass can
+fingerprint and capture a missing drawing through the ordinary comparison path
+before measuring Checks, Styles in use and the Break UI baseline on the same page.
+A saved fingerprint alone cannot supply a live DOM. Uncached checks then load
+their own page. Captures made after Checks have separate keys and cannot supply
+comparison evidence. Checks can prepare up to eight distinct finding anchors per
+drawing, stopping after the first scroll. Incomplete images, variants and additional
 marked views can be requested on demand.
 
 A project reader's session can request `GET /projects/{project}/design/versions/{version}/preview`
@@ -339,14 +358,21 @@ data and estimated overhead, excluding SQLite storage overhead. A small image ca
 survive eviction of its original. Larger requests use the original at the saved
 viewport, with no upscaling. A preview cannot write comparison results.
 
-Two cache reads can run alongside one uncached preview. A miss enters the capture
-queue, where the backend resolves the manifest again and the worker rechecks the cache.
-After identifying the browser version, cache hits need no Chromium page.
+The backend admits up to 64 cache reads independently of 32 captures. Two reads
+and one capture can run at once. Each queue skips disconnected waiters. After a
+miss the backend resolves the manifest again and the worker rechecks the cache.
+The worker can link a matching original or thumbnail by exact frame inputs
+before reserving a browser page. On-demand captures also save a thumbnail,
+including separately scrolled pictures. Small requests use the same resizing
+path on first and subsequent reads.
+
+The bundled image records its Headless Shell version at build time. Saved
+pictures can be read after restart before Chromium starts. The first launch
+verifies the reported version. A custom browser identifies itself on first use.
 One Chromium process serves the drawings, switching projects with a fresh profile.
 The worker asks for blob contents only on an input miss. A marked preview locates its
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
-The backend bounds the preview queue to 32 and skips disconnected waiters.
 
 A different fingerprint can still match only for paint geometry differences with identical
 text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most
@@ -391,7 +417,7 @@ intervals count once when working out the remaining time in `other`.
 | `kind` | `comparison`; `checks`, the pass over missing results; `break`, `check`, `coverage`, `board` for one asked for; `preview` |
 | `project`, `version`, `against`, `screen` | What it is about |
 | `ms`, `other` | The time so far, and the part no stage accounts for |
-| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
+| `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`, `sharedDrawings` (new comparison sides measured on the same page), `previewsLinked`, `parallelBatches`, `memoryLimitedBatches`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
 | `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser) |
 | `within` | Parts of a stage, not added again: `draw.load`, `draw.fingerprint`; `check.accessibility`, `check.layout`, `check.styles`, `check.tokens`, `check.motion`, `check.baseline`, `check.gather`; `break.baseline`, `break.fixture` |
 | `cpu` | ms of processor time: `all` in the container, `node` in the worker's own process (the rest is Chromium), and `held` back by the CPU limit |
