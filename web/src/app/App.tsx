@@ -74,6 +74,11 @@ function pageId({ pathname }: Location): string {
 }
 
 const holds = (from: string, to: string) => from !== 'page' && to !== 'page';
+/** A project opens to the right of Home; its two sides stand in one place. */
+const placeOf = (id: string) => (id === 'home' ? 0 : 1);
+const projectOf = (id: string) => id.slice(id.indexOf(':') + 1);
+/** Home, and the other side of the project that is open. */
+const keeps = (id: string, shown: string) => id === 'home' || (shown !== 'home' && projectOf(id) === projectOf(shown));
 
 function Pages({ location }: { location: Location }) {
   return useRoutes(pages, location);
@@ -95,7 +100,13 @@ function Gate() {
     <>
       <div className="gate" hidden={held}>
         <Uploads>
-          <Held id={pageId} holds={holds} chosen={SidePressed} fallback={<main role="status">Opening…</main>}>
+          <Held
+            id={pageId}
+            {...{ holds, keeps }}
+            order={placeOf}
+            chosen={SidePressed}
+            fallback={<main role="status">Opening…</main>}
+          >
             {(location) => <Pages location={location} />}
           </Held>
         </Uploads>

@@ -114,6 +114,9 @@ button.dz-back {
     /* Room to scroll the lower page clear of the dock. */
     padding-bottom: 84px;
   }
+  .sd-pairs.is-one {
+    padding-bottom: 0;
+  }
 }
 .sd-cap {
   display: inline-flex;
@@ -206,63 +209,10 @@ button.dz-back {
   display: block;
   width: 100%;
 }
-.sd-over,
-.sd-catch {
+.sd-over {
   position: absolute;
   inset: 0;
-}
-.sd-over {
   pointer-events: none;
-}
-.sd-catch {
-  cursor: ew-resize;
-  touch-action: none;
-}
-/* The line and its knob in the information colour, with a dark edge so that they show on any page. */
-.sd-split {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--color-info);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-}
-.sd-split:focus-visible {
-  outline: none;
-}
-.sd-knob {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 20px;
-  height: 20px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(--color-info);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-}
-.sd-split:focus-visible .sd-knob {
-  box-shadow:
-    0 0 0 2px #ffffff,
-    0 0 0 4px var(--color-focus);
-}
-/* Which side is which, in the bottom corners. */
-.sd-side {
-  position: absolute;
-  bottom: var(--space-8);
-  left: var(--space-8);
-  padding: var(--space-2) var(--space-8);
-  border-radius: var(--radius-4);
-  background: var(--color-info);
-  color: var(--color-bg);
-  font-size: var(--font-size-12);
-  pointer-events: none;
-}
-.sd-side.is-right {
-  right: var(--space-8);
-  left: auto;
 }
 .sd-range.sd-range {
   width: 96px;

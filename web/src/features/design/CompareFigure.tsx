@@ -95,6 +95,7 @@ export function ComparedPage(
           title={title}
           still
           inert={inert}
+          awaited
           onResult={setResult}
           anchors={anchorsOf(marks)}
           onRects={setRects}
@@ -121,6 +122,8 @@ export function ComparedPage(
 
 export function CompareFigure(
   props: ComparedSide & {
+    /** Which of the two it is, for its moves as the layout changes. */
+    board?: string;
     label: string;
     /** The page's name for who cannot see it: the version, the screen and the state. */
     title: string;
@@ -129,7 +132,7 @@ export function CompareFigure(
     scale: number;
   },
 ) {
-  const { label, title, note, ...page } = props;
+  const { board, label, title, note, ...page } = props;
   const { look, viewport, scale } = page;
   const size = { width: viewport.width * scale, height: viewport.height * scale };
   return (
@@ -138,7 +141,7 @@ export function CompareFigure(
         <span className="dz-cap">{label}</span>
         <span className="dz-live">{note}</span>
       </figcaption>
-      <div className={look ? 'dz-fw' : 'dz-fw is-failed'} data-w={viewport.width} style={size}>
+      <div className={look ? 'dz-fw' : 'dz-fw is-failed'} data-board={board} data-w={viewport.width} style={size}>
         <ComparedPage {...page} title={`${title}, live design`} />
       </div>
     </figure>

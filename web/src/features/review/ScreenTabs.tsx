@@ -13,7 +13,7 @@ export const SCREENS: [Screen, string, string][] = VIEWS;
 /** Findings and Coverage were screens of their own; their links open Checks. */
 const FORMER = new Set(['findings', 'coverage']);
 
-const screenOf = (view: string | null): Screen =>
+export const screenOf = (view: string | null): Screen =>
   FORMER.has(view ?? '') ? 'checks' : (SCREENS.find(([id]) => id !== 'review' && id === view)?.[0] ?? 'review');
 
 /** Applies `change` to the link's query: a value sets the key, `undefined` removes it. */

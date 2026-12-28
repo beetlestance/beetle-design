@@ -51,13 +51,24 @@
 .short-label {
   display: none;
 }
-:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone) .short-label {
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone) .short-label,
+.is-unnaming .short-label {
   display: block;
   height: 0;
   color: var(--color-body);
   font: var(--weight-regular) var(--font-size-12) / 0 var(--font-family-ui);
   white-space: nowrap;
   transform: translateY(29px);
+}
+/* Names on their way out take no room any more, and stay under their icons. */
+.is-unnaming button:has(> .short-label) {
+  position: relative;
+}
+.is-unnaming .short-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, 38px);
 }
 :root[data-labels='on'] :is(.rv-bar, .rv-dock-zone > .rv-dock) {
   position: relative;
@@ -68,8 +79,8 @@
   padding-inline: var(--space-16);
   overflow: visible;
 }
-:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before {
-  content: '';
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before,
+.bar-strip {
   position: absolute;
   z-index: -1;
   top: 50%;
@@ -79,6 +90,9 @@
   border-radius: 0 0 var(--space-20) var(--space-20);
   background: linear-gradient(var(--color-press), var(--color-press)), var(--color-float);
   box-shadow: var(--shadow-float);
+}
+:root[data-labels='on'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before {
+  content: '';
 }
 /* A named button is as wide as its name, its icon over it. */
 :root[data-labels='on'] :is(.rv-bar, .rv-dock-zone) button:has(> .short-label) {

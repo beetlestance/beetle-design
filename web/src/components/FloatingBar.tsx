@@ -1,7 +1,9 @@
-/* What the chosen tool adds (Play's controls, the slider of Swipe and Opacity): its own rounded bar
+/* What the chosen tool adds (Play's controls, the slider of Opacity): its own rounded bar
    above the bottom bar, centred on the button it belongs to. It stands after the bar in the zone,
-   so Tab reaches it next. Styles: styles/guide.css. */
+   so Tab reaches it next. It slides out from behind the bar and back (motion.tsx). Styles:
+   styles/guide.css. */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useComeAndGo } from './motion.js';
 
 const GAP = 8;
 
@@ -13,20 +15,29 @@ function rightEdge(): number {
   return Math.min(window.innerWidth, beside ? panel.left : window.innerWidth) - GAP;
 }
 
+/** Where the button stands once the bar's own move is over (barMove.ts). */
+function restingLeft(button: Element, dock: Element): number {
+  let left = button.getBoundingClientRect().left;
+  for (let up: Element | null = button; up && up !== dock; up = up.parentElement)
+    left -= parseFloat(getComputedStyle(up).translate) || 0;
+  return left;
+}
+
 /** Centred on the button and kept within the bar's own width; a bar too narrow for it gives it the
     window. */
 function place(float: HTMLElement, anchor: string) {
   const zone = float.parentElement;
   const dock = zone?.querySelector<HTMLElement>(':scope > .rv-dock');
-  if (!zone || !dock) return;
+  // On its way from another's place it has that one's size.
+  if (!zone || !dock || float.matches('.is-gliding')) return;
   const end = rightEdge();
   float.style.maxWidth = `${end - GAP}px`;
   const bar = dock.getBoundingClientRect();
-  const button = (dock.querySelector(anchor) ?? dock).getBoundingClientRect();
+  const button = dock.querySelector<HTMLElement>(anchor) ?? dock;
   const width = float.offsetWidth;
   const fits = width <= Math.min(bar.right, end) - bar.left;
   const [low, high] = fits ? [bar.left, Math.min(bar.right, end)] : [GAP, end];
-  const left = Math.max(low, Math.min(button.left + button.width / 2 - width / 2, high - width));
+  const left = Math.max(low, Math.min(restingLeft(button, dock) + button.offsetWidth / 2 - width / 2, high - width));
   const from = zone.getBoundingClientRect();
   float.style.left = `${left - from.left}px`;
   float.style.bottom = `${from.bottom - bar.top + GAP}px`;
@@ -70,6 +81,7 @@ export function FloatingBar(props: {
   useLayoutEffect(() => {
     if (float.current) place(float.current, anchor);
   });
+  useComeAndGo(float, 'float');
   useLayoutEffect(() => (float.current ? follow(float.current, anchor) : undefined), [anchor]);
   return (
     <div ref={float} className="bar-float" role="group" aria-label={label}>

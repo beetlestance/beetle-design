@@ -71,8 +71,8 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
   Not-here, failed, same-revision and slow states have their own cards. Comments, pins and
   decisions act on After.
 - **Dock** (`modes.ts`; Beside, Alone, Swipe, Both skins, Difference): `b` steps through the modes that can show the capture. Swipe
-  (`Swipe.tsx`, an ARIA slider, ←/→ 5 %) and Diff (`Diff.tsx`, `diffPixels.ts`: After at 30 %
-  brightness, differing pixels amber; sizes aligned top, the missing part hatched; After stands
+  (`Swipe.tsx`, an ARIA slider, ←/→ 5 %) and Diff (`Diff.tsx`, `diffPixels.ts`: After faint and
+  grey, differing pixels red, After as it is where none differs; sizes aligned top, the missing part hatched; After stands
   beside it, and the Diff caption counts the regions).
 - **Matrix** (`ChangedSince.tsx`, `changes.ts`): **Changed since** keeps cases with a changed,
   added or ambiguous capture; those cells are ringed and flagged, others dimmed; Before-only

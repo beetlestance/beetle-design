@@ -42,23 +42,80 @@
   top: 0;
   left: 0;
 }
-/* What is the same is black; the rest is lifted so that a faint difference is seen. A page that says
-   why it is not drawn is read as it is. */
+/* Difference: the later page as it is, and over it what differs in one colour. Nothing is marked
+   before both are drawn. Once something differs the page is grey and faint on the app's own ground,
+   so that the marks are the only colour. The two pages blended leave black where they are the same;
+   a browser puts no SVG filter on a frame, so blending does the rest: on dark ground the marks are
+   added as light, on light ground, turned round, as ink. */
 .lo-box.is-diff {
-  filter: brightness(2);
+  --lo-turned: 0;
+  --lo-tint: multiply;
+  --lo-lay: screen;
+  background: var(--color-panel);
 }
-.lo-box.is-diff > .lo-layer + .lo-layer {
+:root[data-theme='light'] .lo-box.is-diff {
+  --lo-turned: 1;
+  --lo-tint: screen;
+  --lo-lay: multiply;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .lo-box.is-diff {
+    --lo-turned: 1;
+    --lo-tint: screen;
+    --lo-lay: multiply;
+  }
+}
+.lo-marks,
+.lo-blend,
+.lo-ink {
+  position: absolute;
+  inset: 0;
+}
+.lo-marks {
+  isolation: isolate;
+  mix-blend-mode: var(--lo-lay);
+  opacity: 0;
+}
+.lo-blend {
+  filter: grayscale(1) brightness(10) invert(var(--lo-turned));
+}
+.lo-ink {
+  background: var(--color-fail);
+  mix-blend-mode: var(--lo-tint);
+}
+.lo-blend > .lo-layer + .lo-layer {
   mix-blend-mode: difference;
 }
-.lo-box.is-diff:has(.dz-failnote, .dz-failed) {
+.lo-box:has(> .lo-found) > .lo-marks {
+  opacity: 1;
+}
+.lo-box:has(> .lo-found.is-some) > .lo-layer {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lo-box.is-diff > :is(.lo-layer, .lo-marks) {
+    transition: opacity var(--motion-move) var(--motion-ease);
+  }
+}
+/* The earlier page says why it is not drawn over the later one, which says so itself. */
+.lo-marks:has(.dz-failnote, .dz-failed) {
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+.lo-marks:has(.dz-failnote, .dz-failed) > .lo-blend {
   filter: none;
 }
-.lo-box.is-diff:has(.dz-failnote, .dz-failed) > .lo-layer + .lo-layer {
-  mix-blend-mode: normal;
+.lo-marks:has(.dz-failnote, .dz-failed)
+  :is(.lo-ink, .lo-layer + .lo-layer, .lo-layer:not(:has(.dz-failnote, .dz-failed))) {
+  visibility: hidden;
 }
 /* A page that is measured and not looked at: After alone still says what Before draws. */
 .dz-unseen {
   position: absolute;
   left: -9999px;
   top: 0;
+}
+.dz-seen {
+  display: contents;
 }

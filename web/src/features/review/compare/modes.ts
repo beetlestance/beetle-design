@@ -58,7 +58,7 @@ export function boardModes(hasBoard: boolean, hasOther: boolean): ModeOption[] {
     option('alone', '', 'the screenshot alone'),
     option('swipe', noBoard, 'the board on the left of the handle, the screenshot on its right'),
     option('skins', hasOther ? '' : 'no other skin for this shot', 'beside the other skin'),
-    option('diff', noBoard, 'the screenshot dimmed, pixels that differ from its board lit'),
+    option('diff', noBoard, 'the screenshot faint, pixels that differ from its board in red'),
   ];
 }
 
@@ -73,7 +73,7 @@ export function evidenceModes(hasDiff: boolean, skin: string): ModeOption[] {
     option(
       'diff',
       '',
-      hasDiff ? 'the diff image from this run' : 'this run’s Actual dimmed, pixels that differ from the baseline lit',
+      hasDiff ? 'the diff image from this run' : 'this run’s Actual faint, pixels that differ from the baseline in red',
     ),
   ];
 }
@@ -104,7 +104,7 @@ export function beforeModes(
     beside: `Before ${B} and After side by side`,
     alone: 'After only, changed regions outlined',
     swipe: `Before ${B} on the left of the handle, After on its right`,
-    diff: `After dimmed, pixels that differ from Before ${B} lit`,
+    diff: `After faint, pixels that differ from Before ${B} in red`,
     skins: `After in both skins, still comparing with ${B}`,
   };
   return MODE_ORDER.map((key) => {

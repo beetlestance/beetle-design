@@ -109,10 +109,11 @@ Pieces every screen uses, so a screen only arranges them.
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
   Only a mouse that moved there opens such a menu, so a button that comes under a resting pointer (the
   bar widening under Play) opens none, and the next press on a live page reaches it.
-- `components/FloatingBar.tsx`: what the chosen tool adds (Play's controls, the slider of Swipe and
+- `components/FloatingBar.tsx`: what the chosen tool adds (Play's controls, the slider of
   Opacity), in its own rounded bar 8 px above the bottom bar, centred on its button, kept within the
   bar's width and 8 px short of the right panel, and next after the bar in the tab order. It hides
-  with an unpinned bar, and a banner stands above it.
+  with an unpinned bar, and a banner stands above it. It slides out from behind the bottom bar and
+  back; one that takes another's place goes on from its box.
 - A status banner (`components/Banner.tsx`) has its dot on the first line of its message.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
@@ -130,24 +131,36 @@ Pieces every screen uses, so a screen only arranges them.
 MIT; `motion/mini`, so the browser's own animations). Durations and easing are the `--motion-*`
 tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/motion.css`).
 
-- **Nothing dims or empties.** What is on screen stays, whole, until what replaces it has drawn, then
-  is replaced at once. No view fades out or through another.
-- A change of screen kind (Home, a project, Review, Matrix, Checks, Compare) goes through
-  `components/Held.tsx`: the new view mounts under the old one and takes its place once nothing in it
-  but pictures is on its way (`drawn.ts`: no `data-pending`), or after 250 ms. No press waits for a
-  picture. It is answered at once: the chosen tab or side is marked in the old view.
+- **Nothing empties.** What is on screen stays until what replaces it has drawn, then gives way.
+- **Views are pages in a row.** Home, Review, Matrix and Checks stand in the order of their tabs
+  (`components/Held.tsx`, `useViews.ts`): a press slides the old one out and the next in from its own
+  side. A change that has no side, such as Compare or the other side of the project, comes in over the
+  old one in place. A slide waits at most 250 ms for its view to draw, one in place 600 ms (`drawn.ts`:
+  no `data-pending`), and never for a picture.
+- A view left behind is kept, hidden and with its effects stopped (React's `Activity`), so going back
+  finds it as it was, scrolled where it was. A live page that missed its frame's word while it was
+  hidden is asked again, or started again (`LiveFrame.tsx`).
+- The right panel's tabs slide the same way (`components/panelPages.ts`).
 - A slow part arrives over a quiet fill, with no words, and pictures that come close together come
   together (`components/pictures.ts`). One already seen is there at once.
-- As a view takes the old one's place, the path, the top right bar, the bottom bar and the two side
-  panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`): the new contents are
-  there at once, clipped by the surface as it grows. One only one view has comes or goes by itself.
-  The stage or grid just appears. A second press during the move goes on from where they are.
+- What both views have stays through the slide: the path, the top right bar, the bottom bar and the
+  two side panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`), over the views,
+  clipped by the surface as it grows. One only one view has comes or goes by itself. A second press
+  during the move goes on from where they are.
+- **Ways of comparing** keep their pages. Beside, Alone, Swipe and Opacity move each board from where it
+  stood to its new place and size (`components/boardMoves.ts`); a screenshot on view is drawn back to
+  the handle. Between two versions, Swipe and Difference are drawn unseen and come in over the pair
+  (`Keep` with `fades`).
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
 - A panel opened or closed by a press comes or goes, and the board glides to the room left, by
   transform: the live page is not told of it. Menus, dialogs and the comment box come in and go; what
   goes is an inert copy, so the page never waits.
-- Show labels: the strip and the names come in once, as the setting is turned on.
+- A bar that changes its size for a press (`barMove.ts`), such as when Compare's ways open in it or
+  Show labels is turned on or off, is laid out at once as it will be. Each control goes there from where
+  it stood, by `translate`, what is new comes in as there is room for it, and an element of its own
+  draws the surface growing or shrinking behind them, so nothing is cut or stretched. The strip of
+  the names slides out from under the bar and back, and the right panel and the board make room with it.
 - Keyboard shortcuts switch at once. With reduced motion nothing moves.
 
 ## Chrome and Installation
@@ -473,11 +486,11 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   its upload says it was built from, else the one approved for the state, else the newest named, else the
   head (`version=`), drawn with the `ideal` profile. It can be changed in the design's caption and in
   the top bar, which reads the implementation's version, "vs", and `design v2`. **Alone** is the screenshot by itself. **Difference**
-  is off: the design is a live page, so there are no pixels to compare. Swipe and Opacity float a
-  slider between the Design and Implementation icons above their button (`ShareRange`); Swipe's is the divider's place from the left. A pair of
+  is off: the design is a live page, so there are no pixels to compare. Opacity floats a
+  slider between the Design and Implementation icons above its button (`OpacityRange`). A pair of
   pictures stands in the middle of the stage's height. The caption names the version built from, and a newer one
-  approved since. The swipe divider drags, jumps to a press and moves with the arrow keys, and each side is named
-  in its bottom corner. There is no pixel verdict.
+  approved since. Swipe is the one between two versions (`compare/SwipeHandle.tsx`): it drags from anywhere, the arrow
+  keys move it, and its knob names both sides. There is no pixel verdict.
 - **Comments** (`against/DesignTalking.tsx`). In Beside, and in any way of comparing where there is
   no screenshot, a press on the design's page comments on the design as in its own Review: the element
   pressed, the same comment box, saved at the version, screen, state, skin and viewport on view. A press
@@ -804,8 +817,9 @@ Swipe and Difference lay one live page over another in one page area at one scal
 (`features/design/LiveOverlay.tsx`): After over Before between versions, and on variants the one in
 focus over today's design (with today's design in focus, the first shown; with none, off with the
 reason). Swipe has Review's handle and its keys (`review/compare/SwipeHandle.tsx`); the earlier side
-is on its left. Difference blends the two pages, so that what is the same is black and the rest is
-brightened. Neither page takes the pointer or scrolls, so Comment is off as well as
+is on its left. Difference shows After, and over it the two pages blended, of which only what differs shows, in
+red (`--color-fail`). Once both are measured and something differs, After turns grey and faint, so
+that the marks are the only colour; where nothing differs it stays as it is. It takes a third frame. Neither page takes the pointer or scrolls, so Comment is off as well as
 Inspect and Play. Between versions it says to use Beside or Alone, and no pins show; the box of a
 comment begun closes, and is back at its place, empty, with one of those.
 
