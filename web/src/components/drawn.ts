@@ -22,9 +22,17 @@ function gridIn(main: Element): boolean {
   );
 }
 
+/** Home's pictures that are on screen; a card with none to show has no child to wait for. */
+function cardsIn(view: Element): boolean {
+  const screen = new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  return [...view.querySelectorAll('.home-shot img')].every(
+    (image) => !inView(image.parentElement!, screen) || loaded(image as HTMLImageElement),
+  );
+}
+
 export function drawn(view: Element): boolean {
   const main = view.querySelector('main');
   if (!main || view.querySelector(WAITING)) return false;
   const eager = view.querySelectorAll<HTMLImageElement>('img[src]:not([loading="lazy"], .dz-cell-page)');
-  return [...eager].every((image) => image.complete) && gridIn(main);
+  return [...eager].every((image) => image.complete) && gridIn(main) && cardsIn(view);
 }

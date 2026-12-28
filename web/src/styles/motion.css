@@ -82,3 +82,11 @@
   overflow: hidden;
   background: var(--color-bg);
 }
+/* What was pressed is still to be drawn: the pointer says so, and on Home the card says which. */
+.held.is-over,
+.held.is-over :is(a, button) {
+  cursor: progress;
+}
+.held.is-over .home-card:focus-within .home-shot {
+  box-shadow: 0 0 0 2px var(--color-ink);
+}

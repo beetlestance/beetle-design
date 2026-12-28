@@ -48,18 +48,23 @@ function useArrival(element: HTMLElement | null, arrived: () => void) {
   }, [element]);
 }
 
-/** A press on a tab of the old view leaves focus with the chosen tab of the new one. */
+/** Focus on a control of the old view goes to the same control of the new one; a tab's, to the
+    chosen tab. */
 function keepFocus(to: HTMLElement) {
   const from = document.activeElement;
   if (!(from instanceof HTMLElement) || !from.closest('.held.is-over')) return;
-  const tab = from.getAttribute('role') === 'tab';
-  to.querySelector<HTMLElement>(tab ? '[role="tab"][aria-selected="true"]' : 'main')?.focus({ preventScroll: true });
+  const label = from.getAttribute('aria-label');
+  const same =
+    from.getAttribute('role') === 'tab'
+      ? '[role="tab"][aria-selected="true"]'
+      : label && `${from.tagName}[aria-label="${CSS.escape(label)}"]`;
+  if (same) to.querySelector<HTMLElement>(same)?.focus({ preventScroll: true });
 }
 
 /** `id` says which view an address has; `holds`, whether one waits for the next. `chosen` tells the
     old view what was pressed, so that its tabs answer at once. */
 export function Held(props: {
-  id: (pathname: string) => string;
+  id: (location: Location) => string;
   holds?: (from: string, to: string) => boolean;
   chosen: Context<string | undefined>;
   /** What stands while code of the view is still being fetched, with nothing to keep. */
@@ -69,7 +74,7 @@ export function Held(props: {
   const { id, holds, chosen: Chosen, fallback, children } = props;
   const leaving = useContext(Leaving);
   const location = useLocation();
-  const key = id(location.pathname);
+  const key = id(location);
   const [shown, setShown] = useState<Layer>({ id: key, location });
   const same = key === shown.id || holds?.(shown.id, key) === false;
   // The address of the view on screen is kept while it is the one asked for.

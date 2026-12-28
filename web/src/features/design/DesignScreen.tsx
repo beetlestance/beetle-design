@@ -118,6 +118,15 @@ const viewAt = (pathname: string): View => {
   return under.startsWith('checks') ? 'checks' : 'matrix';
 };
 
+/** Each view, and each kind of thing Review puts on the stage, is drawn under the one before. */
+function stageOf({ pathname, search }: Location): string {
+  const view = viewAt(pathname);
+  if (view !== 'review') return view;
+  const params = new URLSearchParams(search);
+  const over = ['against', 'component', 'style'].find((name) => params.has(name));
+  return over ? `${view}:${over}` : view;
+}
+
 function Loaded({ workspace, position, location }: { workspace: Workspace; position: Position; location: Location }) {
   const [prefs] = useViewPrefs();
   const view = viewAt(location.pathname);
@@ -251,7 +260,7 @@ function Design({ project }: { project: string }) {
     <>
       {workspace ? (
         <Compared workspace={workspace}>
-          <Held id={viewAt} chosen={ViewPressed}>
+          <Held id={stageOf} chosen={ViewPressed}>
             {(location) => (
               <div className={both ? 'rv dz has-sides' : 'rv dz'}>
                 <Loaded {...{ workspace, position, location }} />

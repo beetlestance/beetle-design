@@ -67,7 +67,7 @@ function flowOf(pathname: string, search: string): string | undefined {
 const WORKBENCH = /^\/projects\/([^/]+)\/(review|design(?!\/(?:directions|flows|findings|coverage)))(?=\/|$)/;
 
 /** Home, and each side of each project: what one of them shows stays until the next has drawn. */
-function pageId(pathname: string): string {
+function pageId({ pathname }: Location): string {
   if (pathname === '/') return 'home';
   const side = WORKBENCH.exec(pathname);
   return side ? `${side[2]}:${side[1]}` : 'page';

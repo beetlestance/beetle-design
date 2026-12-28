@@ -24,6 +24,21 @@ export const snap = () => void (snapped = true);
 for (const press of ['pointerdown', 'keydown'] as const)
   addEventListener(press, () => void (snapped = false), { capture: true });
 
+/* A press on a choice: its mark slides. One that moves for another reason, as a bar does that took
+   a new width, is just there. */
+let markedAt = -Infinity;
+addEventListener(
+  'click',
+  (event) => {
+    if ((event.target as Element).closest?.('.has-mark, .pt-tab')) markedAt = performance.now();
+  },
+  { capture: true },
+);
+const marking = () => performance.now() - markedAt < WITHIN;
+
+/** How long after a press what it asked for may still be drawn. */
+const WITHIN = 600;
+
 export const timing = (token: 'short' | 'move') => ({
   duration: snapped ? 0 : seconds(token),
   ease: EASE,
@@ -48,7 +63,7 @@ export function Mark({ id, line }: { id: string; line?: boolean }) {
       className={line ? 'mv-mark is-line' : 'mv-mark'}
       aria-hidden="true"
       layoutId={id}
-      transition={{ layout: timing('short') }}
+      transition={{ layout: marking() ? timing('short') : { duration: 0 } }}
       style={line ? {} : { borderRadius: 999 }}
     />
   );
@@ -56,7 +71,6 @@ export function Mark({ id, line }: { id: string; line?: boolean }) {
 
 /* A press that opens or closes a panel. The view is drawn a task or two later. */
 let shiftedAt = -Infinity;
-const WITHIN = 600;
 
 /** Makes a change that opens or closes a panel, which then moves. */
 export function shift(update: () => void): void {
