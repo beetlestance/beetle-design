@@ -288,6 +288,9 @@ body:has(.dialog.add-sent) .up-panel {
   display: flex;
   margin-bottom: var(--space-6);
 }
+.btn.ghost.copy-tool .ico {
+  color: var(--ink);
+}
 .btn.ghost.copy-tool {
   gap: var(--space-4);
   min-height: 0;
@@ -378,6 +381,18 @@ body:has(.dialog.add-sent) .up-panel {
       display: none;
     }
   }
+}
+.home-morebtn.home-morebtn[aria-expanded='true'] {
+  background: linear-gradient(var(--press) 0 0) var(--float);
+}
+/* Its one icon is a whole one, in the ink of the words beside it. */
+.home-more .menu-ico {
+  width: 18px;
+  color: var(--ink);
+}
+.home-more .menu-ico .ico {
+  width: 18px;
+  height: 18px;
 }
 .home-more .menu-ico:empty {
   display: none;

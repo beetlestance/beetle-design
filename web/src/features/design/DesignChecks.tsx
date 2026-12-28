@@ -140,12 +140,7 @@ export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { child
 
 function Checked({ checked, version, reviewing }: { checked: CheckedHere; version: string; reviewing: Reviewing }) {
   const { result, findings } = checked;
-  if (!result)
-    return (
-      <Message small role="status">
-        <p>Checking…</p>
-      </Message>
-    );
+  if (!result) return null;
   if (result.reason === null) return <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />;
   return (
     <>
@@ -176,8 +171,8 @@ export function DesignChecks(props: {
   const { title, version, checked, reviewing, frame, below } = props;
   return (
     <FindingsPanel {...frame}>
-      <div className="pn-case">
-        <h2>{title}</h2>
+      <div className="pn-case" role="status">
+        <h2>{checked.result ? title : 'Checking…'}</h2>
       </div>
       <Checked checked={checked} version={version} reviewing={reviewing} />
       {below}

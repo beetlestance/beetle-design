@@ -84,9 +84,16 @@ export function ComparedPage(
 }
 
 export function CompareFigure(
-  props: ComparedSide & { label: string; note: ReactNode; viewport: Viewport; scale: number },
+  props: ComparedSide & {
+    label: string;
+    /** The page's name for who cannot see it: the version, the screen and the state. */
+    title: string;
+    note: ReactNode;
+    viewport: Viewport;
+    scale: number;
+  },
 ) {
-  const { label, note, ...page } = props;
+  const { label, title, note, ...page } = props;
   const { look, viewport, scale } = page;
   const size = { width: viewport.width * scale, height: viewport.height * scale };
   return (
@@ -96,7 +103,7 @@ export function CompareFigure(
         <span className="dz-live">{note}</span>
       </figcaption>
       <div className={look ? 'dz-fw' : 'dz-fw is-failed'} data-w={viewport.width} style={size}>
-        <ComparedPage {...page} title={`${label}, live design`} />
+        <ComparedPage {...page} title={`${title}, live design`} />
       </div>
     </figure>
   );

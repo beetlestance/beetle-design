@@ -17,7 +17,7 @@
 .avatar.is-xs {
   width: 20px;
   height: 20px;
-  font-size: var(--font-size-12);
+  font-size: var(--font-size-11);
 }
 .avatar.is-agent {
   font-family: var(--mono);

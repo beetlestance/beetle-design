@@ -78,7 +78,7 @@
 }
 .cmp-vs {
   flex: none;
-  color: var(--mute);
+  color: var(--body);
   font-size: var(--font-size-12);
 }
 .cmp-vs-label {
@@ -106,7 +106,7 @@
 }
 /* In a pair the captions are plain, and what differs is the strong part. */
 :is(.rv-pair, .rv-stage.is-comparing) .rv-fig figcaption {
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-strong);
 }
 /* An ambiguous slot's captures, a row for each: in the middle of the stage, from its top once
    they are taller. */

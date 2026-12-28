@@ -105,7 +105,7 @@ function Tabs({ reviewing, changes }: { reviewing: Reviewing; changes: Looked | 
 function UsesTab(props: Parameters<typeof PageUses>[0] & { tabs: ReactNode; onClose: () => void }) {
   const { tabs, onClose, ...uses } = props;
   return (
-    <section className="rv-comments dz-comments" aria-label="Uses">
+    <section className="rv-comments dz-comments cp-uses" aria-label="Uses">
       <div className="thread-head">
         {tabs}
         <button

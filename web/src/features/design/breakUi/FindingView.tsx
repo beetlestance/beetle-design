@@ -169,7 +169,7 @@ export function FindingView(props: {
         )}
       </div>
       <div className="bk-onehead">
-        <span className="bk-levelchip">
+        <span className={`bk-levelchip ${LEVEL_TONE[finding.level]}`}>
           <span className={`bk-dot ${LEVEL_TONE[finding.level]}`} aria-hidden="true" />
           {LEVEL_NAMES[finding.level]}
         </span>

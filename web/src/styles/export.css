@@ -16,6 +16,12 @@
   font-size: var(--font-size-16);
   font-weight: var(--weight-strong);
 }
+.ex-top .icon-btn.panel-x {
+  width: 36px;
+  height: 36px;
+  color: var(--ink);
+  font-size: var(--font-size-13);
+}
 .ex-sub {
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-13);
