@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- `GET …/design/review` takes `limit` and `cursor` and then answers one page of comments and
+  decisions, unresolved comments first, with `total` and `next`. Without them it answers everything,
+  as before. The MCP tool `read_review` and the command `design review` now answer pages of 50:
+  pass `cursor` (`--cursor`) with `next` for the rest.
+
 ## 0.83.1
 
 - An outline over a live design now covers only the part of an element that can be seen, not all

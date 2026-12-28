@@ -293,13 +293,13 @@ A refusal answers \`{ "error", "message", "problems"? }\` and changes nothing.
 
 const reviewSection = `## Review
 
-\`read_review\` lists comments, decisions, \`statuses\` and \`sorted\`: what people said of content values that broke a
-screen, which a later version may hold, for its \`field\` and those in \`also\`. A person approves one state at a time; \`decide\` and \`clear_decision\` take a
-\`state\` and without it mean every state of the screen. \`stateStatuses\` has each state's status, and a screen is
-\`approved\` only when every state is. A state's status is the first of: \`approved\`, with no comment or reopening of
-it by a person since; \`changes\`, an open or reopened comment by a person; \`fixed\`, fixed ones waiting to be checked;
-\`undecided\`. A person is someone signed in to the browser: what a token writes, yours included, changes no status.
-There is no request for changes (\`changes\` is refused): add a comment that says what to change.
+\`read_review\` lists comments, decisions, \`statuses\` and \`sorted\`: what people said of content values that broke a screen, which a
+later version may hold, for its \`field\` and those in \`also\`. It answers a page, unresolved comments first; \`next\` is the
+\`cursor\` for more. A person approves one state at a time; \`decide\` and \`clear_decision\` take a \`state\` and without it mean every
+state of the screen. \`stateStatuses\` has each state's status, and a screen is \`approved\` only when every state is. A state's status
+is the first of: \`approved\`, with no comment or reopening of it by a person since; \`changes\`, an open or reopened comment by a
+person; \`fixed\`, fixed ones waiting to be checked; \`undecided\`. A person is someone signed in to the browser: what a token writes,
+yours included, changes no status. There is no request for changes (\`changes\` is refused): add a comment that says what to change.
 Components and the pages of the Stylesheet section (\`colours\`, \`type\`, \`spacing\`, \`radius\`, \`shadow\`,
 \`motion\`, \`icons\`, \`artwork\`) are approved too: \`approve_parts\` and \`clear_part_approvals\`, several at once, all or
 none. \`read_review\` has each in \`parts\`, with what changed since its approval, and in \`partChanges\` the states that look

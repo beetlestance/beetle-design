@@ -780,6 +780,24 @@ Rules:
 - The wrong credential for a write is 403 `agent_only` or `reviewer_only`; a Viewer's write is
   403 `forbidden_role`.
 
+### Pages of a review
+
+`GET …/design/review` with neither `limit` nor `cursor` answers everything, as the web page needs.
+With either, `comments` and `decisions` are one page of a single sequence, `limit` items in all (1
+to 200, default 50): comments not resolved (open, reopened and fixed), oldest first; then resolved
+comments; then decisions by screen and state. So once a page holds a resolved comment or a decision,
+every unresolved comment has been given. `total` counts both lists and `next` is passed back as
+`cursor`; null on the last page; 400 `invalid_cursor` for anything else. With `screen`, the lists and
+`total` are that screen's. `gone` and `people` follow the page; `statuses`, `stateStatuses`, `lapsed`,
+`parts`, `sorted` and the rest are the same on every page.
+
+The cursor names the last item given, so comments added or removed do not shift the next page. A
+comment reopened or added while reading can fall before the cursor: read again from the start to see
+it. The server still reads the whole review to work out the statuses and then cuts the page from it,
+so paging bounds the answer, not the server's work.
+
+`read_review` and `beetle-design design review` ask for pages of 50 unless given `limit`.
+
 ## Asking again
 
 An open Review asks for `GET /design/review` when the [live stream](services.md#live-updates) says

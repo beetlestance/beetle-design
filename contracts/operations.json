@@ -679,10 +679,10 @@
     {
       "name": "readDesignReview",
       "method": "GET",
-      "path": "/projects/{project}/design/review?screen={screen}",
+      "path": "/projects/{project}/design/review?screen={screen}&cursor={cursor}&limit={limit}",
       "response": "design-review-response",
       "status": 200,
-      "auth": "token or session; ?direction=<id> for a direction"
+      "auth": "token or session; ?direction=<id> for a direction; limit 1 to 200, default 50 with a cursor, everything with neither; cursor is the previous page's next"
     },
     {
       "name": "addDesignComment",

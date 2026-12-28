@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { reviewActors } from '../domain/design-review.js';
 import { peopleOf } from '../domain/people.js';
+import type { PageAsked } from '../domain/review-page.js';
 import type { Outcome } from '../domain/upload.js';
 import { absent, type DesignReviewDeps, type ReviewBasis } from './design-review.js';
 import type { Place } from './direction-files.js';
@@ -15,6 +16,7 @@ interface Asked {
   screen: string | undefined;
   you: string;
   version?: string | undefined;
+  page?: PageAsked | undefined;
 }
 
 /** The id of the version the answer is made at: a version's files never change. */
@@ -44,7 +46,17 @@ export async function reviewStamp(
   const basis = { head: await headOf(deps, at), review: await deps.designReviews.read(at.project, at.direction) };
   // Comparisons browsers made settle approvals; a direction has none.
   const results = at.direction === undefined ? await deps.results.stamp(at.project) : '';
-  const made = [started, at.project, at.direction, asked.screen, asked.version, asked.you, basis.head, results];
+  const made = [
+    started,
+    at.project,
+    at.direction,
+    asked.screen,
+    asked.version,
+    asked.page,
+    asked.you,
+    basis.head,
+    results,
+  ];
   const hash = createHash('sha256').update(JSON.stringify([made, basis.review, await namesIn(deps, basis.review)]));
   return { ok: true, value: { tag: `"${hash.digest('base64url')}"`, basis } };
 }

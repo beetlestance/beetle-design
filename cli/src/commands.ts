@@ -27,7 +27,7 @@ export interface Command {
   about: string;
   /** Path parameters given in order after the words; `{project}` is always the project option. */
   args?: readonly string[];
-  /** Path parameters used when not given. */
+  /** Path parameters and query options used when not given. */
   defaults?: Readonly<Record<string, string>>;
   /** Query options, by their name in the API. */
   query?: readonly string[];
@@ -169,8 +169,9 @@ export const commands: readonly Command[] = [
   {
     words: 'design review',
     operation: 'readDesignReview',
-    query: ['screen', 'direction'],
-    about: 'Comments and decisions',
+    query: ['screen', 'direction', 'cursor', 'limit'],
+    defaults: { limit: '50' },
+    about: 'Comments and decisions, a page: unresolved comments first; --cursor <next> gives the rest',
   },
   ...commentCommands,
   {
