@@ -2,6 +2,7 @@
    the box's top right, outside its text where the page has room. */
 import { anchorKey, type Rect } from '../../../../frame/protocol.js';
 import type { Finding } from '../breaking/findings.js';
+import { outlineOf, placedAt } from '../outline.js';
 import type { NumberedMark, Spot } from './marks.js';
 import { LEVEL_NAMES, LEVEL_TONE } from './words.js';
 
@@ -63,9 +64,11 @@ export function BreakMarks(props: {
 }) {
   const { marks, rects, scale, width, height, onSelect } = props;
   const page: Page = { width: width * scale, height: height * scale, taken: [] };
-  const boxOf = ({ anchor, copy }: Spot): Box[] => {
+  const boxOf = ({ anchor, copy }: Spot) => {
     const r = rectOf(rects[anchorKey(anchor)], copy);
-    return r ? [{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }] : [];
+    const seen = r && outlineOf(r);
+    // The number goes by the whole element; only what is seen of it is outlined.
+    return r ? [{ whole: placedAt(r, scale), seen: seen && placedAt(seen, scale) }] : [];
   };
   // The open one comes first, so it gets the best place.
   const placed = marks.flatMap((mark) => {
@@ -73,9 +76,10 @@ export function BreakMarks(props: {
     const [first] = boxes;
     // One that runs off the side, or is below the fold, has its number at the page's edge.
     if (!first) return [];
-    const at = placeOf(first, page, mark.selected ? OPEN_DOT : DOT);
+    const at = placeOf(first.whole, page, mark.selected ? OPEN_DOT : DOT);
     page.taken.push(at);
-    return [{ ...mark, boxes: boxes.filter((box) => box.top < page.height), at }];
+    const outlines = boxes.flatMap(({ seen }) => (seen && seen.top < page.height ? [seen] : []));
+    return [{ ...mark, boxes: outlines, at }];
   });
   // Drawn in the list's order, which the keyboard follows; the open one is on top by its style.
   return [...placed]

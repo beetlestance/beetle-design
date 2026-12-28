@@ -890,7 +890,12 @@ component's own style scoped to it (`scoped.ts`, [components](designs.md#compone
 `escaped`, `parts` and `detailed` (`parts-protocol.ts` and `inspect.ts`: a load with `inspect` makes a
 press do nothing but tell), `wheel` and
 `gesture` (a pinch, [above](#zoom)), `acted` (a press, scroll or key in it) and `moved`
-(scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
+(scrolled or resized, so rects are asked again); `reveal` scrolls to an element. The live frame's
+`rects` also say, as `seen`, what is left of an element that an ancestor cuts by its overflow
+(`visible.ts`, which the worker's frame does not include). Outlines (comments, Compare, Checks,
+Break UI, Inspect) are drawn round that part, and not at all where nothing is left; pins, numbers,
+names, sizes, Inspect's margin and padding and its distances stay with the whole element.
+Pictures saved by the worker are outlined round the whole element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
 2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
 (`differences.ts`); an endless animation is measured where it begins.

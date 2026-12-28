@@ -54,6 +54,8 @@ export interface LiveFrameProps {
   replay?: Replay | undefined;
   /** Elements to report the places of, again after each draw, scroll and resize. */
   anchors?: Anchor[] | undefined;
+  /** The part under Inspect's pointer: asked for with them, and alone when only it changes. */
+  hovered?: Anchor | undefined;
   /** Scrolled to once drawn, and when it changes. */
   reveal?: Revealed | undefined;
   onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
@@ -186,6 +188,22 @@ function useSender(frame: RefObject<HTMLIFrameElement | null>) {
   return { post, loads };
 }
 
+type Post = ReturnType<typeof useSender>['post'];
+
+/** Asks where the elements are drawn, the one under Inspect's pointer among them. */
+function locate(post: Post['current'], key: number, { anchors, hovered }: LiveFrameProps) {
+  if (anchors) post({ bd: 1, type: 'rects', key, anchors: hovered ? [...anchors, hovered] : anchors });
+}
+
+/** Asks again for the places alone when only the part under the pointer changes. */
+function useHovered(props: LiveFrameProps, link: { readonly current: LinkState }, post: Post) {
+  const under = props.hovered && anchorKey(props.hovered);
+  useEffect(() => {
+    const { ready, key } = link.current;
+    if (ready && key > 0) locate(post.current, key, props);
+  }, [under]);
+}
+
 /** What one drawing sends: the page, arriving by the move pressed; for a replay, the page the move
     came from first. */
 function postPage(payload: LiveFrameProps['payload'], sent: Sent) {
@@ -226,14 +244,13 @@ function useFrameLink(props: LiveFrameProps) {
   useLayoutEffect(() => {
     latest.current = props;
   });
-
   const { post, loads } = useSender(frame);
 
   const ask = useRef(() => {
-    const { anchors, onElements, onParts, detailed } = latest.current;
+    const { onElements, onParts, detailed } = latest.current;
     const { ready, key } = link.current;
     if (!ready || key === 0) return;
-    if (anchors) post.current({ bd: 1, type: 'rects', key, anchors });
+    locate(post.current, key, latest.current);
     if (onElements) post.current({ bd: 1, type: 'elements', key });
     if (onParts) post.current({ bd: 1, type: 'parts', key });
     if (detailed) post.current({ bd: 1, type: 'details', key, part: detailed });
@@ -290,6 +307,7 @@ function useFrameLink(props: LiveFrameProps) {
   useEffect(() => send.current(), [props.payload, props.turn, replaying]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed]);
   useEffect(() => ask.current(), [asked]);
+  useHovered(props, link, post);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;
   useEffect(() => reveal.current(), [shown]);
   useFocusBack(frame, props.payload.run);
