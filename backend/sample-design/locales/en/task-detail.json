@@ -1,0 +1,11 @@
+{
+  "detail": {
+    "back": "Back to inbox",
+    "done": { "label": "Mark done" },
+    "comment": { "label": "Add a comment" }
+  },
+  "comment": {
+    "text": { "label": "Comment" },
+    "save": { "label": "Save comment" }
+  }
+}

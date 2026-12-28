@@ -86,3 +86,17 @@ export const isMarkName = (name: string) => /^[a-z][a-z0-9-]{0,39}$/.test(name) 
 export const isScriptUrl = (value: string) =>
   /^(javascript|vbscript|data):/i.test([...value].filter((c) => c > ' ').join('')) &&
   !/^data:image\//i.test(value.trim());
+
+/** Sample measures a page is drawn with: `data-vars="card.size"` names an object of the content whose
+    numbers become the element's custom properties, `{ "width": 320 }` as `--width: 320`. */
+export const VARS_ATTR = 'data-vars';
+
+const VAR_NAME = /^[a-z][a-z0-9-]{0,39}$/;
+
+/** The properties and their values; undefined for what is not an object of names to numbers. */
+export function varsOf(value: unknown): [property: string, value: string][] | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value);
+  if (!entries.every(([name, n]) => VAR_NAME.test(name) && Number.isFinite(n))) return undefined;
+  return entries.map(([name, n]) => [`--${name}`, String(n)]);
+}

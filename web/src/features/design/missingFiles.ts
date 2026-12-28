@@ -24,7 +24,8 @@ function available(base: Base) {
   const raw = base.raw.deref();
   if (raw) return { markup: false, texts: new Map(raw.files.map((f) => [f.sha256, f.text])) };
   const design = base.parsed.deref();
-  if (!design) return;
+  // The pages of a design kept as folders are made of its files, which are not kept.
+  if (!design || design.folders) return;
   const texts = new Map<string, string>();
   for (const [hash, path] of base.markup) {
     const group = path.startsWith('components/') ? design.components : design.html;
@@ -38,7 +39,7 @@ function assemble(answer: DesignFilesResponse, texts: Map<string, string>): Desi
   const { version, reused } = answer;
   if (!reused) return answer;
   const files = [...answer.files];
-  if (files.length + reused.length > 600) return;
+  if (files.length + reused.length > 2000) return;
   for (const f of files) texts.set(f.sha256, f.text);
   for (const ref of reused) {
     const text = texts.get(ref.sha256);

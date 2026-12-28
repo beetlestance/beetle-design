@@ -131,7 +131,10 @@ export function describeSampleDesign(result: SampleDesignResult): { line: string
     case 'removed':
       return { line: `Sample design ${id} was removed here; it is not installed again.`, warning: false };
     case 'kept':
-      return { line: `Sample design ${id} has newer versions made here; it is kept as it is.`, warning: false };
+      return {
+        line: `Sample design ${id} is kept as it is: it was changed here, or is from before screens were folders.`,
+        warning: false,
+      };
     case 'installed':
       return { line: `Sample design ${id} installed.`, warning: false };
     case 'updated':

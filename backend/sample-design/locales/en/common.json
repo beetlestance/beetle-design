@@ -1,0 +1,10 @@
+{
+  "nav": {
+    "label": "Main",
+    "brand": "Mossy",
+    "inbox": "Inbox",
+    "today": "Today",
+    "projects": "Projects",
+    "settings": "Settings"
+  }
+}

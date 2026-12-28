@@ -1,0 +1,9 @@
+{
+  "inbox": {
+    "title": "Inbox",
+    "more": { "label": "More" },
+    "new": { "label": "New task" },
+    "empty": "Nothing to do. Add a task to start.",
+    "menu": { "rename": "Rename", "later": "Move to later", "delete": "Delete" }
+  }
+}

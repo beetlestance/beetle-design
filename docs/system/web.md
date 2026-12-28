@@ -211,7 +211,9 @@ menu.
 **Messages** (`components/Message.tsx`, `styles/message.css`): every empty, loading, not-found,
 refused and not-answering state is a drawing or the mark, a title, a line and one or two buttons,
 centred in the space between the visible parts; in a panel it is small and has no drawing. Sign-in,
-consent, not-found and a refused upload are one such message in the middle of the window. A signed-out page
+consent, not-found and a refused upload are one such message in the middle of the window. A message fills the room
+its panel, list or cell has left and centres itself in it, both ways (nothing found, nothing chosen, still
+checking, could not be read); no other style places it. A hint under something listed is a line, not a message. A signed-out page
 has no Docs link in its top bar.
 
 **No access yet** (`components/NoAccess.tsx`): a person with no role sees this, their name, email
@@ -260,7 +262,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   pages changed it says "Approved, changed by Button.", and its row "changed by Button". The keys work with both panels closed.
 - **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), the [Screens line and its filter](#the-screens-line) (`l`: all, or else the open comments, or the fixes to check), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
-  status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
+  status mark and open count (a row's status word is always whole: a long name is cut, and its label says all of
+  it; what made a change, "by Button", is cut first); **Changed** ([below](#changed-since-the-version-before)) is the states whose
   screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone.
   It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, with **See it as it was** beside it
@@ -933,10 +936,14 @@ by comparing its parts (`sameDrawing`), not by keeping it as text.
 
 When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
 shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything
-else differs: the screen, state, skin or version, a list or its rows, `data-when` (the state is sent
+else differs: the screen, skin or version, the state where the page shows by state, a list or its rows, `data-when` (the state is sent
 only to a design that shows by state), `data-bind-*`, a text
 inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
+
+A screen [kept as a folder](designs.md#screens-as-folders) is sent as its state's own page and
+content (`features/design/folders.ts`), so parts another state shows are never built. States that show
+the same parts have the same page, and going between them is such a change of text.
 
 A frame that draws a thumbnail takes the page it replaces apart, element by element, so that whatever
 in the browser still holds one of them does not keep the whole page.
@@ -1054,6 +1061,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 | Reduced motion | What still slides, scales, turns or scrolls smoothly for a reader who asks for less motion: a motion, a transition that names a moving property, or `scroll-behavior: smooth`. One line for each, however many elements have it. Fades and colours are not reported, nor `transition: all`, whose changes cannot be seen. A page cannot turn the setting on, so the design's `prefers-reduced-motion` queries are answered as on while the styles are read (`checks/reduced.ts`) |
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
+| Structure | How much a state builds, and pictures loaded unseen (below) |
 | Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or in the other's grid cell |
 
 - Review checks the combination on view. Checks, while open, checks every
@@ -1066,26 +1074,34 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
   - A screen's markup that copies a component instead of using it. A copy is said only where the
     elements, their classes and their order are the template's, the template's outermost element has
     a class, it has at least three elements or is a control, it has no slot, and no second component
-    fits. What it says is not said again by the three below.
-  - **Controls written by hand** (`componentControls.ts`), one for each file: a button, input,
-    select, textarea, checkbox, radio button, tab, menu item, or a link drawn as a box, in the
-    file's own markup, what it writes into a component's slot included; not what a component's
-    template holds. The line names the design's component for it, if one is it.
-  - **Rows written out one by one** (`componentRepeats.ts`), one for each file: `li`, `tr` or uses
-    of a component that is one, of the same shape, side by side and in the same states.
-  - **The same block** in three places or more, counted over all screens: at least three elements
-    with the same tags, classes (`is-` ones apart) and order, whatever their words, ids, content keys
-    and states. Only the largest is said. It has to draw a look (a control, heading, row, or a class
-    or `style` with a colour, font, border, shadow or padding) or hold words in a box of its own, so
-    layout around uses is not one; nor is a `<main>`, a screen's outermost box or a plain box around
-    one element. Where each fills a slot of one component, the line says that component needs named
-    places. A control already reported, or a `<label>` around one with its words, is not said again
-    as a block.
+    fits.
+- The warnings of kind **Structure** are only what web standards or widely used tools advise against, for
+  flat designs and folders alike. Each names its source, and one without a public source is not added: how we like
+  to lay out files is said as [suggestions](design-structure.md#suggestions), never as a warning. None stops
+  an approval or a save.
 
-  These read the screens, the components and the **parts of the interface**: `data-piece` components
-  that use a listed component or hold a control. Other pieces and artwork are pictures and are not
-  read; controls and rows are not looked for inside a listed component. At most 20 of each of the
-  three are listed, with a line counting the rest, and 12 places of each.
+  | Warning | Source |
+  | --- | --- |
+  | More than 1,400 elements on the page | [Lighthouse, DOM size](https://developer.chrome.com/docs/lighthouse/performance/dom-size) |
+  | A picture loaded while hidden, without `loading="lazy"` | [web.dev, lazy loading](https://web.dev/articles/browser-level-image-lazy-loading) |
+  | An `img` without `width` and `height`, unless a style gives it a ratio or both sizes | [web.dev, layout shift](https://web.dev/articles/optimize-cls) |
+  | A `data:` picture over 4 KB, the size to which build tools such as Vite paste pictures by themselves | [web.dev, data URLs](https://web.dev/articles/optimize-lcp) |
+  | A transition or motion of positions or sizes | [web.dev, animations](https://web.dev/articles/animations-guide) |
+  | A rule that matches nothing | [Lighthouse, unused CSS](https://developer.chrome.com/docs/lighthouse/performance/unused-css-rules) |
+  | `!important`, except where it stops motion under `prefers-reduced-motion` | [Stylelint](https://stylelint.io/user-guide/rules/declaration-no-important/) |
+  | A rule written twice, word for word | [Stylelint](https://stylelint.io/user-guide/rules/no-duplicate-selectors/) |
+  | A `style` attribute | [MDN, Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src): a strict policy blocks it |
+
+  - The first three are measured on the drawing, in each state (`frame/checks/built.ts`), one for a rule and a
+    screen, told by the state that has the most. What the worker left out of its smaller page is counted in
+    (`spared` in `state-page.ts`), so the numbers are those of the page a browser gets.
+  - The others are read from the files as saved (`features/design/structure/`), one for a rule and a file, with
+    its first 6 lines and a link to the source. At most 20 files of each are listed, with a line counting the rest.
+  - "Matches nothing" is said only when a class, or a tag with its classes, is on no element the rule could
+    style. States, attributes and how elements stand to each other are not judged, so some dead
+    rules are not found.
+  - The files are read once for a version, in the browser, in the same turns as Components. The drawing's
+    part is one walk of the page in each full check.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.

@@ -75,7 +75,7 @@ function readRoutes(scope: FastifyInstance, deps: EditDeps): void {
 }
 
 function writeRoutes(scope: FastifyInstance, deps: EditDeps, holder: HolderOf): void {
-  scope.post(`${design}/operations`, { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+  scope.post(`${design}/operations`, { bodyLimit: createBytes }, async (request, reply) => {
     const body = checkDesignOperationsRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
     const { base, operations, message, agent } = body.value;

@@ -2,6 +2,7 @@
    while every drawing of the state was compared in a browser and found the same
    (docs/system/designs.md#approvals-that-carry). Decided here, from kept comparisons, never from
    what a page says of itself. */
+import { flatOf } from '@beetle-design/contracts/folders';
 import { setImmediate } from 'node:timers/promises';
 import { storageName, resultName } from './design-results.js';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
@@ -45,7 +46,7 @@ export function reader(deps: CarryDeps, project: string) {
   const load = async (id: string): Promise<Files> => {
     const found = await deps.designs.version(project, id);
     const files = await inParallel(found?.files ?? [], async (f) => [f.path, await textOf(deps, f.sha256)] as const);
-    return new Map(files);
+    return flatOf(new Map(files));
   };
   const files = (id: string) => {
     const known = read.get(id) ?? load(id);
@@ -178,7 +179,7 @@ async function nowOf(deps: DifferDeps, read: Read, { project, direction }: Place
   if (!checkpoint) return fail(404, 'version_not_found', 'No such version of this direction.');
   const files = async (): Promise<Outcome<Files>> => {
     const all = await readFiles(deps, { project, direction }, checkpoint.id);
-    return all.ok ? { ok: true, value: new Map(all.value.files.map((f) => [f.path, f.text])) } : all;
+    return all.ok ? { ok: true, value: flatOf(new Map(all.value.files.map((f) => [f.path, f.text]))) } : all;
   };
   return { ok: true as const, value: { id: checkpoint.id, files } };
 }

@@ -1,0 +1,20 @@
+<template>
+  <div class="app" data-id="app">
+    <bd-slot name="nav"></bd-slot>
+    <bd-slot name="main"></bd-slot>
+  </div>
+</template>
+<style>
+  .app {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  @media (max-width: 899px) {
+    .app {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+  }
+</style>

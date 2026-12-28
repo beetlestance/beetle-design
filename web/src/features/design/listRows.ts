@@ -5,6 +5,7 @@ import type { DesignComment } from '@beetle-design/contracts';
 import { chainOf } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { drawnAt, inRow, under } from './drawn.js';
+import { contentAt } from './folders.js';
 import type { Design } from './model.js';
 
 export type ListRow = NonNullable<DesignComment['element']['row']>;
@@ -25,6 +26,8 @@ export interface Listed {
 export interface ListLook {
   screen: string;
   profile: string;
+  /** The state seen, whose own data may say other rows. */
+  state?: string;
 }
 
 const at = (value: unknown, path: string): unknown =>
@@ -36,8 +39,9 @@ const at = (value: unknown, path: string): unknown =>
     );
 
 /** The rows the page draws: the content set's, else the schema's default. */
-function itemsOf(design: Design, profile: string, key: string): unknown[] {
-  const fixture = design.fixtures[profile] ?? design.fixtures[design.file.profiles[0]?.id ?? ''];
+function itemsOf(design: Design, { screen, profile, state }: ListLook, key: string): unknown[] {
+  const fixture =
+    contentAt(design, screen, profile, state) ?? contentAt(design, screen, design.file.profiles[0]?.id ?? '', state);
   const items = at(fixture, key) ?? at(design.schema, `properties.${key.replaceAll('.', '.properties.')}.default`);
   return Array.isArray(items) ? (items as unknown[]) : [];
 }
@@ -51,8 +55,8 @@ function outerListOf(el: Element): Element | null | undefined {
 }
 
 /** The list an element is a row of, or is in a row of; undefined outside a list. */
-export function listedAt(design: Design, anchor: Anchor, { screen, profile }: ListLook): Listed | undefined {
-  const el = drawnAt(design, anchor, screen)[0]?.el;
+export function listedAt(design: Design, anchor: Anchor, look: ListLook): Listed | undefined {
+  const el = drawnAt(design, anchor, look.screen)[0]?.el;
   const list = el && outerListOf(el);
   if (!el || !list) return undefined;
   let row = el;
@@ -74,7 +78,7 @@ export function listedAt(design: Design, anchor: Anchor, { screen, profile }: Li
       .trim()
       .slice(0, TEXT)
       .trim();
-  return { key, texts: itemsOf(design, profile, key).map(said), whole: row === el };
+  return { key, texts: itemsOf(design, look, key).map(said), whole: row === el };
 }
 
 /** The element a new comment keeps: with its row, counted from 0, when it is in a list. */

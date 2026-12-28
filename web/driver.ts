@@ -50,7 +50,7 @@ export async function focus(anchor: Revealed) {
 }
 
 import type { CheckWanted, Anchor, Wanted } from './frame/protocol.js';
-import type { Design } from './src/features/design/model.js';
+import type { Design, ScreenDef, StateDef } from './src/features/design/model.js';
 import { drawingOf } from './src/features/design/model.js';
 import { stampOf } from './src/features/design/stamp.js';
 import { screenContent, profileOf } from './src/features/design/breaking/screen.js';
@@ -80,18 +80,25 @@ export function coverage(id: string, profile: string, known: string | null) {
   return { stamp: known ?? stamp(id, profile), reasons: reasonsFor(id, profile) };
 }
 
+/* A flat screen's states share one page, so that is read once; a folder's each have their own. */
 function reasonsFor(id: string, profile: string) {
   const screen = screenFor(id);
-  const state = screen.states[0];
+  if (!design.folders?.pages[id]) return reasonsOn(screen, screen.states, profile);
+  return screen.states.flatMap((state) => reasonsOn(screen, [state], profile));
+}
+
+/** Why each of these states would not draw, all on the page of the first. */
+function reasonsOn(screen: ScreenDef, states: StateDef[], profile: string) {
+  const state = states[0];
   if (!state) return [];
   const drawing = drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' });
-  if (!drawing.ok) return screen.states.map(() => drawing.reason);
+  if (!drawing.ok) return states.map(() => drawing.reason);
   const { payload } = drawing;
   const root = parseMarkup(payload.screen);
   unstamp(root);
   const reason = reasonOf({ ...payload, open: null, key: 0 }, root, parseComponent);
   const targets = openTargets(root, payload.screenPath);
-  return screen.states.map(({ open }) => reason ?? (open === null || targets.has(open) ? null : NO_TARGET(open)));
+  return states.map(({ open }) => reason ?? (open === null || targets.has(open) ? null : NO_TARGET(open)));
 }
 export const check = (wanted: CheckWanted) => frame.check(wanted);
 export const look = () => frame.look();

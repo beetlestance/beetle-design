@@ -60,7 +60,8 @@ export function partsSaid(parts: readonly DesignPartRef[]): string {
   return `${parts.length} ${listed(kinds.map((kind) => `${kind}s`))}`;
 }
 
-const changedSaidBy = ({ by }: Change) => `changed by ${listed(by.map((ref) => titleOf(ref.name)))}`;
+const byWhom = ({ by }: Change) => `by ${listed(by.map((ref) => titleOf(ref.name)))}`;
+const changedSaidBy = (change: Change) => `changed ${byWhom(change)}`;
 
 /** "changed by Button and Colours" for a state whose approval holds although they changed it. */
 export function changedBy(review: DesignReviewResponse | undefined, screen: string, state: string): string | undefined {
@@ -114,8 +115,8 @@ export function byParts(
 ): TreeState {
   const change = review?.partChanges.find((c) => c.screen === screen && c.state === row.key);
   if (!review || !change || !saidChanged(row)) return row;
-  const said = changedSaidBy(change);
-  const named = { ...row, note: fault ?? said, hint: said };
+  const shown = fault === undefined ? { note: 'changed', by: byWhom(change) } : { note: fault };
+  const named = { ...row, ...shown, hint: changedSaidBy(change) };
   if (!onParts(review, change)) return named;
   // Outside Changed a row of one part keeps the plain word it has.
   const kept = change.by.length === 1 ? row : named;

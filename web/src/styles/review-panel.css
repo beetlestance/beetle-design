@@ -79,7 +79,7 @@
   white-space: nowrap;
 }
 
-/* A review that could not be read: in the middle of the panel, not beside Screen and State. */
+/* A review that could not be read. */
 .msg.cm-unread p {
   color: var(--color-fail);
 }

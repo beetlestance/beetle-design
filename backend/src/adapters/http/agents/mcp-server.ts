@@ -20,6 +20,10 @@ const instructions =
   'Make a design with create_design. ' +
   'Build with tokens first, then components (reusable parts such as a button or menu, never a whole screen; near ' +
   'copies are kinds of one), then screens of layout and bd-use lines. ' +
+  'Lay a new design out in folders: screens/<id>/index.html with views/, dialogs/, data/ and states.json, words in ' +
+  'locales/en/, page frames in layouts/, pictures in assets/. A state is a record of the parts it shows and the data it ' +
+  'reads, never hidden HTML; HTML holds no text, data or inline styles. A flat design (screens/<id>.html) is edited as ' +
+  'it is; move its screens one at a time, and only when asked. ' +
   'Edit the design here in small steps rather than a local copy, name a version only when it is ready for review, ' +
   'and check what changed with read_changes. ' +
   'Read a design with read_outline and send its version as base to edit_design. ' +

@@ -719,9 +719,6 @@ body:has(> .banner) .rv-saved {
   color: var(--color-body);
   font-size: var(--font-size-12);
 }
-.pn-where.is-none {
-  font-size: var(--font-size-13);
-}
 .rv-comments .icon-btn.panel-x + .icon-btn.panel-x {
   margin-left: calc(-1 * var(--space-4));
 }

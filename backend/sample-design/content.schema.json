@@ -2,45 +2,43 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "user": { "type": "object", "properties": {
-      "name": { "type": "string", "maxLength": 40, "default": "Ada Moss" },
-      "email": { "type": "string", "maxLength": 60, "default": "ada@mossy.example" } } },
     "nav": { "type": "object", "properties": {
-      "brand": { "type": "string", "maxLength": 12, "default": "Mossy" },
-      "inbox": { "type": "string", "maxLength": 12, "default": "Inbox" },
-      "today": { "type": "string", "maxLength": 12, "default": "Today" },
-      "projects": { "type": "string", "maxLength": 12, "default": "Projects" },
-      "settings": { "type": "string", "maxLength": 12, "default": "Settings" } } },
+      "label": { "type": "string", "maxLength": 40 },
+      "brand": { "type": "string", "maxLength": 12 },
+      "inbox": { "type": "string", "maxLength": 12 },
+      "today": { "type": "string", "maxLength": 12 },
+      "projects": { "type": "string", "maxLength": 12 },
+      "settings": { "type": "string", "maxLength": 12 } } },
     "inbox": { "type": "object", "properties": {
-      "title": { "type": "string", "default": "Inbox" },
-      "count": { "type": "string", "maxLength": 16, "default": "7 open" },
-      "new": { "type": "string", "maxLength": 14, "default": "New task" },
-      "more": { "type": "string", "default": "More" },
-      "empty": { "type": "string", "maxLength": 80, "default": "Nothing to do. Add a task to start." },
+      "title": { "type": "string" },
+      "count": { "type": "string", "maxLength": 16, "default": "" },
+      "more": { "type": "object", "properties": { "label": { "type": "string", "maxLength": 14 } } },
+      "new": { "type": "object", "properties": { "label": { "type": "string", "maxLength": 14 } } },
+      "empty": { "type": "string", "maxLength": 80 },
       "menu": { "type": "object", "properties": {
-        "rename": { "type": "string", "default": "Rename" },
-        "later": { "type": "string", "default": "Move to later" },
-        "delete": { "type": "string", "default": "Delete" } } } } },
+        "rename": { "type": "string" }, "later": { "type": "string" }, "delete": { "type": "string" } } } } },
     "tasks": { "type": "array", "maxItems": 60, "items": { "type": "object", "properties": {
       "title": { "type": "string", "maxLength": 60 }, "tag": { "type": "string", "maxLength": 10 },
       "due": { "type": "string", "maxLength": 8 }, "done": { "type": "boolean" } } } },
     "detail": { "type": "object", "properties": {
-      "back": { "type": "string", "default": "Back to inbox" },
-      "title": { "type": "string", "maxLength": 60, "default": "Repot the ferns" },
-      "due": { "type": "string", "default": "Due Dec 12" },
-      "notes": { "type": "string", "maxLength": 400, "default": "Use the peat mix from the shed. The big one first." },
-      "done": { "type": "string", "default": "Mark done" },
-      "comment": { "type": "string", "default": "Add a comment" } } },
+      "back": { "type": "string" },
+      "title": { "type": "string", "maxLength": 60 },
+      "due": { "type": "string" },
+      "notes": { "type": "string", "maxLength": 400 },
+      "done": { "type": "object", "properties": { "label": { "type": "string" } } },
+      "comment": { "type": "object", "properties": { "label": { "type": "string" } } } } },
+    "comment": { "type": "object", "properties": {
+      "text": { "type": "object", "properties": {
+        "label": { "type": "string" }, "value": { "type": "string", "maxLength": 400 } } },
+      "save": { "type": "object", "properties": { "label": { "type": "string" } } } } },
     "settings": { "type": "object", "properties": {
-      "title": { "type": "string", "default": "Settings" },
-      "name": { "type": "string", "default": "Name" },
-      "email": { "type": "string", "default": "Email" },
-      "notifications": { "type": "string", "default": "Notifications" },
-      "daily": { "type": "string", "default": "Daily summary" },
-      "evening": { "type": "string", "default": "Remind me the evening before" },
-      "weekly": { "type": "string", "default": "Weekly review" },
-      "sounds": { "type": "string", "default": "Sounds" },
-      "on": { "type": "object", "properties": {
-        "daily": { "type": "boolean" }, "evening": { "type": "boolean" }, "weekly": { "type": "boolean" }, "sounds": { "type": "boolean" } } } } }
+      "title": { "type": "string" },
+      "name": { "type": "object", "properties": {
+        "label": { "type": "string" }, "value": { "type": "string", "maxLength": 40 } } },
+      "email": { "type": "object", "properties": {
+        "label": { "type": "string" }, "value": { "type": "string", "maxLength": 60, "x-kind": "email" } } },
+      "notifications": { "type": "string" },
+      "switches": { "type": "array", "maxItems": 12, "items": { "type": "object", "properties": {
+        "label": { "type": "string", "maxLength": 60 }, "on": { "type": "boolean" } } } } } }
   }
 }

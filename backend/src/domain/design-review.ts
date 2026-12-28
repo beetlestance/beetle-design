@@ -1,8 +1,8 @@
 /* Comments and decisions on a design (D2 step 4): where a comment may be pinned and where it is
    now, how its status moves and what its author may change (docs/system/review.md, per item).
    Pure: the caller reads and stores. */
+import { flatOf } from '@beetle-design/contracts/folders';
 import {
-  checkDesignStates,
   onAScreen,
   repliesFull,
   repliesNamed,
@@ -28,9 +28,8 @@ export const designReviewLimits = { comments: 50_000, sorted: 5000 } as const;
 
 /** The screen's state ids in a version's files; undefined for a screen it does not have. */
 export function statesOf(files: ReadonlyMap<string, string>, screen: string): string[] | undefined {
-  const states = checkDesignStates(JSON.parse(files.get('states.json') ?? 'null'));
-  if (!states.ok || !Object.hasOwn(states.value.screens, screen)) return undefined;
-  return states.value.screens[screen]?.states.map((s) => s.id);
+  const states = screenStatesIn(flatOf(files).get('states.json')).get(screen);
+  return states && [...states];
 }
 
 /** A screen, one of its states and an element: what a comment is pinned to, or a fix points at.
@@ -60,7 +59,7 @@ function elementProblem(files: ReadonlyMap<string, string>, comment: Spot): Desi
     return problem(`is not the file of component ${component}, which the comment is on`);
   if (file.startsWith('screens/') && file !== `screens/${comment.screen}.html`)
     return problem(`is not screen ${comment.screen} or a component`);
-  const text = files.get(file);
+  const text = flatOf(files).get(file);
   if (text === undefined) return problem('is not in this version');
   if (elementsOf(text).some((e) => e.id === id)) return undefined;
   // In a screen, also what its components draw.

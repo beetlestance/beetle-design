@@ -14,6 +14,7 @@ export const CHECKS = [
   'Overflow',
   'Clipping',
   'Overlap',
+  'Structure',
 ] as const;
 export type CheckName = (typeof CHECKS)[number];
 export const SEVERITIES = ['error', 'warning', 'notice'] as const;

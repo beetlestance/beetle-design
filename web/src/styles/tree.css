@@ -311,20 +311,26 @@
   gap: var(--space-8);
   height: 34px;
 }
-/* A long note ("changed by Menu and Nav") is cut before the state's name is. */
+/* A status ("changed", "not scanned") is always whole: a long name is cut instead, and its label
+   says all of it. What made the change ("by Menu and Nav") is cut before the name is. */
 .st-tree .dz-stname {
-  flex: 0 0 auto;
-  max-width: 70%;
-  margin-right: auto;
+  flex: 1 1 auto;
 }
-.st-tree .dz-fails {
-  flex: 0 1 auto;
+.st-tree :is(.dz-fails, .st-by) {
+  flex: none;
+  color: var(--color-body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+.st-tree .st-by {
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--color-body);
-  font-weight: var(--weight-regular);
-  white-space: nowrap;
+}
+.st-tree .dz-fails + .st-by {
+  margin-left: calc(-1 * var(--space-4));
 }
 .st-count {
   flex: none;
@@ -499,7 +505,7 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-.st-secbody > * {
+.st-secbody > :not(.msg) {
   flex: none;
 }
 /* Under Changed, the way to the states a part alone changed. */
@@ -536,16 +542,4 @@
 }
 .st-find .st-filter:is(:hover, .is-on, [aria-expanded='true']) {
   color: var(--color-ink);
-}
-/* Nothing found: said where the first row would stand, not in the middle. */
-.dz-rail .msg.is-small {
-  flex: none;
-  align-items: flex-start;
-  margin: 0;
-  padding: 0 var(--space-8);
-  text-align: left;
-}
-.dz-rail .msg.is-small p {
-  margin: var(--space-8) 0 0;
-  text-wrap: wrap;
 }

@@ -5,6 +5,7 @@ import { anchorFor } from '../../../../frame/address.js';
 import { anchorKey, type Anchor } from '../../../../frame/protocol.js';
 import { drawnScreen } from '../drawn.js';
 import { fieldsOf } from '../fields.js';
+import { contentAt } from '../folders.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
 import { boundOn } from './bound.js';
 import type { Content } from './fixture.js';
@@ -29,7 +30,7 @@ const NO_CONTENT: Content['fixture'] = {};
 
 /** `profile` is the one whose fixture is the Demo content. */
 export function screenContent(design: Design, screen: ScreenDef, profile: string): ScreenContent {
-  const fixture = design.fixtures[profile] ?? NO_CONTENT;
+  const fixture = contentAt(design, screen.id, profile) ?? NO_CONTENT;
   const all = new Map<string, ContentField>(fieldsOf(design.schema, fixture).map((f) => [f.name, f]));
   const states = new Map<string, StateDef>();
   const at = new Map<string, Anchor[][]>();

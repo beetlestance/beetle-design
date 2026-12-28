@@ -21,7 +21,7 @@ export const designAppFilesRequestSchema = {
     },
     "files": {
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 2000,
       "items": {
         "$ref": "#/$defs/held"
       }

@@ -3,6 +3,7 @@
    fixture a screen is designed for. The files have passed the other checks. Pure. */
 import { checkDesignFlows, type DesignFlows, type DesignStates } from '@beetle-design/contracts';
 import { fillValueProblem, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import { contentFiles, contentOf, dataLists } from '@beetle-design/contracts/folders';
 import { BACK, targetOf } from '@beetle-design/contracts/links';
 import type { Element } from './design-html.js';
 import type { Reading } from './design-reading.js';
@@ -87,11 +88,7 @@ function fedProblems(
         const problem = contentProblem(name, value, known);
         if (!problem) continue;
         const given = String(JSON.stringify(value)).slice(0, 80);
-        say(
-          file,
-          line,
-          `takes ${name} from "${read.key}", and fixtures/${profile}.json has ${given} there, ${problem}`,
-        );
+        say(file, line, `takes ${name} from "${read.key}", and ${profile} has ${given} there, ${problem}`);
         break;
       }
     }
@@ -131,20 +128,23 @@ function* markupProblems(
   const json = (path: string) => JSON.parse(files.get(path) ?? 'null') as unknown;
   // Read once, and only when some screen takes a link from content.
   const read = new Map<string, Content>();
-  const contentOf = (profile: string) => {
-    const found = read.get(profile) ?? {
-      fixture: json(`fixtures/${profile}.json`),
-      schema: json('content.schema.json'),
-    };
-    read.set(profile, found);
-    return found;
-  };
+  const contents = (screen: string) =>
+    (known.profiles.get(screen) ?? []).flatMap((profile) =>
+      dataLists(files, screen).map((data): [string, Content] => {
+        const layers = contentFiles(files, screen, profile, data);
+        const name = layers.at(-1) ?? `fixtures/${profile}.json`;
+        const key = layers.join();
+        const made = read.get(key) ?? {
+          fixture: contentOf(files, { screen, profile, data }, json),
+          schema: json('content.schema.json'),
+        };
+        read.set(key, made);
+        return [name, made];
+      }),
+    );
   for (const screen of known.states.keys()) {
     const parts = reading.parts(screen);
-    if (parts.fed.length) {
-      const contents = (known.profiles.get(screen) ?? []).map((p): [string, Content] => [p, contentOf(p)]);
-      fedProblems(parts, contents, { known, say, seen });
-    }
+    if (parts.fed.length) fedProblems(parts, contents(screen), { known, say, seen });
     for (const { file, line, name, value } of parts.links) {
       const key = `${file} ${line} ${name} ${value}`;
       const problem = seen.has(key) ? undefined : valueProblem(name, value, known);

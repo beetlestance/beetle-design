@@ -41,7 +41,7 @@ function useSorts(asked: Asked, onSorted: (entry: DesignSorted, stayed: boolean)
       element: withRow(
         design,
         { file: pin.file, id: pin.id, fx: 0.5, fy: 0.5 },
-        { screen: screen.id, profile: look.profile },
+        { screen: screen.id, state: finding.state, profile: look.profile },
         finding.row,
       ),
       look: { ...look, browser: thisBrowser },

@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designAppFilesResponse = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-app-files-response.schema.json","title":"DesignAppFilesResponse","description":"The files an app takes from a named version, and which named version each checksum sent is from.","type":"object","additionalProperties":false,"required":["version","format","files","known"],"properties":{"version":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"name":{"type":"string","pattern":"^v[1-9][0-9]*$"}}},"format":{"type":"integer","minimum":1,"description":"The format the files are written in."},"files":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["path","sha256","text"],"properties":{"path":{"type":"string","maxLength":100},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"text":{"type":"string"}}}},"known":{"type":"array","maxItems":600,"description":"Of the checksums sent, those a named version has. One that is not listed is from none.","items":{"type":"object","additionalProperties":false,"required":["path","sha256","from","format"],"properties":{"path":{"type":"string","maxLength":100},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"from":{"type":"string","description":"The newest named version with these bytes."},"changedIn":{"type":"string","description":"The named version after `from`, which has other bytes or no such file."},"format":{"type":"integer","minimum":1}}}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-app-files-response.schema.json","title":"DesignAppFilesResponse","description":"The files an app takes from a named version, and which named version each checksum sent is from.","type":"object","additionalProperties":false,"required":["version","format","files","known"],"properties":{"version":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"name":{"type":"string","pattern":"^v[1-9][0-9]*$"}}},"format":{"type":"integer","minimum":1,"description":"The format the files are written in."},"files":{"type":"array","maxItems":2000,"items":{"type":"object","additionalProperties":false,"required":["path","sha256","text"],"properties":{"path":{"type":"string","maxLength":100},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"text":{"type":"string"}}}},"known":{"type":"array","maxItems":2000,"description":"Of the checksums sent, those a named version has. One that is not listed is from none.","items":{"type":"object","additionalProperties":false,"required":["path","sha256","from","format"],"properties":{"path":{"type":"string","maxLength":100},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"from":{"type":"string","description":"The newest named version with these bytes."},"changedIn":{"type":"string","description":"The named version after `from`, which has other bytes or no such file."},"format":{"type":"integer","minimum":1}}}}}};
 const pattern4 = new RegExp("^[0-9a-f]{32}$", "u");
 const pattern5 = new RegExp("^v[1-9][0-9]*$", "u");
 const pattern6 = new RegExp("^[0-9a-f]{64}$", "u");
@@ -197,8 +197,8 @@ errors++;
 if(data.files !== undefined){
 let data4 = data.files;
 if(Array.isArray(data4)){
-if(data4.length > 600){
-const err15 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
+if(data4.length > 2000){
+const err15 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -342,8 +342,8 @@ errors++;
 if(data.known !== undefined){
 let data9 = data.known;
 if(Array.isArray(data9)){
-if(data9.length > 600){
-const err27 = {instancePath:instancePath+"/known",schemaPath:"#/properties/known/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
+if(data9.length > 2000){
+const err27 = {instancePath:instancePath+"/known",schemaPath:"#/properties/known/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
 if(vErrors === null){
 vErrors = [err27];
 }

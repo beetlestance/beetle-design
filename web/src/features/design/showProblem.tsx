@@ -9,13 +9,14 @@ import type { Anchor } from '../../../frame/protocol.js';
 import type { CheckProblem, Unloaded } from './checkProblems.js';
 import { stageOf } from './componentBoard.js';
 import type { ComponentProblem } from './componentProblems.js';
-import type { WrittenProblem } from './componentWritten.js';
 import type { Spot } from './componentFiles.js';
+import type { StructureProblem } from './structure/problems.js';
 import { resultOf } from './checkStore.js';
 import type { StyleProblem } from './stylesInUse/problems.js';
 import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
 import { LivePicture, SavedPicture } from './LivePicture.js';
+import { contentOfAll } from './folders.js';
 import { drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
@@ -87,7 +88,7 @@ function showUnused({ workspace, params }: At, component: string): Shown {
     state: staged.state,
     profile,
     skin: design.file.skins[0]?.id ?? '',
-    fixture: design.fixtures[profile],
+    fixture: contentOfAll(design, profile),
   });
   // A board of the picture's own size, so the component shows at its real size.
   const board = { ...widest, width: 548, height: 342 };
@@ -145,7 +146,10 @@ function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown 
     picture: (
       <LivePicture
         key={spot.id}
-        drawing={drawingOf(alone, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+        drawing={drawingOf(alone, {
+          ...{ screen, state, profile, skin: design.file.skins[0]?.id ?? '' },
+          fixture: contentOfAll(design, profile),
+        })}
         viewport={widest}
         anchor={{ file: `screens/${PART_PAGE}.html`, id: `${PART_USE}/${spot.id}` }}
         title={`${title} alone, with the part marked`}
@@ -189,16 +193,36 @@ function showSpot(at: At, spot: Spot): Shown {
   };
 }
 
-/** A line that only counts what is not listed has no place. */
-function showWritten(at: At, problem: WrittenProblem, place: string): Shown {
-  const spot = problem.spots[Number(place)];
-  if (spot) return showSpot(at, spot);
-  return { at: 'Components', picture: <NoPicture>Fix some of those listed to see the next ones.</NoPicture> };
+/** The element on its screen, else the line as it is written. */
+function showStructure(at: At, problem: StructureProblem, place: string): Shown {
+  const written = problem.at[Number(place)];
+  if (!written)
+    return { at: problem.where, picture: <NoPicture>Fix some of those listed to see the others.</NoPicture> };
+  const { path, line, text, spot } = written;
+  const { name, href } = problem.advice;
+  const more = (
+    <p className="ck-more">
+      Advice from{' '}
+      <a href={href} target="_blank" rel="noreferrer">
+        {name}
+      </a>
+    </p>
+  );
+  if (spot) return { ...showSpot(at, spot), at: `${path}, line ${line}`, more };
+  return {
+    more,
+    at: `${path}, line ${line}`,
+    picture: (
+      <NoPicture>
+        <code>{text}</code>
+      </NoPicture>
+    ),
+  };
 }
 
 export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
   if (problem.source === 'unused') return showUnused(at, problem.component);
-  if (problem.source === 'written') return showWritten(at, problem, place);
+  if (problem.source === 'structure') return showStructure(at, problem, place);
   if (problem.source === 'copy') return showCopy(at, problem);
   if (problem.source === 'style') return showStyle(at, problem, place);
   if (problem.source === 'load') return showLoad(at, problem.load);

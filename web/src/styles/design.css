@@ -495,9 +495,6 @@
   color: var(--color-ink);
   font: var(--weight-strong) var(--font-size-12) var(--font-family-ui);
 }
-.dz-others {
-  align-self: flex-start;
-}
 
 /* Compare. */
 .dz-pair {
@@ -507,11 +504,6 @@
 /* Below a desktop: Before above After, each at the full width. */
 .dz-pair.is-stacked {
   flex-direction: column;
-}
-/* The whole tab in one line: nothing changed, or it is still being looked at. */
-.dz-changes > .dz-quiet {
-  padding: 0 var(--space-4);
-  color: var(--color-ink);
 }
 .dz-changes h3 {
   margin: var(--space-6) var(--space-4) var(--space-6);

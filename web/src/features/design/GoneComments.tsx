@@ -56,7 +56,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
         </Message>
       )}
       <KeepPictures>
-        <List {...{ workspace, reviewing }} list={gone} />
+        {gone.length > 0 && <List {...{ workspace, reviewing }} list={gone} />}
         <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
           <List {...{ workspace, reviewing }} list={goneResolved} />
         </ResolvedFold>

@@ -1,5 +1,6 @@
 /* What differs between two versions of a design, screen by screen (screen-differs.ts), reading what
    the two share once. Screen by screen, so that the caller can let other work run between them. */
+import { isContentFor } from '@beetle-design/contracts/folders';
 import type { Files } from './handoff-parts.js';
 import { looksOf, madeOf, newMemo, placedBy, readVersion, stateEntry, type Version } from './screen-differs.js';
 
@@ -30,13 +31,13 @@ const stated = ({ files, memo }: Version): string[] => {
 interface Pair {
   then: Version;
   now: Version;
-  /** What every screen is drawn with is the same in both. */
-  shared: () => boolean;
+  /** What the screen shares with others is the same in both. */
+  shared: (screen: string) => boolean;
 }
 
 /** Nothing the screen is made of changed, so it needs no looking at. */
 function untouched({ then, now, shared }: Pair, screen: string): boolean {
-  if (!shared()) return false;
+  if (!shared(screen)) return false;
   const file = `screens/${screen}.html`;
   const same = (path: string) => then.files.get(path) === now.files.get(path);
   if (!same(file) || JSON.stringify(stateEntry(then, screen)) !== JSON.stringify(stateEntry(now, screen))) return false;
@@ -78,21 +79,31 @@ function judged(pair: Pair, sides: Sides, screen: string): ScreenJudged {
   return { screen, listed: isListed(pair, sides, screen, seen), looks: seen };
 }
 
+/** Whether what a screen shares is the same in both; content only other screens read does not count. */
+function sharing(then: Version, now: Version): Pair['shared'] {
+  let changed: string[] | undefined;
+  return (screen) => {
+    changed ??= [...new Set([...sharedOf(then.files).keys(), ...sharedOf(now.files).keys()])].filter(
+      (path) => then.files.get(path) !== now.files.get(path),
+    );
+    return !changed.some((path) => isContentFor(path, screen)) && then.leads().rule === now.leads().rule;
+  };
+}
+
 /** The screens to judge, and the judging of each; none when the two are the same files. */
 export function comparing(start: Files, latest: Files) {
   if (identical(start, latest))
     return { memo: newMemo(), screens: [], judge: (screen: string): ScreenJudged => ({ screen, listed: false }) };
   const memo = newMemo();
   const [then, now] = [readVersion(start, memo), readVersion(latest, memo)];
-  let shared: boolean | undefined;
   const pair: Pair = {
     then,
     now,
-    shared: () => (shared ??= identical(sharedOf(start), sharedOf(latest)) && then.leads().rule === now.leads().rule),
+    shared: sharing(then, now),
   };
   const sides: Sides = {
-    before: filed(start),
-    after: filed(latest),
+    before: filed(then.files),
+    after: filed(now.files),
     had: new Set(stated(then)),
     has: new Set(stated(now)),
   };

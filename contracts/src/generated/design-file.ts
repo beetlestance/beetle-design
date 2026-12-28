@@ -80,6 +80,15 @@ export const designFileSchema = {
       "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$",
       "description": "The motion of styles/motion.css a screen arrives with in Play, where a link names none."
     },
+    "screens": {
+      "type": "array",
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "description": "The order screens are listed in. One not named comes after those named."
+    },
     "rtl": {
       "type": "boolean",
       "description": "The design supports right-to-left languages, so screens are checked that way too."

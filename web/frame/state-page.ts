@@ -137,9 +137,15 @@ function reducePage(root: HTMLElement, p: LoadPayload) {
   return changed;
 }
 
+/** How many elements the page on view was made without, which a browser would build (checks/built.ts). */
+export const spared = { elements: 0 };
+
 export function compact(root: HTMLElement, p: LoadPayload, lap: (name: string) => void) {
+  spared.elements = 0;
   if (!p.compact || !p.still) return false;
+  const before = root.getElementsByTagName('*').length;
   const changed = reducePage(root, p);
+  if (changed) spared.elements = before - root.getElementsByTagName('*').length;
   lap(changed ? 'compact' : 'whole');
   return changed;
 }

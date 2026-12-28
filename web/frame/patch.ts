@@ -22,8 +22,11 @@ const samePage = (a: LoadPayload, b: LoadPayload) =>
   a.opens.join('\n') === b.opens.join('\n') &&
   String(a.conditions ?? '') === String(b.conditions ?? '');
 
-const sameLook = (a: LoadPayload, b: LoadPayload) =>
-  samePage(a, b) && (['skin', 'open', 'state'] as const).every((k) => a[k] === b[k]);
+/** The page does nothing by its state, as one whose states each have a page of their own. */
+const stateless = (by: ByState | null) => by !== null && by.effects.length === 0;
+
+const sameLook = (a: LoadPayload, b: LoadPayload, by: ByState | null) =>
+  samePage(a, b) && a.skin === b.skin && a.open === b.open && (a.state === b.state || stateless(by));
 
 /** Something on the page is moving or has moved, so it would not start again as a new one would. */
 const moves = () =>
@@ -40,6 +43,12 @@ const untouched = () => !used && document.activeElement === document.body && !sc
 const asDrawn = () => untouched() && !moves();
 
 type Change = () => void;
+
+/** What the drawing read, and what it did for its state. */
+interface Drawn {
+  reads: Read[];
+  byState: ByState | null;
+}
 
 const textOf = ({ how }: Read, value: unknown) => String(how === 'value' ? (value ?? '') : value);
 
@@ -63,8 +72,8 @@ function changeFor(next: LoadPayload, read: Read): Change | 'same' | null {
 
 /** Makes the page drawn for `last` into the one `next` asks for, and says whether it did. Both
     name the same shared content, and `reads` is what the drawing read. */
-export function patch(last: LoadPayload, next: LoadPayload, reads: Read[]): boolean {
-  if (!sameLook(last, next) || !asDrawn()) return false;
+export function patch(last: LoadPayload, next: LoadPayload, { reads, byState }: Drawn): boolean {
+  if (!sameLook(last, next, byState) || !asDrawn()) return false;
   const changes: Change[] = [];
   for (const read of reads) {
     const change = changeFor(next, read);
@@ -87,7 +96,7 @@ const same = (next: LoadPayload, { key, at, value }: Read) =>
 
 /** Shows the thumbnail drawn for `last` in the state and theme `next` asks for, and says whether it
     did; its content must be the same. Both name the same shared content. */
-export function rebind(last: LoadPayload, next: LoadPayload, drawn: { reads: Read[]; byState: ByState | null }) {
+export function rebind(last: LoadPayload, next: LoadPayload, drawn: Drawn) {
   const { reads, byState } = drawn;
   if (!byState || !thumbnail(next) || !samePage(last, next) || !untouched()) return false;
   if (!reads.every((read) => same(next, read))) return false;

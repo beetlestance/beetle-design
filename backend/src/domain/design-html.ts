@@ -236,11 +236,15 @@ export function markupOf(text: string, id: string): { line: number; markup: stri
   return { line: el.line, markup: text.slice(el.start, el.end) };
 }
 
-/** Gives every element without a `data-id` a short one, unique in the file; answers the text
-    and the ids it gave, in document order. */
-export function ensureIds(text: string, random: () => number): { text: string; given: string[] } {
+/** Gives every element without a `data-id` a short one, unique in the file and none of `beside`;
+    answers the text and the ids it gave, in document order. */
+export function ensureIds(
+  text: string,
+  random: () => number,
+  beside: readonly string[] = [],
+): { text: string; given: string[] } {
   const elements = wellShaped(text);
-  const taken = new Set(elements.flatMap((e) => (e.id ? [e.id] : [])));
+  const taken = new Set([...beside, ...elements.flatMap((e) => (e.id ? [e.id] : []))]);
   // A component's <template> is a wrapper, not an element of the design.
   const missing = elements.filter((e) => e.tag !== 'template' && (!e.id || !idPattern.test(e.id)));
   if (!missing.length) return { text, given: [] };

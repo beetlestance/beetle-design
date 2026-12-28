@@ -21,7 +21,7 @@ export const designFilesResponseSchema = {
     "reused": {
       "description": "With since only, target files available by hash in the requested base. Combined with files these form the complete target manifest.",
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 2000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -32,7 +32,7 @@ export const designFilesResponseSchema = {
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^(design\\.json|tokens\\.json|states\\.json|flows\\.json|content\\.schema\\.json|fixtures/[a-z0-9][a-z0-9-]{0,39}\\.json|styles/[a-z0-9][a-z0-9-]{0,39}\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.html|screens/[a-z0-9][a-z0-9-]{0,39}\\.html)$"
+            "pattern": "^(design\\.json|tokens\\.json|states\\.json|flows\\.json|content\\.schema\\.json|fixtures/[a-z0-9][a-z0-9-]{0,39}\\.json|styles/[a-z0-9][a-z0-9-]{0,39}\\.css|components/([a-z0-9][a-z0-9-]{0,39}/)?[a-z0-9][a-z0-9-]{0,39}\\.html|layouts/[a-z0-9][a-z0-9-]{0,39}\\.html|locales/[a-z]{2,3}(-[a-z0-9]{2,8})?/[a-z0-9][a-z0-9-]{0,39}\\.json|assets/[a-z0-9][a-z0-9-]{0,39}\\.(svg|webp|png)|screens/[a-z0-9][a-z0-9-]{0,39}\\.html|screens/[a-z0-9][a-z0-9-]{0,39}/(index\\.html|states\\.json|(views|dialogs)/[a-z0-9][a-z0-9-]{0,39}\\.html|data/[a-z0-9][a-z0-9-]{0,39}\\.json))$"
           },
           "sha256": {
             "type": "string",
@@ -43,7 +43,7 @@ export const designFilesResponseSchema = {
     },
     "files": {
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 2000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -55,7 +55,7 @@ export const designFilesResponseSchema = {
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^(design\\.json|tokens\\.json|states\\.json|flows\\.json|content\\.schema\\.json|fixtures/[a-z0-9][a-z0-9-]{0,39}\\.json|styles/[a-z0-9][a-z0-9-]{0,39}\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.html|screens/[a-z0-9][a-z0-9-]{0,39}\\.html)$"
+            "pattern": "^(design\\.json|tokens\\.json|states\\.json|flows\\.json|content\\.schema\\.json|fixtures/[a-z0-9][a-z0-9-]{0,39}\\.json|styles/[a-z0-9][a-z0-9-]{0,39}\\.css|components/([a-z0-9][a-z0-9-]{0,39}/)?[a-z0-9][a-z0-9-]{0,39}\\.html|layouts/[a-z0-9][a-z0-9-]{0,39}\\.html|locales/[a-z]{2,3}(-[a-z0-9]{2,8})?/[a-z0-9][a-z0-9-]{0,39}\\.json|assets/[a-z0-9][a-z0-9-]{0,39}\\.(svg|webp|png)|screens/[a-z0-9][a-z0-9-]{0,39}\\.html|screens/[a-z0-9][a-z0-9-]{0,39}/(index\\.html|states\\.json|(views|dialogs)/[a-z0-9][a-z0-9-]{0,39}\\.html|data/[a-z0-9][a-z0-9-]{0,39}\\.json))$"
           },
           "sha256": {
             "type": "string",

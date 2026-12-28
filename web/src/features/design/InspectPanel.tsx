@@ -10,6 +10,7 @@ import { copyText } from '../../app/files.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { Message } from '../../components/Message.js';
 import { Select } from '../../components/Select.js';
 import { shownId, type Subject } from './inspectSubject.js';
 import type { Design } from './model.js';
@@ -175,15 +176,13 @@ export function InspectPanel(
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      {!chosen && (
-        <>
-          <p className="ins-lead">Press a part to see its details.</p>
-          <p className="quiet">
-            Hover shows its name and size. With one chosen, hover another to see the distance between them.
-          </p>
-        </>
-      )}
       <Pick {...props} />
+      {!chosen && (
+        <Message small>
+          <p className="ins-lead">Press a part to see its details.</p>
+          <p>Hover shows its name and size. With one chosen, hover another to see the distance between them.</p>
+        </Message>
+      )}
       {detail && <Chosen {...props} detail={detail} onComment={onComment && (() => onComment(detail))} />}
       <ApproveFoot />
     </SidePanel>
