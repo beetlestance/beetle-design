@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.82.1
+
+- The line of an ended approval stays on one line beside the Screen/State switch, and what follows
+  has the panel's full width.
+
 ## 0.82.0
 
 - An approval that has ended says **Approved at v25** and, under it, **Changed since. Approve
