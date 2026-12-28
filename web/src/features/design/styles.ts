@@ -22,33 +22,6 @@ function canMatch(selector: string, { classes, ids }: Names): boolean {
 /** Commas inside parentheses or brackets do not end a selector. */
 const listOf = (selectors: string) => selectors.split(/,(?![^()[\]]*[)\]])/);
 
-function applying(rules: CSSRuleList, names: Names): string[] {
-  return [...rules].flatMap((rule) => {
-    if (rule instanceof CSSStyleRule) {
-      const nested = 'cssRules' in rule && (rule.cssRules as CSSRuleList).length > 0;
-      return nested || listOf(rule.selectorText).some((s) => canMatch(s, names)) ? [rule.cssText] : [];
-    }
-    if (rule instanceof CSSGroupingRule) {
-      const inner = applying(rule.cssRules, names);
-      return inner.length > 0 ? [rule.cssText.slice(0, rule.cssText.indexOf('{')), ...inner, '}'] : [];
-    }
-    return [rule.cssText];
-  });
-}
-
-const parsed = new Map<string, CSSStyleSheet>();
-
-export function stylesFor(css: string, names: Names): string {
-  let sheet = parsed.get(css);
-  if (!sheet) {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(css);
-    parsed.clear();
-    parsed.set(css, sheet);
-  }
-  return applying(sheet.cssRules, names).join('\n');
-}
-
 /** Comments, strings, escapes and unquoted addresses, in which braces and semicolons end nothing,
     and the characters that do. */
 const TOKEN =
@@ -144,7 +117,7 @@ const joined = (rules: Kept[], names: Names): string =>
 let last: { css: string; rules: Kept[] } | undefined;
 
 /** The style sheet without the rules that cannot apply, the rest exactly as written, for a page that
-    is drawn with it (`stylesFor` rewrites each rule, which can lose a shorthand holding `var()`). */
+    is drawn with it. Keep the original text so the worker and viewer agree across CSS engines. */
 export function rulesFor(css: string, names: Names): string {
   if (last?.css !== css) last = { css, rules: sorted(css) };
   return joined(last.rules, names);

@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
+export class CheckTimeout extends Error {}
+
 const shared = new Set(['css', 'components', 'schema', 'tokens']);
 type Reply = { id: number; error?: unknown; result: Record<string, unknown> };
 type Size = { width: number; height: number };
@@ -49,7 +51,10 @@ function pipe(input: Writable, output: Readable) {
       const timer = setTimeout(
         () => {
           count(checking ? 'checkTimeouts' : 'browserTimeouts');
-          finish();
+          if (checking) {
+            pending.delete(request);
+            reject(new CheckTimeout('Check timed out'));
+          } else finish();
         },
         checking ? ANSWER_MS : 25_000,
       );
@@ -209,6 +214,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
   }
   return {
     ...operations(call),
+    dispose: () => send('Target.disposeBrowserContext', { browserContextId }),
     async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
       if (width * height > 8000000) throw new Error('Viewport too large');
       await resize(width, height);
@@ -255,7 +261,7 @@ export async function chrome(driver: string, signal: AbortSignal) {
   try {
     const send = pipe(child.stdio[3] as Writable, child.stdio[4] as Readable);
     const product = field((await send('Browser.getVersion')).product);
-    const current = await page(send, driver);
+    let current = await page(send, driver);
     // Only a comparison routes by side. Other jobs own a specific page.
     let previous: ReturnType<typeof page> | undefined;
     const secondary = () => (previous ??= page(send, driver));
@@ -263,8 +269,19 @@ export async function chrome(driver: string, signal: AbortSignal) {
     return {
       product,
       close,
-      current,
+      get current() {
+        return current;
+      },
       secondary,
+      async discard(which: 'current' | 'secondary') {
+        if (which === 'current') {
+          await current.dispose();
+          current = await page(send, driver);
+        } else {
+          await (await secondary()).dispose();
+          previous = undefined;
+        }
+      },
       async draw(...args: Parameters<typeof current.draw>) {
         return (await target(args[0])).draw(...args);
       },

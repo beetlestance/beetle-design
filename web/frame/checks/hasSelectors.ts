@@ -47,6 +47,7 @@ function relatives(rule: CSSStyleRule) {
 // A simple sibling match cannot reach inside a hidden root at all.
 export class HasSelectors {
   private readonly selectors = new Set<string>();
+  private readonly descendants = new Set<string>();
   private readonly direct = new Set<string>();
 
   rule(rule: CSSRule) {
@@ -55,6 +56,12 @@ export class HasSelectors {
   }
 
   private add(relative: string) {
+    // For a simple descendant, one match inside a hidden root preserves
+    // :has() for that root and every ancestor. Keep complex matches intact.
+    if (/^[a-zA-Z][\w-]*$/.test(relative) && this.descendants.size < 32) {
+      this.descendants.add(relative);
+      return;
+    }
     const selector = relative.replace(/^[>+~]\s*/, '');
     const sibling = /^[+~]/.test(relative);
     if (sibling && /^\.?[\w-]+$/.test(selector)) return;
@@ -69,6 +76,11 @@ export class HasSelectors {
   matches(hidden: Set<Element>) {
     const selectors = [...this.selectors].filter(asks);
     const found = selectors.length ? [...document.body.querySelectorAll(selectors.join(', '))] : [];
+    for (const root of hidden)
+      for (const tag of this.descendants) {
+        const match = root.querySelector(tag);
+        if (match) found.push(match);
+      }
     const direct = [...this.direct].filter(asks).join(', ');
     if (direct) {
       for (const root of hidden) for (const child of root.children) if (child.matches(direct)) found.push(child);

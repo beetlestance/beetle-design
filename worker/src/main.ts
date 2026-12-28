@@ -6,7 +6,7 @@ import { createServer, type Socket } from 'node:net';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
 import { canOverlap, count, metered, spent, timed } from './meter.js';
-import { chrome } from './chrome.js';
+import { CheckTimeout, chrome } from './chrome.js';
 import { archive, digest } from './images.js';
 import { compare } from './compare.js';
 
@@ -128,6 +128,22 @@ async function ensure(scope: string) {
   }
   return active.browser;
 }
+// An expired check may still be executing. Destroy its context before
+// releasing the page, leaving the other lane undisturbed.
+async function recover(error: unknown, scope: string, page: Page) {
+  const instance = active?.browser;
+  if (error instanceof CheckTimeout && page !== 'both' && instance && active?.scope === scope) {
+    try {
+      await timed('discard', () => instance.discard(page));
+      count('pagesDiscarded');
+      return;
+    } catch {
+      count('discardFailures');
+    }
+  }
+  retire = true;
+}
+
 async function openSession(scope: string, signal: AbortSignal, request: Request, variant: boolean): Promise<Session> {
   signal.throwIfAborted();
   if (!product)
@@ -155,7 +171,7 @@ async function openSession(scope: string, signal: AbortSignal, request: Request,
           try {
             return await task();
           } catch (error) {
-            retire = true;
+            await recover(error, scope, reserved);
             throw error;
           } finally {
             opening = undefined;

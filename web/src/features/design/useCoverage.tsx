@@ -39,6 +39,8 @@ interface Answers {
   all: Map<string, { index: number; result: FrameResult }>;
   listeners: Set<() => void>;
   shown: Loaded;
+  status: string;
+  restart: number;
   failures: Loaded;
   failed: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,9 +49,11 @@ interface Answers {
 // The parsed version owns its answers. Leaving the cache releases both together.
 const store = new WeakMap<Design, Answers>();
 function answersOf(design: Design): Answers {
-  const found = store.get(design) ?? {
+  const found: Answers = store.get(design) ?? {
     all: new Map(),
     shown: none,
+    status: '',
+    restart: 0,
     failures: none,
     failed: false,
     timer: undefined,
@@ -112,50 +116,73 @@ function takeUp(design: Design, answers: Answers, combos: readonly Combination[]
 const toDraw = (design: Design, answers: Answers, combo: Combination) =>
   !answers.all.has(combo.key) && (design.project === undefined || isKnown(design.project, nameOf(design, combo)));
 
-function Pass({ design, combos }: { design: Design; combos: Combination[] }) {
+function status(answers: Answers, message: string) {
+  if (answers.status === message) return;
+  answers.status = message;
+  for (const changed of answers.listeners) changed();
+}
+
+// Accept only the complete set of load answers for this screen and profile.
+async function openScreen(design: Design, answers: Answers, combo: Combination, signal: AbortSignal, total: number) {
+  await quiet(undefined, signal);
+  const { screen, profile } = combo;
+  const { results } = await analyse(design, { kind: 'coverage', screen: screen.id, profile }, signal);
+  if (signal.aborted) return;
+  const byName = new Map(results.map((r) => [r.name, r.result]));
+  const opened = screen.states.map((state) => {
+    const key = comboKey(screen.id, state.id, profile);
+    const result = byName.get(nameOf(design, { screen, state, profile, key }));
+    if (!result || !('loads' in result)) throw new Error('Missing coverage');
+    return { key, ok: result.loads, reason: result.reason };
+  });
+  for (const { key, ok, reason } of opened) record(answers, key, { ok, reason, ms: 0 }, answers.all.size + 1 >= total);
+}
+
+async function pass(design: Design, answers: Answers, combos: Combination[], signal: AbortSignal) {
+  const attempted = new Set<string>();
+  const failed = new Set<string>();
+  for (const combo of combos) {
+    if (signal.aborted) return failed;
+    const group = combo.screen.id + '|' + combo.profile;
+    if (attempted.has(group) || !toDraw(design, answers, combo)) continue;
+    attempted.add(group);
+    try {
+      await openScreen(design, answers, combo, signal, combos.length);
+    } catch {
+      if (!signal.aborted) failed.add(combo.screen.title);
+    }
+  }
+  return failed;
+}
+
+function Pass({ design, source }: { design: Design; source: Source }) {
   const answers = answersOf(design);
+  const { combos } = source;
   const kept = useKeptChanges(design.project, 'coverage');
+  const restart = useSyncExternalStore(source.subscribe, source.restart);
   useEffect(() => {
     takeUp(design, answers, combos);
     const controller = new AbortController();
     const { signal } = controller;
-    async function pass() {
-      for (const combo of combos) {
-        if (!toDraw(design, answers, combo)) continue;
-        await quiet(undefined, signal);
-        const { screen, profile } = combo;
-        const { results } = await analyse(design, { kind: 'coverage', screen: screen.id, profile }, signal);
-        if (signal.aborted) return;
-        const byName = new Map(results.map((r) => [r.name, r.result]));
-        for (const state of screen.states) {
-          const key = comboKey(screen.id, state.id, profile);
-          if (answers.all.has(key)) continue;
-          const result = byName.get(nameOf(design, { screen, state, profile, key }));
-          if (!result || !('loads' in result)) throw new Error('No coverage returned');
-          record(
-            answers,
-            key,
-            { ok: result.loads, reason: result.reason, ms: 0 },
-            answers.all.size + 1 >= combos.length,
-          );
-        }
-      }
-    }
-    // An unavailable renderer tells us nothing about which states load.
-    let delay = 2000;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const attempt = () =>
-      void pass().catch(() => {
-        if (signal.aborted) return;
-        retry = setTimeout(attempt, delay);
-        delay = Math.min(60000, delay * 2);
-      });
-    attempt();
+    async function attempt(remaining: number) {
+      status(answers, '');
+      const failed = await pass(design, answers, combos, signal);
+      if (signal.aborted || !failed.size) return;
+      const screens = failed.size === 1 ? [...failed][0] : `${failed.size} screens`;
+      if (!remaining) {
+        status(answers, `Could not open ${screens}.`);
+        return;
+      }
+      status(answers, `Retrying ${screens}…`);
+      retry = setTimeout(() => void attempt(remaining - 1), remaining === 2 ? 2000 : 4000);
+    }
+    void attempt(2);
     return () => {
       clearTimeout(retry);
       controller.abort();
     };
-  }, [design, answers, combos, kept]);
+  }, [design, answers, combos, kept, restart]);
   return null;
 }
 
@@ -177,6 +204,13 @@ function sourceOf(design?: Design) {
       };
     },
     read: () => answers?.shown ?? none,
+    status: () => answers?.status ?? '',
+    restart: () => answers?.restart ?? 0,
+    retry() {
+      if (!answers) return;
+      answers.restart++;
+      for (const changed of answers.listeners) changed();
+    },
     failures: () => answers?.failures ?? none,
   };
 }
@@ -206,7 +240,7 @@ function Run({ design, source }: { design: Design; source: Source }) {
     );
     rememberFailures(design.versionId, failures.size);
   }, [design, source, complete]);
-  return complete ? null : <Pass design={design} combos={source.combos} />;
+  return complete ? null : <Pass design={design} source={source} />;
 }
 
 /** Views select from a stable source. Publishing progress never re-renders the route. */

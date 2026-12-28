@@ -276,7 +276,10 @@ page when fewer than two CPUs are available, the container has less than 1 GiB, 
 anonymous memory reaches two thirds of the limit. This controls new work. It does
 not release memory already held by Chromium. Both pages finish before a batch is
 published in plan order. The same CPU and memory limits apply when other jobs
-ask to use the spare page.
+ask to use the spare page. If a pair fails or takes at least 15 seconds including
+queue time, the rest of that screen and profile runs one check at a time. The
+next screen or profile starts with the ordinary resource limits. The worker
+counts single batches caused by this reduction in `counts.slowScreenBatches`.
 
 The worker stores up to 16 MiB of private check and style results on its disposable
 SQLite volume, including estimated entry overhead. Keys include the project and
@@ -319,7 +322,8 @@ requests pass a waiting job, the oldest eligible job runs first. A request can
 still use a spare page while the oldest job needs the busy page. This fallback
 stops at a waiting comparison or project change. A reservation lasts through
 the final read, measurement or capture.
-A comparison or a project change waits for both pages to finish. A failed operation retires the browser once both pages are free. Concurrent
+A comparison or a project change waits for both pages to finish. A check command timeout discards only that page's context (`counts.pagesDiscarded`).
+A failed discard or another operation failure retires the browser once both pages are free. Concurrent
 jobs share the container CPU and memory counters, so their readings overlap.
 The worker allows a Checks call the same 30 seconds as its frame. Other browser
 commands keep their 25-second deadline. The worker records command timeouts under

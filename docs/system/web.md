@@ -970,7 +970,9 @@ wrappers, and checks each hidden root directly after removing descendants.
 axe reads every element, those in a `display: none` part too, so what is in those parts is taken out
 while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). Hidden roots
 stay. For `:has(> ul)` only lists directly under a hidden root need to stay for that selector.
-Simple sibling selectors cannot reach into a hidden root. A sibling's direct child can, so
+For a simple tag in a descendant query such as `:has(svg)`, one match per hidden
+root preserves the answer for the root and all its ancestors. Complex matches
+and referenced elements still stay. Simple sibling selectors cannot reach into a hidden root. A sibling's direct child can, so
 the worker keeps matching children. More complex relationships keep matches throughout the
 tree. Parsed relative selectors are reused while the CSS rule and its selector text stay the
 same. The worker indexes visibility rules, media queries and keyframes once per
@@ -1136,10 +1138,14 @@ sees the project. The name is a stamp (`stamp.ts`): the screen's page and compon
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
 (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins and `RUN`. Raise `RUN` in `frames.ts` when the worker
 or its checks change what a drawing would report. Both the viewer and renderer use it.
-Headless Shell uses generation 10 so results from generation 9 are recalculated on demand.
+Both sides use the selected CSS source text for stamps. Browser-specific serialization
+of parsed rules can otherwise create different names for the same screen. Stored
+results with different names are recomputed on demand.
 
-After the first paint, a version asks once for every name of its checks and Break UI runs; Checks asks for readings. Coverage advances through
-pending combinations with a cursor and revisits skipped ones when saved results arrive.
+After the first paint, a version asks once for every name of its checks and Break UI runs; Checks asks for readings. Coverage requests each missing screen and profile once per pass and
+validates all its state names before publishing. A missing answer leaves the
+group pending while others proceed. Checks reports the state count and offers
+a manual retry. The two automatic retries wait two and four seconds.
 Each snapshot reads only entries appended before publication without copying all answers.
 Stored reads notify subscribers by project and kind (load, check, comparison, Break UI or reading).
 Coverage publishes through a stable source. Checks reads progress,
