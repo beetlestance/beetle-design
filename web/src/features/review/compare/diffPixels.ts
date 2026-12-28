@@ -1,11 +1,15 @@
-/* Diff's arithmetic, apart from the canvas so it can be tested: After dimmed, the pixels that
-   differ from Before lit in the status amber. Pixels only one image has stay transparent, so
+/* Diff's arithmetic, apart from the canvas: After faint and grey, the pixels that differ from Before
+   lit in one colour; After as it is where none does. Pixels only one image has stay transparent, so
    the hatch under them shows. */
 
-/** The lit colour: the amber of the region outlines, readable on any surround. */
-export const LIT = [242, 181, 61] as const;
-/** How much of After's brightness shows where nothing changed. */
-export const DIM = 0.3;
+type Colour = readonly [number, number, number];
+/** What differs is drawn in `lit`; the rest is faded into `paper`. */
+export interface Inks {
+  lit: Colour;
+  paper: Colour;
+}
+/** How much of After shows where nothing changed, as over two live pages (styles/design-content.css). */
+const FAINT = 0.4;
 /** The largest working canvas, in pixels; bigger pairs are drawn scaled down. */
 export const MAX_PIXELS = 1 << 21;
 
@@ -21,6 +25,9 @@ function differs(after: Uint8ClampedArray, before: Uint8ClampedArray, i: number,
   return false;
 }
 
+const greyOf = (data: Uint8ClampedArray, i: number) =>
+  0.2126 * at(data, i) + 0.7152 * at(data, i + 1) + 0.0722 * at(data, i + 2);
+
 /** Writes the diff of two RGBA buffers of one size into `out`; returns how many pixels differ.
     A channel must differ by more than `threshold` (of 255) for a pixel to count. */
 export function diffPixels(
@@ -28,6 +35,7 @@ export function diffPixels(
   before: Uint8ClampedArray,
   out: Uint8ClampedArray,
   threshold: number,
+  { lit, paper }: Inks,
 ): number {
   let changed = 0;
   for (let i = 0; i + 3 < out.length; i += 4) {
@@ -35,10 +43,12 @@ export function diffPixels(
       out[i + 3] = 0;
       continue;
     }
-    const lit = differs(after, before, i, threshold);
-    if (lit) changed++;
-    for (let c = 0; c < 3; c++) out[i + c] = lit ? (LIT[c] as number) : at(after, i + c) * DIM;
+    const on = differs(after, before, i, threshold);
+    if (on) changed++;
+    const grey = greyOf(after, i) * FAINT;
+    for (let c = 0; c < 3; c++) out[i + c] = on ? (lit[c] as number) : grey + (paper[c] as number) * (1 - FAINT);
     out[i + 3] = 255;
   }
+  if (!changed) for (let i = 0; i < out.length; i++) if (i % 4 !== 3) out[i] = at(after, i);
   return changed;
 }

@@ -22,7 +22,7 @@ export function useTray(view: VariantsView) {
       beside: 'today’s design and the variants side by side',
       alone: 'the one in focus alone',
       swipe: `today’s design on the left of the handle, ${name} on its right`,
-      diff: `what differs between today’s design and ${name}, on black`,
+      diff: `what differs between today’s design and ${name}, in red`,
     },
     view.against ? '' : 'no variant changes this state',
   );

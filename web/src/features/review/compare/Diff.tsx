@@ -1,4 +1,4 @@
-/* Diff: After dimmed with the pixels that differ from Before lit, drawn in the browser on a
+/* Diff: After faint, with the pixels that differ from Before in one colour, drawn in the browser on a
    canvas from the two images (comparison plan, Changed regions). The images come from this
    origin, so the canvas can be read. Both are aligned at the top left; the area only one has
    is hatched and named. */
@@ -29,6 +29,12 @@ function pixelsOf(ctx: CanvasRenderingContext2D, image: HTMLImageElement, p: Pic
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
 }
 
+/** A colour of the app's theme, `#rrggbb`. */
+function inkOf(canvas: HTMLElement, token: string): [number, number, number] {
+  const hex = parseInt(getComputedStyle(canvas).getPropertyValue(token).trim().slice(1), 16);
+  return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+}
+
 function draw(canvas: HTMLCanvasElement, images: HTMLImageElement[], after: Picture, before: Picture): number {
   const outer = unionOf(after, before);
   const scale = workingScale(outer.width, outer.height);
@@ -40,7 +46,10 @@ function draw(canvas: HTMLCanvasElement, images: HTMLImageElement[], after: Pict
   const b = pixelsOf(ctx, images[1] as HTMLImageElement, before, scale);
   const out = ctx.createImageData(canvas.width, canvas.height);
   // Scaled drawing blends neighbours; at 1:1 any change of more than 3 of 255 counts, as on the installation.
-  const changed = diffPixels(a, b, out.data, scale < 1 ? 16 : 3);
+  const changed = diffPixels(a, b, out.data, scale < 1 ? 16 : 3, {
+    lit: inkOf(canvas, '--color-fail'),
+    paper: inkOf(canvas, '--color-panel'),
+  });
   ctx.putImageData(out, 0, 0);
   return changed;
 }
@@ -102,7 +111,7 @@ export function Diff(props: { after: Side; before: Side; size: Size; caption?: R
   const { after, before, size, caption } = props;
   const { canvas, drawn } = useDiff(after.picture, before.picture);
   const outer = unionOf(after.picture, before.picture);
-  const name = `${after.label} dimmed, with the pixels that differ from ${before.label} lit`;
+  const name = `${after.label} faint, with the pixels that differ from ${before.label} in red`;
   return (
     <Figure box={outer} common={caption ? outer : undefined} caption={caption}>
       <div className={`shot-box size-${size} cmp-box cmp-diff`}>

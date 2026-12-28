@@ -17,13 +17,6 @@
       left var(--motion-short) var(--motion-ease),
       background-color var(--motion-short) var(--motion-ease);
   }
-
-  :root[data-labels='on'][data-opening='labels'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before {
-    animation: mv-strip var(--motion-move) var(--motion-ease) backwards;
-  }
-  :root[data-labels='on'][data-opening='labels'] .short-label {
-    animation: mv-fade var(--motion-move) var(--motion-ease) backwards;
-  }
 }
 /* The copy of what closed (components/motion.tsx). */
 .is-leaving,
@@ -58,19 +51,6 @@
   box-shadow: var(--edge-field);
   pointer-events: none;
 }
-/* `translate`, which leaves a part's own `transform` in place. */
-@keyframes mv-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes mv-strip {
-  from {
-    opacity: 0;
-    translate: 0 -16px;
-  }
-}
-
 /* A view and the one that replaces it (components/Held.tsx): at rest neither has a box. */
 .held {
   display: contents;
@@ -110,6 +90,50 @@
 }
 .held.is-over .home-card:focus-within .home-shot {
   box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* A bar changing its size (components/barMove.ts): it is laid out as it will be, and an element of
+   its own draws its surface on the way there, with the strip of the names under that. */
+.is-moving.is-moving {
+  position: relative !important;
+  inset: auto !important;
+  isolation: isolate;
+  overflow: visible !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.is-moving,
+.is-settled,
+.is-settled * {
+  transition: none !important;
+}
+/* No stacking context of its own, so that the strip goes behind the bar. */
+.is-moving.is-moving-bar {
+  isolation: auto;
+  z-index: auto !important;
+}
+.is-moving-bar::before,
+.is-moving-bar > :is(.bar-surface, .bar-strip, .bar-gone)::before {
+  content: none !important;
+}
+:is(.bar-surface, .bar-strip, .bar-gone) {
+  position: absolute !important;
+  box-sizing: border-box;
+  margin: 0;
+  pointer-events: none;
+}
+.is-moving > :is(.bar-surface, .bar-strip) {
+  display: block;
+  z-index: -1;
+}
+.bar-gone {
+  top: 0;
+  left: 0;
+}
+.rv-dock.is-moving ~ .bar-float {
+  transition:
+    left var(--motion-move) var(--motion-ease),
+    bottom var(--motion-move) var(--motion-ease);
 }
 
 /* A surface on its way to its new box (components/travel.ts): what it holds is clipped by it. */

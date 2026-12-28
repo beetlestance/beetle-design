@@ -91,7 +91,7 @@ export function useBoardGlide(ref: RefObject<HTMLElement | null>, panels: string
   }, [ref, panels]);
 }
 
-export type Presence = 'panel' | 'rail' | 'dialog' | 'scrim' | 'card' | 'menu';
+export type Presence = 'panel' | 'rail' | 'dialog' | 'scrim' | 'card' | 'menu' | 'float';
 
 /** Where each comes from and goes to. */
 const AWAY: Record<Presence, string> = {
@@ -101,6 +101,8 @@ const AWAY: Record<Presence, string> = {
   scrim: 'none',
   card: 'translateY(4px)',
   menu: 'translateY(-4px) scale(0.98)',
+  // Behind the bottom bar, which it stands 8 px above.
+  float: 'translateY(calc(100% + 8px))',
 };
 
 /** What stands where it is may have a transform of its own, which a move is added to. */
@@ -109,13 +111,19 @@ function placed(node: Element) {
   return own === 'none' ? '' : own;
 }
 
-export function come(node: HTMLElement, kind: Presence, from = 0): void {
+/** Where one that was going has got to. */
+interface Taken {
+  opacity: number;
+  transform: string;
+}
+
+export function come(node: HTMLElement, kind: Presence, from?: Taken): void {
   if (atOnce()) return;
   const at = placed(node);
   const away = AWAY[kind] === 'none' ? at || 'none' : `${at} ${AWAY[kind]}`.trim();
   const coming = animate(
     node,
-    { opacity: [from, 1], transform: [from ? at || 'none' : away, at || 'none'] },
+    { opacity: [from?.opacity ?? 0, 1], transform: [from?.transform ?? away, at || 'none'] },
     { duration: seconds('move'), ease: EASE },
   );
   // Nothing of the move stays on it, to stand over its own styles.
@@ -144,16 +152,18 @@ export function go(copy: HTMLElement, kind: Presence, scrolled: number, whole: E
 }
 
 /** Opened again while it was going: the new one goes on from where the old one is. */
-function takeUp(kind: Presence): number {
+function takeUp(kind: Presence): Taken | undefined {
   const leaving = document.querySelector<HTMLElement>(`[data-leaving='${kind}']`);
-  if (!leaving) return 0;
-  const from = Number(getComputedStyle(leaving).opacity);
+  if (!leaving) return undefined;
+  const { opacity, transform } = getComputedStyle(leaving);
   leaving.remove();
-  return from;
+  return { opacity: Number(opacity), transform };
 }
 
 /* One taken off in the same draw as another of its kind is put on was swapped, not closed. */
 const goings = new Map<Presence, HTMLElement>();
+/** Where the last one of the bars above the bottom bar stood: one that takes its place goes on from it. */
+let floated: DOMRect | undefined;
 const PANELS: readonly Presence[] = ['panel', 'rail'];
 
 function leave(node: HTMLElement, kind: Presence) {
@@ -161,12 +171,25 @@ function leave(node: HTMLElement, kind: Presence) {
   const copy = node.cloneNode(true) as HTMLElement;
   const scrolled = node.scrollTop;
   const parent = node.parentElement;
+  if (kind === 'float') {
+    // It keeps its place on the page, whatever the bar under it does.
+    floated = node.getBoundingClientRect();
+    const { left, top, width } = floated;
+    Object.assign(copy.style, {
+      position: 'fixed',
+      left: `${left}px`,
+      top: `${top}px`,
+      bottom: 'auto',
+      width: `${width}px`,
+    });
+  }
   goings.set(kind, node);
   // Effects also run again with the node left where it is.
   queueMicrotask(() => {
     const swapped = goings.get(kind) !== node;
     if (!swapped) goings.delete(kind);
     if (swapped || node.isConnected || !moves) return;
+    if (kind === 'float' && !parent?.isConnected) return;
     // In its old parent, where its styles still find it; on the page when that went too.
     (parent?.isConnected ? parent : document.body).append(copy);
     go(copy, kind, scrolled);
@@ -180,14 +203,9 @@ export function useComeAndGo(ref: RefObject<HTMLElement | null>, kind: Presence,
     const node = ref.current;
     if (!node) return undefined;
     const swapped = goings.delete(kind);
+    if (swapped && kind === 'float' && floated && !atOnce())
+      travel(node, floated, { duration: seconds('move'), ease: EASE });
     if (!swapped && (!PANELS.includes(kind) || shifting())) come(node, kind, takeUp(kind));
     return () => leave(node, kind);
   }, [ref, kind, there]);
-}
-
-/** Show labels was turned on: the strip comes out, this once, not on every bar drawn later. */
-export function labelsOpening(): void {
-  const root = document.documentElement;
-  root.dataset.opening = 'labels';
-  setTimeout(() => delete root.dataset.opening, 400);
 }

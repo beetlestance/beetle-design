@@ -1,12 +1,13 @@
 /* Compare with design: the design's page, live, and the implementation's screenshot at the same
-   width; beside each other, the screenshot alone, under a slider, or one fading over the other.
+   width; beside each other, the screenshot alone, under a handle, or one fading over the other.
    Without a screenshot the design stays, and what is missing is said beside it. A picture that stands
    by itself takes comments; two laid over each other take none. */
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Anchor, Hit, Rect } from '../../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, type Marks } from '../../design/FrameMarks.js';
 import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
 import { drawingOf, type Design, type Drawing } from '../../design/model.js';
+import { SwipeHandle } from '../compare/SwipeHandle.js';
 import type { Picture } from '../model.js';
 import type { DesignSide } from './useAgainst.js';
 import type { WithDesign } from './useWithDesign.js';
@@ -103,71 +104,15 @@ const Shot = ({ drawn, takes = false }: { drawn: Drawn; takes?: boolean }) => (
   </div>
 );
 
-const KEYS: Record<string, (at: number) => number> = {
-  ArrowLeft: (at) => at - 2,
-  ArrowDown: (at) => at - 2,
-  ArrowRight: (at) => at + 2,
-  ArrowUp: (at) => at + 2,
-  Home: () => 0,
-  End: () => 100,
-};
-
-const within = (at: number) => Math.max(0, Math.min(100, at));
-
-/** The design left of the handle, the screenshot right of it. The dock's slider moves the same line. */
-function Swipe({ drawn, comparing }: { drawn: Drawn; comparing: WithDesign }) {
-  const box = useRef<HTMLDivElement>(null);
-  const handle = useRef<HTMLDivElement>(null);
-  const at = comparing.swipe * 100;
-  const setAt = (next: number) => comparing.setSwipe(within(next) / 100);
-  const move = (event: PointerEvent) => {
-    const rect = box.current?.getBoundingClientRect();
-    if (rect?.width) setAt(((event.clientX - rect.left) / rect.width) * 100);
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = KEYS[event.key];
-    if (!step) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setAt(step(at));
-  };
+/** The design left of the handle, the screenshot right of it: the same swipe as between two versions. */
+function Swipe({ drawn, handle }: { drawn: Drawn; handle: WithDesign['handle'] }) {
   return (
-    <div ref={box} className="dz-fw" data-w={drawn.width} style={sizeOf(drawn)}>
+    <div className="dz-fw cmp-swipe" data-w={drawn.width} style={sizeOf(drawn)} {...handle.pointer}>
       <Page drawn={drawn} inert />
-      <div className="sd-over" style={{ clipPath: `inset(0 0 0 ${at}%)` }}>
+      <div className="sd-over" style={{ clipPath: `inset(0 0 0 ${handle.at}%)` }}>
         <Shot drawn={drawn} />
       </div>
-      <div
-        className="sd-catch"
-        onPointerDown={(event) => {
-          event.preventDefault();
-          event.currentTarget.setPointerCapture(event.pointerId);
-          handle.current?.focus();
-          move(event);
-        }}
-        onPointerMove={(event) => event.currentTarget.hasPointerCapture(event.pointerId) && move(event)}
-      />
-      <div
-        ref={handle}
-        className="sd-split"
-        style={{ left: `${at}%` }}
-        role="slider"
-        tabIndex={0}
-        aria-label="Design left of the line, implementation right of it"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(at)}
-        aria-valuetext={`${Math.round(at)} % design`}
-        onKeyDown={onKeyDown}
-      >
-        <span className="sd-knob" aria-hidden="true" />
-      </div>
-      <span className="sd-side" aria-hidden="true">
-        Design
-      </span>
-      <span className="sd-side is-right" aria-hidden="true">
-        Implementation
-      </span>
+      <SwipeHandle handle={handle} left="Design" right="Implementation" />
     </div>
   );
 }
@@ -232,7 +177,7 @@ export function AgainstStage(props: {
         <span className="sd-right">{implementationCaption}</span>
       </figcaption>
       {mode === 'swipe' ? (
-        <Swipe key={key} drawn={drawn} comparing={comparing} />
+        <Swipe key={key} drawn={drawn} handle={comparing.handle} />
       ) : (
         <div className="dz-fw" data-w={drawn.width} style={size}>
           <Page key={key} drawn={drawn} inert />
