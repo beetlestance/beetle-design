@@ -67,6 +67,10 @@ In order: the option, the environment (`BEETLE_DESIGN_URL`, `BEETLE_DESIGN_PROJE
 `.beetle-design` upwards (`{ server, project }`, written by `init`, and `folder` for [`sync`](#sync); one holding a token is refused),
 the installation last signed in to, the one that served the file.
 
+An address starts with `https://`. `http://` is taken only for this computer and for a name without a dot,
+such as `http://beetle-design-web:8080` from a pipeline on the same container network. A service account's
+provider token goes in `BEETLE_DESIGN_TOKEN` like any other.
+
 - **`login`** is the [MCP sign-in](security.md#mcp-sign-in-oauth-21): registration, PKCE and a return
   to a free port on `127.0.0.1`, with `state` and `iss` checked. The person picks the permissions; the
   token is an ordinary one named "Beetle Design command · MCP". The client id is kept, so signing in

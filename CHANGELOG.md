@@ -12,6 +12,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   runs in browsers without them. Marks slide, panels and the board move together, and menus, dialogs
   and the comment box open and close. The top bar and bottom bar change width without a move.
 - The Findings tab keeps its count while the next one is worked out.
+- `beetle-design` takes an `http://` address for a name without a dot, such as `http://beetle-design-web:8080`,
+  so a pipeline on the same container network can run `sync --dry-run`. Every other address still needs
+  `https://`.
 
 ## 0.88.0
 
