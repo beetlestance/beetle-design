@@ -16,6 +16,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   `!important`, repeated classes and rules, rules that match nothing, pasted pictures, pictures without a size,
   motion of positions, inline styles, text in HTML, needless wrappers and long files. Each is one line for a file
   or a screen, with the first places and what to do.
+- The sample design, Mossy, is laid out this way and looks the same. A new installation gets it; others keep
+  the sample they have. Its state with a comment open, which did not load, now shows a comment box.
 - `data-vars` gives styles sample numbers from the content, such as a card's position.
 - The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
 

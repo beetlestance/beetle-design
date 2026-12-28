@@ -1,0 +1,7 @@
+{
+  "profiles": ["ideal", "empty", "extreme"],
+  "states": [
+    { "id": "default" },
+    { "id": "menu-open", "open": "mnu/mn" }
+  ]
+}

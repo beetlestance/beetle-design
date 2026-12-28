@@ -2,7 +2,8 @@
 
 A design is a folder of small files. HTML holds structure, CSS holds looks, JSON holds words and
 data, and pictures are files. A state is a short record that says which of them to show. Every rule
-of the format, and what saving refuses, is in [designs](designs.md#screens-as-folders).
+of the format, and what saving refuses, is in [designs](designs.md#screens-as-folders). The
+sample every installation comes with, `backend/sample-design/`, is laid out this way.
 
 ```
 my-design/

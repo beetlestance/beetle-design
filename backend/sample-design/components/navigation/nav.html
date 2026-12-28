@@ -1,0 +1,70 @@
+<template>
+  <nav class="nav" data-id="n1" data-attr-aria-label="label">
+    <div class="brand" data-id="n2">
+      <span class="logo" data-id="c14"></span>
+      <span class="brand-name" data-id="8af" data-k="brand"></span>
+    </div>
+    <a class="nav-link" href="#" data-id="n3" data-nav="inbox" data-go="inbox" data-k="inbox"></a>
+    <a class="nav-link" href="#" data-id="n4" data-nav="today" data-k="today"></a>
+    <a class="nav-link" href="#" data-id="n5" data-nav="projects" data-k="projects"></a>
+    <a class="nav-link" href="#" data-id="n6" data-nav="settings" data-go="settings" data-k="settings"></a>
+  </nav>
+</template>
+<style>
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-3);
+    border-right: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-5);
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .logo {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+  }
+
+  .nav-link {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-mute);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .nav[data-prop-active="inbox"] [data-nav="inbox"],
+  .nav[data-prop-active="settings"] [data-nav="settings"] {
+    background: var(--color-chip);
+    color: var(--color-ink);
+  }
+
+  @media (max-width: 899px) {
+    .nav {
+      flex-direction: row;
+      align-items: center;
+      padding: var(--space-2) var(--space-3);
+      overflow-x: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .brand { padding: var(--space-1) var(--space-3); }
+  }
+
+  @media (max-width: 480px) {
+    .brand-name { display: none; }
+  }
+</style>

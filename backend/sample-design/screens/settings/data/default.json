@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "name": { "value": "Ada Moss" },
+    "email": { "value": "ada@mossy.example" },
+    "switches": [
+      { "label": "Daily summary", "on": true },
+      { "label": "Remind me the evening before", "on": true },
+      { "label": "Weekly review", "on": false },
+      { "label": "Sounds", "on": false }
+    ]
+  }
+}

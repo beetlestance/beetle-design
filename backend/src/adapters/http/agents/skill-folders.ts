@@ -151,7 +151,7 @@ asked, one at a time, in one \`edit_design\` with all of it:
 3. Move the screen's words to \`locales/en/<id>.json\` and its data to \`data/\`, and out of \`fixtures/\`.
 4. \`read_changes\`: a state that looks the same is not listed. Look at those that are.
 
-Read the installation's sample, project \`_design\`, for a bigger example when it is there
+Read the installation's sample, project \`_design\`, for a bigger example, when it is there and has \`layouts/\`
 (\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
 \`problems\`. With the files in a folder, \`beetle-design design create FOLDER --project PROJECT\` sends them as they are, and
 \`beetle-design design put assets/leaf.webp FILE\` puts one in place later. Over MCP a request is at most 1 MiB (6 MiB over

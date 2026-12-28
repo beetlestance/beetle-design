@@ -1,0 +1,19 @@
+<bd-use layout="app" data-id="a1">
+  <bd-slot name="nav">
+    <bd-use name="nav" data="nav" active="settings" data-id="bab"></bd-use>
+  </bd-slot>
+  <bd-slot name="main">
+    <main class="stack gap-4" data-id="m1">
+      <h1 data-id="s1" data-k="settings.title"></h1>
+      <section class="card pad row wraps gap-4" data-id="s2">
+        <bd-use name="avatar" data-id="s3"></bd-use>
+        <bd-use name="field" data="settings.name" data-id="s4"></bd-use>
+        <bd-use name="field" data="settings.email" data-id="s6"></bd-use>
+      </section>
+      <h2 data-id="s8" data-k="settings.notifications"></h2>
+      <ul class="list divided" data-id="s9" data-each="settings.switches">
+        <bd-use name="setting-row" data-id="t1"></bd-use>
+      </ul>
+    </main>
+  </bd-slot>
+</bd-use>
