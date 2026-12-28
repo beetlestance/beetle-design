@@ -13,11 +13,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, type Location } from 'react-router-dom';
-import { drawn } from './drawn.js';
+import { CAP, drawn } from './drawn.js';
 import { glide } from './glide.js';
-
-/** The longest the old view stays. */
-const CAP = 1200;
 
 /** True in a view that is on its way out: it takes no shortcut. */
 export const Leaving = createContext(false);
