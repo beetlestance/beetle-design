@@ -1,10 +1,12 @@
 /* Compare: an earlier version and the one on screen, live side by side, between the screens and the
    right panel. Choosing a change shows its screen and state and outlines the element in both. */
 import type { ReactNode } from 'react';
+import { isStacked } from '../../components/arrangement.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { ChangedRegions } from './ChangedRegions.js';
-import { CompareFigure } from './CompareFigure.js';
+import { CompareFigure, type Taking } from './CompareFigure.js';
+import { laidOver, modesOff } from './compareModes.js';
 import { CompareButton } from './CompareButton.js';
 import { stopComparing } from './AgainstPick.js';
 import { liveModes, nextMode, shownMode, type LiveWay } from '../review/compare/modes.js';
@@ -24,12 +26,8 @@ import type { ReadyWorkspace } from './workspace.js';
 
 const GAP = 24;
 
-/** Two versions side by side are only looked at. */
-export const COMPARING = {
-  comment: { name: 'Comment: not in Compare', why: 'Stop comparing to comment' },
-  inspect: { name: 'Inspect: not in Compare', why: 'Stop comparing to inspect' },
-  play: { name: 'Play: not in Compare', why: 'Stop comparing to play' },
-};
+/** Between two pages one above the other. */
+const STACKED_GAP = 12;
 
 /** At the end of After's caption, once both pages are measured. */
 function foundBy({ looks, files }: Changes): ReactNode {
@@ -65,6 +63,10 @@ interface PairProps {
   look: ReturnType<typeof lookOf>;
   way: LiveWay;
   fit: ReturnType<typeof useFit>;
+  /** Before above After, each as wide as the stage. */
+  stacked: boolean;
+  /** After's comments. */
+  taking: Taking;
   zoom: BoardZoom;
   chrome: StageChrome;
   /** The right panel is open. */
@@ -73,7 +75,9 @@ interface PairProps {
 
 /** Side by side, or After alone; Before is then still drawn, for what differs to be measured. */
 function Figures(props: PairProps) {
-  const { screen, changes, look, way, fit, zoom } = props;
+  const { screen, changes, look, way, fit, stacked, taking, zoom } = props;
+  // Stacked, a page takes the width whatever its height: the stage scrolls.
+  const scale = zoom.scaleOf(stacked ? { ...fit, scale: Math.min(1, fit.wide) } : fit);
   const figure = (label: 'Before' | 'After') => {
     const { id, name, ...side } = sideOf(props, label);
     return (
@@ -84,14 +88,15 @@ function Figures(props: PairProps) {
         title={`${name} · ${screen.title} · ${stateName(changes.state.id)}`}
         note={label === 'After' ? foundBy(changes) : undefined}
         viewport={look.viewport}
-        scale={zoom.scaleOf(fit)}
+        scale={scale}
+        taking={label === 'After' ? taking : undefined}
       />
     );
   };
   const alone = way === 'alone';
   return (
     <div className="dz-fit" ref={fit.ref}>
-      <div className="dz-pair" style={{ gap: GAP }}>
+      <div className={stacked ? 'dz-pair is-stacked' : 'dz-pair'} style={{ gap: stacked ? STACKED_GAP : GAP }}>
         {!alone && figure('Before')}
         {figure('After')}
         {alone && (
@@ -105,17 +110,16 @@ function Figures(props: PairProps) {
 }
 
 function Pair(props: PairProps) {
-  const { workspace, screen, changes, look, way, zoom, chrome, talk } = props;
-  const overlaid = way === 'swipe' || way === 'diff';
+  const { workspace, screen, changes, look, way, stacked, zoom, chrome, talk } = props;
   return (
     <main
       id="design-main"
       ref={zoom.rootRef}
-      className={`rv-main dz-stage is-compare ${chrome.classOf(talk, zoom.panned)}`}
+      className={`rv-main dz-stage is-compare ${chrome.classOf(talk, zoom.panned || stacked)}`}
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: compare ${screen.title}`}</h1>
-      {changes.before && !overlaid && <Figures {...props} />}
-      {changes.before && overlaid && (
+      {changes.before && !laidOver(way) && <Figures {...props} />}
+      {(way === 'swipe' || way === 'diff') && changes.before && (
         <LiveOverlay
           key={`${screen.id} ${way}`}
           way={way}
@@ -161,8 +165,9 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const { viewport } = look;
   const changes = useChanges(workspace, screen, against);
   const { options, way, pick } = useWays(workspace, screen, against, changes);
-  // Side by side, two pages share the width.
-  const across = way === 'beside' ? 2 : 1;
+  // Side by side, two pages share the width; below a desktop they stand one above the other.
+  const stacked = way === 'beside' && isStacked();
+  const across = way === 'beside' && !stacked ? 2 : 1;
   const fit = useFit(viewport.width, viewport.height, across, GAP);
   const stop = () => change(stopComparing(params));
   // Held here, so that Approve goes on to the next with the panel away too.
@@ -173,14 +178,15 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
     // No change in the files is chosen any more, so that the state picked is the one drawn.
     onPick: (state) => change({ state: state.id, sel: 'none' }),
   });
-  const side = useCompareSide(workspace, screen, changes);
+  const side = useCompareSide(workspace, screen, changes, way);
   const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);
   const chrome = useStageChrome();
   useReviewKeys({
     ...zoom.keys,
     j: () => changes.step(1),
     k: () => changes.step(-1),
-    Escape: stop,
+    // The comment box first, then Compare.
+    Escape: side.closeDraft ?? stop,
   });
   return (
     <>
@@ -193,7 +199,11 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
       >
         {side.talk}
       </DesignTop>
-      <Pair {...{ workspace, screen, against, changes, look, way, fit, zoom, chrome }} talk={side.open} />
+      <Pair
+        {...{ workspace, screen, against, changes, look, way, fit, stacked, zoom, chrome }}
+        taking={side.taking}
+        talk={side.open}
+      />
       {chrome.shown && <DesignRailOf workspace={workspace} list={list} goneOpen={side.goneOpen} onGone={side.onGone} />}
       {side.panels}
       <StageBar
@@ -210,7 +220,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
             ways={<WayTray {...{ options, way }} onPick={pick} />}
           />
         }
-        play={{ mode: 'comment', onMode: () => undefined, off: COMPARING }}
+        play={{ mode: 'comment', onMode: () => undefined, off: modesOff(way) }}
       />
     </>
   );

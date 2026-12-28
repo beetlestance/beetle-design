@@ -606,7 +606,10 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   what the pages draw differently (**Changed · N regions**). The right
   panel has a third tab, **Changes** (`panel=changes`), only while comparing and on view when
   comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
-  state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
+  state on view, and the panel's foot approves it. A press on After, or `c`, comments as in Review: on the design, at the
+  newer version and the state on view, whose pins stand on After. Before is only looked at, and
+  Inspect and Play are off and say why. Below 1240 px the two pages stand one above the other, each as
+  wide as the stage, which scrolls; a comment chosen in the list is scrolled to.
   Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
   **Looks different** stands first, then **Changed in the files**, which lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
@@ -623,7 +626,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   drawn out of sight so that what looks different is measured.
 - **Compare a component or a sheet**: the same two sides, with **Changes** as a third tab beside
   Uses and Comments, on view when comparing starts. It lists **Looks different** alone. The two
-  boards are matched kind by kind, by component and variant (`boardLooks.ts`): the board's own cells,
+  boxes are as high as the taller drawing, not the stage: each shows that part of its page
+  (`boxed`, `ComponentStage.tsx`). The two boards are matched kind by kind, by component and variant (`boardLooks.ts`): the board's own cells,
   headings and names are not counted, and each drawing is measured from its own corner, so a kind
   that only moved is not listed. On a sheet the lines stand under their component's name. A line
   outlines the element on both sides and scrolls the stage to it; `j` and `k` step through the lines
@@ -667,8 +671,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
 ### Comment, Inspect and Play
 
 The bar's last group says what a press on the page does (`components/Modes.tsx`), on a design's
-Review and on screenshots, where Inspect and Play are off and say why. Comparing versions, all three
-are off; a variant alone has no Inspect. With a [component](#components-in-review) or a
+Review and on screenshots, where Inspect and Play are off and say why. Comparing versions,
+Inspect and Play are off, and Comment works on After; a variant alone has no Inspect. With a [component](#components-in-review) or a
 [Stylesheet page](#stylesheet) on the stage, Play is off and Inspect works.
 
 - **Comment** (`c`, the default): a press pins a comment.
@@ -757,7 +761,9 @@ Swipe and Difference lay one live page over another in one page area at one scal
 focus over today's design (with today's design in focus, the first shown; with none, off with the
 reason). Swipe has Review's handle and its keys (`review/compare/SwipeHandle.tsx`); the earlier side
 is on its left. Difference blends the two pages, so that what is the same is black and the rest is
-brightened. Neither page takes the pointer or scrolls, and Comment, Inspect and Play are off.
+brightened. Neither page takes the pointer or scrolls, so Comment is off as well as
+Inspect and Play. Between versions it says to use Beside or Alone, and no pins show; the box of a
+comment begun closes, and is back at its place, empty, with one of those.
 
 ### Compare on variants
 

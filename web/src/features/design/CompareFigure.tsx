@@ -1,11 +1,13 @@
 /* One side of a live comparison: a design's page with the selected element outlined, and the
    figure Compare stands it in. */
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import type { Anchor, Measured, Rect } from '../../../frame/protocol.js';
+import type { Anchor, Hit, Measured, Rect } from '../../../frame/protocol.js';
+import { anchorKey } from '../../../frame/protocol.js';
 import { Message } from '../../components/Message.js';
-import { FrameMarks } from './FrameMarks.js';
+import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, type Design, type Drawing, type Look } from './model.js';
+import { useReveal } from './SheetHeads.js';
 
 /** Why a side has no page: a screen the version lacks is said in the page's place. */
 function Failed({ reason, absent }: { reason: string | null; absent: boolean }) {
@@ -22,6 +24,17 @@ function Failed({ reason, absent }: { reason: string | null; absent: boolean }) 
   );
 }
 
+/** After's comments: their pins, and a press that starts one. */
+export interface Taking {
+  /** A press names the element under it. */
+  pin: boolean;
+  marks: Marks | undefined;
+  onPick: (hit: Hit | null) => void;
+  onSelect: (comment: string) => void;
+  /** Asks for the elements a comment can name, while one is being written. */
+  onElements: ((anchors: Anchor[]) => void) | undefined;
+}
+
 export interface ComparedSide {
   design: Design;
   look: Look | undefined;
@@ -29,6 +42,8 @@ export interface ComparedSide {
   /** Names what is compared; it comes back with how the page is drawn, undefined when it cannot be. */
   combo?: string | undefined;
   onLook?: ((elements: Measured[] | undefined, combo: string) => void) | undefined;
+  /** Undefined where the page is only looked at. */
+  taking?: Taking | undefined;
 }
 
 type Viewport = Design['file']['viewports'][number];
@@ -36,21 +51,39 @@ type Viewport = Design['file']['viewports'][number];
 const failureOf = (drawing: Drawing, result: FrameResult | undefined) =>
   !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
 
+const drawnOf = ({ design, look, taking }: ComparedSide): Drawing =>
+  look
+    ? drawingOf(design, { ...look, pin: taking?.pin ?? false })
+    : { ok: false, reason: 'This screen is not in this version' };
+
+/** The chosen change's outline, with the comments' pins where the page takes them. */
+const marksOf = ({ anchor, taking }: ComparedSide): Marks => {
+  const { boxes, ...marks } = taking?.marks ?? { pins: [], draft: undefined, boxes: [] };
+  return { ...marks, boxes: anchor ? [...boxes, anchor] : boxes };
+};
+
+/** Brings a comment chosen in the list into view, where After is below or beside what shows. */
+function useChosenComment({ pins }: Marks, rects: Record<string, Rect[]>) {
+  const chosen = pins.find((p) => p.selected);
+  return useReveal(chosen?.comment, chosen !== undefined && !!rects[anchorKey(chosen)]?.length);
+}
+
 /** The live page, its outline, and why there is none. `inert`: deaf to the pointer and out of the
     tab order, for a page laid over another. */
 export function ComparedPage(
   props: ComparedSide & { viewport: Viewport; scale: number; title: string; inert?: boolean },
 ) {
-  const { design, look, viewport, scale, anchor, combo = '', onLook, title, inert = false } = props;
+  const { look, viewport, scale, combo = '', onLook, title, inert = false, taking } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
-  const drawing = look ? drawingOf(design, look) : { ok: false as const, reason: 'This screen is not in this version' };
+  const drawing = drawnOf(props);
   const failed = failureOf(drawing, result);
   const broken = useEffectEvent(() => onLook?.(undefined, combo));
   useEffect(() => {
     if (failed !== undefined) broken();
   }, [failed, combo]);
-  const boxes = anchor ? [anchor] : [];
+  const marks = marksOf(props);
+  const over = useChosenComment(marks, rects);
   return (
     <>
       {drawing.ok && (
@@ -63,20 +96,23 @@ export function ComparedPage(
           still
           inert={inert}
           onResult={setResult}
-          anchors={boxes}
+          anchors={anchorsOf(marks)}
           onRects={setRects}
           onMeasured={onLook}
+          onPick={taking?.onPick}
+          onElements={taking?.onElements}
           look={combo}
         />
       )}
       {drawing.ok && (
-        <FrameMarks
-          marks={{ pins: [], draft: undefined, boxes }}
-          rects={rects}
-          scale={scale}
-          width={viewport.width}
-          height={viewport.height}
-        />
+        <div ref={over}>
+          <FrameMarks
+            {...{ marks, rects, scale }}
+            onSelect={taking?.onSelect}
+            width={viewport.width}
+            height={viewport.height}
+          />
+        </div>
       )}
       {failed !== undefined && <Failed reason={failed} absent={!look} />}
     </>

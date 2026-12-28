@@ -7,3 +7,6 @@
    numbers: (width >= 1240px), (width < 1240px), (width < 1000px). */
 export const WIDE_FROM = 1240;
 export const MEDIUM_FROM = 1000;
+
+/** Below the wide arrangement two pages compared stand one above the other, as the stylesheets do. */
+export const isStacked = () => window.matchMedia(`(max-width: ${WIDE_FROM - 0.02}px)`).matches;
