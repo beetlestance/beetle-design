@@ -3,9 +3,15 @@
 import { addressPattern } from '@beetle-design/contracts/address';
 import { anchorFor, finder, outerNamed, rowIndex } from './address.js';
 import { anchorKey, type Anchor, type Hit, type Rect, type Revealed } from './protocol.js';
-import { seenRects } from './visible.js';
+import { seenRects, type SeenRect } from './visible.js';
 
 const visible = (r: DOMRect) => r.width > 0 && r.height > 0;
+
+const tenth = (n: number) => Math.round(n * 10) / 10;
+const short = ({ x, y, w, h }: Rect): Rect => ({ x: tenth(x), y: tenth(y), w: tenth(w), h: tenth(h) });
+/** Marks travel in one response header, which a proxy may hold to 4 KiB: 32 rects, each with what is
+    seen of it, fit in tenths of a pixel. */
+const brief = ({ seen, ...whole }: SeenRect): SeenRect => ({ ...short(whole), ...(seen && { seen: short(seen) }) });
 
 export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, Rect[]> {
   const find = finder(document.body, screenPath);
@@ -56,7 +62,7 @@ export function focusPart(screenPath: string, anchor: Revealed) {
   bring(first, 'instant');
   const after = first.getBoundingClientRect();
   // Told after the scroll, so what is seen is what the picture shows.
-  return { rects: seenRects(targets), scrolled: before.left !== after.left || before.top !== after.top };
+  return { rects: seenRects(targets).map(brief), scrolled: before.left !== after.left || before.top !== after.top };
 }
 
 /** The element's address when it names that element alone: not a list's copy. */
