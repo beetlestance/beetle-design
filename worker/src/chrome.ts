@@ -165,23 +165,13 @@ function operations(call: ReturnType<typeof driverCall>) {
     return result as Awaited<ReturnType<(typeof Driver)[K]>>;
   }
 
-  // Coverage and a drawing can share the driver. Keep selection and its
-  // dependent read together even when requests refer to different versions.
-  let inputs = Promise.resolve();
-  function read<K extends 'stamp' | 'coverage' | 'content'>(
+  async function read<K extends 'stamp' | 'coverage' | 'content'>(
     data: Parameters<typeof Driver.select>[0],
     method: K,
     ...args: Parameters<(typeof Driver)[K]>
   ) {
-    const result = inputs.then(async () => {
-      await inspect('select', data);
-      return inspect(method, ...args);
-    });
-    inputs = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
+    await inspect('select', data);
+    return inspect(method, ...args);
   }
   return { inspect, read };
 }

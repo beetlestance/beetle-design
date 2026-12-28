@@ -15,17 +15,17 @@ const driver = readFileSync(new URL('./driver.js', import.meta.url), 'utf8');
 const fonts = readFileSync(process.env.FONT_MANIFEST ?? '/app/fonts.sha256', 'utf8');
 process.umask(0o077);
 const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
-// Drawings own a page through capture. Coverage reads the first driver's
-// inputs without touching its drawing. Comparison and shutdown own both pages.
-type Page = 'current' | 'secondary' | 'both' | 'inputs';
+// Even input reads need an idle page: Chromium can block its driver while
+// the drawing's frame is busy. Comparison and shutdown own both pages.
+type Page = 'current' | 'secondary' | 'both';
 type Request = Page | 'either';
 type Turn = { scope: string; page: Request; start: (page: Page) => void };
 const pending: Turn[] = [];
 const running = new Set<Page>();
 let runningScope: string | undefined;
 let retire = false;
-// Let at most two short requests pass the oldest waiting turn. Never
-// cross a project boundary, including the empty scope used for shutdown.
+// After two priority requests, run the oldest eligible turn. Only use spare
+// capacity before a waiting comparison or project change.
 let passed = 0;
 function nextTurn() {
   if (running.has('both') || running.size === 2) return -1;
@@ -41,7 +41,7 @@ function nextTurn() {
 function interactive(scope: string) {
   for (const [index, turn] of pending.entries()) {
     if (turn.scope !== scope) break;
-    if (turn.page === 'either' || (turn.page === 'inputs' && !running.has('inputs'))) return index;
+    if (turn.page === 'either') return index;
   }
   return -1;
 }
@@ -50,8 +50,7 @@ function ordinary(scope: string) {
   if (!running.size) return 0;
   for (const [index, turn] of pending.entries()) {
     if (turn.scope !== scope || turn.page === 'both') break;
-    if (turn.page === 'either' || turn.page === 'inputs') return -1;
-    if (!running.has(turn.page)) return index;
+    if (turn.page === 'either' || !running.has(turn.page)) return index;
   }
   return -1;
 }
@@ -72,7 +71,7 @@ function advance() {
     runningScope = next.scope;
     clearTimeout(idle);
     if (index === 0) passed = 0;
-    else if (next.page === 'either' || next.page === 'inputs') passed++;
+    else if (next.page === 'either' && passed < 2) passed++;
     const page = reserve(next.page);
     running.add(page);
     next.start(page);
@@ -218,8 +217,7 @@ function aboutOf([kind, version, query, project]: unknown[]) {
 
 function pageFor([kind, , query]: unknown[]): Request {
   const operation = (query as { kind?: unknown } | null)?.kind;
-  if (kind === 'preview') return 'either';
-  if (kind === 'analysis' && operation === 'coverage') return 'inputs';
+  if (kind === 'preview' || (kind === 'analysis' && operation === 'coverage')) return 'either';
   if (kind === 'analysis') return operation === 'break' ? 'secondary' : 'current';
   return kind === 'sweep' ? 'current' : 'both';
 }

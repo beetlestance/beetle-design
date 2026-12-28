@@ -312,13 +312,13 @@ Each version sends components, CSS, tokens and schema to the driver once. Chromi
 separate browser contexts for the two sides. Each page keeps its version's shared inputs.
 
 Between comparison steps the second page serves Break UI while the first runs
-individual Checks and Styles in use. An uncached preview can take either free page.
-Coverage reads the first driver's design inputs without opening another page or
-touching the drawing. Each driver serializes version selection with the read that
-uses it. Coverage gets the stamp and opening targets in one call. A coverage read
-counts toward the two concurrent jobs. At most two coverage or preview requests
-can pass the oldest waiting job within the same project. Each drawing keeps its
-page through measurement or capture.
+individual Checks and Styles in use. Coverage and uncached previews reserve
+either idle page. A busy frame can block even a read of its driver's inputs.
+Coverage gets the stamp and opening targets in one call. After two priority
+requests pass a waiting job, the oldest eligible job runs first. A request can
+still use a spare page while the oldest job needs the busy page. This fallback
+stops at a waiting comparison or project change. A reservation lasts through
+the final read, measurement or capture.
 A comparison or a project change waits for both pages to finish. A failed operation retires the browser once both pages are free. Concurrent
 jobs share the container CPU and memory counters, so their readings overlap.
 The worker allows a Checks call the same 30 seconds as its frame. Other browser

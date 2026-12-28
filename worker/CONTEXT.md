@@ -4,7 +4,7 @@ One job per Unix socket connection. The backend owns scheduling, access, version
 result persistence and live events. The worker has no database credentials or IP network.
 It uses the shared contracts and the public renderer entry in web.
 
-- `src/main.ts` owns the socket, project scope, page scheduling and lazy browser lifetime. Coverage can share the first driver with a drawing. Cold previews use either available page within the project and resource budget. A comparison reserves both pages.
+- `src/main.ts` owns the socket, project scope, page scheduling and lazy browser lifetime. Coverage and cold previews reserve either idle page within the project and resource budget. A comparison reserves both pages.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
 - `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
@@ -15,7 +15,7 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.
 - `src/thumbnails.ts` keeps the byte-limited SQLite address index and scaled PNGs.
-- `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a separate page and browser context for each side of a comparison. Each driver serializes design selection with its input read.
+- `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a separate page and browser context for each side of a comparison. A page reservation covers design selection and its input read.
 - `src/meter.ts` times the parts of each job and logs them ([what they mean](../docs/system/services.md#where-a-job-spends-its-time)).
 - `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.
 - `../tools/build-worker.ts` bundles the Node entry and the offline driver into dist/worker.
