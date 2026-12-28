@@ -18,6 +18,7 @@ import './styles/menu.css';
 import './styles/message.css';
 import './styles/uploads.css';
 import './styles/styles-in-use.css';
+import './styles/motion.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

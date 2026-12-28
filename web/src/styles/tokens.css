@@ -33,6 +33,12 @@
   --radius-4: 4px;
   --radius-6: 6px;
   --pill: 999px;
+  /* Motion (design v30): colour, a mark, what opens, and a surface that changes size. */
+  --motion-fast: 100ms;
+  --motion-short: 150ms;
+  --motion-move: 200ms;
+  --motion-grow: 280ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --edge: 16px;
   /* Type: six sizes and two weights (design v7). */
   --font-size-11: 11px;

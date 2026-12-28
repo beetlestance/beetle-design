@@ -1,6 +1,7 @@
 /* The Changes tab of the right panel while comparing with an earlier version: what looks different
    on the state on view, then what differs in the files. */
 import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
@@ -125,7 +126,7 @@ export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; chil
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={onClose}
+          onClick={() => moved(onClose)}
           {...tip('Close the panel')}
         >
           <span aria-hidden="true">×</span>

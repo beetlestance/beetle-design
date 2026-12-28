@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { tip } from './HoverLabel.js';
 import { Icon, type IconName } from './Icon.js';
+import { moved } from './motion.js';
 import { ShortLabel } from './ShortLabel.js';
 
 export interface Choice {
@@ -35,7 +36,7 @@ export function Segment(props: { label: string; choices: Choice[]; tray?: boolea
           aria-pressed={c.pressed}
           aria-disabled={c.why === undefined ? undefined : true}
           disabled={c.disabled}
-          onClick={() => c.why === undefined && c.onPick()}
+          onClick={() => c.why === undefined && (c.pressed ? c.onPick() : moved(c.onPick))}
         >
           {c.icon ? <Icon name={c.icon} /> : c.label}
           {(c.icon || c.short) && <ShortLabel text={c.short ?? c.label} />}

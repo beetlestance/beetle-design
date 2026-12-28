@@ -11,6 +11,7 @@ import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { InspectOverlay } from './InspectOverlay.js';
 import { frameLinks, type Inspecting } from './useInspect.js';
 import { partName } from './partName.js';
+import { PlayRings } from './PlayRings.js';
 import type { Play } from './usePlay.js';
 import { replayOf } from './moves.js';
 import { drawingOf, stateName, type Design, type Drawing, type Look } from './model.js';
@@ -32,15 +33,26 @@ interface On {
 
 const UNDER: Record<Condition, string> = { text200: 'Text at 200 %', rtl: 'Right to left' };
 
+/** What the caption ends in while the page runs: the flow's goal, and that the place is not drawn for
+    the one viewed as. */
+function runningSaid(play: Play | undefined): string {
+  const goal = play?.guide.goal;
+  const words = ['Running', goal && `Goal: ${goal}`, play?.notDrawn];
+  return words
+    .filter(Boolean)
+    .map((word) => ` · ${word}`)
+    .join('');
+}
+
 /** With content that is not the design's own, the plain state goes without saying. */
 function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [], play }: On): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
-  const running = look.run ? ['Running', play?.notDrawn].filter(Boolean).map((word) => ` · ${word}`) : [];
+  const running = look.run ? runningSaid(play) : '';
   const size = sizeSaid(viewport.label, viewport.width);
   const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
   const on = [...(said === undefined ? [] : [said]), ...conditions.map((c) => UNDER[c])];
   const parts = [look.screen.title, ...state, ...on, skin, size];
-  return `${parts.join(' · ')}${running.join('')}`;
+  return `${parts.join(' · ')}${running}`;
 }
 
 /** What the caption says of the version on screen; a project with no screenshots says which side
@@ -117,6 +129,7 @@ function anchorsIn(
 /** What the frame is given for Play, before Inspect's own. */
 const playLinks = (props: { play: Play; look: Look; onEscape: (() => void) | undefined }, design: Design) => ({
   play: props.play,
+  guide: props.play.guide.frame,
   replay: replayOf(design, props.play, props.look),
   onEscape: props.onEscape,
 });
@@ -217,6 +230,7 @@ export function ReviewStage(props: {
               onElements={onElements}
             />
           )}
+          <PlayRings rings={props.play.guide.rings} scale={scale} />
           {drawing.ok && marks && <FrameMarks {...{ marks, rects, scale, onSelect }} {...sizeOf(viewport)} />}
           {drawing.ok && inspect && (
             <InspectOverlay

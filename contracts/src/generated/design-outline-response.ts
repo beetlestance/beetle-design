@@ -395,6 +395,15 @@ export const designOutlineResponseSchema = {
             "type": "string",
             "description": "A screen, or screen.state."
           },
+          "goal": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "link": {
             "type": "string",
             "description": "The address that plays it, also on a phone; signing in is needed."

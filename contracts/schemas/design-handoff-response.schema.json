@@ -569,7 +569,9 @@
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
-          "start": { "type": "string" }
+          "start": { "type": "string" },
+          "goal": { "type": "string" },
+          "steps": { "type": "array", "items": { "type": "string" } }
         }
       },
       "description": "The flows of flows.json that start on a screen of this handoff."

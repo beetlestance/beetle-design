@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.87.0
+
+- A flow can name its goal and the places it goes through (`goal` and `steps` in `flows.json`). Play then shows the
+  goal, how far along you are and **Show me** (`n`), which rings the control that leads on, and says Done at the end. A
+  press that leads nowhere briefly rings everything that can be pressed. Nothing is blocked.
+- While states open, Checks shows **Retry now** at the right of the line that says which screen did
+  not open, and no longer counts combinations processed beneath it. The changing line is announced to
+  screen readers.
+- Every dialog closes with the same small ×.
+- Changes move instead of jumping. The chosen tab or switch slides to its new place; menus, dialogs
+  and the comment box open from where they belong and leave faster; the side panel slides in and out;
+  the bars and the left panel grow or shrink to their new size; hover colours ease. Nothing moves with
+  reduced motion, keyboard shortcuts switch at once, and browsers without view transitions just switch.
+
 ## 0.86.0
 
 - Checks finish much sooner. On a design of 345 states a first run took 10 minutes instead of 31,

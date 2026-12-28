@@ -33,6 +33,10 @@ export interface Flow {
   name: string;
   /** A screen, or screen.state. */
   start: string;
+  /** What playing it is for, in a few words. */
+  goal?: string | undefined;
+  /** The places it goes through, the start first. */
+  steps?: readonly string[] | undefined;
 }
 
 /** Someone Play can be viewed as: flows.json. */

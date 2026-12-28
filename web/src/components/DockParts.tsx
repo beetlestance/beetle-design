@@ -2,6 +2,7 @@
    is nothing to compare with. */
 import { tip } from './HoverLabel.js';
 import { Icon, type IconName, viewportIcon } from './Icon.js';
+import { moved } from './motion.js';
 import { Segment } from './Segment.js';
 import { ShortLabel } from './ShortLabel.js';
 
@@ -31,7 +32,7 @@ export function PanelButton({ shown, onToggle }: { shown: boolean | undefined; o
       aria-label="Side panel"
       aria-pressed={shown}
       {...tip(shown ? 'Hide the side panel' : 'Show the side panel')}
-      onClick={onToggle}
+      onClick={() => moved(onToggle)}
     >
       <Icon name="panel" />
       <ShortLabel text="Side panel" />

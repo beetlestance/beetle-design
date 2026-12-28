@@ -120,7 +120,7 @@ function rectWith(r: DOMRect, { left, top, right, bottom }: Area): SeenRect {
 }
 
 /** Each element's rect with what is seen of it, in one pass; none for one that is not drawn. */
-function seenRectsIn() {
+export function seenRectsIn() {
   const seen = seenIn();
   return (elements: Element[]): SeenRect[] =>
     elements.flatMap((el) => {
