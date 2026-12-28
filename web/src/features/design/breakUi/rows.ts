@@ -24,8 +24,10 @@ export function useRows({ project, design }: ReadyWorkspace): Row[] {
   return useMemo(() => {
     const sorting: Sorting = { entries: data?.sorted ?? NONE, comments: data?.comments ?? NONE };
     return design.screens
-      .map((screen) => ({ screen, result: results.get(screen.id) as ScreenResult }))
-      .filter((r) => r.result.fields > 0)
+      .flatMap((screen) => {
+        const result = results.get(screen.id);
+        return result && result.fields > 0 ? [{ screen, result }] : [];
+      })
       .map((r) => ({ ...r, left: unsorted(worstFirst(r.result.findings), r.screen.id, sorting) }));
   }, [design, results, data]);
 }

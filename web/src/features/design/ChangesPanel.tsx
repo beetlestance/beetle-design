@@ -1,7 +1,8 @@
 /* The Changes tab of the right panel while comparing with an earlier version: what looks different
    on the state on view, then what differs in the files. */
 import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { moved } from '../../components/motion.js';
+import { SidePanel } from '../../components/SidePanel.js';
+import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
@@ -119,14 +120,14 @@ function quietLine({ files, looks, before }: Changes): string | undefined {
 export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; children: ReactNode }) {
   const { tabs, onClose, children } = props;
   return (
-    <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
+    <SidePanel className="rv-comments dz-comments dz-changes" aria-label="Changes">
       <div className="thread-head">
         {tabs}
         <button
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => moved(onClose)}
+          onClick={() => shift(onClose)}
           {...tip('Close the panel')}
         >
           <span aria-hidden="true">×</span>
@@ -134,7 +135,7 @@ export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; chil
       </div>
       {children}
       <ApproveFoot />
-    </section>
+    </SidePanel>
   );
 }
 

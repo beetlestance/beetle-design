@@ -2,7 +2,7 @@
    screen's result, which changes as it goes. One screen runs at a time; the
    others wait. A result is under the stamp of what it came from, so a later version whose screen is
    the same has it too, and it is kept (../results.ts). */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Schema } from '@beetle-design/contracts';
 import type { Condition } from '../../../../frame/protocol.js';
 import type { Design, ScreenDef } from '../model.js';
@@ -174,6 +174,34 @@ function contentOf(design: Design, screen: ScreenDef): ScreenContent {
   return found;
 }
 
+const worked = (design: Design) => design.screens.every((screen) => contents.get(design)?.has(screen.id));
+
+/** When the browser has nothing else to do; without that call, a moment later. */
+const whenIdle = (run: () => void) =>
+  window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 4000 }) : window.setTimeout(run, 200);
+const cancelIdle = (handle: number) =>
+  window.cancelIdleCallback ? window.cancelIdleCallback(handle) : window.clearTimeout(handle);
+
+/** Works out what every screen shows, a screen at a time, so that no press waits for all of them;
+    true once it has. `now` where it is waited for, else as the browser finds time. */
+export function useContents(design: Design | undefined, now = false): boolean {
+  const [done, setDone] = useState<Design>();
+  useEffect(() => {
+    if (!design) return undefined;
+    const later = now ? (run: () => void) => window.setTimeout(run) : whenIdle;
+    let handle: number;
+    const turn = () => {
+      const screen = design.screens.find((s) => !contents.get(design)?.has(s.id));
+      if (!screen) return setDone(design);
+      contentOf(design, screen);
+      handle = later(turn);
+    };
+    handle = later(turn);
+    return () => (now ? window.clearTimeout(handle) : cancelIdle(handle));
+  }, [design, now]);
+  return design !== undefined && (done === design || worked(design));
+}
+
 const SAID: Record<Condition, string> = { text200: 'text at 200\u00a0%', rtl: 'right to left' };
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
@@ -225,14 +253,15 @@ const subscribe = (changed: () => void) => {
   return () => listeners.delete(changed);
 };
 
-/** Every screen's result, by screen id. */
+/** Every screen's result, by screen id; none until their content is worked out. */
 export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResult> {
   const changed = useSyncExternalStore(subscribe, () => changes);
   const kept = useKeptChanges(design.project, 'break');
+  const ready = useContents(design, true);
   return useMemo(() => {
     recallBreaks(design);
-    return new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const));
-  }, [design, changed, kept]);
+    return new Map(ready ? design.screens.map((s) => [s.id, resultOf(design, s)] as const) : []);
+  }, [design, changed, kept, ready]);
 }
 
 /** One screen's result, so that showing a screen does not work out the content of all the others. */

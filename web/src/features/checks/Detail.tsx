@@ -1,6 +1,7 @@
 /* The chosen problem: the picture with the part marked, where it happens and the way to Review. */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Keep } from '../../components/Keep.js';
 import { Icon } from '../../components/Icon.js';
 import { MenuButton } from '../../components/Menu.js';
 import { StateSteps } from '../../components/StateSteps.js';
@@ -69,13 +70,22 @@ function Places({ places, at, onPick }: { places: Place[]; at: string; onPick: (
   );
 }
 
+/** Which view of a picture the problem is looked at in, and the place asked for, which belongs to
+    the problem it was asked of. */
+function usePlace(problem: Problem) {
+  const view = problem.together ?? problem.key;
+  const [asked, setAsked] = useState<{ view: string; place: string }>();
+  const wanted = asked?.view === view ? asked.place : undefined;
+  const place = problem.places.find((p) => p.key === wanted)?.key ?? problem.places[0]?.key ?? '';
+  return { view, place, setPlace: (key: string) => setAsked({ view, place: key }) };
+}
+
 export function Detail({ problem, show }: { problem: Problem; show: (place: string) => Shown }) {
-  const [asked, setPlace] = useState<string>();
-  const place = problem.places.find((p) => p.key === asked)?.key ?? problem.places[0]?.key ?? '';
+  const { view, place, setPlace } = usePlace(problem);
   const shown = show(place);
   return (
     <>
-      <div className="ck-pane">
+      <Keep id={`${view} ${place}`} className="ck-pane">
         <p className="ck-kind">
           <Badge severity={problem.severity} />
           <span>{problem.kind}</span>
@@ -85,7 +95,7 @@ export function Detail({ problem, show }: { problem: Problem; show: (place: stri
         {shown.picture}
         {shown.on}
         {shown.more}
-      </div>
+      </Keep>
       <div className={problem.places.length > 0 ? 'ck-go' : 'ck-go is-bare'}>
         <Places places={problem.places} at={place} onPick={setPlace} />
         {shown.to !== undefined && (

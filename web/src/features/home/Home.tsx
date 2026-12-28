@@ -145,7 +145,7 @@ export function Home() {
   const signedOut = needsSignIn(projects.error);
   return (
     <Chrome account={!signedOut} docs={!signedOut} scope={!signedOut && open && <OrgSwitcher />}>
-      <main className="page home">
+      <main className="page home" data-pending={projects.isPending || undefined}>
         <Content
           projects={projects}
           upload={upload}

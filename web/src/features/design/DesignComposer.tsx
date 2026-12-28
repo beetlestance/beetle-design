@@ -4,7 +4,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { Icon } from '../../components/Icon.js';
 import { MenuButton } from '../../components/Menu.js';
-import { useLeaving } from '../../components/motion.js';
+import { useComeAndGo } from '../../components/motion.js';
 import { useFocusWhileOpen, useUnsent, type Unsent } from '../review/Composer.js';
 import { useBesideChosen } from '../review/useBesideChosen.js';
 import { tagOf } from './elements.js';
@@ -102,7 +102,7 @@ export function DesignComposer(props: Picking & { kept?: Unsent | undefined }) {
   const hit = draft?.hit;
   const { text, setText, field } = useText(hit, props.kept);
   const form = useRef<HTMLFormElement>(null);
-  useLeaving(form);
+  useComeAndGo(form, 'card');
   // What it is about may be a moment behind the box (the `c` key), so a place is always looked for.
   const style = useBesideChosen(form, true);
   const trimmed = text.trim();

@@ -49,7 +49,7 @@ interface Props {
 function ImageWithMarks({ url, width, title, mark }: Pick<Props, 'width' | 'title' | 'mark'> & { url: string }) {
   const picture = usePicture(url);
   if (picture === null) return <span className="dz-ph">Preview unavailable</span>;
-  if (!picture) return null;
+  if (!picture) return <span data-pending />;
   const { width: original, height, rects } = picture.marks;
   const scale = width / original;
   const h = height * scale;

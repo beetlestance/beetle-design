@@ -1,5 +1,5 @@
 import { flowPath } from '../features/prototype/path.js';
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { loadDesignScreen, loadReview } from './workbench.js';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -9,9 +9,13 @@ import {
   Outlet,
   RouterProvider,
   useLocation,
+  useRoutes,
+  type Location,
   type RouteObject,
 } from 'react-router-dom';
+import { Held } from '../components/Held.js';
 import { Message } from '../components/Message.js';
+import { SidePressed } from '../features/sides/pressed.js';
 import { NoAccess } from '../components/NoAccess.js';
 import { TooSmall, useTooSmall } from '../components/TooSmall.js';
 import { UpgradeNotice } from '../components/UpgradeNotice.js';
@@ -60,6 +64,21 @@ function flowOf(pathname: string, search: string): string | undefined {
   return `${flowPath(playing.project, flow)}?${at.toString()}`;
 }
 
+const WORKBENCH = /^\/projects\/([^/]+)\/(review|design(?!\/(?:directions|flows|findings|coverage)))(?=\/|$)/;
+
+/** Home, and each side of each project: what one of them shows stays until the next has drawn. */
+function pageId({ pathname }: Location): string {
+  if (pathname === '/') return 'home';
+  const side = WORKBENCH.exec(pathname);
+  return side ? `${side[2]}:${side[1]}` : 'page';
+}
+
+const holds = (from: string, to: string) => from !== 'page' && to !== 'page';
+
+function Pages({ location }: { location: Location }) {
+  return useRoutes(pages, location);
+}
+
 /** Whoever has no role yet sees that and nothing else, at any address. A window too small for the
     app says so instead of it, but for consent and a flow's prototype: and whoever is not signed in
     gets the sign-in card. */
@@ -76,9 +95,9 @@ function Gate() {
     <>
       <div className="gate" hidden={held}>
         <Uploads>
-          <Suspense fallback={<main role="status">Opening…</main>}>
-            <Outlet />
-          </Suspense>
+          <Held id={pageId} holds={holds} chosen={SidePressed} fallback={<main role="status">Opening…</main>}>
+            {(location) => <Pages location={location} />}
+          </Held>
         </Uploads>
       </div>
       {held && <TooSmall />}
@@ -97,9 +116,8 @@ const pages: RouteObject[] = [
     ),
     children: [
       { path: '/projects/:project/review', element: <Review /> },
-      { path: '/projects/:project/design', element: <DesignScreen view="matrix" /> },
-      { path: '/projects/:project/design/checks', element: <DesignScreen view="checks" /> },
-      { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
+      // Its three views, which DesignScreen tells apart.
+      { path: '/projects/:project/design/*', element: <DesignScreen /> },
     ],
   },
   { path: '/projects/:project/design/findings', element: <ToChecks /> },
@@ -132,8 +150,9 @@ function PageError() {
   );
 }
 
+// The pages are drawn by the gate, which may draw two addresses at once (components/Held.tsx).
 export const routes: RouteObject[] = [
-  { element: <Gate />, children: [{ errorElement: <PageError />, children: pages }] },
+  { element: <Gate />, errorElement: <PageError />, children: [{ path: '*', element: null }] },
 ];
 
 export function makeQueryClient(): QueryClient {
@@ -172,7 +191,8 @@ export function makeQueryClient(): QueryClient {
 export function App({ client = makeQueryClient() }: { client?: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
-      <RouterProvider router={createBrowserRouter(routes)} />
+      {/* A new address is drawn at once: what waits for a view is components/Held.tsx. */}
+      <RouterProvider router={createBrowserRouter(routes)} useTransitions={false} />
       <UpgradeNotice />
     </QueryClientProvider>
   );

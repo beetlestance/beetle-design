@@ -347,6 +347,8 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
         className="rv-main"
         aria-label={against.on ? 'Compare with design' : 'Screenshot'}
         inert={guide.step !== undefined}
+        // Nothing of the stage is settled: a view held over this one stays (components/Held.tsx).
+        data-pending={!order.settled || undefined}
       >
         <h1 className="sr-only">
           {sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}

@@ -1,9 +1,11 @@
 /* Design | Implementation: which side of the project is on screen. It stands before the views in
    the middle pill, on every view; where it cannot switch, the other side is off and says why. */
+import { useContext } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { IconName } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
 import { useSides, type Side, type Sides } from './context.js';
+import { SidePressed, sideOf } from './pressed.js';
 import { toDesign, toImplementation, type CasePlace, type DesignPlace, type SideView } from './links.js';
 
 /** Where the page is, so the other side opens at the same place. */
@@ -30,6 +32,7 @@ export function SideToggle({ place }: { place: Place }) {
   const navigate = useNavigate();
   const { view } = place;
   const why = whyOne(sides, place.side);
+  const pressed = sideOf(useContext(SidePressed)) ?? place.side;
   const other =
     place.side === 'design'
       ? () => toImplementation(sides, view, params, place.at)
@@ -40,12 +43,13 @@ export function SideToggle({ place }: { place: Place }) {
         <Segment
           label="Side"
           tray
+          mark="side-mark"
           choices={SIDES.map(([key, label, title, icon]) => ({
             key,
             label,
             title,
             icon,
-            pressed: key === place.side,
+            pressed: key === pressed,
             why: key === place.side ? undefined : why,
             onPick: () => key !== place.side && void navigate(other()),
           }))}

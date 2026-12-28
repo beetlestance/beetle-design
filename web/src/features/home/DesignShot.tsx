@@ -1,5 +1,6 @@
 /* A card uses a scaled copy of the first saved screen. */
 import { useEffect, useState } from 'react';
+import { late } from '../../components/pictures.js';
 import { useTheme } from '../../components/Theme.js';
 import { useDesign } from '../design/data.js';
 import { previewPath, sized } from '../design/preview.js';
@@ -58,7 +59,7 @@ export function DesignShot({
       {head.isError || (src && failed === src) ? (
         <span className="home-noshot">The design could not be shown</span>
       ) : (
-        src && <img key={src} src={src} alt="" onError={() => fail(src)} />
+        src && <img key={src} {...late(src)} src={src} alt="" onError={() => fail(src)} />
       )}
     </div>
   );
