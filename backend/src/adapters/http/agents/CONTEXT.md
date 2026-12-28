@@ -11,5 +11,5 @@ What agents connect with: the MCP server at `/mcp` and the agent skill download
 - `mcp-routes.ts` (HTTP rules), `mcp-server.ts` (the protocol, `@modelcontextprotocol/sdk`, a new
   server per request).
 - A 401 names the sign-in's metadata; the sign-in itself is `../oauth/`.
-- `skill.ts`, `skill-routes.ts`: `SKILL.md` and its download (`../zip.ts`); `skill-rows.ts` is its part on
+- `skill.ts`, `skill-routes.ts`: `SKILL.md` and its download (`../zip.ts`); `skill-play.ts` is its part on Play and `skill-rows.ts` is its part on
   filled attributes and lists in rows.

@@ -1,5 +1,6 @@
 /* The Findings tab of Review's panel (`h`): the case's facts, what is wrong with it, and what the
    uploaded scans found, each outlined on its screenshot when chosen. */
+import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { StatusDot, type Tone } from '../../components/StatusDot.js';
@@ -152,7 +153,7 @@ function FindingsHead(props: { comments: number; findings: number; onComments: (
         type="button"
         className="icon-btn panel-x"
         aria-label="Close the panel"
-        onClick={onClose}
+        onClick={() => moved(onClose)}
         {...tip('Close the panel (h or Escape)')}
       >
         <span aria-hidden="true">×</span>

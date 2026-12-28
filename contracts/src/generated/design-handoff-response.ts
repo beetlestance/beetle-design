@@ -757,6 +757,15 @@ export const designHandoffResponseSchema = {
           },
           "start": {
             "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

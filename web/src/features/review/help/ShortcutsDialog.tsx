@@ -4,7 +4,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
-import { Icon } from '../../../components/Icon.js';
 import { pauseShortcuts, saveShortcuts, useShortcutSettings } from '../../../components/settings.js';
 import {
   checkRemap,
@@ -217,7 +216,7 @@ export function ShortcutsDialog({
           {...tip('Close (Escape)')}
           onClick={onClose}
         >
-          <Icon name="close" />
+          <span aria-hidden="true">×</span>
         </button>
       </div>
       <div className="sc-master">

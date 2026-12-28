@@ -5,7 +5,6 @@ import { useId, useRef, useState } from 'react';
 import { copyText, saveFile } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
-import { Icon } from '../../../components/Icon.js';
 import type { ReviewModel } from '../model.js';
 import { useRevisionName } from '../revisions.js';
 import { unitsOf, useScreenGroups } from '../screens.js';
@@ -218,7 +217,7 @@ export function ExportDialog({ project, model, onClose, returnFocus }: ExportDia
           onClick={onClose}
           {...tip('Close (Escape)')}
         >
-          <Icon name="close" />
+          <span aria-hidden="true">×</span>
         </button>
       </div>
       <div className="ex-body">

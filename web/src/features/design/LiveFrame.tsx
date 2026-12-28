@@ -16,10 +16,12 @@ import {
   type ToFrame,
 } from '../../../frame/protocol.js';
 import type { PartDetail, PartRef, PartsFromFrame, Pointed } from '../../../frame/parts-protocol.js';
+import type { PlayToFrame } from '../../../frame/play-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
 import type { Replay } from './moves.js';
 import { acted } from './quiet.js';
+import type { FrameGuide } from './usePlayGuide.js';
 import { sameDrawing, sharing } from './sharing.js';
 import { relayPinch } from '../review/usePinch.js';
 
@@ -50,6 +52,8 @@ export interface LiveFrameProps {
   /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
   play?:
     { go: (to: string, move: string | null) => void; takeMove: () => string | undefined; pace: number } | undefined;
+  /** Play through a flow's steps: asks what can be pressed, for the rings. */
+  guide?: FrameGuide | undefined;
   /** A move to show again: the page it came from, then this one with its motion. */
   replay?: Replay | undefined;
   /** Elements to report the places of, again after each draw, scroll and resize. */
@@ -94,6 +98,7 @@ interface Links {
   state: LinkState;
   to: { readonly current: LiveFrameProps };
   timer: { readonly current: ReturnType<typeof setTimeout> | undefined };
+  post: Post['current'];
   ask: () => void;
   reveal: () => void;
   measure: () => void;
@@ -127,6 +132,14 @@ function placed(message: Pass, { to, ask }: Links) {
   else ask();
 }
 
+/** What the frame tells a flow's steps; a control to ring that is out of view is scrolled to. */
+function guided(message: Extract<Answer, { type: 'nowhere' | 'presses' }>, { state, to, post }: Links) {
+  const { guide } = to.current;
+  if (message.type === 'nowhere') return guide?.onNowhere();
+  const index = guide?.onPresses(message.presses);
+  if (index !== undefined) post({ bd: 1, type: 'bring', key: state.key, index });
+}
+
 /** What an answer to the latest load does. */
 function answered(message: Answer, links: Links) {
   const { state, to, timer, ask, reveal, measure } = links;
@@ -139,6 +152,7 @@ function answered(message: Answer, links: Links) {
     state.open = message.id;
     to.current.onOpened?.(message.id);
   } else if (message.type === 'went') return to.current.play?.go(message.to, message.move);
+  else if (message.type === 'nowhere' || message.type === 'presses') return guided(message, links);
   else return isInspected(message) ? inspected(message, to.current) : placed(message, links);
   ask();
 }
@@ -183,7 +197,7 @@ function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) 
 
 /** Posts to the frame, and keeps what it has been sent (sharing.ts). */
 function useSender(frame: RefObject<HTMLIFrameElement | null>) {
-  const post = useRef((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'));
+  const post = useRef((message: ToFrame | PlayToFrame) => frame.current?.contentWindow?.postMessage(message, '*'));
   const [loads] = useState(() => sharing((message) => post.current(message)));
   return { post, loads };
 }
@@ -251,6 +265,7 @@ function useFrameLink(props: LiveFrameProps) {
     const { ready, key } = link.current;
     if (!ready || key === 0) return;
     locate(post.current, key, latest.current);
+    if (latest.current.guide?.ring) post.current({ bd: 1, type: 'presses', key });
     if (onElements) post.current({ bd: 1, type: 'elements', key });
     if (onParts) post.current({ bd: 1, type: 'parts', key });
     if (detailed) post.current({ bd: 1, type: 'details', key, part: detailed });
@@ -287,7 +302,7 @@ function useFrameLink(props: LiveFrameProps) {
 
   useLayoutEffect(() => {
     const state = link.current;
-    const does = { ask: ask.current, reveal: reveal.current, measure: measure.current };
+    const does = { post: post.current, ask: ask.current, reveal: reveal.current, measure: measure.current };
     const links: Links = { state, to: latest, timer, ...does };
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
@@ -303,9 +318,8 @@ function useFrameLink(props: LiveFrameProps) {
     };
   }, [loads]);
 
-  const replaying = props.replay !== undefined;
-  useEffect(() => send.current(), [props.payload, props.turn, replaying]);
-  const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed]);
+  useEffect(() => send.current(), [props.payload, props.turn, props.replay !== undefined]);
+  const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed, props.guide?.ring]);
   useEffect(() => ask.current(), [asked]);
   useHovered(props, link, post);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;

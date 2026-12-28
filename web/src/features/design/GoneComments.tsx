@@ -1,6 +1,7 @@
 /* The comments on screens the version on view no longer has: answered here, without opening an old
    version. */
 import { onAScreen } from '@beetle-design/contracts';
+import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
 import { ResolvedFold } from '../../components/Fold.js';
@@ -37,7 +38,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={() => reviewing.setPanel('none')}
+          onClick={() => moved(() => reviewing.setPanel('none'))}
           {...tip('Close the panel (t)')}
         >
           <span aria-hidden="true">×</span>

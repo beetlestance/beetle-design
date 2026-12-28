@@ -80,33 +80,43 @@ export function openTargets(root: ParentNode, screenPath: string): ReadonlySet<s
   return ids;
 }
 
-export function openTarget(root: ParentNode, screenPath: string, id: string): Element | undefined {
-  const all = [...root.querySelectorAll('[data-id]')].filter((el) => !el.getAttribute('data-id')?.includes('.'));
-  const at = (el: Element) => anchorFor(el, screenPath).id === id && anchorFor(el, screenPath).file === screenPath;
-  return (
-    all.find(at) ?? all.find((el) => usesAt(el).includes(id)) ?? all.find((el) => el.getAttribute('data-id') === id)
-  );
+function openedBy(root: ParentNode, screenPath: string): (id: string) => Element | undefined {
+  const maps = [new Map<string, Element>(), new Map<string, Element>(), new Map<string, Element>()] as const;
+  const keep = (map: Map<string, Element>, id: string, el: Element) => map.has(id) || map.set(id, el);
+  for (const el of root.querySelectorAll('[data-id]')) {
+    const id = el.getAttribute('data-id') ?? '';
+    if (id.includes('.')) continue;
+    const anchor = anchorFor(el, screenPath);
+    if (anchor.file === screenPath) keep(maps[0], anchor.id, el);
+    for (const use of usesAt(el)) keep(maps[1], use, el);
+    keep(maps[2], id, el);
+  }
+  return (id) => maps[0].get(id) ?? maps[1].get(id) ?? maps[2].get(id);
+}
+
+export const openTarget = (root: ParentNode, screenPath: string, id: string) => openedBy(root, screenPath)(id);
+
+/** Reads the page once, for all of its triggers. */
+export function triggers(root: ParentNode, screenPath: string, opens: readonly string[]) {
+  const find = finder(root, screenPath);
+  const target = openedBy(root, screenPath);
+  return (trigger: Element): { element: Element; name: string } | undefined => {
+    const id = trigger.getAttribute('data-opens') ?? '';
+    const around = trigger.getAttribute(USE)?.split('/') ?? [];
+    const near = around
+      .map((_, i) => around.slice(0, around.length - i).join('/'))
+      .flatMap((use) => find({ file: screenPath, id: `${use}/${id}` }))[0];
+    const element = near ?? target(id);
+    const name = element && [anchorFor(element, screenPath).id, ...usesAt(element)].find((a) => opens.includes(a));
+    if (element && name !== undefined) return { element, name };
+    // A state that lists a plain id opens the first element it means.
+    const first = opens.includes(id) ? target(id) : undefined;
+    return first && { element: first, name: id };
+  };
 }
 
 /** What a trigger's `data-opens` means where it is: an element of its own use first, then of the
     uses around it, then of the screen. `name` is how the screen's states list it; undefined when
     none does. */
-export function triggered(
-  root: ParentNode,
-  screenPath: string,
-  trigger: Element,
-  opens: readonly string[],
-): { element: Element; name: string } | undefined {
-  const id = trigger.getAttribute('data-opens') ?? '';
-  const around = trigger.getAttribute(USE)?.split('/') ?? [];
-  const find = finder(root, screenPath);
-  const near = around
-    .map((_, i) => around.slice(0, around.length - i).join('/'))
-    .flatMap((use) => find({ file: screenPath, id: `${use}/${id}` }))[0];
-  const element = near ?? openTarget(root, screenPath, id);
-  const name = element && [anchorFor(element, screenPath).id, ...usesAt(element)].find((a) => opens.includes(a));
-  if (element && name !== undefined) return { element, name };
-  // A state that lists a plain id opens the first element it means.
-  const first = opens.includes(id) ? openTarget(root, screenPath, id) : undefined;
-  return first && { element: first, name: id };
-}
+export const triggered = (root: ParentNode, screenPath: string, trigger: Element, opens: readonly string[]) =>
+  triggers(root, screenPath, opens)(trigger);

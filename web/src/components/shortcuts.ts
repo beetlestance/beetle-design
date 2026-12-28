@@ -38,6 +38,7 @@ export const SHORTCUTS: Shortcut[] = [
   one('playRestart', 'o', 'Restart, in Play', 'Review'),
   one('playReplay', 'y', 'Replay the last move', 'Review'),
   one('playFull', 'm', 'Full screen, in Play', 'Review'),
+  one('playShow', 'n', 'Show the next step, in Play', 'Review'),
   one('comments', 't', 'Comments', 'Review'),
   one('checks', 'h', 'Findings', 'Review'),
   one('export', 'e', 'Export comments', 'Review'),
@@ -95,7 +96,7 @@ export function checkRemap(id: string, key: string, settings: ShortcutSettings):
 }
 
 /** Stored settings are checked like any input. Unknown ids and keys that are not letters are
-    dropped; if two shortcuts would share a key, every change of key is dropped. */
+    dropped, and so is a change to a key that another shortcut has. */
 function parseOff(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((id): id is string => typeof id === 'string' && byId.has(id)))];
@@ -114,8 +115,14 @@ export function parseSettings(raw: unknown): ShortcutSettings {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_SETTINGS;
   const value = raw as Partial<Record<keyof ShortcutSettings, unknown>>;
   const settings = { single: value.single !== false, off: parseOff(value.off), keys: parseKeys(value.keys) };
-  const all = SHORTCUTS.flatMap((s) => currentKeys(s, settings));
-  return new Set(all).size === all.length ? settings : { ...settings, keys: {} };
+  let keys = settings.keys;
+  // Dropping one gives a shortcut its own key back, which another may have been given.
+  for (;;) {
+    const at = { ...settings, keys };
+    const shared = Object.keys(keys).find((id) => ownerOf(keys[id] as string, at, id));
+    if (shared === undefined) return at;
+    keys = Object.fromEntries(Object.entries(keys).filter(([id]) => id !== shared));
+  }
 }
 
 /** The key a press names, as key maps name them: arrows stand for j and k, and the 0 key goes by

@@ -1,0 +1,333 @@
+/* How things move. Colour answers a press at once; what opens comes from where it belongs and leaves
+   sooner than it came; what is chosen slides to its new place. Nothing moves with reduced motion.
+   Moves between states are components/motion.ts's view transitions. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a, input, select, [role='button'], [role='tab']) {
+    transition:
+      background-color var(--motion-fast) var(--motion-ease),
+      color var(--motion-fast) var(--motion-ease),
+      border-color var(--motion-fast) var(--motion-ease),
+      box-shadow var(--motion-fast) var(--motion-ease),
+      opacity var(--motion-fast) var(--motion-ease);
+  }
+
+  /* A switch's knob slides to the other end. */
+  .switch::after {
+    transition:
+      left var(--motion-short) var(--motion-ease),
+      background-color var(--motion-short) var(--motion-ease);
+  }
+
+  .menu:popover-open {
+    animation: mv-menu var(--motion-short) var(--motion-ease) backwards;
+  }
+  .dialog-scrim {
+    animation: mv-fade var(--motion-move) var(--motion-ease) backwards;
+  }
+  .dialog {
+    animation: mv-dialog var(--motion-move) var(--motion-ease) backwards;
+  }
+  .rv-composer {
+    animation: mv-card var(--motion-short) var(--motion-ease) backwards;
+  }
+  :root[data-labels='on'][data-opening='labels'] :is(.rv-bar, .rv-dock-zone > .rv-dock)::before {
+    animation: mv-strip var(--motion-move) var(--motion-ease) backwards;
+  }
+  :root[data-labels='on'][data-opening='labels'] .short-label {
+    animation: mv-fade var(--motion-move) var(--motion-ease) backwards;
+  }
+}
+/* The copy of what closed (components/motion.ts). */
+.is-leaving,
+.is-leaving *,
+.is-leaving::before {
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+.menu.is-leaving {
+  z-index: 40;
+  display: flex;
+}
+
+/* Only what is named below is captured: the rest of the page, the drawn design with it, changes at
+   once and stays live. Names are given only while a move runs: a name alone would change how a
+   resting page is layered. Each matches one element on screen. */
+:root:active-view-transition {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+:root:active-view-transition .rv-comments {
+  view-transition-name: side-panel;
+}
+:root:active-view-transition .bar-float {
+  view-transition-name: float-bar;
+}
+
+/* The bars and the left panel are one surface each: it grows or shrinks to its new size, and what is
+   on it changes in place, never stretched. With labels on, the bars have a strip below them that the
+   surface would cut, so they only switch. */
+:root:active-view-transition .rv-path {
+  view-transition-name: path-bar;
+  box-shadow: none;
+}
+:root:not([data-labels]):active-view-transition .rv-bar {
+  view-transition-name: tools-bar;
+  box-shadow: none;
+}
+:root:not([data-labels]):active-view-transition .rv-dock {
+  view-transition-name: tool-dock;
+  box-shadow: none;
+}
+:root:active-view-transition :is(.dz-rail, .mx-panel) {
+  view-transition-name: left-panel;
+  box-shadow: none;
+}
+
+/* What is chosen: only its mark slides. The words stay, so the mark is drawn apart from them while
+   it moves. No control's own transition runs meanwhile, or the old mark is seen fading behind. */
+:root:active-view-transition :is(.tab-list .tab, .sd-toggle .seg button, .pt-scope button, .rv-dock .seg button) {
+  transition: none !important;
+}
+:root:active-view-transition
+  :is(
+    .tab-list .tab[aria-selected='true'],
+    .sd-toggle .seg button[aria-pressed='true'],
+    .pt-scope button[aria-pressed='true'],
+    .rv-dock [aria-label='A press on the page'] button[aria-pressed='true']
+  ) {
+  position: relative;
+  background: none !important;
+  box-shadow: none !important;
+}
+:root:active-view-transition
+  :is(
+    .tab-list .tab[aria-selected='true'],
+    .sd-toggle .seg button[aria-pressed='true'],
+    .pt-scope button[aria-pressed='true'],
+    .rv-dock [aria-label='A press on the page'] button[aria-pressed='true']
+  )::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--press);
+  box-shadow: var(--edge-field);
+}
+:root:active-view-transition .tab-list .tab[aria-selected='true']::before {
+  view-transition-name: view-mark;
+}
+:root:active-view-transition .sd-toggle .seg button[aria-pressed='true']::before {
+  view-transition-name: side-mark;
+}
+:root:active-view-transition .pt-scope button[aria-pressed='true']::before {
+  view-transition-name: scope-mark;
+}
+:root:active-view-transition .rv-dock [aria-label='A press on the page'] button[aria-pressed='true']::before {
+  view-transition-name: mode-mark;
+}
+:root:active-view-transition .rv-comments .pt-head .tab.pt-tab[aria-current='true']::after {
+  view-transition-name: panel-mark;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--motion-move);
+  animation-timing-function: var(--motion-ease);
+}
+::view-transition-group(view-mark),
+::view-transition-group(side-mark),
+::view-transition-group(scope-mark),
+::view-transition-group(mode-mark),
+::view-transition-group(panel-mark) {
+  animation-duration: var(--motion-short);
+}
+/* The mark takes its new width with the slide, and does not fade on the way. */
+::view-transition-old(view-mark),
+::view-transition-old(side-mark),
+::view-transition-old(scope-mark),
+::view-transition-old(mode-mark),
+::view-transition-old(panel-mark) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(view-mark),
+::view-transition-new(side-mark),
+::view-transition-new(scope-mark),
+::view-transition-new(mode-mark),
+::view-transition-new(panel-mark) {
+  height: 100%;
+  animation: none;
+}
+
+::view-transition-new(side-panel):only-child {
+  animation: mv-panel var(--motion-move) var(--motion-ease) both;
+}
+::view-transition-new(float-bar):only-child {
+  animation: mv-bar var(--motion-move) var(--motion-ease) both;
+}
+::view-transition-old(side-panel):only-child,
+::view-transition-old(float-bar):only-child {
+  animation: mv-leave var(--motion-fast) var(--motion-ease) both;
+}
+
+::view-transition-group(path-bar),
+::view-transition-group(tools-bar),
+::view-transition-group(tool-dock),
+::view-transition-group(left-panel) {
+  animation-duration: var(--motion-grow);
+}
+::view-transition-old(path-bar),
+::view-transition-new(path-bar),
+::view-transition-old(tools-bar),
+::view-transition-new(tools-bar),
+::view-transition-old(tool-dock),
+::view-transition-new(tool-dock),
+::view-transition-old(left-panel),
+::view-transition-new(left-panel) {
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  object-fit: none;
+  object-position: left top;
+  border-radius: var(--space-24);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  mix-blend-mode: normal;
+}
+::view-transition-old(tools-bar),
+::view-transition-new(tools-bar) {
+  object-position: right top;
+}
+::view-transition-old(tool-dock),
+::view-transition-new(tool-dock) {
+  object-position: center;
+}
+::view-transition-old(left-panel),
+::view-transition-new(left-panel) {
+  border-radius: var(--r-lg);
+}
+/* A bar of two rows (frame.css). */
+@media (width < 1000px) {
+  ::view-transition-old(tool-dock),
+  ::view-transition-new(tool-dock) {
+    border-radius: var(--r-lg);
+  }
+}
+::view-transition-old(path-bar),
+::view-transition-old(tools-bar),
+::view-transition-old(tool-dock),
+::view-transition-old(left-panel) {
+  animation: none;
+}
+::view-transition-new(path-bar),
+::view-transition-new(tools-bar),
+::view-transition-new(tool-dock),
+::view-transition-new(left-panel) {
+  animation: mv-fade var(--motion-grow) var(--motion-ease) both;
+}
+/* The bottom bar opens from its middle where there was none, and closes into it. */
+::view-transition-new(tool-dock):only-child {
+  animation: mv-bar-open var(--motion-grow) var(--motion-ease) both;
+}
+::view-transition-old(tool-dock):only-child {
+  animation: mv-bar-close var(--motion-move) var(--motion-ease) both;
+}
+::view-transition-new(left-panel):only-child {
+  animation: mv-rail var(--motion-grow) var(--motion-ease) both;
+}
+::view-transition-old(left-panel):only-child,
+::view-transition-old(path-bar):only-child,
+::view-transition-old(tools-bar):only-child {
+  animation: mv-leave var(--motion-fast) var(--motion-ease) both;
+}
+::view-transition-new(view-mark):only-child,
+::view-transition-new(side-mark):only-child,
+::view-transition-new(scope-mark):only-child,
+::view-transition-new(mode-mark):only-child,
+::view-transition-new(panel-mark):only-child {
+  animation: mv-mark var(--motion-grow) var(--motion-ease) both;
+}
+
+/* `translate` and `scale`, which leave a part's own `transform` in place. */
+@keyframes mv-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mv-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mv-menu {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.98;
+  }
+}
+@keyframes mv-dialog {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+  }
+}
+@keyframes mv-card {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@keyframes mv-bar {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes mv-panel {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+@keyframes mv-rail {
+  from {
+    opacity: 0;
+    translate: -16px 0;
+  }
+}
+@keyframes mv-strip {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+}
+@keyframes mv-bar-open {
+  from {
+    left: calc(50% - var(--space-24));
+    width: var(--space-48);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes mv-bar-close {
+  60% {
+    opacity: 1;
+  }
+  to {
+    left: calc(50% - var(--space-24));
+    width: var(--space-48);
+    opacity: 0;
+  }
+}
+@keyframes mv-mark {
+  from,
+  60% {
+    opacity: 0;
+  }
+}

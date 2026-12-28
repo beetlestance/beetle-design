@@ -23,7 +23,7 @@ image. Only a worker request for missing inputs opens the version's file blobs.
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
 | `styles/motion.css` | The design's [motions](#motions): `@keyframes`, by name |
-| `flows.json` | Optional: the [flows](#prototype), each an id, a name and where it starts, and the actors (`design-flows`) |
+| `flows.json` | Optional: the [flows](#prototype), each an id, a name, where it starts and perhaps a goal and steps, and the actors (`design-flows`) |
 | `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
 | `screens/<id>.html` | A screen |
 
@@ -288,6 +288,10 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
   gives it as `link`, with `?version=draft` to show what was last saved, and the handoff lists the
   flows that start on an included screen. Without `version` it plays the newest named version, the
   head while none is named. It needs what the project needs: there are no public links.
+- A flow may also give `goal` (1 to 120 characters) and `steps` (2 to 30 places, each a screen or screen.state, the
+  first being `start`), which Play guides through ([web](web.md#comment-inspect-and-play)). Whether each step is reached
+  from the one before is not checked. The outline gives both; the handoff leaves out the steps of a flow that goes
+  through a screen it does not include.
 - `flows.json` may also name who the design can be viewed as, at most 10:
   `"actors": [{ "id", "name", "start", "places": { "<place>": "<place>" } }]`, a place being a screen
   or screen.state (a screen alone is its state with no start condition, else its first). `id` and
@@ -298,7 +302,8 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
   handoff lists those that start on an included screen, with the places that stay within it, and
   `preview.html` does not apply them.
 - Refused on saving, with file and line: an unknown screen, state, motion, flow start or place of an
-  actor, a repeated flow or actor id, one actor's place given twice, `data-move` without `data-go`.
+  actor, an unknown step of a flow or a first step that is not its start, a repeated flow or actor id, one actor's
+  place given twice, `data-move` without `data-go`.
   Checks have no findings about links.
 
 A design comment may keep a move it was made about: `move` with `from` and `to`, each a screen and

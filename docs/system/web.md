@@ -118,6 +118,26 @@ Pieces every screen uses, so a screen only arranges them.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
   (`components/DialogList.tsx`) when its rows hold nothing that takes focus.
 
+## Motion
+
+`styles/motion.css` and `components/motion.ts`; durations and easing are the `--motion-*` tokens.
+Nothing moves with reduced motion.
+
+- Hover, press and focus colours take `--motion-fast`. A switch's knob slides.
+- A menu, a dialog with its backdrop and the comment box come in by CSS animation. As their component
+  goes, `useLeaving` leaves an inert copy that fades out in `--motion-fast`; the page never waits.
+- Show labels: the strip and the names come in once, as the setting is turned on.
+- A press on a tab, a switch (`Segment`, Screen or State), Comments or Findings, the side panel button and its close
+  or a previous/next arrow goes through `moved`, a view transition. The root is not captured, so the
+  drawn design changes at once and stays live. Captured: the chosen mark (only it slides), the side
+  panel, the floating bar over the bottom bar, and the path bar, tools bar, bottom bar and left panel,
+  each one surface that changes size with its contents unstretched.
+- The page holds still until the change is drawn, at most 100 ms; a change that takes longer just
+  switches. A second press ends the running move first, and a press on a captured part is passed on.
+- Keyboard shortcuts and links do not go through `moved`, so held keys are instant. Neither does a
+  browser without view transitions and `:active-view-transition`, or a page with a dialog open.
+- With Show labels on, the tools bar and bottom bar only switch: a surface would cut the strip.
+
 ## Chrome and Installation
 
 Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (the name, with
@@ -347,8 +367,10 @@ picked its groups stand closer, to keep one line). The limits are in
 ### The Checks list
 
 On a design, the panel's screens are inset rows, the chosen one ringed; a warning's word is amber as
-its mark is; the severity filters show only where something was found; and while the checks run a bar says how many states are opened, then how many
-combinations are checked. Under the list: what could be noted and is no problem, a fold each, its
+its mark is; the severity filters show only where something was found; and while the checks run a
+bar says how many states are opened, then how many combinations are checked. On a design, a screen
+that does not open while states open is named under that bar, being retried or given up on, with
+**Retry now** at its right. Under the list: what could be noted and is no problem, a fold each, its
 lines links, then on a design the browser it was checked in.
 
 Both sides draw `features/checks` (`ChecksView.tsx`; `problems.ts` is the shape) and give it their
@@ -707,6 +729,16 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   "Running" (on variants, after the variant's name).
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back and Leave full screen. It is the app's own, not the browser's full screen.
+- For a flow with [steps](designs.md#prototype), how far along it is, such as "2 of 3", and **Show me** (`n`); at the
+  last step a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
+  after "Running". The count is the last step reached: arriving at any later step moves it on, leaving the path or going
+  back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
+  count has moved). Show me rings the control that leads to the next step, through the actor's `places`, scrolling to
+  it where it is out of view; where the page has none, the one that leads back to the last step reached, else
+  everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
+  can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
+  `web/frame/{press,presses,play-protocol}.ts`), and the viewer draws the rings, without motion where reduced motion is
+  asked for. A flow's address on a phone has the hint alone.
 - Once a press has moved to another screen or state, **Replay** (`y`) and its speed, 1×, ½× or ¼×,
   which holds for moves and replays. Both are off, saying why, for a move with no motion, with reduced
   motion, or where the browser has no view transitions.

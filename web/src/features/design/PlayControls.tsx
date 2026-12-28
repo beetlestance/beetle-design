@@ -1,6 +1,6 @@
 /* Play's controls, floating above the bottom bar while it is on (StageBar.tsx): Back, Restart, the
-   design's flows, View as and Full screen; after a move, Replay and its speed. In full screen, only
-   Back and the way out stay. */
+   design's flows, View as, how far through a flow's steps with Show me, and Full screen; after a
+   move, Replay and its speed. In full screen, only Back and the way out stay. */
 import { useEffect, useRef } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, type IconName } from '../../components/Icon.js';
@@ -117,6 +117,34 @@ function ActorPick({ play }: { play: Play }) {
   );
 }
 
+/** How far through the flow's steps, and the way to the next; at the last, that it is done. */
+function Steps({ play }: { play: Play }) {
+  const settings = useShortcutSettings();
+  const { count, showMe } = play.guide;
+  if (!count) return null;
+  if (count.at === count.of)
+    return (
+      <span className="play-steps play-done" role="status">
+        <Icon name="approve" />
+        Done
+      </span>
+    );
+  return (
+    <span className="play-steps">
+      <span role="status">{`${count.at} of ${count.of}`}</span>
+      <button
+        type="button"
+        className="btn ghost"
+        aria-keyshortcuts={ariaKey('n', settings)}
+        {...tip('Show the next step (n)')}
+        onClick={showMe}
+      >
+        Show me
+      </button>
+    </span>
+  );
+}
+
 export function PlayGroup({ play }: { play: Play }) {
   return (
     <>
@@ -130,6 +158,7 @@ export function PlayGroup({ play }: { play: Play }) {
       />
       {play.flows.length > 0 && <FlowPick play={play} />}
       <ActorPick play={play} />
+      <Steps play={play} />
       <BarButton label="Full screen" icon="fullScreen" keys="m" mark="full-screen" onPick={() => play.setFull(true)} />
     </>
   );
@@ -188,7 +217,8 @@ export function usePlayKeys(play: Play, run: boolean) {
   const still = useStillness();
   const { last } = play;
   const replay = () => last && (still ?? unshown(play.design, last)) === undefined && play.show(last);
-  useReviewKeys(run ? { u: play.back, o: play.restart, y: replay, m: () => play.setFull(!play.full) } : {});
+  const keys = { u: play.back, o: play.restart, y: replay, n: play.guide.showMe, m: () => play.setFull(!play.full) };
+  useReviewKeys(run ? keys : {});
 }
 
 /** The pill over a page in full screen. Focus comes to the way out, and goes back to Full screen. */

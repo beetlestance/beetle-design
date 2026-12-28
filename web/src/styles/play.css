@@ -78,6 +78,42 @@
   box-shadow: none;
 }
 
+/* A flow's steps: how far, Show me and Done; the rings over the page. */
+.play-steps {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-4);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+.play-done {
+  color: var(--ink);
+  font-weight: 600;
+}
+.play-done .ico {
+  width: 16px;
+  height: 16px;
+}
+.play-ring {
+  position: absolute;
+  border-radius: var(--radius-6);
+  outline: 2px solid var(--info);
+  outline-offset: -1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play-ring {
+    animation: play-ring 150ms ease-out;
+  }
+}
+@keyframes play-ring {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A comment's move, in its card and in the box. */
 .cm-move {
   display: flex;

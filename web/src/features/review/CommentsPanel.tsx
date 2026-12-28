@@ -1,4 +1,5 @@
 /* The Comments tab of Review's right panel. */
+import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { KeepPictures } from '../../components/AsItWas.js';
 import { useState, type ReactNode } from 'react';
@@ -159,7 +160,7 @@ function PanelHead(props: { comments: number; findings: number | undefined } & H
         type="button"
         className="icon-btn panel-x"
         aria-label="Close the panel"
-        onClick={onClose}
+        onClick={() => moved(onClose)}
         {...tip('Close the panel (t or Escape)')}
       >
         <span aria-hidden="true">×</span>

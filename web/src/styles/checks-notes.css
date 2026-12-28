@@ -40,9 +40,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  margin-inline: 0;
-  padding: 0 var(--space-14) var(--space-10);
-  border-bottom: 1px solid var(--ring);
+  margin: 0;
+  padding: var(--space-10) var(--space-14);
+  border-bottom: 1px solid var(--ring-strong);
 }
 .ck-going p {
   margin: 0;
@@ -52,6 +52,22 @@
 }
 .ck-going .bk-bar {
   height: 6px;
+}
+/* What did not open at the left, the way to try it now at the right. */
+.ck-again {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.ck-again > .btn {
+  flex: none;
+  height: var(--space-32);
+  margin: 0;
+}
+/* With nothing to say it takes no room, and stays for what it says next. */
+.ck-again:not(:has(.btn)) {
+  margin-top: calc(-1 * var(--space-8));
 }
 /* Under the list: what is worth knowing and is no problem of a screen, fold by fold. */
 .ck-gap {
