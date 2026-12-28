@@ -3,7 +3,9 @@
 /** What says by itself that it is on its way. */
 const WAITING = '[data-pending], main[role="status"], main .msg-going, main [aria-busy="true"]';
 
-const loaded = (image: HTMLImageElement) => image.getAttribute('src') !== null && image.complete;
+/** Loaded, and no longer waiting to come in (pictures.ts). */
+const loaded = (image: HTMLImageElement) =>
+  image.getAttribute('src') !== null && image.complete && image.style.opacity !== '0';
 
 function inView(element: Element, view: DOMRect): boolean {
   const box = element.getBoundingClientRect();

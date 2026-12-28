@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { checkRevisionPreview } from '@beetle-design/contracts';
+import { late } from '../../components/pictures.js';
 import { getJson } from '../../app/api.js';
 import { previewRead } from '../design/backgroundReads.js';
 import { useTheme } from '../../components/Theme.js';
@@ -10,7 +11,7 @@ export function Thumbnail({ url }: { url: string }) {
   const src = `${url}?skin=${useTheme()}`;
   const [broken, setBroken] = useState<string>();
   if (broken === src) return <span className="home-noshot">Picture could not be read</span>;
-  return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} />;
+  return <img {...late(src)} src={src} alt="" loading="lazy" onError={() => setBroken(src)} />;
 }
 
 /** Older servers supply the picture through the metadata endpoint. */
@@ -35,12 +36,12 @@ export function ScreenshotShot({ project, revision }: { project: string; revisio
   if (!tile) return null;
   return (
     <img
+      {...late(`/api/v1/blobs/${tile.sha256}`)}
       src={`/api/v1/blobs/${tile.sha256}`}
       alt={data?.alt ?? ''}
       width={tile.width}
       height={tile.height}
       loading="lazy"
-      decoding="async"
       onError={() => setBroken(tile.sha256)}
     />
   );

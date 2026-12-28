@@ -305,6 +305,12 @@
 .dz-cell > .mx-marks {
   z-index: 1;
 }
+/* A picture on its way. */
+.dz-wait {
+  position: absolute;
+  inset: 0;
+  background: var(--color-track);
+}
 /* What stands where no page is drawn: its words in a dashed outline. */
 .dz-ph {
   position: absolute;

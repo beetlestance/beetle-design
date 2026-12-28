@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { expect, seen } from '../../components/pictures.js';
 import { workers } from './workers.js';
 import { sized } from './preview.js';
 import type { Viewport } from './matrixSize.js';
@@ -76,6 +77,7 @@ function queue() {
     for (const { image, order, src } of visible.sort((a, b) => a.order - b.order)) {
       if (order >= OUT_OF_VIEW || available <= 0) break;
       if (current(image, src)) continue;
+      expect(image, src);
       image.src = src;
       available--;
     }
@@ -87,6 +89,12 @@ function queue() {
     const cell = image.parentElement!;
     cells.set(image, picture);
     resize?.observe(cell);
+    // One shown before is asked for at once, so that coming back to it never passes through empty.
+    const src = source(cell.getBoundingClientRect(), picture);
+    if (seen(src)) {
+      expect(image, src);
+      image.src = src;
+    }
     schedule();
     return () => {
       cells.delete(image);
