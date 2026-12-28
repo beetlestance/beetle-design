@@ -78,12 +78,17 @@ const mib = (file: string) => Math.round(Number(read(file)) / 1024 / 1024);
 const own = () => Math.round(Number(/^anon (\d+)/m.exec(read('memory.stat'))?.[1] ?? 0) / 1024 / 1024);
 // Leave at least a third of the container for another page's working set.
 // Without cgroup limits use one page unless the host has spare CPU capacity.
-export function checkWidth(remaining: number) {
-  if (remaining < 2 || availableParallelism() < 2) return 1;
+export function canOverlap() {
+  if (availableParallelism() < 2) return false;
   const [quota, period] = read('cpu.max').trim().split(' ').map(Number);
-  if (quota && period && quota < 2 * period) return 1;
+  if (quota && period && quota < 2 * period) return false;
   const limit = mib('memory.max');
-  const parallel = !(limit > 0) || (limit >= 1024 && own() < (limit * 2) / 3);
+  return !(limit > 0) || (limit >= 1024 && own() < (limit * 2) / 3);
+}
+
+export function checkWidth(remaining: number) {
+  if (remaining < 2) return 1;
+  const parallel = canOverlap();
   count(parallel ? 'parallelBatches' : 'memoryLimitedBatches');
   return parallel ? 2 : 1;
 }

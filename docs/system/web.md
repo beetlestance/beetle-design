@@ -966,7 +966,10 @@ stay. For `:has(> ul)` only lists directly under a hidden root need to stay for 
 Simple sibling selectors cannot reach into a hidden root. A sibling's direct child can, so
 the worker keeps matching children. More complex relationships keep matches throughout the
 tree. Parsed relative selectors are reused while the CSS rule and its selector text stay the
-same. Each drawing resolves its own elements and runs axe again. The worker plans
+same. The worker indexes visibility rules, media queries and keyframes once per
+stylesheet in `checks/sheetIndex.ts`. Replacing the sheet gives it a fresh index.
+Each drawing resolves its own elements, evaluates media queries at the current
+viewport and runs axe again. The worker plans
 hidden edits before taking layout snapshots. When there are no edits it audits the
 intact page directly. It uses axe's element references for findings and nearby
 targets while the audit layout is still in place.

@@ -3,7 +3,7 @@
    seconds over what nobody sees. So what is in those parts is taken out while it runs, but for what
    a `:has()` rule or a name looks for, and the same nodes are put back after. */
 import { Boxes } from '../seen-boxes.js';
-import { rulesOf, sheets } from './reduced.js';
+import { sheetIndex, sheets } from './sheetIndex.js';
 import { hold } from '../still.js';
 import { HasSelectors } from './hasSelectors.js';
 
@@ -54,7 +54,7 @@ function hiddenReader(selectors: HasSelectors) {
   let imported = false;
   const boxes = new Boxes();
   for (const sheet of sheets())
-    for (const rule of rulesOf(sheet.cssRules)) {
+    for (const rule of sheetIndex(sheet).visibility) {
       selectors.rule(rule);
       if (rule instanceof CSSImportRule) imported = true;
       if (imported) continue;
@@ -87,10 +87,16 @@ function partOf(el: Element, hidden: Set<Element>): Element | undefined {
   return undefined;
 }
 
-const idsNamedBy = (el: Element) =>
-  NAMES.flatMap((name) => (el.getAttribute(name) ?? '').split(/\s+/))
-    .map((id) => id.replace(/^#/, ''))
-    .filter(Boolean);
+function* idsNamedBy(el: Element) {
+  for (const name of NAMES) {
+    const value = el.getAttribute(name);
+    if (!value) continue;
+    for (const token of value.split(/\s+/)) {
+      const id = token.startsWith('#') ? token.slice(1) : token;
+      if (id) yield id;
+    }
+  }
+}
 
 interface Link {
   from: Element;

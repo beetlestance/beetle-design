@@ -27,7 +27,7 @@ const PARENT = new Set([...BOX, 'body', 'form', 'dialog']);
 // also resolve to contents, so leave matching elements to the full walk.
 const uncertain = (value = '') => /^(contents|inherit)$/i.test(value) || value.includes('(') || value.includes('\\');
 
-const mayUseContents = (style: CSSStyleDeclaration) => uncertain(style.display) || uncertain(style.all);
+export const mayUseContents = (style: CSSStyleDeclaration) => uncertain(style.display) || uncertain(style.all);
 
 function scoped(rule: CSSRule) {
   for (let ancestor = rule.parentRule; ancestor; ancestor = ancestor.parentRule)
