@@ -76,7 +76,11 @@ export function content(id: string) {
   const c = screenContent(design, screen, profileOf(screen));
   return { ...c, states: [...c.states], at: [...c.at], alike: [...c.alike], navigation: [...c.navigation] };
 }
-export function coverage(id: string, profile: string) {
+export function coverage(id: string, profile: string, known: string | null) {
+  return { stamp: known ?? stamp(id, profile), reasons: reasonsFor(id, profile) };
+}
+
+function reasonsFor(id: string, profile: string) {
   const screen = screenFor(id);
   const state = screen.states[0];
   if (!state) return [];

@@ -148,7 +148,7 @@ type Drawn = { took: Record<string, number>; answer: unknown; load: number; read
 
 function operations(call: ReturnType<typeof driverCall>) {
   let last: object | undefined;
-  return async function inspect<K extends keyof typeof Driver>(
+  async function inspect<K extends keyof typeof Driver>(
     method: K,
     ...args: Parameters<(typeof Driver)[K]>
   ): Promise<Awaited<ReturnType<(typeof Driver)[K]>>> {
@@ -163,7 +163,27 @@ function operations(call: ReturnType<typeof driverCall>) {
     if (method === 'check') parts('check', (result as { took?: Record<string, number> }).took);
     if (method === 'select') last = args[0] as object;
     return result as Awaited<ReturnType<(typeof Driver)[K]>>;
-  };
+  }
+
+  // Coverage and a drawing can share the driver. Keep selection and its
+  // dependent read together even when requests refer to different versions.
+  let inputs = Promise.resolve();
+  function read<K extends 'stamp' | 'coverage' | 'content'>(
+    data: Parameters<typeof Driver.select>[0],
+    method: K,
+    ...args: Parameters<(typeof Driver)[K]>
+  ) {
+    const result = inputs.then(async () => {
+      await inspect('select', data);
+      return inspect(method, ...args);
+    });
+    inputs = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+  return { inspect, read };
 }
 async function initialise(send: ReturnType<typeof pipe>, session: string, driver: string) {
   const evaluate = async (expression: string) => {
@@ -198,7 +218,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
     size = width + 'x' + height;
   }
   return {
-    inspect: operations(call),
+    ...operations(call),
     async draw(side: string, payload: object, { width, height }: Size, loadOnly = false) {
       if (width * height > 8000000) throw new Error('Viewport too large');
       await resize(width, height);

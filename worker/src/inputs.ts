@@ -16,17 +16,25 @@ export function validated(results: unknown) {
 }
 
 const stamps = new WeakMap<Unit['to']['design'], Map<string, string>>();
-export async function identify(
-  session: Session,
-  { design, screen }: Pick<Unit['to'], 'design' | 'screen'>,
-  profile: string,
-) {
+function stampEntry({ design, screen }: Screen, profile: string) {
   const names = stamps.get(design) ?? new Map<string, string>();
   stamps.set(design, names);
   const key = JSON.stringify([screen.id, profile]);
-  if (!names.has(key)) {
-    await session.browser.inspect('select', design);
-    names.set(key, await session.browser.inspect('stamp', screen.id, profile));
-  }
+  return { names, key };
+}
+
+type Screen = Pick<Unit['to'], 'design' | 'screen'>;
+
+export async function identify(session: Session, at: Screen, profile: string) {
+  const { names, key } = stampEntry(at, profile);
+  if (!names.has(key)) names.set(key, await session.browser.read(at.design, 'stamp', at.screen.id, profile));
   return names.get(key)!;
+}
+
+// One driver turn avoids waiting behind a long audit between the two reads.
+export async function coverage(session: Session, at: Screen, profile: string) {
+  const { names, key } = stampEntry(at, profile);
+  const result = await session.browser.read(at.design, 'coverage', at.screen.id, profile, names.get(key) ?? null);
+  names.set(key, result.stamp);
+  return result;
 }

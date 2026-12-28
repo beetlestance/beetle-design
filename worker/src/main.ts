@@ -15,9 +15,9 @@ const driver = readFileSync(new URL('./driver.js', import.meta.url), 'utf8');
 const fonts = readFileSync(process.env.FONT_MANIFEST ?? '/app/fonts.sha256', 'utf8');
 process.umask(0o077);
 const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
-// Each turn owns a page through the last measurement or capture. Comparison
-// and browser lifecycle operations always acquire both pages.
-type Page = 'current' | 'secondary' | 'both';
+// Drawings own a page through capture. Coverage reads the first driver's
+// inputs without touching its drawing. Comparison and shutdown own both pages.
+type Page = 'current' | 'secondary' | 'both' | 'inputs';
 type Request = Page | 'either';
 type Turn = { scope: string; page: Request; start: (page: Page) => void };
 const pending: Turn[] = [];
@@ -41,7 +41,7 @@ function nextTurn() {
 function interactive(scope: string) {
   for (const [index, turn] of pending.entries()) {
     if (turn.scope !== scope) break;
-    if (turn.page === 'either') return index;
+    if (turn.page === 'either' || (turn.page === 'inputs' && !running.has('inputs'))) return index;
   }
   return -1;
 }
@@ -50,7 +50,7 @@ function ordinary(scope: string) {
   if (!running.size) return 0;
   for (const [index, turn] of pending.entries()) {
     if (turn.scope !== scope || turn.page === 'both') break;
-    if (turn.page === 'either') return index === 0 ? 0 : -1;
+    if (turn.page === 'either' || turn.page === 'inputs') return -1;
     if (!running.has(turn.page)) return index;
   }
   return -1;
@@ -72,7 +72,7 @@ function advance() {
     runningScope = next.scope;
     clearTimeout(idle);
     if (index === 0) passed = 0;
-    else if (next.page === 'either') passed++;
+    else if (next.page === 'either' || next.page === 'inputs') passed++;
     const page = reserve(next.page);
     running.add(page);
     next.start(page);
@@ -166,6 +166,12 @@ async function openSession(scope: string, signal: AbortSignal, request: Request,
         request,
       ),
     browser: {
+      async read(data, method, ...args) {
+        signal.throwIfAborted();
+        const instance = await browser();
+        const target = page === 'secondary' ? await instance.secondary() : instance.current;
+        return target.read(data, method, ...args);
+      },
       inspect(method, ...args) {
         signal.throwIfAborted();
         return browser()
@@ -212,7 +218,8 @@ function aboutOf([kind, version, query, project]: unknown[]) {
 
 function pageFor([kind, , query]: unknown[]): Request {
   const operation = (query as { kind?: unknown } | null)?.kind;
-  if (kind === 'preview' || (kind === 'analysis' && operation === 'coverage')) return 'either';
+  if (kind === 'preview') return 'either';
+  if (kind === 'analysis' && operation === 'coverage') return 'inputs';
   if (kind === 'analysis') return operation === 'break' ? 'secondary' : 'current';
   return kind === 'sweep' ? 'current' : 'both';
 }

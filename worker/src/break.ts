@@ -26,8 +26,7 @@ async function content(session: Session, at: Screen) {
   }
 }
 async function readContent(session: Session, { design, screen }: Screen) {
-  await session.browser.inspect('select', design);
-  const c = await session.browser.inspect('content', screen.id);
+  const c = await session.browser.read(design, 'content', screen.id);
   const states = new Map(c.states.map(([k, s]) => [k, screen.states.find((state) => state.id === s.id)!]));
   const value = { ...c, states, at: new Map(c.at), alike: new Map(c.alike), navigation: new Set(c.navigation) };
   contents.set(screen, new WeakRef(value));
