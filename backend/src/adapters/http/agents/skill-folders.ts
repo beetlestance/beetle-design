@@ -126,18 +126,31 @@ ${example}\`\`\`
   another state shows with \`data-go="inbox.menu"\`.
 - \`profiles\`, \`group\` (the heading the screen is listed under), \`show\` and \`data\` beside \`states\` hold for all of them.
 
-### Rules of the HTML
+### What a screen's folder needs
 
-- No text, sample data or \`style\` attribute in it. A sample size is a number from the content:
-  \`data-vars="card.size"\` sets \`{ "width": 320 }\` as \`--width\`, for \`calc(var(--width) * 1px)\`.
-- Use the element that means it: \`header\`, \`nav\`, \`main\`, \`dialog\`, \`ul\`, \`button\`. A wrapper needs a job: layout,
-  meaning, scrolling, clipping or an anchor. Keep a page under 1,400 elements.
-- A component's CSS stays in its file and no screen restyles it. No \`!important\`, no class repeated to win, no
-  \`body:has(…)\` to tell states apart. Motion moves \`transform\` and \`opacity\`, not positions or sizes.
-- One file, one job: split a file that passes 200 lines. Checks warns of each of these.
+Saving refuses a screen in a folder that breaks one of these:
+
+- No text or sample data in the HTML: words come from \`locales/\` or the data.
+- No \`style\` attribute. A sample size is a number from the content: \`data-vars="card.size"\` sets
+  \`{ "width": 320 }\` as \`--width\`, for \`calc(var(--width) * 1px)\`.
+- No \`data:\` picture, and no \`data-when="state:…"\` or \`data-mark-*\`.
 - A \`data-id\` is unique in the screen's folder. Edits, comments and \`read_element\` may name \`screens/inbox.html\` and
   \`components/button.html\`: the file that holds the element is found. \`writeFile\`, \`replace\` and \`deleteFile\` take the
   real path.
+
+### Suggestions
+
+Advice for a new design, not enforced. Follow the design's own ways where it has them, and never change an existing
+design only for these.
+
+- Use the element that means it: \`header\`, \`nav\`, \`main\`, \`dialog\`, \`ul\`, \`button\`. Give each wrapper a job: layout,
+  meaning, scrolling, clipping or an anchor.
+- Keep a component's CSS in its file, and one job in a file; one that passes 200 lines often holds two.
+- Prefer a class on the part that changes to \`body:has(…)\`.
+
+Checks warns, with the public source of each, of more than 1,400 elements on a page, pictures without a size or loaded
+unseen, large \`data:\` pictures, motion of positions or sizes, rules that match nothing or are written twice,
+\`!important\` and \`style\` attributes.
 
 ### An older, flat design
 

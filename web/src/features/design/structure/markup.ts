@@ -8,8 +8,6 @@ export interface Node {
   line: number;
   parent: Node | undefined;
   children: Node[];
-  /** Its own words, not its children's. */
-  text: string;
 }
 
 export interface Style {
@@ -47,7 +45,7 @@ export function lineCounter(text: string, first = 1) {
 
 function nodeOf(tag: string, attrs: Map<string, string>, line: number, parent: Node | undefined): Node {
   const classes = (attrs.get('class') ?? '').split(/\s+/).filter(Boolean);
-  const node: Node = { tag, attrs, classes, line, parent, children: [], text: '' };
+  const node: Node = { tag, attrs, classes, line, parent, children: [] };
   parent?.children.push(node);
   return node;
 }
@@ -56,11 +54,8 @@ export function readMarkup(html: string): Markup {
   const out: Markup = { nodes: [], styles: [] };
   const lineAt = lineCounter(html);
   let open: Node | undefined;
-  let from = 0;
   for (const found of html.matchAll(TOKEN)) {
     const [all, css, closes, name, rest = ''] = found;
-    if (open) open.text += html.slice(from, found.index);
-    from = found.index + all.length;
     if (css !== undefined) out.styles.push({ css, line: lineAt(found.index + all.indexOf('>') + 1) });
     // A comment, or a style read above.
     if (name === undefined) continue;

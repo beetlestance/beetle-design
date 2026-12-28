@@ -35,7 +35,7 @@ An element that shows a status is marked `data-tone="<name>"` and uses that tone
 
 ### Screens as folders
 
-[How a design is laid out](design-structure.md) shows the whole folder and its rules. A state is a
+[How a design is laid out](design-structure.md) shows the whole folder. A state is a
 record: only what it shows is put on the page. Code: `contracts/src/folder-files.ts` and `folders.ts`
 (reading, shared by server and page), `backend/src/domain/folder-checks.ts` (saving),
 `web/src/features/design/folders.ts` (the viewer).

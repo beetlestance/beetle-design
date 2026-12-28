@@ -68,15 +68,26 @@ it is in.
 - A menu or message a component draws is opened: give its address, `"open": "m1/menu"`.
 - Never add hidden HTML for a state.
 
-## Rules
+## What the format needs
 
-1. **HTML is structure.** No text, sample data, pasted pictures or inline styles.
-2. **Use the element that means it:** `header`, `nav`, `main`, `aside`, `dialog`, `ul`, `button`.
-3. **A wrapper needs a job:** layout, meaning, scrolling, clipping or an anchor.
-4. **Build only what is shown.** A page should stay under 1,400 elements, where Lighthouse reports an
-   excessive page.
-5. **A component's CSS stays in its file.** No screen restyles it. No `!important`, no class repeated
-   to win over another rule, no `body:has(…)` to tell states apart.
-6. **Pictures** are files in `assets/`, with a width and a height.
-7. **Motion** moves `transform` and `opacity`, not positions or sizes.
-8. **One file, one job.** Split a file that passes about 200 lines.
+These hold for a screen that is a folder, and saving refuses what breaks them. A flat design is never
+told of them.
+
+- **Words** are in `locales/` or the data, not in the HTML.
+- **No `style` attribute.** A sample size or place is a number in the data, given with `data-vars`.
+- **Pictures** are files in `assets/`, not `data:` addresses.
+- **States** are records in `states.json`, not `data-when="state:…"` or `data-mark-*` in the HTML.
+
+## Suggestions
+
+Advice, not rules. Nothing here is refused, and Checks does not warn of it.
+
+- Use the element that means it: `header`, `nav`, `main`, `aside`, `dialog`, `ul`, `button`.
+- Give each wrapper a job: layout, meaning, scrolling, clipping or an anchor.
+- Build only what the state shows.
+- Keep a component's CSS in its file, and restyle it through its own variants rather than from a screen.
+- Prefer a class on the part that changes to `body:has(…)`, and a lighter rule to a class written twice.
+- Keep a file to one job. One that passes about 200 lines often holds two.
+
+Checks does warn, for every design, of a few things that web standards and common tools advise
+against, each with its source: see [Structure](web.md#checks).

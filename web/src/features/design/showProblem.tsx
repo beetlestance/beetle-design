@@ -207,8 +207,18 @@ function showStructure(at: At, problem: StructureProblem, place: string): Shown 
   if (!written)
     return { at: problem.where, picture: <NoPicture>Fix some of those listed to see the others.</NoPicture> };
   const { path, line, text, spot } = written;
-  if (spot) return { ...showSpot(at, spot), at: `${path}, line ${line}` };
+  const { name, href } = problem.advice;
+  const more = (
+    <p className="ck-more">
+      Advice from{' '}
+      <a href={href} target="_blank" rel="noreferrer">
+        {name}
+      </a>
+    </p>
+  );
+  if (spot) return { ...showSpot(at, spot), at: `${path}, line ${line}`, more };
   return {
+    more,
     at: `${path}, line ${line}`,
     picture: (
       <NoPicture>

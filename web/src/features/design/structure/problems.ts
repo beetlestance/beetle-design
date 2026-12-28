@@ -8,7 +8,7 @@ import { STYLES_ROW } from '../stylesInUse/problems.js';
 import { COMPONENTS_ROW } from '../componentWritten.js';
 import type { Node } from './markup.js';
 import { read } from './reading.js';
-import { findingsIn, type Place, type RuleFinding } from './rules.js';
+import { findingsIn, type Advice, type Place, type RuleFinding } from './rules.js';
 
 /** Files of one rule listed, and places of one finding shown. */
 const LISTED = 20;
@@ -23,7 +23,7 @@ export interface WrittenPlace {
   spot: Spot | undefined;
 }
 
-export type StructureProblem = Problem & { source: 'structure'; at: WrittenPlace[] };
+export type StructureProblem = Problem & { source: 'structure'; at: WrittenPlace[]; advice: Advice };
 
 const screenOf = (path: string) => /^screens\/([^/]+?)(?:\.html$|\/)/.exec(path)?.[1];
 
@@ -67,7 +67,11 @@ function placeOf(design: Design, path: string, lines: readonly string[], { line,
   return { path, line, text: (lines[line - 1] ?? '').trim().slice(0, 200), spot: spotOf(design, path, node) };
 }
 
-function problem(design: Design, { rule, path, title, fix, places }: RuleFinding, text: string): StructureProblem {
+function problem(
+  design: Design,
+  { rule, path, title, fix, source, places }: RuleFinding,
+  text: string,
+): StructureProblem {
   const lines = text.split('\n');
   const shown = places.slice(0, SHOWN);
   const where = shown.map(({ line }) => line).join(', ');
@@ -79,8 +83,9 @@ function problem(design: Design, { rule, path, title, fix, places }: RuleFinding
     severity: 'warning',
     kind: 'Structure',
     title: `${title} · ${path}`,
-    where: `Line ${where}${more} · ${fix}`,
+    where: `Line ${where}${more} · ${fix} (${source.name})`,
     places: shown.map(({ line }, at) => ({ key: String(at), label: `Line ${line}` })),
+    advice: source,
     at: shown.map((place) => placeOf(design, path, lines, place)),
   };
 }

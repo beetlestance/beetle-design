@@ -12,10 +12,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   work and look as they did, and a design can move one screen at a time.
 - Agents make new designs in this layout: the skill explains it with a small complete design, and says how to
   move an older design one screen at a time.
-- **Checks** warns of how a design is built: a state with more than 1,400 elements or many hidden ones,
-  `!important`, repeated classes and rules, rules that match nothing, pasted pictures, pictures without a size,
-  motion of positions, inline styles, text in HTML, needless wrappers and long files. Each is one line for a file
-  or a screen, with the first places and what to do.
+- **Checks** warns of how a design is built, only where a web standard or a widely used tool advises against it,
+  and names that source: more than 1,400 elements or 32 deep, pictures loaded unseen or without a size, `data:`
+  pictures over 4 KB, motion of positions or sizes, rules that match nothing or are written twice, `!important`, and
+  `style` attributes. None stops an approval or a save.
+- Empty, loading and error messages stand in the middle of their panel everywhere: in the left list, Checks,
+  Findings, Comments, Changes and Inspect.
+- In the left list a status such as "changed" is always whole. A long name is shortened instead, and pointing at
+  it shows all of it.
 - The sample design, Mossy, is laid out this way and looks the same. A new installation gets it; others keep
   the sample they have. Its state with a comment open, which did not load, now shows a comment box.
 - `data-vars` gives styles sample numbers from the content, such as a card's position.

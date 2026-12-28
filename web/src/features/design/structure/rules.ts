@@ -1,8 +1,9 @@
-/* What a design's files should not hold, by how they are written: one finding for a rule and a file.
+/* What web standards and widely used tools advise against, by how a design's files are written: one
+   finding for a rule and a file. Every rule names its public source; what has none is not a rule here.
    Each says only what the file proves; what depends on the drawing is the worker's to measure
    (web/frame/checks/built.ts). */
 import { counted } from '../../checks/problems.js';
-import { compoundsOf, declarationsOf, isInKeyframes, isKeyframes, isStyle, listOf, type Rule } from './css.js';
+import { declarationsOf, isInKeyframes, isKeyframes, isStyle, listOf, type Rule } from './css.js';
 import type { Node } from './markup.js';
 import type { Reading, Source } from './reading.js';
 
@@ -17,22 +18,42 @@ export interface RuleFinding {
   path: string;
   title: string;
   fix: string;
+  source: Advice;
   places: Place[];
 }
+
+/** Who advises it, and where. */
+export interface Advice {
+  name: string;
+  href: string;
+}
+
+const LIGHTHOUSE = 'https://developer.chrome.com/docs/lighthouse/performance';
+const ADVICE = {
+  important: {
+    name: 'Stylelint, declaration-no-important',
+    href: 'https://stylelint.io/user-guide/rules/declaration-no-important/',
+  },
+  'duplicate-rule': {
+    name: 'Stylelint, no-duplicate-selectors',
+    href: 'https://stylelint.io/user-guide/rules/no-duplicate-selectors/',
+  },
+  'unmatched-rule': { name: 'Lighthouse, unused CSS', href: `${LIGHTHOUSE}/unused-css-rules` },
+  'layout-motion': { name: 'web.dev, animations', href: 'https://web.dev/articles/animations-guide' },
+  'pasted-picture': { name: 'web.dev, data URLs', href: 'https://web.dev/articles/optimize-lcp' },
+  'unsized-picture': { name: 'web.dev, layout shift', href: 'https://web.dev/articles/optimize-cls' },
+  'inline-style': {
+    name: 'MDN, Content Security Policy',
+    href: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src',
+  },
+} satisfies Record<string, Advice>;
 
 type Check = (source: Source, reading: Reading) => Omit<RuleFinding, 'path'> | undefined;
 
 /** A finding for the places there are; none without any. */
-function found(rule: string, places: Place[], title: (n: number) => string, fix: string) {
-  return places.length > 0 ? { rule, places, title: title(places.length), fix } : undefined;
+function found(rule: keyof typeof ADVICE, places: Place[], title: (n: number) => string, fix: string) {
+  return places.length > 0 ? { rule, places, title: title(places.length), fix, source: ADVICE[rule] } : undefined;
 }
-
-const LINES = 200;
-
-const tooLong: Check = ({ lines }) =>
-  lines > LINES
-    ? { rule: 'long-file', places: [{ line: LINES + 1 }], title: `${lines} lines`, fix: 'split it: one file, one job' }
-    : undefined;
 
 const IMPORTANT = /!\s*important/i;
 /** Turning motion off for a reader who asks has to win over everything. */
@@ -46,16 +67,6 @@ const important: Check = ({ rules }) =>
       .flatMap((r) => declarationsOf(r.body).flatMap(([, value]) => (IMPORTANT.test(value) ? [{ line: r.line }] : []))),
     (n) => `!important in ${counted(n, 'declaration')}`,
     'lower the weight of the rule it fights, with :where()',
-  );
-
-const twice = (names: readonly string[]) => new Set(names).size < names.length;
-
-const repeated: Check = ({ rules }) =>
-  found(
-    'repeated-class',
-    rules.filter((r) => isStyle(r) && listOf(r.selector).some((s) => compoundsOf(s).some((c) => twice(c.classes)))),
-    (n) => `${counted(n, 'selector')} repeating a class to win`,
-    'write the class once, and lower the weight of the rule it fights',
   );
 
 /** What makes two rules the same: where they stand, what they style and what they say. */
@@ -84,34 +95,6 @@ const unmatched: Check = ({ rules, reach }, { matches }) =>
         'delete what no screen needs',
       );
 
-const ROOT_HAS = /(^|[\s,(>+~])(html|body|:root)(?![-\w])[^\s,>+~]*?:has\(/i;
-
-const rootHas: Check = ({ rules }) =>
-  found(
-    'root-has',
-    rules.filter((r) => ROOT_HAS.test(r.selector)),
-    (n) => `${counted(n, 'rule')} reading the whole page with :has()`,
-    'put the state on the part it changes, or let the state show another part',
-  );
-
-/** An element that shows nothing, there for a style to find. */
-const markers: Check = ({ nodes }, { asked }) =>
-  found(
-    'state-marker',
-    nodes
-      .filter(
-        ({ attrs, classes, children, text }) =>
-          attrs.get('data-when')?.startsWith('state:') === true &&
-          children.length === 0 &&
-          !text.trim() &&
-          !attrs.has('data-k') &&
-          (attrs.has('hidden') || classes.some((name) => name === 'bd-state' || asked.has(name))),
-      )
-      .map(({ line, parent }) => ({ line, ...(parent && { node: parent }) })),
-    (n) => `${counted(n, 'hidden marker')} telling the states apart`,
-    'let each state show its own part, or mark the part with data-mark-…',
-  );
-
 const LAYOUT = /^(top|right|bottom|left|inset|width|height|(min|max)-(width|height)|margin|padding)(-[a-z]+)*$/;
 const inTransition = (value: string) =>
   value
@@ -136,25 +119,30 @@ const layoutMotion: Check = ({ rules }) => {
   );
 };
 
-const PASTED = /data:image\//i;
+/** A small icon may stand in the file: build tools paste pictures up to this size by themselves. */
+const SMALL = 4096;
+const PASTED = /data:image\/[^"')]*/gi;
+const isPasted = (text: string) => [...text.matchAll(PASTED)].some(([address]) => address.length > SMALL);
 
 const pasted: Check = ({ nodes, rules }) =>
   found(
     'pasted-picture',
     [
-      ...nodes.filter(({ attrs }) => [...attrs.values()].some((v) => PASTED.test(v))).map(at),
-      ...rules.filter((r) => PASTED.test(r.body)).map(({ line }) => ({ line })),
+      ...nodes.filter(({ attrs }) => [...attrs.values()].some(isPasted)).map(at),
+      ...rules.filter((r) => isPasted(r.body)).map(({ line }) => ({ line })),
     ],
-    (n) => `${counted(n, 'picture')} pasted in as text`,
-    'put it in assets/ and show it with <img src="assets/…">',
+    (n) => `${counted(n, 'picture')} over 4 KB pasted in as text`,
+    'make it a file in assets/, which a browser keeps',
   );
 
 const at = (node: Node): Place => ({ line: node.line, node });
 
-const unsized: Check = ({ nodes }) =>
+const unsized: Check = ({ nodes }, { reserved }) =>
   found(
     'unsized-picture',
-    nodes.filter(({ tag, attrs }) => tag === 'img' && !(attrs.has('width') && attrs.has('height'))).map(at),
+    nodes
+      .filter((node) => node.tag === 'img' && !(node.attrs.has('width') && node.attrs.has('height')) && !reserved(node))
+      .map(at),
     (n) => `${counted(n, 'picture')} without a width and height`,
     'write both, so the page does not jump when it loads',
   );
@@ -164,52 +152,10 @@ const inline: Check = ({ nodes }) =>
     'inline-style',
     nodes.filter(({ attrs }) => attrs.has('style')).map(at),
     (n) => `${counted(n, 'style attribute')}`,
-    'use a class, or data-vars for a sample size or place',
+    'use a class: a site with a strict security policy does not apply it',
   );
 
-const READ = ['alt', 'title', 'placeholder', 'aria-label', 'aria-description', 'aria-valuetext'];
-const WORDS = /[\p{L}\p{N}]/u;
-
-const words: Check = ({ nodes }) =>
-  found(
-    'written-text',
-    nodes
-      .filter(({ text, attrs }) => WORDS.test(text) || READ.some((name) => WORDS.test(attrs.get(name) ?? '')))
-      .map(at),
-    (n) => `Text written in the HTML in ${counted(n, 'place')}`,
-    'put it in the content and name it with data-k, or data-attr-… for an attribute',
-  );
-
-/** Slots and parts hold more than what is written. */
-const HOLDS_MORE = /^bd-(slot|part)$/;
-
-/** Whether the element inside could stand there by itself. A state it shows in, that one can take. */
-function isSpare({ attrs }: Node, child: Node): boolean {
-  const extra = [...attrs.keys()].filter((name) => name !== 'class' && name !== 'data-id');
-  if (extra.some((name) => name !== 'data-when')) return false;
-  return extra.length === 0 || (child.tag !== 'bd-use' && !child.attrs.has('data-when'));
-}
-
-function isIdle(node: Node): boolean {
-  const [child] = node.children;
-  if (!child || node.children.length > 1 || node.text.trim()) return false;
-  if (!/^(div|span)$/.test(node.tag) || HOLDS_MORE.test(child.tag)) return false;
-  // A component has one outermost element, whatever it is for.
-  return node.parent !== undefined && node.parent.tag !== 'template' && isSpare(node, child);
-}
-
-const idle: Check = ({ nodes }, { named }) =>
-  found(
-    'idle-wrapper',
-    nodes.filter((node) => isIdle(node) && !named(node)).map(at),
-    (n) => `${counted(n, 'wrapper')} that may not be needed`,
-    'no style, words or role gives it a job: take it out if the page looks the same',
-  );
-
-const checks: Check[] = [
-  ...[tooLong, important, repeated, duplicate, unmatched, rootHas, markers],
-  ...[layoutMotion, pasted, unsized, inline, words, idle],
-];
+const checks: Check[] = [important, duplicate, unmatched, layoutMotion, pasted, unsized, inline];
 
 export const findingsIn = (source: Source, reading: Reading): RuleFinding[] =>
   checks.flatMap((check) => {
