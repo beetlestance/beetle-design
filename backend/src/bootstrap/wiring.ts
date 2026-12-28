@@ -217,10 +217,7 @@ export function wire(options: Wiring) {
     reviews: stores.reviews,
     removal: stores.removal,
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
-    ...(oidc &&
-      options.oidc && {
-        provider: shownProvider(options.oidc),
-      }),
+    ...(oidc && options.oidc && { provider: shownProvider(options.oidc) }),
     uploads: {
       uploads: stores.uploads,
       designs: stores.designs,
