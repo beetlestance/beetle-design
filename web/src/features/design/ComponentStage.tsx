@@ -15,7 +15,7 @@ import { chosenAnchors, frameLinks } from './useInspect.js';
 import { drawingOf, titleOf, type Design, type Drawing } from './model.js';
 import { LiveSaid, NotLoading } from './ReviewStage.js';
 import type { BoardZoom } from './useBoardZoom.js';
-import { downOf, fitOf, useDrawingSize, type Extent, type Reach } from './useDrawingSize.js';
+import { acrossOf, downOf, fitOf, useDrawingSize, type Extent, type Reach } from './useDrawingSize.js';
 import { useFit } from './useFit.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -85,6 +85,15 @@ function placed({ sheet }: Staged, room: Extent, drawing: Extent | undefined, vi
   const height = Math.max(room.height, (drawing?.height ?? 0) * scale);
   const left = sheet === undefined ? (width - viewport * scale) / 2 : 0;
   return { width, height, left, top: 0, frame: height / scale };
+}
+
+/** A component that places itself on the page, as a menu does, is not in the middle of it: the page
+    is moved so that the drawing is in the middle of the box, and never past the page's own edge. */
+function centred(at: ReturnType<typeof placed>, across: Reach | undefined, page: number, scale: number) {
+  const beyond = at.width - page;
+  if (!across || beyond >= 0) return at;
+  const left = at.width / 2 - ((across.from + across.to) / 2) * scale;
+  return { ...at, left: Math.max(beyond, Math.min(0, left)) };
 }
 
 /** Compared, the box is as high as the drawings and shows the part of the page they are on: the page
@@ -166,7 +175,8 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const scale = zoom.scaleOf({ scale: shared.fit, wide });
   const widths = staged.sheet === undefined ? [] : kinds.map((a) => rects[anchorKey(a)]?.[0]?.w ?? 0);
   steps.take({ of: setting, scale, fits: !zoom.panned, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
-  const at = placed(staged, room, drawing, viewport.width, scale);
+  const across = staged.sheet === undefined && drawing ? acrossOf(measure) : undefined;
+  const at = centred(placed(staged, room, drawing, viewport.width, scale), across, viewport.width * scale, scale);
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)
     setFrame({ width: viewport.width, height: at.frame });
   const anchors = askedOf(props, [...cells, ...parts]);

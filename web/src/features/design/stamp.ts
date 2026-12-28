@@ -8,7 +8,7 @@ import { fieldsOf } from './fields.js';
 import { RUN } from './frames.js';
 import type { Design, ScreenDef } from './model.js';
 import { readPage } from './page.js';
-import { stylesFor } from './styles.js';
+import { rulesFor } from './styles.js';
 
 const NO_CONTENT = {};
 
@@ -17,7 +17,7 @@ const indexed = new WeakMap<Design, { screen: string; page: ReturnType<typeof in
 function indexScreen(design: Design, screen: ScreenDef) {
   const html = design.html[screen.id] ?? '';
   const page = readPage(design.components, html, true);
-  return { keys: page.keys, markup: page.markup, styles: stylesFor(design.css, page) };
+  return { keys: page.keys, markup: page.markup, styles: rulesFor(design.css, page) };
 }
 function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] {
   const previous = indexed.get(design);

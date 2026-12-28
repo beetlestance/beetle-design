@@ -1,14 +1,14 @@
 /** Run missing Checks and Styles in use after comparisons finish. */
 import type { Channel } from '@beetle-design/contracts/render';
 import type { DesignResults } from '@beetle-design/contracts';
-import type { Unit } from '../../web/renderer.js';
+import { ANSWER_MS, type Unit } from '../../web/renderer.js';
 import { identify } from './inputs.js';
 import { run, measure, checkNames } from './analysis.js';
 import { version, reusePreview, type Target } from './preview.js';
 import { count, timed, checkWidth } from './meter.js';
 import type { Session } from './surface.js';
 
-type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string };
+type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string; serial: boolean };
 type Job = { names: string[]; at: Target; colourOnly: boolean; load: string };
 function* checks(session: Session, { design, screen, profile }: Group, stamp: string) {
   const { skins, viewports } = design.file;
@@ -47,6 +47,25 @@ function wanted(session: Session, { load, names, at }: Job, known: Map<string, b
   return loads && missing;
 }
 
+async function nextBatch(sessions: Session[], group: Group, pending: Job[], offset: number) {
+  const width = group.serial ? 1 : checkWidth(pending.length - offset);
+  if (group.serial) count('slowScreenBatches');
+  const started = performance.now();
+  sessions[0]!.signal.throwIfAborted();
+  const answers = await Promise.allSettled(
+    pending.slice(offset, offset + width).map(({ at, colourOnly }, index) => {
+      const lane = sessions[index]!;
+      return lane.exclusive(() => measure(lane, at, colourOnly, true));
+    }),
+  );
+  sessions[0]!.signal.throwIfAborted();
+  // If a pair used half the check deadline or failed, leave the other
+  // page free for interactive work for the rest of this screen/profile.
+  if (width === 2 && (performance.now() - started >= ANSWER_MS / 2 || answers.some((a) => a.status === 'rejected')))
+    group.serial = true;
+  return answers;
+}
+
 async function complete(wire: Channel, sessions: Session[], group: Group, jobs: Job[]) {
   const session = sessions[0]!;
   const names = [...new Set(jobs.flatMap((j) => [j.load, ...j.names]))];
@@ -73,16 +92,8 @@ async function complete(wire: Channel, sessions: Session[], group: Group, jobs: 
   }
   const pending = jobs.filter((job) => wanted(session, job, known));
   for (let i = 0; i < pending.length;) {
-    const width = checkWidth(pending.length - i);
-    session.signal.throwIfAborted();
-    const answers = await Promise.allSettled(
-      pending.slice(i, i + width).map(({ at, colourOnly }, index) => {
-        const lane = sessions[index]!;
-        return lane.exclusive(() => measure(lane, at, colourOnly, true));
-      }),
-    );
-    session.signal.throwIfAborted();
-    i += width;
+    const answers = await nextBatch(sessions, group, pending, i);
+    i += answers.length;
     for (const answer of answers) {
       if (answer.status === 'fulfilled') {
         count('checked');
@@ -105,7 +116,7 @@ export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise
   for (const screen of design.screens) count('states', screen.states.length);
   for (const screen of design.screens)
     for (const profile of screen.profiles) {
-      const group = { design, screen, profile };
+      const group = { design, screen, profile, serial: false };
       const stamp = await session.exclusive(() => identify(session, group, profile));
       let jobs: Job[] = [];
       for (const next of checks(session, group, stamp)) {

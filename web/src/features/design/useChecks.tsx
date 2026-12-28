@@ -1,7 +1,7 @@
 /* The checks a view needs: Review's combination on view, or the whole plan for Findings and
    Coverage. Missing results are requested from the renderer. */
 import { useProgress, useFailed } from './useCoverage.js';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { CheckRunner } from './CheckRunner.js';
 import {
   jobOf,
@@ -77,10 +77,11 @@ export function useCheckPlan({ design, coverage: source }: ReadyWorkspace) {
     results,
     findings: useMemo(() => findingsOf(jobs, results), [jobs, results]),
     coverage,
+    status: useSyncExternalStore(source.subscribe, source.status),
+    retryCoverage: source.retry,
     done: answers.filter(Boolean).length,
-    /** Nothing is left to check: every job there can be has an answer, or every combination has
-        loaded or not and every job of those that load has one. */
-    finished: all.every((job) => resultOf(results, job)) || (settled && answers.every(Boolean)),
+    /** A failed coverage request is still pending even when prior check results exist. */
+    finished: settled && answers.every(Boolean),
     unchecked: answers.filter((a) => a?.loads && a.reason !== null).length,
     settled,
     runner: <CheckRunner design={design} jobs={all} loaded={loaded} readings />,
