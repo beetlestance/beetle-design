@@ -6,28 +6,28 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--mute);
+  background: var(--color-mute);
 }
 .k-changed .cmp-dot,
 .cmp-dot.k-changed {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .k-added .cmp-dot,
 .cmp-dot.k-added {
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .k-ambiguous .cmp-dot,
 .cmp-dot.k-ambiguous {
-  background: var(--cmp-ambiguous);
+  background: var(--color-cmp-ambiguous);
 }
 .k-removed .cmp-dot,
 .cmp-dot.k-removed,
 .cmp-dot.is-bad {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .cmp-dot.k-unchanged {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--mute);
+  box-shadow: inset 0 0 0 1.5px var(--color-mute);
 }
 
 /* The path: Compare with, after the project. */
@@ -43,11 +43,11 @@
   height: 28px;
   padding: 0 var(--space-8) 0 var(--space-10);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12)/1 var(--sans);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-12)/1 var(--font-family-ui);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -66,11 +66,11 @@
 }
 .cmp-pick:not(:disabled):hover,
 .cmp-pick[aria-expanded='true'] {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 .cmp-pick.is-bad {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fail) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fail) 60%, transparent);
 }
 .cmp-pick:disabled {
   opacity: 0.55;
@@ -78,7 +78,7 @@
 }
 .cmp-vs {
   flex: none;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .cmp-vs-label {
@@ -95,9 +95,9 @@
   gap: var(--space-4);
   height: 28px;
   padding: 0 var(--space-10);
-  border-radius: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-ink);
   font-size: var(--font-size-12);
   white-space: nowrap;
 }
@@ -160,10 +160,10 @@
   max-width: 100%;
   margin: var(--space-12) auto 0;
   padding: var(--space-6) var(--space-12);
-  border-radius: var(--r);
-  background: var(--float);
-  box-shadow: 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--color-float);
+  box-shadow: 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
 }
 .cmp-kind {
@@ -175,7 +175,7 @@
 .cmp-capture {
   margin-left: var(--space-8);
   padding: var(--space-2);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: rgba(128, 128, 128, 0.25);
 }
 .cmp-capture button,
@@ -188,8 +188,8 @@
   color: var(--cap-strong);
 }
 .cmp-capture button[aria-pressed='true'] {
-  background: var(--float);
-  color: var(--ink);
+  background: var(--color-float);
+  color: var(--color-ink);
 }
 /* Swipe and Diff: both images in one box the size of the larger, aligned at the top left; the
    area only one has is hatched. The surround stays dark-on-light whatever the theme, so the
@@ -241,7 +241,7 @@
   width: max-content;
   padding: 3px;
   transform: translate(-50%, -50%);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: #ffffff;
   color: #161616;
   font-size: var(--font-size-12);
@@ -285,7 +285,7 @@
   align-items: center;
   height: 22px;
   padding: 0 var(--space-8);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: rgba(16, 16, 16, 0.85);
   color: #f2f2f2;
   font-size: var(--font-size-12);
@@ -332,7 +332,7 @@
   border-radius: 3px;
   background: var(--cmp-amber);
   color: #1d1606;
-  font: var(--weight-strong) var(--font-size-12)/24px var(--sans);
+  font: var(--weight-strong) var(--font-size-12)/24px var(--font-family-ui);
   pointer-events: auto;
 }
 button.cmp-region-n {
@@ -349,10 +349,10 @@ button.cmp-region-n:hover {
 .cmp-hint {
   margin: var(--space-6) var(--space-2) 0;
   font-size: var(--font-size-12);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .cmp-hint.is-bad {
-  color: var(--fail);
+  color: var(--color-fail);
 }
 .mx-pgroup .cmp-hint + .chip {
   margin-top: var(--space-6);
@@ -364,7 +364,7 @@ button.cmp-region-n:hover {
   padding: 0;
   list-style: none;
   font-size: var(--font-size-12);
-  color: var(--body);
+  color: var(--color-body);
 }
 .cmp-legend li {
   line-height: 18px;
@@ -377,11 +377,11 @@ button.cmp-region-n:hover {
   vertical-align: 1px;
 }
 .cmp-legend b {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .cmp-legend .dim {
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .cmp-count {
   display: inline-flex;
@@ -395,26 +395,26 @@ button.cmp-region-n:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .mx-flags [class^='k-']::before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .mx-flags .k-added::before {
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .mx-flags .k-ambiguous::before {
-  background: var(--cmp-ambiguous);
+  background: var(--color-cmp-ambiguous);
 }
 .mx-flags .k-removed::before {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .mx-flags .dim {
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .mx-grid.is-changes .mx-cell.chg-unchanged img {
   opacity: 0.3;
@@ -423,13 +423,13 @@ button.cmp-region-n:hover {
 .mx-cell.chg-added::after,
 .mx-cell.chg-ambiguous::after {
   z-index: 1;
-  box-shadow: inset 0 0 0 3px var(--warn);
+  box-shadow: inset 0 0 0 3px var(--color-warn);
 }
 .mx-cell.chg-added::after {
-  box-shadow: inset 0 0 0 3px var(--ok);
+  box-shadow: inset 0 0 0 3px var(--color-ok);
 }
 .mx-cell.chg-ambiguous::after {
-  box-shadow: inset 0 0 0 3px var(--cmp-ambiguous);
+  box-shadow: inset 0 0 0 3px var(--color-cmp-ambiguous);
 }
 .mx-cell.chg-removed {
   background: transparent;
@@ -440,7 +440,7 @@ button.cmp-region-n:hover {
 .mx-cell.chg-removed::after {
   z-index: 1;
   box-shadow: none;
-  outline: 2px dashed var(--fail);
+  outline: 2px dashed var(--color-fail);
   outline-offset: -2px;
 }
 .cmp-flag {
@@ -452,9 +452,9 @@ button.cmp-region-n:hover {
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: var(--pill);
-  background: var(--warn);
-  color: var(--bg);
+  border-radius: var(--radius-pill);
+  background: var(--color-warn);
+  color: var(--color-bg);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
   pointer-events: none;
@@ -463,19 +463,19 @@ button.cmp-region-n:hover {
   content: attr(data-flag);
 }
 .cmp-flag.k-added {
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .cmp-flag.k-ambiguous {
-  background: var(--cmp-ambiguous);
+  background: var(--color-cmp-ambiguous);
 }
 .cmp-flag.k-removed {
-  background: var(--float);
-  color: var(--fail);
-  box-shadow: inset 0 0 0 1px var(--fail);
+  background: var(--color-float);
+  color: var(--color-fail);
+  box-shadow: inset 0 0 0 1px var(--color-fail);
 }
 .mx-cell[class*='chg-']:hover::after,
 .mx-cell[class*='chg-']:focus-visible::after {
-  box-shadow: inset 0 0 0 2px var(--focus);
+  box-shadow: inset 0 0 0 2px var(--color-focus);
 }
 
 /* Below a desktop Before stands above After, each at the full width. */

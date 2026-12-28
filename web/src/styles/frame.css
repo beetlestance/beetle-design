@@ -14,17 +14,17 @@
   container: screen / inline-size;
 }
 .rv {
-  --row2: calc(var(--edge) + 60px);
+  --row2: calc(var(--space-edge) + 60px);
   --stage-top: 80px;
   --panel-bottom: 92px;
 }
 @container screen (width < 1240px) {
   .rv > * {
-    --row2: calc(var(--edge) + 116px);
+    --row2: calc(var(--space-edge) + 116px);
     --stage-top: 136px;
     /* Where the right panel starts under the picture: below a desktop-shaped page at the width
        left to it, and never leaving the panel less than 260px. */
-    --sheet-top: min(calc(var(--edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
+    --sheet-top: min(calc(var(--space-edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
   }
 }
 
@@ -37,7 +37,7 @@
 .rv-comments,
 .dz-rail,
 .mx-panel {
-  background: var(--float);
+  background: var(--color-float);
   box-shadow: var(--shadow-float);
 }
 
@@ -45,9 +45,9 @@
 .rv-top {
   position: fixed;
   z-index: 10;
-  top: var(--edge);
-  left: var(--edge);
-  right: var(--edge);
+  top: var(--space-edge);
+  left: var(--space-edge);
+  right: var(--space-edge);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -64,7 +64,7 @@
   height: 48px;
   min-width: 0;
   padding: var(--space-6);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
 }
 .rv-path {
   gap: var(--space-8);
@@ -78,9 +78,9 @@
 }
 .rv-viewer {
   padding: 0 var(--space-8);
-  border: 1px solid var(--field-line);
+  border: 1px solid var(--color-field-line);
   border-radius: 999px;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-12);
   line-height: 20px;
   white-space: nowrap;
@@ -98,7 +98,7 @@
   width: 1px;
   height: 18px;
   margin: 0 var(--space-4);
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
 }
 .rv-bar > :empty {
   display: none;
@@ -108,7 +108,7 @@
   width: 1px;
   height: 18px;
   margin: 0 var(--space-4);
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
 }
 @container screen (width < 1240px) {
   .rv-top {
@@ -125,16 +125,16 @@
 .rv-dock {
   position: fixed;
   z-index: 8;
-  bottom: var(--edge);
+  bottom: var(--space-edge);
   left: 50%;
   display: flex;
   align-items: center;
   gap: var(--space-6);
   min-height: 48px;
-  max-width: calc(100% - 2 * var(--edge));
+  max-width: calc(100% - 2 * var(--space-edge));
   padding: var(--space-6);
   overflow-x: auto;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   transform: translateX(-50%);
 }
 /* A group of the bar takes no box of its own. */
@@ -157,7 +157,7 @@
     flex-wrap: wrap;
     justify-content: center;
     width: max-content;
-    border-radius: var(--r-lg);
+    border-radius: var(--radius-lg);
     overflow: visible;
   }
   .rv-stage,
@@ -200,13 +200,13 @@
   z-index: 9;
   top: var(--row2);
   bottom: var(--panel-bottom);
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
 }
 .rv-comments {
-  right: var(--edge);
+  right: var(--space-edge);
 }
 .dz-rail {
-  left: var(--edge);
+  left: var(--space-edge);
 }
 
 /* Dialogs: an ordinary height, never the whole window. The title and the buttons stay; a long list
@@ -228,10 +228,10 @@
   max-height: min(640px, calc(100dvh - 32px));
   padding: var(--space-20);
   overflow: auto;
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
   box-shadow:
-    inset 0 0 0 1px var(--ring),
+    inset 0 0 0 1px var(--color-ring),
     var(--shadow-float);
 }
 /* Sheets and short questions stand a little tighter; the widest float, as menus do. */
@@ -242,13 +242,13 @@
 }
 .dialog.is-wide,
 .dialog.ex {
-  background: var(--float);
+  background: var(--color-float);
   box-shadow: var(--edge-menu);
 }
 .dialog .icon-btn:is(.panel-x, .sheet-close) {
   width: var(--space-36);
   height: var(--space-36);
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
 }
 .dialog > * {
@@ -263,7 +263,7 @@
 .dialog-body p {
   margin: 0 0 var(--space-10);
   font-size: var(--font-size-14);
-  color: var(--body);
+  color: var(--color-body);
   overflow-wrap: anywhere;
 }
 .dialog-body p:last-child {

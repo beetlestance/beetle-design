@@ -293,6 +293,7 @@ export const ownCommands: Readonly<Record<string, string>> = {
   createDesign: 'design create',
   importArchive: 'push',
   readCli: 'update',
+  readDesignAppFiles: 'sync',
 };
 
 /** Operations the server gives to a signed-in browser only, never to a token: the page that does each. */

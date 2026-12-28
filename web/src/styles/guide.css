@@ -14,23 +14,23 @@
   gap: var(--space-4) var(--space-6);
   max-width: 320px;
   padding: var(--space-6) var(--space-8);
-  border-radius: var(--r-sm);
-  background: var(--float);
-  color: var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-float);
+  color: var(--color-ink);
   box-shadow:
-    0 0 0 1px var(--ring-strong),
+    0 0 0 1px var(--color-ring-strong),
     var(--shadow-float);
-  font: var(--weight-regular) var(--font-size-12)/1.35 var(--sans);
+  font: var(--weight-regular) var(--font-size-12)/1.35 var(--font-family-ui);
 }
 .hover-label kbd,
 .guide kbd {
   min-width: 18px;
   text-align: center;
-  color: var(--ink);
-  box-shadow: inset 0 -1px 0 var(--ring-strong);
+  color: var(--color-ink);
+  box-shadow: inset 0 -1px 0 var(--color-ring-strong);
 }
 .hover-hint {
-  color: var(--body);
+  color: var(--color-body);
   font-weight: var(--weight-regular);
 }
 
@@ -41,10 +41,10 @@
   gap: var(--space-2);
 }
 .rv-tabs .icon-btn {
-  color: var(--body);
+  color: var(--color-body);
 }
 .rv-tabs .icon-btn:not(:disabled):hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 
 /* The dock's zone. Unpinned, it reaches the bottom edge: pointing there, focusing a control or
@@ -54,10 +54,10 @@
   z-index: 8;
   bottom: 0;
   /* As wide as the bar, in the middle of the window: unpinned, it takes the pointer only there. */
-  right: var(--edge);
-  left: var(--edge);
+  right: var(--space-edge);
+  left: var(--space-edge);
   width: fit-content;
-  max-width: calc(100% - 2 * var(--edge));
+  max-width: calc(100% - 2 * var(--space-edge));
   margin-inline: auto;
   padding-bottom: var(--space-32);
   pointer-events: none;
@@ -84,8 +84,8 @@
   width: 48px;
   height: 4px;
   margin-left: -24px;
-  border-radius: var(--pill);
-  background: var(--mute);
+  border-radius: var(--radius-pill);
+  background: var(--color-mute);
 }
 /* Pointing near the hidden dock shows it. A touch screen has no hover (a tap would leave it
    stuck): there the first touch shows it (Dock.tsx). */
@@ -106,7 +106,7 @@
   width: max-content;
   padding: var(--space-6);
   border-radius: var(--space-24);
-  background: var(--float);
+  background: var(--color-float);
   box-shadow: var(--shadow-float);
   pointer-events: auto;
 }
@@ -119,8 +119,8 @@
   min-height: 36px;
   padding: 0 var(--space-10);
   border-radius: var(--space-18);
-  background: var(--press);
-  color: var(--body);
+  background: var(--color-press);
+  color: var(--color-body);
 }
 .bar-float-in.is-buttons {
   padding: 0 var(--space-6);
@@ -148,35 +148,35 @@ body:has(.bar-float) .banner {
 .rv[data-guide='loop'] .rv-loop,
 .rv[data-guide='dock'] [data-part='dock'] .rv-dock {
   box-shadow:
-    0 0 0 2px var(--ink),
+    0 0 0 2px var(--color-ink),
     var(--shadow-float);
 }
 
 .guide {
   position: fixed;
   z-index: 40;
-  width: min(360px, calc(100% - 2 * var(--edge)));
+  width: min(360px, calc(100% - 2 * var(--space-edge)));
   padding: var(--space-16);
-  border-radius: var(--r-lg);
-  background: var(--float);
-  color: var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
+  color: var(--color-ink);
   box-shadow:
-    0 0 0 1px var(--ring-strong),
+    0 0 0 1px var(--color-ring-strong),
     var(--shadow-float);
   font-size: var(--font-size-14);
   line-height: 1.45;
 }
 .guide p {
   margin: 0 0 var(--space-10);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .guide .guide-where {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .guide .guide-count {
   margin-bottom: var(--space-10);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .guide-title {
@@ -192,7 +192,7 @@ body:has(.bar-float) .banner {
   padding: 0;
   list-style: none;
   font-size: var(--font-size-13);
-  color: var(--body);
+  color: var(--color-body);
 }
 .guide-keys li {
   display: flex;
@@ -216,7 +216,7 @@ body:has(.bar-float) .banner {
   top: calc(var(--row2) + var(--space-4));
 }
 .guide-at-path {
-  left: var(--edge);
+  left: var(--space-edge);
 }
 .guide-at-dock {
   left: 50%;
@@ -224,13 +224,13 @@ body:has(.bar-float) .banner {
 }
 .guide-at-tabs,
 .guide-at-loop {
-  right: var(--edge);
+  right: var(--space-edge);
 }
 .guide-at-stage {
   top: 50%;
-  left: var(--edge);
+  left: var(--space-edge);
   transform: translateY(-50%);
 }
 .guide-at-dock {
-  bottom: calc(var(--edge) + 64px);
+  bottom: calc(var(--space-edge) + 64px);
 }

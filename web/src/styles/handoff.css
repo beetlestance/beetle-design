@@ -6,7 +6,7 @@
   gap: 0;
   padding: var(--space-16) 0 0;
   overflow: hidden;
-  background: var(--float);
+  background: var(--color-float);
 }
 .ho-title {
   flex: 1;
@@ -38,13 +38,13 @@
 }
 .ho h3 {
   margin: 0 0 var(--space-6);
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
 }
 .ho-count {
   margin-left: var(--space-4);
-  color: var(--body);
+  color: var(--color-body);
   font-weight: var(--weight-regular);
 }
 .ho-list {
@@ -52,8 +52,8 @@
   --list-max: 255px;
   margin: 0;
   padding: 0;
-  border-radius: var(--r);
-  box-shadow: inset 0 0 0 1px var(--ring);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--color-ring);
   list-style: none;
 }
 .ho-list li {
@@ -66,25 +66,25 @@
   font-size: var(--font-size-13);
 }
 .ho-list li + li {
-  box-shadow: inset 0 1px 0 var(--ring);
+  box-shadow: inset 0 1px 0 var(--color-ring);
 }
 .ho-list b {
   grid-area: name;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .ho-list .is-out b {
-  color: var(--body);
+  color: var(--color-body);
 }
 .ho-list .dz-badge {
   grid-area: badge;
 }
 .ho-list small {
   grid-area: why;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   overflow-wrap: anywhere;
 }
@@ -102,7 +102,7 @@
   align-items: flex-start;
   gap: var(--space-10);
   margin-top: var(--space-10);
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
   cursor: pointer;
 }
@@ -111,12 +111,12 @@
   width: 16px;
   height: 16px;
   margin: 1px 0 0;
-  accent-color: var(--ink);
+  accent-color: var(--color-ink);
 }
 .ho-check small {
   display: block;
   margin-top: var(--space-2);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .ho-lines {
@@ -130,7 +130,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-10);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .ho-lines li::before {
@@ -139,18 +139,18 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--mute);
+  background: var(--color-mute);
   transform: translateY(-1px);
 }
 .ho-lines .is-warn::before {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .ho-lines .is-fail::before {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .ho-p {
   margin: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .ho-agent {
@@ -158,24 +158,24 @@
   align-items: flex-start;
   gap: var(--space-12);
   padding: var(--space-10) var(--space-10) var(--space-10) var(--space-14);
-  border-radius: var(--r);
-  background: var(--track);
+  border-radius: var(--radius-md);
+  background: var(--color-track);
 }
 .ho-agent p {
   flex: 1;
   min-width: 0;
   margin: 0;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
 .ho .ex-foot {
-  box-shadow: inset 0 1px 0 var(--ring);
+  box-shadow: inset 0 1px 0 var(--color-ring);
 }
 .ho .btn.is-main {
   flex: none;
-  background: var(--ink);
-  color: var(--float);
+  background: var(--color-ink);
+  color: var(--color-float);
 }
 .ho .btn.is-main[aria-disabled='true'] {
   opacity: 0.45;

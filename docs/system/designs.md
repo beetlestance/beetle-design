@@ -701,6 +701,43 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
 Uploads name the version they were built from (`design=v3`, [uploads](uploads.md)); it is kept with the revision, and
 [Compare with design](web.md#design-and-implementation) uses it.
 
+## The files an app takes
+
+What `beetle-design sync` ([cli](cli.md#sync)) writes into the app's own repository, from a named version: now
+`tokens.css` only; `components/<name>.css` is the other path the shapes allow. Code: `contracts/src/tokens-css.ts`
+(`appTokensCss`), `domain/app-files.ts`, `application/app-files.ts`, `adapters/http/design-app-routes.ts`.
+
+`POST /api/v1/projects/{p}/design/app-files` takes `{ version?, files: [{ path, sha256 }] }`
+(`design-app-files-request`), where `files` are the checksums the app holds, and answers
+(`design-app-files-response`) the version's `files` with their text and SHA-256, the `format`, and in `known`, for
+each checksum sent that a named version has, `from` (the newest one with those bytes) and `changedIn` (the named
+version after it). One not listed is from none. Without `version` it is the newest named one: the approved design,
+whatever its states' decisions say. Any role on the project, or a token with **read**; it changes nothing.
+
+`tokens.css`:
+
+- A token `color.bg` is `--color-bg`.
+- `:root` has the values for every theme and those of the default one, the first skin in `design.json`.
+- Each theme, the default too, is under `[data-theme='<skin id>']`, on the root or on any part of the page.
+- A theme with the id `light` or `dark` that is not the default also applies under
+  `prefers-color-scheme` while the root has no `data-theme`.
+- A skin that `tokens.json` has and `design.json` does not name is left out.
+- A token a theme does not give keeps what `:root` says.
+
+A value that could reach past its declaration (an open string or bracket, a comment, `;{}` outside a string,
+`<`, `>`, a line break) is not written: 422 `unsafe_token` for that version, and no checksum is from it. A
+handoff's `tokens.css` is another file, under `data-skin`, as the frame draws.
+
+**Format.** The same `design.json` and `tokens.json` give the same bytes on every release: the file names no
+version, project or date, so a version that changes no token changes no byte. The first line says the format, now
+`1`. A format is never changed. A change is a new number: `appFormats` keeps every earlier one, so a file in an
+old format is still told by the version it is from ("in an older format"), never as edited here, and `sync`
+writes it anew.
+
+The checksums are not stored. A version never changes, so the backend keeps in memory which design files each
+named version has and what they sum to, by their hashes (bounded caches, 1 MiB each). After a restart the first
+request reads each named version's file list once, and each different pair of files once.
+
 ## Comments and decisions
 
 A comment may belong to a [direction](#directions) (`design_comments.direction`); what follows is

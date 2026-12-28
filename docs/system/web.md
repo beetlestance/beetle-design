@@ -79,9 +79,15 @@ neither.
 
 Pieces every screen uses, so a screen only arranges them.
 
-- `styles/tokens.css`: colours for both themes, six type sizes (`--font-size-12` to `24`), two
-  weights, spacing (`--space-2` to `48`), radii and the edges (`--edge-quiet`, `-strong`,
-  `-field`, `-menu`). A thing has a border or a fill, not both; only floating things cast a shadow.
+- `styles/design/tokens.css`: the design's tokens as `beetle-design sync web/src/styles/design` writes
+  them ([the files an app takes](designs.md#the-files-an-app-takes)): colours for both themes
+  (`--color-*`), fonts (`--font-family-ui`, `-code`), type sizes (`--font-size-12` to `24`), spacing
+  (`--space-*`), radii (`--radius-*`), shadows and motion. Never edited by hand, and kept from
+  Prettier: change the design, then sync.
+- `styles/tokens.css`: what the design does not give: `color-scheme`, `--font-size-11`, the two
+  weights, the edges (`--edge-quiet`, `-strong`, `-field`, `-menu`), `--stage-ok` and the solid band
+  colours. It defines no name the design's file does. A thing has a border or a fill, not both; only
+  floating things cast a shadow.
 - `styles/controls.css`: buttons (`.btn`, filled, at most one a view; `.ghost`, `.plain`,
   `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, badges, status marks and
   the one selected style (tint, inset outline, heavier weight).
@@ -125,18 +131,28 @@ Nothing moves with reduced motion.
 
 - Hover, press and focus colours take `--motion-fast`. A switch's knob slides.
 - A menu, a dialog with its backdrop and the comment box come in by CSS animation. As their component
-  goes, `useLeaving` leaves an inert copy that fades out in `--motion-fast`; the page never waits.
+  goes, `useLeaving` leaves an inert copy that fades out in `--motion-fast`; the page never waits. A
+  design's comment box is unseen until its place beside what it is about is found (at most 200 ms),
+  and only then comes in.
 - Show labels: the strip and the names come in once, as the setting is turned on.
-- A press on a tab, a switch (`Segment`, Screen or State), Comments or Findings, the side panel button and its close
-  or a previous/next arrow goes through `moved`, a view transition. The root is not captured, so the
-  drawn design changes at once and stays live. Captured: the chosen mark (only it slides), the side
-  panel, the floating bar over the bottom bar, and the path bar, tools bar, bottom bar and left panel,
-  each one surface that changes size with its contents unstretched.
-- The page holds still until the change is drawn, at most 100 ms; a change that takes longer just
-  switches. A second press ends the running move first, and a press on a captured part is passed on.
+- A press on a tab, a switch (`Segment`, Screen or State), Comments or Findings, the side panel button
+  and its close or a previous/next arrow goes through `moved`: one view transition over the whole
+  page, the drawn design with it, on one duration (`--motion-move`; a chosen mark `--motion-short`).
+- `components/motionParts.ts` names the parts: the board and its caption, the left and side panels,
+  the path, tools and bottom bars and the floating bar; the rest is the root. A part that says the
+  same before and after holds still (the new comes in over the old), one that glides or grows does so
+  in step with the rest, and one that says something else fades through: the old is gone before the
+  new is read. A panel that opens or closes in its view slides.
+- The move starts together. The page holds still until the change is drawn, at most 100 ms; then the
+  old page is shown until a live frame on screen has drawn what it was asked (it is asked only once
+  the old page is captured, `components/motionHold.ts`) and a new view has settled. Where either takes
+  too long, the page just switches.
+- A second press ends the running move first, and a press during a move is passed on.
 - Keyboard shortcuts and links do not go through `moved`, so held keys are instant. Neither does a
-  browser without view transitions and `:active-view-transition`, or a page with a dialog open.
-- With Show labels on, the tools bar and bottom bar only switch: a surface would cut the strip.
+  browser without view transitions and `:active-view-transition`, or a page with a dialog or the guide
+  open.
+- With Show labels on, the tools bar and bottom bar are not surfaces of their own: they go with the
+  root.
 
 ## Chrome and Installation
 
@@ -203,7 +219,7 @@ Viewer's review draws no write control, and `c`, `a` and `r` say read only in Re
 line; no chip names a role. A
 project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
 
-Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
+Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--color-field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--color-float`.
 
 ## Review (`features/review`)
 

@@ -44,17 +44,17 @@
   gap: var(--space-8);
   align-content: start;
   padding: var(--space-8);
-  border-radius: var(--r);
-  background: var(--float);
+  border-radius: var(--radius-md);
+  background: var(--color-float);
 }
 .home-shot {
   position: relative;
   grid-area: 1 / 1;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: var(--r-sm);
-  box-shadow: 0 0 0 1px var(--ring-strong);
-  background: var(--track);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--color-ring-strong);
+  background: var(--color-track);
 }
 .home-shot img {
   display: block;
@@ -68,7 +68,7 @@
   place-items: center;
   height: 100%;
   padding: var(--space-8);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   text-align: center;
 }
@@ -80,9 +80,9 @@
   margin: var(--space-6);
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-6);
-  background: var(--float);
-  box-shadow: 0 0 0 1px var(--ring-strong);
-  color: var(--body);
+  background: var(--color-float);
+  box-shadow: 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   overflow-wrap: anywhere;
   opacity: 0;
@@ -113,13 +113,13 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--r);
+  border-radius: var(--radius-md);
 }
 .home-link:focus-visible {
   outline: none;
 }
 .home-link:focus-visible::after {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .home-card:hover .home-link {
@@ -129,8 +129,8 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--pill);
-  background: var(--ok);
+  border-radius: var(--radius-pill);
+  background: var(--color-ok);
 }
 .home-live[data-tip] {
   position: relative;
@@ -142,7 +142,7 @@
   flex-direction: column;
   align-self: end;
   gap: var(--space-6);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
@@ -155,8 +155,8 @@
 .home-morebtn {
   width: 32px;
   height: 32px;
-  background: var(--float);
-  box-shadow: 0 0 0 1px var(--ring-strong);
+  background: var(--color-float);
+  box-shadow: 0 0 0 1px var(--color-ring-strong);
   opacity: 0;
 }
 .home-card:is(:hover, :focus-within) .home-morebtn,
@@ -189,7 +189,7 @@ body:has(.dialog.add-sent) .up-panel {
 }
 .add-into {
   margin: var(--space-2) 0 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .dialog.is-wide {
@@ -207,8 +207,8 @@ body:has(.dialog.add-sent) .up-panel {
   gap: var(--space-10);
   min-width: 0;
   padding: var(--space-14);
-  border-radius: var(--r-lg);
-  background: var(--track);
+  border-radius: var(--radius-lg);
+  background: var(--color-track);
 }
 /* Once a file is chosen: somewhere to drop another, and how this one goes. */
 .upload-again {
@@ -217,7 +217,7 @@ body:has(.dialog.add-sent) .up-panel {
   align-items: center;
   gap: var(--space-8);
   padding: var(--space-24) var(--space-20);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   box-shadow: var(--edge-field);
 }
 .dialog.add-sent {
@@ -228,7 +228,7 @@ body:has(.dialog.add-sent) .up-panel {
   margin: 0;
 }
 .add-sent .upload-status {
-  color: var(--body);
+  color: var(--color-body);
 }
 .add-sent .up-problem {
   font-size: var(--font-size-14);
@@ -239,7 +239,7 @@ body:has(.dialog.add-sent) .up-panel {
   flex: none;
 }
 .upload-again.is-over {
-  background: var(--track);
+  background: var(--color-track);
 }
 .add-sent .upload-status:empty {
   display: none;
@@ -251,7 +251,7 @@ body:has(.dialog.add-sent) .up-panel {
 }
 .way p {
   margin: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .way a.btn {
@@ -270,8 +270,8 @@ body:has(.dialog.add-sent) .up-panel {
   align-items: flex-start;
   gap: var(--space-6);
   padding: var(--space-6) var(--space-4) var(--space-6) var(--space-10);
-  border-radius: var(--r-sm);
-  background: var(--float);
+  border-radius: var(--radius-sm);
+  background: var(--color-float);
   box-shadow: var(--edge-field);
 }
 .copy-box > div {
@@ -289,7 +289,7 @@ body:has(.dialog.add-sent) .up-panel {
   margin-bottom: var(--space-6);
 }
 .btn.ghost.copy-tool .ico {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .btn.ghost.copy-tool {
   gap: var(--space-4);
@@ -298,7 +298,7 @@ body:has(.dialog.add-sent) .up-panel {
   margin-left: calc(-1 * var(--space-4));
   padding: 0 var(--space-8);
   border: 0;
-  background: var(--track);
+  background: var(--color-track);
   box-shadow: none;
   font-size: var(--font-size-12);
 }
@@ -311,7 +311,7 @@ body:has(.dialog.add-sent) .up-panel {
 .copy-btn {
   width: 28px;
   height: 28px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .copy-btn .ico {
   width: 14px;
@@ -319,7 +319,7 @@ body:has(.dialog.add-sent) .up-panel {
 }
 .copy-failed {
   flex-basis: 100%;
-  color: var(--fail);
+  color: var(--color-fail);
   font-size: var(--font-size-12);
 }
 
@@ -383,12 +383,12 @@ body:has(.dialog.add-sent) .up-panel {
   }
 }
 .home-morebtn.home-morebtn[aria-expanded='true'] {
-  background: linear-gradient(var(--press) 0 0) var(--float);
+  background: linear-gradient(var(--color-press) 0 0) var(--color-float);
 }
 /* Its one icon is a whole one, in the ink of the words beside it. */
 .home-more .menu-ico {
   width: 18px;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .home-more .menu-ico .ico {
   width: 18px;

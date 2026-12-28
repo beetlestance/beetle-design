@@ -10,7 +10,14 @@ const dashed = (
 );
 
 const accent = (d: string, width = 3) => (
-  <path d={d} fill="none" stroke="var(--brand)" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+  <path
+    d={d}
+    fill="none"
+    stroke="var(--color-brand)"
+    strokeWidth={width}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  />
 );
 
 const DRAWINGS = {
@@ -25,7 +32,7 @@ const DRAWINGS = {
   noaccess: [
     solid,
     accent('M42 33v-4a6 6 0 0 1 12 0v4'),
-    <rect x="39" y="33" width="18" height="11" rx="2.5" fill="var(--brand)" />,
+    <rect x="39" y="33" width="18" height="11" rx="2.5" fill="var(--color-brand)" />,
   ],
 } satisfies Record<string, ReactNode[]>;
 

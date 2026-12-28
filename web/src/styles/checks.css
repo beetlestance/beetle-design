@@ -4,25 +4,25 @@
   flex: none;
   width: 6px;
   height: 6px;
-  border-radius: var(--pill);
-  background: var(--mute);
+  border-radius: var(--radius-pill);
+  background: var(--color-mute);
 }
 .ls-chip .ls-dot.is-fail {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .ls-chip .ls-dot.is-warn {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .ls-chip .ls-dot.is-info {
-  background: var(--info);
+  background: var(--color-info);
 }
 
 .rv:has(> .ck) {
-  background: var(--bg);
+  background: var(--color-bg);
 }
 .ck {
   position: fixed;
-  inset: var(--row2) var(--edge) var(--edge);
+  inset: var(--row2) var(--space-edge) var(--space-edge);
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
@@ -47,11 +47,11 @@
   margin: 0;
   padding-block: 0;
   padding-inline: var(--row-start) var(--row-end);
-  border-radius: var(--r-sm);
-  color: var(--ink);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
 }
 .ck aside.ck-rail.dz-rail ul > li > .st-row[aria-current='true'] {
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: var(--edge-field);
 }
 .ck aside.ck-rail ul {
@@ -72,9 +72,9 @@
   --row-end: var(--space-10);
   height: 36px;
   margin-top: var(--space-6);
-  border-top: 1px solid var(--ring-strong);
+  border-top: 1px solid var(--color-ring-strong);
   border-radius: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .ck-clean .st-chev,
@@ -87,27 +87,27 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-radius: var(--r-lg);
-  background: var(--float);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
   box-shadow: var(--shadow-float);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .ck-sev {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .ck-sev.is-broken {
   border-radius: 1px;
 }
 .ck-sev.is-warning {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .ck-count {
   flex: none;
-  color: var(--body);
+  color: var(--color-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -127,8 +127,8 @@
   box-sizing: border-box;
   margin: var(--space-4) var(--space-10);
   padding: var(--space-6) var(--space-6) var(--space-6) var(--space-10);
-  border-radius: var(--r);
-  background: var(--hover);
+  border-radius: var(--radius-md);
+  background: var(--color-hover);
 }
 .ck-run .btn {
   min-height: 32px;
@@ -140,7 +140,7 @@
 .ck-runline {
   flex: 1;
   min-width: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .ck-run .bk-bar,
@@ -153,7 +153,7 @@
   flex-wrap: wrap;
   gap: var(--space-6);
   padding: var(--space-4) var(--space-10) var(--space-8);
-  border-bottom: 1px solid var(--ring-strong);
+  border-bottom: 1px solid var(--color-ring-strong);
 }
 .ck-chips .dz-chip {
   display: inline-flex;
@@ -179,18 +179,18 @@
   width: 100%;
   padding: var(--space-8) var(--space-10);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13) / 1.45 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13) / 1.45 var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
 .ck-prob:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .ck-prob[aria-current='true'] {
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: var(--edge-field);
 }
 .ck-badge {
@@ -211,7 +211,7 @@
   font-weight: var(--weight-strong);
 }
 .ck-said span {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 
@@ -225,7 +225,7 @@
   margin-block: 0 auto;
 }
 .ck-detail > .msg h2 {
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-14);
 }
 .ck-detail > .msg.is-small h2 {
@@ -251,21 +251,21 @@
   gap: var(--space-8);
   min-height: 28px;
   margin: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .ck-kind .ck-badge {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 /* A warning's word is amber, as its mark is. */
 .ck .ck-badge.is-warning {
-  color: var(--warn);
+  color: var(--color-warn);
 }
 .ck-at,
 .ck-on,
 .ck-more {
   margin: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
@@ -290,8 +290,8 @@
   gap: var(--space-8);
   margin-top: auto;
   padding: var(--space-8) var(--space-14);
-  border-top: 1px solid var(--ring-strong);
-  background: var(--float);
+  border-top: 1px solid var(--color-ring-strong);
+  background: var(--color-float);
 }
 /* With no places to step through, the way there stands under what it belongs to. */
 .ck-go.is-bare {
@@ -321,7 +321,7 @@
 }
 .ck-place {
   overflow: hidden;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   text-overflow: ellipsis;
 }
@@ -335,8 +335,8 @@
 .ck-image {
   position: relative;
   overflow: hidden;
-  border-radius: var(--r-sm);
-  box-shadow: 0 0 0 1px var(--ring-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--color-ring-strong);
 }
 .ck-frame .dz-iframe {
   position: absolute;
@@ -359,9 +359,9 @@
 }
 .ck-mark {
   position: absolute;
-  border: 2px solid var(--fail);
+  border: 2px solid var(--color-fail);
   border-radius: 3px;
-  box-shadow: 0 0 0 3px var(--float);
+  box-shadow: 0 0 0 3px var(--color-float);
   pointer-events: none;
 }
 .ck-nopic {
@@ -370,9 +370,9 @@
   aspect-ratio: 16 / 8;
   margin: 0;
   padding: var(--space-24);
-  border-radius: var(--r-sm);
-  background: var(--hover);
-  color: var(--body);
+  border-radius: var(--radius-sm);
+  background: var(--color-hover);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   text-align: center;
 }

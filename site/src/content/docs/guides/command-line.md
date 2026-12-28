@@ -71,6 +71,41 @@ It waits until the screenshots are published, and says why when they are refused
 A new project goes into the oldest organisation you are an Admin of. `--organisation <id>` on
 `push` or `design create` chooses another; `beetle-design organisations` lists the ids.
 
+## Keep your app's tokens as the design has them
+
+Run this in your app's repository:
+
+```sh
+beetle-design sync                  # writes design/tokens.css from the approved design
+beetle-design sync --dry-run        # writes nothing; exits 1 when anything differs
+beetle-design sync --version v30    # that named version, not the newest
+beetle-design sync web/src/design   # another folder
+```
+
+The approved design is its newest named version. To name the folder once, add it to `.beetle-design`:
+
+```json
+{ "server": "https://design.example.com", "project": "shop-app", "folder": "web/src/design" }
+```
+
+Commit `tokens.css` and import it. It holds every token as a custom property (`color.bg` is `--color-bg`): the
+design's first theme on `:root`, and each theme under `[data-theme='<id>']`. Themes named `light` and `dark`
+also follow the system while the root element has no `data-theme`, so set that attribute only for a choice the
+person made.
+
+Do not edit the file: change the design, then run `sync` again. It says what it finds, for example:
+
+| It says | Meaning |
+| --- | --- |
+| `tokens.css: from v30, changed in v31` | A newer version is approved |
+| `tokens.css: edited here` | The file is no version's: someone changed it by hand. `sync` writes over it |
+| `tokens.css: missing` | It is not there yet |
+| `notes.css: not the design’s` | Yours. It is never changed or removed |
+
+In CI, `beetle-design sync --dry-run` fails the job when the app is behind or edited. Give it
+`BEETLE_DESIGN_URL`, `BEETLE_DESIGN_TOKEN` with only **Read**, and the project (from `.beetle-design` or
+`--project`). Line endings converted by Git do not count as an edit.
+
 ## Work with a design's files
 
 ```sh

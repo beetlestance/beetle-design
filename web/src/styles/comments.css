@@ -1,23 +1,23 @@
 /* Comments and decisions on the Review screen (decision 012): neutral chrome; colour only on
    status words, comment pins and what is selected. */
 .is-ok {
-  color: var(--ok);
+  color: var(--color-ok);
 }
 .mx-flags .is-warn {
-  color: var(--warn);
+  color: var(--color-warn);
 }
 /* The review loop as in the reference: 4 px apart, ghost icons and the position in the body
    colour, Request changes outlined, Approve filled. */
 .rv-loop .icon-btn,
 .rv-loop .pos {
-  color: var(--body);
+  color: var(--color-body);
 }
 .rv-loop .pos {
   padding: 0 var(--space-8);
 }
 .rv-loop .icon-btn:not(:disabled, .is-approve):hover,
 .rv-loop .pos:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .rv-loop .ico {
   width: 16px;
@@ -28,8 +28,8 @@
   position: relative;
 }
 .talk[aria-expanded='true'] {
-  background: var(--press);
-  color: var(--ink);
+  background: var(--color-press);
+  color: var(--color-ink);
 }
 /* The open count beside the bubble: neutral, the ink fill (decision 012). */
 .count-dot {
@@ -41,10 +41,10 @@
   min-width: 16px;
   height: 16px;
   padding: 0 var(--space-4);
-  border-radius: var(--pill);
-  background: var(--ink);
-  color: var(--bg);
-  font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font: var(--weight-strong) var(--font-size-12)/1 var(--font-family-ui);
   font-variant-numeric: tabular-nums;
 }
 /* The right panel's foot: Approve is the panel's one filled button, across its width; approved,
@@ -57,8 +57,8 @@
   flex: none;
   margin: auto calc(-1 * var(--space-12)) calc(-1 * var(--space-14));
   padding: var(--space-10) var(--space-12);
-  border-top: 1px solid var(--ring-strong);
-  background: var(--float);
+  border-top: 1px solid var(--color-ring-strong);
+  background: var(--color-float);
 }
 .btn.ap-approve {
   display: flex;
@@ -94,7 +94,7 @@
 }
 .ap-who time {
   margin-left: var(--space-4);
-  color: var(--body);
+  color: var(--color-body);
   font-weight: var(--weight-regular);
   font-size: var(--font-size-12);
   white-space: nowrap;
@@ -130,19 +130,19 @@
   overflow-wrap: anywhere;
 }
 .ap-before {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 
 .rv-composer,
 .saved-ok {
-  background: var(--float);
+  background: var(--color-float);
   box-shadow:
-    0 0 0 1px var(--ring-strong),
+    0 0 0 1px var(--color-ring-strong),
     var(--shadow-float);
 }
 .rv-comments {
-  width: min(360px, calc(100% - 2 * var(--edge)));
+  width: min(360px, calc(100% - 2 * var(--space-edge)));
   overflow: auto;
   scrollbar-width: thin;
   display: flex;
@@ -177,7 +177,7 @@
 .cm-side h3,
 .cm-sidehead {
   margin: var(--space-4) var(--space-4) 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }
@@ -192,10 +192,10 @@
 /* A note under a list: what it leaves out. */
 .empty-note {
   padding: var(--space-12) var(--space-14);
-  border-radius: var(--r);
-  box-shadow: inset 0 0 0 1px var(--ring);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--color-ring);
   font-size: var(--font-size-13);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .cm-list {
   list-style: none;
@@ -210,8 +210,8 @@
   flex-direction: column;
   gap: var(--space-8);
   padding: var(--space-12);
-  border-radius: var(--r);
-  background: var(--track);
+  border-radius: var(--radius-md);
+  background: var(--color-track);
   font-size: var(--font-size-13);
 }
 .cm-head,
@@ -228,10 +228,10 @@
   flex: none;
   width: 26px;
   height: 26px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .cm-copy:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .cm-copy .ico {
   width: 14px;
@@ -240,42 +240,42 @@
 /* A comment opened from its link: outlined in the blue of what is selected (decision 012), the
    outline is its focus. */
 .cm.is-linked {
-  box-shadow: inset 0 0 0 1.5px var(--info);
+  box-shadow: inset 0 0 0 1.5px var(--color-info);
 }
 .cm.is-linked:focus {
   outline: none;
 }
 .cm-n {
   font-variant-numeric: tabular-nums;
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .cm-status {
   font-weight: var(--weight-strong);
 }
 .st-open .cm-status,
 .st-reopened .cm-status {
-  color: var(--fail);
+  color: var(--color-fail);
 }
 .st-fixed .cm-status {
-  color: var(--warn);
+  color: var(--color-warn);
 }
 .st-resolved .cm-status {
-  color: var(--ok);
+  color: var(--color-ok);
 }
 .cm-check {
-  color: var(--warn);
+  color: var(--color-warn);
 }
 .cm-check[role='alert'] {
-  color: var(--fail);
+  color: var(--color-fail);
 }
 .cm-text {
-  color: var(--ink);
+  color: var(--color-ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .cm-where,
 .cm-res {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 /* A note too long to follow who wrote it takes a line of its own. */
@@ -304,10 +304,10 @@
   right: 0;
   width: 26px;
   height: 26px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .cm-res .icon-btn.cm-reword:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .cm-res .cm-reword .ico {
   width: 14px;
@@ -321,22 +321,22 @@
   min-height: 24px;
   padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12)/1.4 var(--sans);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-12)/1.4 var(--font-family-ui);
   cursor: pointer;
 }
 /* The fold over a comment's older steps is a small pill of its own. */
 .cm-fold.cm-earlier {
   padding: 0 var(--space-8);
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-ink);
 }
 .cm-fold:hover {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 .cm-fold:not(.cm-earlier) .ico {
   width: 14px;
@@ -357,7 +357,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .cm-reply .ico {
   width: 14px;
@@ -365,8 +365,8 @@
 }
 .cm-reply:hover,
 .cm-reply[aria-expanded='true'] {
-  background: var(--press);
-  color: var(--ink);
+  background: var(--color-press);
+  color: var(--color-ink);
 }
 /* The decision line: a status dot, then who decided and when, as in the reference. */
 .cm-decision {
@@ -375,7 +375,7 @@
   gap: var(--space-8);
   margin: -4px var(--space-4) 0 !important;
   font-size: var(--font-size-13);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 
 /* An approval that has ended (EndedApproval): the version, then what to do on a line of its own. */
@@ -399,7 +399,7 @@
 }
 .ap-ended-next {
   margin-top: var(--space-8);
-  color: var(--warn);
+  color: var(--color-warn);
 }
 
 .pin-layer {
@@ -414,38 +414,38 @@
 }
 /* The ring lies on the surround the reviewer chose, so it takes the surround's strong colour, not the theme's. */
 .pin-layer:focus-visible {
-  outline: 2px solid var(--cap-strong, var(--focus));
+  outline: 2px solid var(--cap-strong, var(--color-focus));
   outline-offset: 2px;
 }
 .pin {
-  --pin: var(--fail);
+  --pin: var(--color-fail);
   position: absolute;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
   margin: -12px 0 0 -12px;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: var(--pin);
-  color: var(--brand-ink);
+  color: var(--color-brand-ink);
   padding: 0;
   border: 0;
-  font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
+  font: var(--weight-strong) var(--font-size-12)/1 var(--font-family-ui);
   cursor: pointer;
-  box-shadow: 0 0 0 2px var(--float);
+  box-shadow: 0 0 0 2px var(--color-float);
 }
 .pin:not(.is-draft):hover {
-  box-shadow: 0 0 0 3px var(--float);
+  box-shadow: 0 0 0 3px var(--color-float);
 }
 .pin:focus-visible {
-  outline: 2px solid var(--cap-strong, var(--focus));
+  outline: 2px solid var(--cap-strong, var(--color-focus));
   outline-offset: 2px;
 }
 .pin.st-fixed {
-  --pin: var(--warn);
+  --pin: var(--color-warn);
 }
 .pin.st-resolved {
-  --pin: var(--ok);
+  --pin: var(--color-ok);
   opacity: 0.7;
 }
 /* The pin of a comment opened from its link pulses once, in the pin's own colour; with reduced
@@ -497,8 +497,8 @@
 }
 .pin.is-draft {
   pointer-events: none;
-  background: var(--info);
-  color: var(--bg);
+  background: var(--color-info);
+  color: var(--color-bg);
   font-size: var(--font-size-16);
 }
 
@@ -508,12 +508,12 @@
   left: 50%;
   bottom: 96px;
   transform: translateX(-50%);
-  width: min(300px, calc(100% - 2 * var(--edge)));
+  width: min(300px, calc(100% - 2 * var(--space-edge)));
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   padding: var(--space-16);
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
   font-size: var(--font-size-13);
 }
 .composer-foot {
@@ -538,14 +538,14 @@
 }
 .rv-composer .cm-check {
   margin: 0;
-  color: var(--fail);
+  color: var(--color-fail);
 }
 .composer-at {
   display: flex;
   align-items: center;
   gap: var(--space-8);
   margin: 0;
-  color: var(--body);
+  color: var(--color-body);
 }
 .composer-at span {
   flex: 1;
@@ -562,17 +562,17 @@
   height: 32px;
   padding: 0 var(--space-8);
   border: 0;
-  border-radius: var(--r-sm);
-  background: var(--float);
+  border-radius: var(--radius-sm);
+  background: var(--color-float);
   box-shadow: var(--edge-field);
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1.4 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13)/1.4 var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
 .dz-on:hover,
 .dz-on[aria-expanded='true'] {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .dz-on > span {
   overflow: hidden;
@@ -581,7 +581,7 @@
 }
 .dz-on-id {
   flex: 1;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .dz-on svg {
@@ -590,8 +590,8 @@
 kbd {
   padding: 1px 5px;
   border-radius: var(--radius-4);
-  background: var(--track);
-  font: var(--font-size-12) var(--mono);
+  background: var(--color-track);
+  font: var(--font-size-12) var(--font-family-code);
 }
 
 /* Review's status line: one floating sentence above the dock, where banners sit, so it never
@@ -605,7 +605,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  max-width: min(560px, calc(100% - 2 * var(--edge)));
+  max-width: min(560px, calc(100% - 2 * var(--space-edge)));
   font-size: var(--font-size-13);
   pointer-events: none;
 }
@@ -618,7 +618,7 @@ body:has(> .banner) .rv-saved {
   gap: var(--space-10);
   margin: 0;
   padding: var(--space-8) var(--space-14);
-  border-radius: var(--r);
+  border-radius: var(--radius-md);
   pointer-events: auto;
 }
 /* Where the clipboard refused Copy link: the link, selected, to copy by hand. */
@@ -638,13 +638,13 @@ body:has(> .banner) .rv-saved {
   width: min(400px, 50vw);
   height: 28px;
   padding: 0 var(--space-8);
-  font: var(--font-size-12) var(--mono);
+  font: var(--font-size-12) var(--font-family-code);
 }
 .saved-link .icon-btn {
   flex: none;
   width: 28px;
   height: 28px;
-  color: var(--body);
+  color: var(--color-body);
 }
 /* In a design's review, the same field stands at the top right. */
 .link-refused {
@@ -663,7 +663,7 @@ body:has(> .banner) .rv-saved {
   box-sizing: border-box;
   width: 232px;
   padding: var(--space-10) var(--space-14) var(--space-14);
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
 }
 .link-refused .saved-link > .banner-dot {
   display: none;
@@ -679,8 +679,8 @@ body:has(> .banner) .rv-saved {
 .link-refused .saved-link input {
   width: 100%;
   height: 36px;
-  border-radius: var(--r-sm);
-  font: var(--font-size-13) var(--sans);
+  border-radius: var(--radius-sm);
+  font: var(--font-size-13) var(--font-family-ui);
 }
 .link-refused .saved-link .icon-btn {
   position: absolute;
@@ -708,7 +708,7 @@ body:has(> .banner) .rv-saved {
   font-size: var(--font-size-13);
 }
 .pn-facts dt {
-  color: var(--body);
+  color: var(--color-body);
 }
 .pn-facts dd {
   margin: 0;
@@ -716,7 +716,7 @@ body:has(> .banner) .rv-saved {
 }
 .pn-where {
   margin: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .pn-where.is-none {
@@ -732,7 +732,7 @@ body:has(> .banner) .rv-saved {
 }
 .rv-comments .dz-gone[aria-expanded='true']:not(:hover) {
   background: none;
-  color: var(--body);
+  color: var(--color-body);
 }
 .rv-comments .dz-gone > .st-chev {
   width: 14px;

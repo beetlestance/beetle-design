@@ -20,6 +20,7 @@ installation have different versions.
 | Kind | Commands |
 | --- | --- |
 | One request each | An entry in `commands.ts` for every operation a token may use. The method and path come from `contracts/operations.json`; path parameters are arguments, query options and the body's top fields are options, and `--data` takes a whole body (JSON, `@file`, `-`). `cli/src/coverage.ts` fails the build when an operation has no command |
+| One request and files here | [`sync`](#sync) |
 | Several requests | `push`, `design create`, `design pull`, `design cat`, `design put`, `status` |
 | Browser only | Organisations' changes, members, moving a project, tokens, service accounts, sessions, audit, installation and removal take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
 | Anything else | `api <METHOD> <path>` |
@@ -39,10 +40,31 @@ installation have different versions.
 - Answers are JSON on standard output, everything else on standard error. Exit 0 done, 1 refused or
   not reached, 2 written wrongly, 3 sign in first.
 
+## Sync
+
+`sync [folder] [--dry-run] [--version v30] [--only tokens]` (`sync.ts`, `sync-folder.ts`) keeps the
+[files an app takes](designs.md#the-files-an-app-takes) as the approved design has them. It sums the folder's
+files as they are now, sends those sums, and writes each file that differs or is missing. No lock, script or other
+file is written.
+
+- The folder: the argument, else `folder` in `.beetle-design` (read from that file's folder, and refused outside
+  it), else `design` there, or here with no `.beetle-design`. `init` does not write `folder`.
+- CRLF is read as LF before summing, so a checkout that converts line endings is not "edited here".
+- Each line, on standard error, is `<path>: <what>`: `missing`, `edited here`, `from v30, changed in v31`,
+  `from v31, not v30’s` (with `--version`), `from v31, in an older format`, `no longer in the design`,
+  `not the design’s`. A file that matches is not named. The answer on standard output is
+  `{ version, folder, dryRun, differences, files: [{ path, says, action }] }`.
+- Removed: only a `tokens.css` or `components/<name>.css` whose sum a named version has at that path, and that the
+  asked version lacks. Every other file is named and left, and does not count as a difference. Hidden files are
+  not looked at.
+- `--dry-run` writes nothing and exits 1 when a file would be written or removed: the line for CI, with
+  `BEETLE_DESIGN_URL`, `BEETLE_DESIGN_TOKEN` (a token with **read**) and the project.
+- A link that leads out of the folder, or nowhere, is refused before anything is written.
+
 ## Address, project and token
 
 In order: the option, the environment (`BEETLE_DESIGN_URL`, `BEETLE_DESIGN_PROJECT`), the nearest
-`.beetle-design` upwards (`{ server, project }`, written by `init`; one holding a token is refused),
+`.beetle-design` upwards (`{ server, project }`, written by `init`, and `folder` for [`sync`](#sync); one holding a token is refused),
 the installation last signed in to, the one that served the file.
 
 - **`login`** is the [MCP sign-in](security.md#mcp-sign-in-oauth-21): registration, PKCE and a return

@@ -1,153 +1,32 @@
-/* Neutral achromatic chrome (decision 012). Colour is for status only; amber is the mark alone. */
+/* Neutral achromatic chrome (decision 012). Colour is for status only; amber is the mark alone.
+   The design's tokens are in design/tokens.css; here is only what the design does not give. */
 :root {
   color-scheme: dark;
-  --bg: #161616;
-  --panel: #1b1b1b;
-  --float: #222222;
-  --hover: rgba(255, 255, 255, 0.06);
-  --press: rgba(255, 255, 255, 0.1);
-  --ring: rgba(255, 255, 255, 0.08);
-  --ring-strong: rgba(255, 255, 255, 0.14);
-  --field-line: #707070;
-  --field-line-hover: #8f8f8f;
-  --ink: #ededed;
-  --body: #a3a3a3;
-  --mute: #8a8a8a;
-  --track: rgba(255, 255, 255, 0.06);
-  --thumb: #3a3a3a;
-  --fail: #e5807a;
-  --warn: #d6b46a;
-  --info: #84a9d8;
-  --ok: #82c294;
-  --cmp-ambiguous: #b7a3d9;
-  --focus: #ededed;
-  --brand: #f2a541;
-  --brand-ink: #161412;
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -8px rgba(0, 0, 0, 0.55);
-  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
-  --r: 10px;
-  --r-sm: 8px;
-  --r-lg: 16px;
-  --radius-4: 4px;
-  --radius-6: 6px;
-  --pill: 999px;
-  /* Motion (design v30): colour, a mark, what opens, and a surface that changes size. */
-  --motion-fast: 100ms;
-  --motion-short: 150ms;
-  --motion-move: 200ms;
-  --motion-grow: 280ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
-  --edge: 16px;
-  /* Type: six sizes and two weights (design v7). */
+  /* The smallest type size and the two weights (design v7). */
   --font-size-11: 11px;
-  --font-size-12: 12px;
-  --font-size-13: 13px;
-  --font-size-14: 14px;
-  --font-size-16: 16px;
-  --font-size-20: 20px;
-  --font-size-24: 24px;
   --weight-regular: 400;
   --weight-strong: 600;
-  /* Spacing steps, named by their pixels. */
-  --space-2: 2px;
-  --space-4: 4px;
-  --space-6: 6px;
-  --space-7: 7px;
-  --space-8: 8px;
-  --space-9: 9px;
-  --space-10: 10px;
-  --space-12: 12px;
-  --space-14: 14px;
-  --space-16: 16px;
-  --space-18: 18px;
-  --space-20: 20px;
-  --space-24: 24px;
-  --space-28: 28px;
-  --space-32: 32px;
-  --space-36: 36px;
-  --space-40: 40px;
-  --space-48: 48px;
   /* Edges, drawn as shadows so they take no room. A part has an edge or a fill, not both; only
      what floats has a shadow. */
-  --edge-quiet: inset 0 0 0 1px var(--ring);
-  --edge-strong: inset 0 0 0 1px var(--ring-strong);
-  --edge-field: inset 0 0 0 1px var(--field-line);
-  --edge-menu: 0 0 0 1px var(--ring-strong), var(--shadow-float);
+  --edge-quiet: inset 0 0 0 1px var(--color-ring);
+  --edge-strong: inset 0 0 0 1px var(--color-ring-strong);
+  --edge-field: inset 0 0 0 1px var(--color-field-line);
+  --edge-menu: 0 0 0 1px var(--color-ring-strong), var(--shadow-float);
 }
 /* Light: the reviewer's choice (data-theme, set by public/theme.js and the theme button), else
    the system's. The two blocks hold the same values. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     color-scheme: light;
-    --bg: #f4f4f4;
-    --panel: #fafafa;
-    --float: #ffffff;
-    --hover: rgba(0, 0, 0, 0.05);
-    --press: rgba(0, 0, 0, 0.08);
-    --ring: rgba(0, 0, 0, 0.08);
-    --ring-strong: rgba(0, 0, 0, 0.14);
-    --field-line: #888888;
-    --field-line-hover: #666666;
-    --ink: #171717;
-    --body: #525252;
-    --mute: #6b6b6b;
-    --track: rgba(0, 0, 0, 0.05);
-    --thumb: #ffffff;
-    --fail: #c0392f;
-    --warn: #8a6311;
-    --info: #2f63a3;
-    --ok: #2e7d4a;
-    --cmp-ambiguous: #6b4fa0;
-    --focus: #171717;
-    --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
-    --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
   }
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f4f4f4;
-  --panel: #fafafa;
-  --float: #ffffff;
-  --hover: rgba(0, 0, 0, 0.05);
-  --press: rgba(0, 0, 0, 0.08);
-  --ring: rgba(0, 0, 0, 0.08);
-  --ring-strong: rgba(0, 0, 0, 0.14);
-  --field-line: #888888;
-  --field-line-hover: #666666;
-  --ink: #171717;
-  --body: #525252;
-  --mute: #6b6b6b;
-  --track: rgba(0, 0, 0, 0.05);
-  --thumb: #ffffff;
-  --fail: #c0392f;
-  --warn: #8a6311;
-  --info: #2f63a3;
-  --ok: #2e7d4a;
-  --cmp-ambiguous: #6b4fa0;
-  --focus: #171717;
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
-  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
 }
-/* Review surround: the grey around a screenshot, chosen by the reviewer apart from the theme
-   (decision 012). Caption greys are picked to read on each surround. */
+/* Over a screenshot and the grey around it (decision 012). */
 :root {
-  --stage-dark: #262626;
-  --stage-mid: #6b6b6b;
-  --stage-light: #cfcfcf;
-  --cap-dark: #a8a8a8;
-  --cap-dark-strong: #e8e8e8;
-  --cap-mid: #e2e2e2;
-  --cap-mid-strong: #ffffff;
-  --cap-light: #555555;
-  --cap-light-strong: #141414;
   /* Inspect's shading over the page, whatever the theme. */
-  --band-margin: rgb(230 140 30 / 30%);
   --band-margin-solid: rgb(230 140 30);
-  --band-pad: rgb(47 158 90 / 30%);
   --band-pad-solid: rgb(47 158 90);
-  --stage-fail: #f09a94;
-  --stage-warn: #e0c07a;
   --stage-ok: #82c294;
 }
