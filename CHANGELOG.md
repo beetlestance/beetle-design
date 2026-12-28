@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.91.2
+
+- Saving a design of hundreds of files into a bucket no longer says it failed after 30 seconds while the save is
+  still under way. It is given 5 minutes, and stores 16 files at a time instead of 8.
+
 ## 0.91.1
 
 - Checks opens every state of a large screen kept as a folder. With more than a hundred states it ran out of

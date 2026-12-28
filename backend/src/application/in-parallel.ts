@@ -1,6 +1,6 @@
 /* Blob storage may be a bucket, where every call is a request: a path someone waits on makes its
    calls several at a time. */
-const atOnce = 8;
+const atOnce = 16;
 
 /** `task` for every item, a few at a time; the results in the items' order. After a failure no
     further item starts, and the first error is thrown once the ones under way have ended. */
