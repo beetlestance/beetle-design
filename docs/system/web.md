@@ -134,8 +134,8 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   is replaced at once. No view fades out or through another.
 - A change of screen kind (Home, a project, Review, Matrix, Checks, Compare) goes through
   `components/Held.tsx`: the new view mounts under the old one and takes its place once nothing in it
-  is on its way (`drawn.ts`: no `data-pending`, its pictures on screen in), or after 1.2 s. The press
-  is answered at once: the chosen tab or side is marked in the old view.
+  but pictures is on its way (`drawn.ts`: no `data-pending`), or after 250 ms. No press waits for a
+  picture. It is answered at once: the chosen tab or side is marked in the old view.
 - A slow part arrives over a quiet fill, with no words, and pictures that come close together come
   together (`components/pictures.ts`). One already seen is there at once.
 - As a view takes the old one's place, the path, the top right bar, the bottom bar and the two side
@@ -143,7 +143,7 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   there at once, clipped by the surface as it grows. One only one view has comes or goes by itself.
   The stage or grid just appears. A second press during the move goes on from where they are.
 - The mark of the chosen tab or switch slides, for a press on it alone.
-- On Checks the problem shown stays until the next one's picture is in (`components/Keep.tsx`).
+- On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
 - A panel opened or closed by a press comes or goes, and the board glides to the room left, by
   transform: the live page is not told of it. Menus, dialogs and the comment box come in and go; what
   goes is an inert copy, so the page never waits.

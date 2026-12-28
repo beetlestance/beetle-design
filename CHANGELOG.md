@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.89.1
+
+- Switching views is quick again: a press waits at most a quarter of a second, and never for a picture. Pictures
+  come in over a quiet fill where they belong.
+
 ## 0.89.0
 
 - Switching views no longer flickers. What is on screen stays until the next view has drawn, and

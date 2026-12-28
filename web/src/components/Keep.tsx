@@ -1,9 +1,7 @@
 /* What is shown stays until what replaces it has its pictures. A change of `id` draws the new one
    unseen over the old, and it takes the old one's place once nothing in it is on its way. */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-
-/** The longest the old one stays. */
-const CAP = 1200;
+import { CAP } from './drawn.js';
 
 const ready = (element: Element) =>
   !element.querySelector('[data-pending]') && [...element.querySelectorAll('img')].every((image) => image.complete);
