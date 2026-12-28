@@ -28,6 +28,7 @@ import { differingFrom } from '../../application/carried-approvals.js';
 import { clearDesignDecision, decideDesignScreen } from '../../application/design-decisions.js';
 import { approveDesignParts, clearDesignApprovals } from '../../application/part-decisions.js';
 import { spotOf, type CommentStep } from '../../domain/design-review.js';
+import { pageAsked } from '../../domain/review-page.js';
 import { noRequestChanges } from '../../domain/review-status.js';
 import type { Actor } from '../../domain/review.js';
 import {
@@ -129,9 +130,11 @@ function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
     so the browser keeps the answer and asks whether it still holds before every use of it. */
 function reviewRoute(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.get(`${design}/review`, async (request, reply) => {
-    const { screen, version } = request.query as Record<string, string | undefined>;
+    const { screen, version, limit, cursor } = request.query as Record<string, string | undefined>;
     if (screen !== undefined && !screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
-    const asked = { screen, version, you: actor(request).name };
+    const page = pageAsked(limit, cursor);
+    if (!page.ok) return answer(reply, page);
+    const asked = { screen, version, page: page.value, you: actor(request).name };
     const stamp = await reviewStamp(deps, placeOf(request), asked);
     if (!stamp.ok) return answer(reply, stamp);
     const { tag, basis } = stamp.value;

@@ -7,7 +7,7 @@ export const designReviewResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-review-response.schema.json",
   "title": "DesignReviewResponse",
-  "description": "A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen and state, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.",
+  "description": "A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen and state (of the whole review, on every page), the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email. With `limit` or `cursor`, comments and decisions are one page of a single sequence: comments not resolved (oldest first), resolved comments, then decisions by screen and state.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -426,6 +426,37 @@ export const designReviewResponseSchema = {
         }
       }
     },
+    "total": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "comments",
+        "decisions"
+      ],
+      "description": "Only on a page: how many comments and decisions all pages hold.",
+      "properties": {
+        "comments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decisions": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "next": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,400}$"
+        }
+      ],
+      "description": "Only on a page: the cursor of the following one, or null on the last."
+    },
     "sorted": {
       "type": "array",
       "maxItems": 5000,
@@ -614,7 +645,7 @@ export const designReviewResponseSchema = {
     "gone": {
       "type": "array",
       "maxItems": 50000,
-      "description": "Comments whose screen or element is not in the head version, so no screen there shows them.",
+      "description": "Comments whose screen or element is not in the head version, so no screen there shows them. On a page, those of its comments.",
       "items": {
         "type": "object",
         "additionalProperties": false,

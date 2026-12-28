@@ -3,7 +3,7 @@
    the smaller drawing to Chromium's live document. */
 import { openTarget } from './address.js';
 import { inside } from './checks/hasSelectors.js';
-import { rulesOf, sheets } from './checks/reduced.js';
+import { rulesOf, sheets } from './checks/sheetIndex.js';
 import type { LoadPayload } from './protocol.js';
 import { inactive } from './seen-boxes.js';
 import { splitSelectors } from './seen-interactions.js';

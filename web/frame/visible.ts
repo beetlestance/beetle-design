@@ -1,10 +1,10 @@
 /* Where each element is shown, with the part of it that can be seen when what holds it cuts some
-   off, for the viewer's outlines. The live frame's alone (runtime.ts): the worker's driver does not
-   include it, so changing it draws no saved picture again. */
+   off, for outlines: the live frame's rects (runtime.ts) and the focus the worker saves a picture's
+   marks from (marks.ts). Being in the worker's frame, a change here draws saved pictures again. */
 import { finder } from './address.js';
 import { anchorKey, type Anchor, type Rect } from './protocol.js';
 
-/** A rect as the live frame tells it. `seen` is the part that can be seen, sent when what holds
+/** A rect as the frame tells it. `seen` is the part that can be seen, sent when what holds
     the element cuts some off; of no size when nothing is. Outlines are drawn round it. */
 export type SeenRect = Rect & { seen?: Rect };
 
@@ -119,17 +119,21 @@ function rectWith(r: DOMRect, { left, top, right, bottom }: Area): SeenRect {
   return { ...whole, seen };
 }
 
+/** Each element's rect with what is seen of it, in one pass; none for one that is not drawn. */
+function seenRectsIn() {
+  const seen = seenIn();
+  return (elements: Element[]): SeenRect[] =>
+    elements.flatMap((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 ? [rectWith(r, seen(el, r))] : [];
+    });
+}
+
+export const seenRects = (elements: Element[]) => seenRectsIn()(elements);
+
 /** `rectsOf` (marks.ts) with what is seen: the same copies, counted the same way. */
 export function rectsSeen(screenPath: string, anchors: Anchor[]): Record<string, SeenRect[]> {
   const find = finder(document.body, screenPath);
-  const seen = seenIn();
-  return Object.fromEntries(
-    anchors.map((anchor) => [
-      anchorKey(anchor),
-      find(anchor).flatMap((el) => {
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 ? [rectWith(r, seen(el, r))] : [];
-      }),
-    ]),
-  );
+  const rectsFor = seenRectsIn();
+  return Object.fromEntries(anchors.map((anchor) => [anchorKey(anchor), rectsFor(find(anchor))]));
 }

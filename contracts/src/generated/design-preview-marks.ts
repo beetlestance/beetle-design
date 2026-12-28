@@ -41,30 +41,54 @@ export const designPreviewMarksSchema = {
         ],
         "properties": {
           "x": {
-            "type": "number",
-            "minimum": -10000000,
-            "maximum": 10000000
+            "$ref": "#/$defs/length"
           },
           "y": {
-            "type": "number",
-            "minimum": -10000000,
-            "maximum": 10000000
+            "$ref": "#/$defs/length"
           },
           "w": {
-            "type": "number",
-            "minimum": -10000000,
-            "maximum": 10000000
+            "$ref": "#/$defs/length"
           },
           "h": {
-            "type": "number",
-            "minimum": -10000000,
-            "maximum": 10000000
+            "$ref": "#/$defs/length"
+          },
+          "seen": {
+            "description": "What can be seen, when what holds the element cuts some off; of no size when nothing is.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "x": {
+                "$ref": "#/$defs/length"
+              },
+              "y": {
+                "$ref": "#/$defs/length"
+              },
+              "w": {
+                "$ref": "#/$defs/length"
+              },
+              "h": {
+                "$ref": "#/$defs/length"
+              }
+            }
           }
         }
       }
     },
     "scrolled": {
       "type": "boolean"
+    }
+  },
+  "$defs": {
+    "length": {
+      "type": "number",
+      "minimum": -10000000,
+      "maximum": 10000000
     }
   }
 } as const;

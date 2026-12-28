@@ -28,6 +28,7 @@ import {
 } from '../domain/design-review.js';
 import { describeProblem, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
+import { pageOf, type PageAsked } from '../domain/review-page.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
@@ -90,11 +91,17 @@ async function componentsOn(
 }
 
 /** The comments, decisions and sorted breaks of the design, or a direction's comments, optionally one
-    screen's, with each screen's status and the people they name. */
+    screen's, with each screen's status and the people they name. A page bounds the comments and
+    decisions; the statuses are of all of them. */
 export async function readDesignReview(
   deps: DesignReviewDeps,
   at: Place,
-  { screen, you, version }: { screen: string | undefined; you: string; version?: string | undefined },
+  {
+    screen,
+    you,
+    version,
+    page,
+  }: { screen: string | undefined; you: string; version?: string | undefined; page?: PageAsked | undefined },
   known?: ReviewBasis,
 ): Promise<Outcome<DesignReviewResponse>> {
   const gone = await absent(deps, at);
@@ -110,14 +117,14 @@ export async function readDesignReview(
   // A screen's comments, with those on the components it draws.
   const ofScreen = (c: DesignComment) =>
     c.component === undefined ? onScreen(c, screen as string) : drawn?.has(componentFile(c.component)) === true;
-  const comments = screen === undefined ? review.comments : review.comments.filter(ofScreen);
+  const asked = screen === undefined ? review.comments : review.comments.filter(ofScreen);
   // An approval that came along stands in for what the new place had.
   const came = new Set(stands.moved.map((d) => stateKey(d.screen, d.state)));
   // One for each state: a whole screen's covers only the states its version had, which only the
   // installation reads, so that a state added since is not taken for approved.
   const decided = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
   const stored = decided.filter((d) => !came.has(stateKey(d.screen, d.state)));
-  const decisions = here([...stored, ...stands.moved]);
+  const { comments, decisions, ...paged } = pageOf(asked, here([...stored, ...stands.moved]), page);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));
   const approvers = stands.parts.flatMap((p) => p.approval?.decidedBy ?? []);
@@ -131,7 +138,7 @@ export async function readDesignReview(
   const lapsedStates = only(stands.lapsedStates);
   const changes = { partChanges: here(stands.partChanges), mixedChanges: here(stands.mixedChanges) };
   const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts: stands.parts, ...changes };
-  const value = { comments, decisions, sorted, ...standings, people, you };
+  const value = { comments, decisions, ...paged, sorted, ...standings, people, you };
   return { ok: true, value: { ...value, gone: stands.gone.filter((g) => shown.has(g.comment)) } };
 }
 
