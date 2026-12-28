@@ -1,6 +1,6 @@
-import { scale } from './thumbnails.js';
+import { scale, THUMB_WIDTH } from './thumbnails.js';
 import type { Unit, Drawing } from '../../web/renderer.js';
-import type { Image } from './images.js';
+import { imageId, type Image } from './images.js';
 import {
   checkDesignPreviewRequest,
   type DesignPreviewRequest,
@@ -66,7 +66,7 @@ async function capture(session: Session, { payload, viewport }: Page, q: DesignP
     const image = await surface(session, payload, viewport, 'preview');
     const png = await image.pixels();
     session.images.remember(key, image.id);
-    return { png, marks: undefined };
+    return { png, marks: undefined, id: image.id };
   }
   // Only a changed scroll position needs its own PNG. Measure on the same
   // surface that will be captured and never store a scrolled comparison side.
@@ -84,30 +84,68 @@ async function capture(session: Session, { payload, viewport }: Page, q: DesignP
   if (image.hash !== hash) throw new Error('Preview differs from saved surface');
   const png = await image.pixels();
   session.images.remember(key, image.id, marks);
-  return { png, marks };
+  return { png, marks, id: image.id };
+}
+
+// An address may be new even if comparison already saved this exact image.
+// A marked request also needs rectangles measured at its own scroll position.
+function linked(session: Session, page: Page, key: string, width: number) {
+  const id = imageId(session.setup, surfaceKey(page.payload, page.viewport));
+  if (!session.images.available(id)) return;
+  session.images.remember(key, id);
+  count('previewsLinked');
+  return session.images.lookup(key, width);
+}
+
+async function requestPicture(session: Session, page: Page, q: DesignPreviewRequest, key: string) {
+  const found = await session.exclusive(
+    async () => session.images.lookup(key, Number(q.width)) ?? capture(session, page, q, key),
+  );
+  // Release the page before resizing. A failed derivative must not hide a
+  // successfully captured original or its outline.
+  if ('id' in found) {
+    try {
+      await session.images.thumbnail(found.id, found.png);
+      // Match the resampling path of subsequent reads.
+      if (Number(q.width) <= THUMB_WIDTH) return session.images.lookup(key, Number(q.width)) ?? found;
+    } catch {
+      count('thumbnailFailures');
+    }
+  }
+  return found;
 }
 
 export async function preview(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
   const query = checkDesignPreviewRequest(job[2]);
   if (!query.ok || typeof job[1] !== 'string') throw new Error('Invalid preview');
   const session = await open();
-  const key = address(session, job[1], query.value);
-  const width = Number(query.value.width);
-  let cached: { png: Uint8Array; marks: DesignPreviewMarks | undefined } | undefined = session.images.lookup(
-    key,
-    width,
-  );
-  if (!cached && job[4] === 'cached') return wire.send('miss');
-  count(cached ? 'previewsReused' : 'previewsDrawn');
-  if (!cached) {
-    const data = await version(wire, JSON.stringify([job[3], job[1], query.value.direction]));
-    const page = location(data, query.value);
-    if (!page) return wire.send('missing');
-    cached = await session.exclusive(
-      async () => session.images.lookup(key, width) ?? capture(session, page, query.value, key),
-    );
+  const q = query.value;
+  const key = address(session, job[1], q);
+  const width = Number(q.width);
+  const saved = session.images.lookup(key, width);
+  if (saved) {
+    count('previewsReused');
+    return sendPicture(wire, session, saved, width);
   }
-  await sendPicture(wire, session, cached, width);
+  const result = await resolvePicture(wire, session, job, q, key);
+  if (typeof result === 'string') return wire.send(result);
+  await sendPicture(wire, session, result, width);
+}
+
+async function resolvePicture(wire: Channel, session: Session, job: unknown[], q: DesignPreviewRequest, key: string) {
+  const id = JSON.stringify([job[3], job[1], q.direction]);
+  const readOnly = job[4] === 'cached';
+  if (readOnly && recent?.id !== id) return 'miss';
+  const data = await version(wire, id);
+  const page = location(data, q);
+  if (!page) return 'missing';
+  if (!q.element) {
+    const hit = linked(session, page, key, Number(q.width));
+    if (hit) return hit;
+  }
+  if (readOnly) return 'miss';
+  count('previewsDrawn');
+  return requestPicture(session, page, q, key);
 }
 
 async function sendPicture(
@@ -126,7 +164,7 @@ async function sendPicture(
   await wire.send(bytes.toString('base64'));
 }
 
-type Target = Unit['to'] & { profile: string; skin: string; viewport: Drawing['viewport'] };
+export type Target = Unit['to'] & { profile: string; skin: string; viewport: Drawing['viewport'] };
 type Finding = { anchor: { file: string; id: string } | null };
 
 function onHome({ design, skin, screen, state, profile, viewport }: Target) {
@@ -185,6 +223,36 @@ async function outlines(
       await images.thumbnail(moved, png);
       break;
     }
+  }
+}
+
+// A new version has new preview addresses even when every frame input
+// matches. Attach the existing picture without loading a browser page.
+export function reusePreview(session: Session, at: Target, inputs?: string) {
+  if (session.variant) return;
+  const { design, screen, state, profile, skin, viewport } = at;
+  const { images } = session;
+  try {
+    const key = address(session, design.versionId, {
+      screen: screen.id,
+      state: state.id,
+      profile,
+      skin,
+      viewport: viewport.id,
+    });
+    if (images.saved(key)) return;
+    if (!inputs) {
+      const page = drawingOf(design, at);
+      if (!page.ok) return;
+      inputs = surfaceKey(page.payload, viewport, at);
+    }
+    const id = imageId(session.setup, inputs);
+    if (!images.available(id)) return;
+    images.remember(key, id);
+    if (onHome(at)) images.remember(address(session, design.versionId, { skin }), id);
+    count('previewsLinked');
+  } catch {
+    count('previewFailures');
   }
 }
 

@@ -1,14 +1,13 @@
 import { validated, identify } from './inputs.js';
 import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf, profileOf, type Unit, type Drawing } from '../../web/renderer.js';
-import { preparePreview, version } from './preview.js';
-import { measurements, measurementKey } from './measurements.js';
+import { drawingOf, profileOf, type Unit } from '../../web/renderer.js';
+import { preparePreview, reusePreview, version, type Target } from './preview.js';
+import { digest } from './images.js';
+import { surface, surfaceKey, type Session } from './surface.js';
+import { measurementKey } from './measurements.js';
 import { clocked, count } from './meter.js';
-import { type Session } from './surface.js';
 import { baseline, breakScreen } from './break.js';
-
-type Target = Unit['to'] & { profile: string; skin: string; viewport: Drawing['viewport'] };
 
 const browser = 'Chromium renderer';
 function settings({ design, screen, profile, skin, viewport }: Target) {
@@ -28,35 +27,72 @@ function loaded(stamp: string, id: string, reason: string | null) {
     result: { loads: reason === null, reason: reason?.slice(0, 500) ?? null, findings: [], dropped: 0 },
   };
 }
-const recent = measurements(2 * 1024 * 1024);
-async function measure(session: Session, at: Target, colourOnly: boolean) {
-  const { design, state, profile, skin, viewport } = at;
+export function checkNames(at: Target, stamp: string, colourOnly: boolean) {
+  const { state, skin, viewport } = at;
+  const options = settings(at);
+  const suffix = [stamp, state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
+  const names = ['c|' + suffix];
+  if (options.styles && colourOnly === options.colourOnly) names.push('u|' + suffix);
+  return names;
+}
+
+function batchOf(names: string[], bodies: unknown[], load: ReturnType<typeof loaded>) {
+  if (!Array.isArray(bodies) || bodies.length !== names.length) throw new Error('Incomplete measurements');
+  const results = names.map((name, i) => ({ name, browser, result: bodies[i] }));
+  results.splice(1, 0, load);
+  return validated(results);
+}
+
+// On a first save, or when comparison skipped a combination, prepare the
+// next comparison side before Checks can alter the page. Only the ordinary
+// fingerprint and pristine capture flow into comparison storage.
+async function drawCheck(session: Session, at: Target, payload: object, sweep: boolean, inputs: string) {
+  if (sweep && !session.variant) {
+    try {
+      const image = await surface(session, payload, at.viewport, 'analysis', inputs);
+      await preparePreview(session, at, image);
+      if (image.fresh) {
+        count('sharedDrawings');
+        return;
+      }
+    } catch {
+      session.signal.throwIfAborted();
+      count('fingerprintsDeferred');
+    }
+  }
+  if (await session.browser.draw('analysis', payload, at.viewport, true)) throw new Error('Page failed to load');
+}
+
+// A screen stamp also covers sibling states and other viewports. Only reuse
+// results when every input consumed by this frame and its check mode match.
+export async function measure(session: Session, at: Target, colourOnly: boolean, sweep: boolean) {
+  const { design, state, profile, viewport } = at;
   const stamp = await identify(session, at, profile);
   const page = clocked('payload', () => drawingOf(design, at));
   if (!page.ok) throw new Error('Missing drawing');
-  const key = measurementKey(session, stamp, state.id, page.payload, viewport);
-  const slot = key + '|' + viewport.id + '|' + colourOnly;
-  const saved = recent.get(slot);
-  if (saved) {
-    count('checksReused');
-    return validated(JSON.parse(saved));
-  }
-  if (await session.browser.draw('analysis', page.payload, viewport, true)) throw new Error('Page failed to load');
   const options = settings(at);
-  const styles = options.styles && colourOnly === options.colourOnly;
-  const answer = await session.browser.inspect('check', { colourOnly, styles, baseline: options.baseline });
+  const names = checkNames(at, stamp, colourOnly);
+  const load = loaded(stamp, state.id, null);
+  const wanted = { colourOnly, styles: names.length === 2, baseline: options.baseline };
+  const inputs = clocked('payload', () => surfaceKey(page.payload, viewport, at));
+  const slot = digest(JSON.stringify([session.setup, profile, state.id, viewport.id, wanted, inputs]));
+  const cache = session.images.checks;
+  const saved = cache.get(slot, (bodies) => batchOf(names, bodies, load));
+  if (saved) {
+    reusePreview(session, at, inputs);
+    count('checksReused');
+    return saved;
+  }
+  await drawCheck(session, at, page.payload, sweep, inputs);
+  const answer = await session.browser.inspect('check', wanted);
   if (answer.reason !== null) throw new Error('Check failed');
-  const suffix = [stamp, state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
   const { findings, dropped } = answer;
-  const results: unknown[] = [
-    { name: 'c|' + suffix, browser, result: { loads: true, reason: null, findings, dropped } },
-    loaded(stamp, state.id, null),
-  ];
-  if (answer.styles) results.push({ name: 'u|' + suffix, browser, result: answer.styles });
-  if (answer.baseline) await baseline(session, at, key, answer.baseline);
-  const batch = validated(results);
+  const bodies: unknown[] = [{ loads: true, reason: null, findings, dropped }];
+  if (answer.styles) bodies.push(answer.styles);
+  if (answer.baseline) await baseline(session, at, measurementKey(session, stamp, state.id, inputs), answer.baseline);
+  const batch = batchOf(names, bodies, load);
   if (answer.previewReady) await preparePreview(session, at, findings);
-  recent.put(slot, batch.results);
+  cache.put(slot, bodies);
   return batch;
 }
 
@@ -79,7 +115,7 @@ export async function run(session: Session, data: Unit['to']['design'], q: Desig
     const viewport = data.file.viewports.find((v) => v.id === q.viewport);
     const skin = data.file.skins.find((s) => s.id === q.skin);
     if (!state || !viewport || !skin) throw new Error('Missing place');
-    return measure(session, { ...at, profile, state, viewport, skin: skin.id }, !!q.colourOnly);
+    return measure(session, { ...at, profile, state, viewport, skin: skin.id }, !!q.colourOnly, false);
   });
 }
 export async function analysis(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
