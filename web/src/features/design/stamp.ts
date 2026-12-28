@@ -5,7 +5,7 @@
 import { readPath } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
 import { fieldsOf } from './fields.js';
-import { contentsAt } from './folders.js';
+import { contentsOf } from './folders.js';
 import { RUN } from './frames.js';
 import type { Design, ScreenDef } from './model.js';
 import { readPage } from './page.js';
@@ -25,10 +25,9 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
   const page = previous?.screen === screen.id ? previous.page : indexScreen(design, screen);
   if (screen.profiles.length > 1 && page.styles.length < 256 * 1024) indexed.set(design, { screen: screen.id, page });
   else indexed.delete(design);
-  const contents = contentsAt(design, screen.id, profile).map((content) => content ?? NO_CONTENT);
+  const { all, shared, own } = contentsOf(design, screen.id, profile);
   const keys = [...page.keys].sort();
-  const shown = contents
-    .flatMap((content) => fieldsOf(design.schema, content))
+  const shown = fieldsOf(design.schema, all ?? NO_CONTENT)
     .filter((f) => page.keys.has(f.key) || page.keys.has(f.name))
     .map(({ name, schema, kind, optional, copy, countOf, demo }) => ({
       ...{ name, schema, kind, optional },
@@ -39,12 +38,15 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
     [design.file.viewports.map((v) => [v.width, v.height]), design.file.rtl === true, design.file.skins],
     [screen.id, screen.states, profile],
     page.markup,
-    keys.map((key) => [key, ...contents.map((content) => readPath(content, key) ?? null)]),
+    keys.map((key) => [key, ...shared.map((content) => readPath(content ?? NO_CONTENT, key) ?? null)]),
     shown,
     design.tokens,
     page.styles,
     ...(design.folders?.pages[screen.id]
-      ? [Object.values(design.folders.pages[screen.id] ?? {}).map((p) => [design.folders?.markup[p.html], p.content])]
+      ? [
+          Object.values(design.folders.pages[screen.id] ?? {}).map((p) => [design.folders?.markup[p.html], p.content]),
+          own,
+        ]
       : []),
   ];
 }
