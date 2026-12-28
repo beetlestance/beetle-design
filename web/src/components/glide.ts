@@ -80,8 +80,11 @@ export function glide(old: HTMLElement, next: HTMLElement, way: number): Swap | 
   const duration = way ? 2 * seconds('short') : seconds('move');
   let running: Animation[] = [];
   let over: (() => void) | undefined;
+  // A view that was kept starts what it holds again when it is shown: its last move is not played twice.
+  let ended = false;
 
   const clear = () => {
+    ended = true;
     for (const one of running) one.cancel();
     running = [];
     for (const { from } of both) from.style.removeProperty('visibility');
@@ -91,7 +94,7 @@ export function glide(old: HTMLElement, next: HTMLElement, way: number): Swap | 
   };
   return {
     start: () => {
-      if (running.length > 0) return;
+      if (ended || running.length > 0) return;
       for (const { from } of both) from.style.visibility = 'hidden';
       old.style.background = colours[0];
       next.style.setProperty('--page', colours[1]);

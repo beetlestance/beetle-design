@@ -20,6 +20,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   the sample they have. Its state with a comment open, which did not load, now shows a comment box.
 - `data-vars` gives styles sample numbers from the content, such as a card's position.
 - The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
+- Going from Implementation back to Design swaps the two, as the other way does. After a change of tab in Design,
+  the slide between those tabs was played again.
 
 ## 0.90.0
 
