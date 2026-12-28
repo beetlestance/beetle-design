@@ -126,6 +126,11 @@
     0 0 0 2px var(--c),
     0 0 0 4px rgba(255, 255, 255, 0.9);
 }
+/* The name alone, by an element of which the outline covers only part. */
+.dz-found.is-named {
+  box-shadow: none;
+  opacity: 1;
+}
 .dz-found b {
   position: absolute;
   bottom: calc(100% + 6px);

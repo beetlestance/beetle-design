@@ -5,6 +5,7 @@ import type { PartRef } from '../../../frame/parts-protocol.js';
 import { InspectBands } from './InspectBands.js';
 import { shownId } from './inspectSubject.js';
 import { otherRects, type OtherUses } from './otherUses.js';
+import { outlineOf, placedAt as styleOf } from './outline.js';
 import { samePart, type Inspecting } from './useInspect.js';
 
 interface Gap {
@@ -25,13 +26,6 @@ function gaps(a: Rect, b: Rect): Gap[] {
     ...(down > 0.5 ? [{ box: { x: middleX, y: top.y + top.h, w: 0, h: down }, px: down }] : []),
   ];
 }
-
-const styleOf = (r: Rect, scale: number) => ({
-  left: r.x * scale,
-  top: r.y * scale,
-  width: r.w * scale,
-  height: r.h * scale,
-});
 
 const tagOf = (name: Props['name'], part: PartRef, rect: Rect) =>
   `${name(part) ?? `el:${shownId(part.id)}`} · ${Math.round(rect.w)} × ${Math.round(rect.h)}`;
@@ -89,20 +83,29 @@ function placesOf({ chosen, hover }: Inspecting, rects: Props['rects']) {
 /** The component's other uses. */
 function Others({ others, rects, scale, inspect }: Props) {
   if (!others || !inspect.chosen) return null;
-  return otherRects(others, rects, inspect.chosen.copy).map((r, i) => (
-    <span key={i} className="ins-hl is-other" style={styleOf(r, scale)} />
-  ));
+  return otherRects(others, rects, inspect.chosen.copy).map((r, i) => {
+    const seen = outlineOf(r);
+    return seen && <span key={i} className="ins-hl is-other" style={styleOf(seen, scale)} />;
+  });
+}
+
+/** A part's outline, round what is seen of it. */
+function Outline({ rect, scale, hover }: { rect: Rect | undefined; scale: number; hover?: boolean }) {
+  const seen = rect && outlineOf(rect);
+  return seen && <span className={hover ? 'ins-hl is-hover' : 'ins-hl'} style={styleOf(seen, scale)} />;
 }
 
 export function InspectOverlay(props: Props) {
   const { inspect, rects, scale, others } = props;
   const { at, other, tagged } = placesOf(inspect, rects);
+  // Where the frame said it is when asked, which alone says what of it is seen.
+  const under = other && rects[anchorKey(other)]?.[other.copy];
   return (
     <div className="dz-overlay" aria-hidden="true">
       {at && <InspectBands {...{ at, scale, inspect }} />}
       {at && <Others {...props} />}
-      {at && <span className="ins-hl" style={styleOf(at, scale)} />}
-      {other && <span className="ins-hl is-hover" style={styleOf(other.rect, scale)} />}
+      <Outline rect={at} scale={scale} />
+      <Outline rect={under} scale={scale} hover />
       {at && other && <Gaps from={at} to={other.rect} scale={scale} />}
       {tagged && <Tag {...props} {...tagged} said={at && others?.said} />}
     </div>

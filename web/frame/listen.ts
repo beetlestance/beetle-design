@@ -26,7 +26,7 @@ import { laps } from './laps.js';
 import { calm, fontsReady, hold, settle, sized, still } from './still.js';
 import { moveIn } from './transition.js';
 
-let shown: LoadPayload | undefined;
+export let shown: LoadPayload | undefined;
 let templates: Templates | undefined;
 /** The page on screen, when it was drawn whole: from which shared content, what it read and what it
     did for its state. */

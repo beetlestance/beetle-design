@@ -62,6 +62,7 @@ export const chosenAnchors = (inspect: Inspecting | undefined) =>
 export const frameLinks = (inspect: Inspecting | undefined) =>
   inspect && {
     detailed: inspect.chosen,
+    hovered: inspect.hover && { file: inspect.hover.file, id: inspect.hover.id },
     onPointed: inspect.point,
     onEscape: inspect.escape,
     onParts: inspect.setParts,

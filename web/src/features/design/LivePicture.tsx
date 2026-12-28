@@ -4,6 +4,7 @@ import { sized } from './preview.js';
    part marked. */
 import { useState, type ReactNode } from 'react';
 import { anchorKey, type Anchor, type Rect } from '../../../frame/protocol.js';
+import { outlineOf, placedAt } from './outline.js';
 import { NoPicture } from '../checks/Detail.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import type { Design, Drawing } from './model.js';
@@ -37,14 +38,10 @@ function useWidth() {
 /** The row's copy of the part where the finding names one, else every copy. */
 function Marks({ rects, row, scale }: { rects: Rect[]; row: number | undefined; scale: number }) {
   const copy = row === undefined ? undefined : rects[row];
-  return (copy ? [copy] : rects).map((r, i) => (
-    <span
-      key={i}
-      className="ck-mark"
-      aria-hidden="true"
-      style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
-    />
-  ));
+  return (copy ? [copy] : rects).map((r, i) => {
+    const seen = outlineOf(r);
+    return seen && <span key={i} className="ck-mark" aria-hidden="true" style={placedAt(seen, scale)} />;
+  });
 }
 
 const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
