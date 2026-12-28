@@ -12,7 +12,7 @@
   width: min(440px, 100%);
   margin: auto;
   padding: var(--space-24);
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-14);
   text-align: center;
 }
@@ -23,7 +23,7 @@
 }
 .msg-art {
   flex: none;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .page .msg h1,
 .msg h1 {
@@ -38,7 +38,7 @@
   font-weight: var(--weight-strong);
 }
 .msg p {
-  color: var(--body);
+  color: var(--color-body);
   /* No last word alone on its line. */
   text-wrap: balance;
 }
@@ -50,7 +50,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--field-line);
+  background: var(--color-field-line);
 }
 .msg-going > span {
   position: absolute;
@@ -59,7 +59,7 @@
   left: 30%;
   width: 40%;
   border-radius: 2px;
-  background: var(--brand);
+  background: var(--color-brand);
   animation: msg-going 1.4s ease-in-out infinite;
 }
 @keyframes msg-going {
@@ -95,15 +95,15 @@
   color: inherit;
 }
 .surround-dark .stage-note .msg .btn:not(.ghost) {
-  background: var(--cap-dark-strong);
-  color: var(--stage-dark);
+  background: var(--color-cap-dark-strong);
+  color: var(--color-stage-dark);
 }
 .stage-note .msg .btn.ghost {
   color: inherit;
 }
 /* The words to give an agent keep their own card, and the card's colours. */
 .stage-note .msg .dr-ask-line .btn.ghost {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 /* A cell of the stage: the small message in the surround's colours too. */
 .stage-note .msg.is-small {
@@ -122,7 +122,7 @@
 .msg.is-small {
   gap: var(--space-6);
   padding: var(--space-16);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .msg dl,
@@ -138,7 +138,7 @@
 }
 .msg dt {
   grid-column: 1;
-  color: var(--body);
+  color: var(--color-body);
 }
 .msg dd {
   grid-column: 2;

@@ -19,7 +19,7 @@
 .ex-sub {
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-13);
-  color: var(--body);
+  color: var(--color-body);
 }
 .ex-body {
   flex: 1;
@@ -27,13 +27,13 @@
   display: grid;
   grid-template-columns: 400px minmax(0, 1fr);
   box-shadow:
-    inset 0 1px 0 var(--ring),
-    inset 0 -1px 0 var(--ring);
+    inset 0 1px 0 var(--color-ring),
+    inset 0 -1px 0 var(--color-ring);
 }
 .ex-pick {
   overflow: auto;
   padding: var(--space-14) var(--space-20);
-  box-shadow: inset -1px 0 0 var(--ring);
+  box-shadow: inset -1px 0 0 var(--color-ring);
 }
 .ex-group {
   display: flex;
@@ -42,14 +42,14 @@
   margin: 0 0 var(--space-6);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .ex-group > :first-child {
   flex: 1;
 }
 .ex-dim {
   font-weight: var(--weight-regular);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .btn.ex-mini {
   height: 28px;
@@ -63,8 +63,8 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--body);
-  font: var(--weight-strong) var(--font-size-13) var(--sans);
+  color: var(--color-body);
+  font: var(--weight-strong) var(--font-size-13) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -89,16 +89,16 @@
   grid-template-columns: 16px minmax(0, 1fr);
   gap: var(--space-8);
   padding: var(--space-7) var(--space-4);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
 }
 .ex-item:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .ex-item input {
   width: 13px;
   height: 13px;
   margin: var(--space-2) 0 0;
-  accent-color: var(--ink);
+  accent-color: var(--color-ink);
 }
 .ex-item label {
   display: flex;
@@ -110,28 +110,28 @@
 }
 .ex-ref {
   font-weight: var(--weight-strong);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .ex-text {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  color: var(--ink);
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 .ex-where {
-  color: var(--ink);
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 .ex-warn-line {
   font-size: var(--font-size-12);
-  color: var(--warn);
+  color: var(--color-warn);
 }
 .ex-quiet {
   margin: var(--space-6) 0 var(--space-12);
   font-size: var(--font-size-12);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .ex-empty {
   display: flex;
@@ -143,7 +143,7 @@
   text-align: center;
 }
 .ex-empty b {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .ex-preview {
@@ -167,33 +167,33 @@
 }
 .ex-prevhead .seg {
   padding: 3px;
-  border-radius: var(--pill);
-  background: var(--track);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
 }
 .ex-prevhead .seg button {
   height: 28px;
   padding: 0 var(--space-12);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
-  font: var(--font-size-13) var(--sans);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-ink);
+  font: var(--font-size-13) var(--font-family-ui);
   cursor: pointer;
 }
 .ex-prevhead .seg button[aria-pressed='true'] {
-  background: var(--press);
+  background: var(--color-press);
   font-weight: var(--weight-strong);
   box-shadow: var(--edge-field);
 }
 .ex-leaves {
   margin: 0;
   font-size: var(--font-size-12);
-  color: var(--body);
+  color: var(--color-body);
 }
 .ex-leaves b {
   font-weight: var(--weight-strong);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .ex-warns {
   display: grid;
@@ -202,7 +202,7 @@
   padding: 0;
   list-style: none;
   font-size: var(--font-size-12);
-  color: var(--body);
+  color: var(--color-body);
 }
 .ex-warns li {
   display: flex;
@@ -215,31 +215,31 @@
   transform: translateY(-1px);
 }
 .ex-warns .is-info .banner-dot {
-  background: var(--mute);
+  background: var(--color-mute);
 }
 .ex-box {
   margin: 0;
   padding: var(--space-14) var(--space-16);
-  border-radius: var(--r);
-  background: var(--track);
+  border-radius: var(--radius-md);
+  background: var(--color-track);
 }
 .ex-markdown {
-  font: var(--weight-regular) var(--font-size-12)/1.6 var(--mono);
+  font: var(--weight-regular) var(--font-size-12)/1.6 var(--font-family-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .ex-wait {
   display: grid;
   place-items: center;
   min-height: 240px;
   font-size: var(--font-size-13);
-  /* --body, not --mute: on the tinted box, --mute is under 4.5:1 in the dark theme. */
-  color: var(--body);
+  /* --color-body, not --color-mute: on the tinted box, --color-mute is under 4.5:1 in the dark theme. */
+  color: var(--color-body);
 }
 .ex-md {
   font-size: var(--font-size-13);
-  color: var(--ink);
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 .ex-md h4 {
@@ -254,24 +254,24 @@
 }
 .ex-md p {
   margin: 0 0 var(--space-6);
-  color: var(--body);
+  color: var(--color-body);
 }
 .ex-md ul {
   margin: 0;
   padding-left: var(--space-18);
 }
 .ex-md li > p:first-child {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .ex-md a {
-  color: var(--ink);
+  color: var(--color-ink);
   text-decoration: underline;
 }
 .ex-md blockquote {
   margin: var(--space-4) 0 var(--space-10);
   padding-left: var(--space-10);
-  box-shadow: inset 2px 0 0 var(--ring-strong);
-  color: var(--body);
+  box-shadow: inset 2px 0 0 var(--color-ring-strong);
+  color: var(--color-body);
 }
 .ex-md .md-line {
   display: block;
@@ -280,14 +280,14 @@
 .ex-md code {
   padding: 1px var(--space-4);
   border-radius: var(--radius-4);
-  background: var(--press);
-  font: var(--weight-regular) var(--font-size-12) var(--mono);
+  background: var(--color-press);
+  font: var(--weight-regular) var(--font-size-12) var(--font-family-code);
 }
 .ex-flag-note {
   display: block;
   margin-top: var(--space-2);
   font-size: var(--font-size-12);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .ex-note {
   display: flex;
@@ -295,8 +295,8 @@
   gap: var(--space-10);
   margin: var(--space-10) var(--space-16) 0;
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--r);
-  background: var(--track);
+  border-radius: var(--radius-md);
+  background: var(--color-track);
   font-size: var(--font-size-12);
 }
 .ex-note p {
@@ -304,7 +304,7 @@
   margin: 0;
 }
 .banner-dot.is-ok {
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .ex-foot {
   display: flex;
@@ -316,7 +316,7 @@
 }
 .ex-foot .ex-dim {
   flex: 1;
-  color: var(--body);
+  color: var(--color-body);
 }
 /* A short window (640 × 400 and the like): the sheet is taller and its note and foot are
    tighter, so the body, which scrolls, keeps most of the height and the foot never sits over it. */

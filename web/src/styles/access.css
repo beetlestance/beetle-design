@@ -22,7 +22,7 @@
 }
 .ac-what {
   flex: 1 1 240px;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 /* A button that shares its row with a choice stands at the right end. */
@@ -63,7 +63,7 @@
   gap: var(--space-16);
   padding: var(--space-10) var(--space-20);
   font-size: var(--font-size-13);
-  box-shadow: inset 0 -1px 0 var(--ring);
+  box-shadow: inset 0 -1px 0 var(--color-ring);
 }
 .ac-row:last-child {
   box-shadow: none;
@@ -82,7 +82,7 @@
   font-weight: var(--weight-strong);
 }
 .ac-th {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }
@@ -133,14 +133,14 @@
 }
 .ac-chip {
   padding: 1px var(--space-8);
-  border-radius: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--body);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   white-space: nowrap;
 }
 .ac-dot.is-warn {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .ac-row .btn {
   height: 28px;
@@ -161,7 +161,7 @@
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .ac-fixed {
   font-weight: var(--weight-strong);
@@ -170,12 +170,12 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--color-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   text-decoration: underline;
-  text-decoration-color: var(--ring-strong);
+  text-decoration-color: var(--color-ring-strong);
   text-underline-offset: 3px;
 }
 .ac-dot {
@@ -184,10 +184,10 @@
   height: 7px;
   margin-right: var(--space-6);
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .ac-dot.is-fail {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .dialog.ac-sheet {
   width: min(600px, 100%);
@@ -198,13 +198,13 @@
 }
 /* A sheet with a form is the panel's colour, its fields set into it. */
 .dialog.ac-sheet {
-  background: var(--panel);
+  background: var(--color-panel);
 }
 .dialog.ac-sheet h2 {
   font-weight: var(--weight-strong);
 }
 .dialog.ac-sheet .vw-input {
-  background: var(--bg);
+  background: var(--color-bg);
 }
 .ac-form {
   display: grid;
@@ -272,7 +272,7 @@
 }
 .ac-check input {
   margin: 3px 0 0;
-  accent-color: var(--ink);
+  accent-color: var(--color-ink);
 }
 .ac-check.is-off {
   opacity: 0.55;

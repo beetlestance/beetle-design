@@ -3,6 +3,7 @@
    ready, and again when that changes. Only messages from this frame, well formed and answering
    the latest load, are heard. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { onceCaptured } from '../../components/motionHold.js';
 import {
   anchorKey,
   parseFromFrame,
@@ -100,6 +101,8 @@ interface Links {
   timer: { readonly current: ReturnType<typeof setTimeout> | undefined };
   post: Post['current'];
   ask: () => void;
+  /** The page asked for has been answered. */
+  drawn: () => void;
   reveal: () => void;
   measure: () => void;
 }
@@ -145,6 +148,7 @@ function answered(message: Answer, links: Links) {
   const { state, to, timer, ask, reveal, measure } = links;
   if (message.type === 'result') {
     clearTimeout(timer.current);
+    links.drawn();
     to.current.onResult?.(message);
     reveal();
     measure();
@@ -249,6 +253,25 @@ function useFocusBack(frame: RefObject<HTMLIFrameElement | null>, running: boole
   }, [frame, running]);
 }
 
+/** Says on the frame that what it was asked to draw is not there yet: a move waits for it
+    (motion.ts). A thumbnail is not waited for. */
+const waited = (frame: RefObject<HTMLIFrameElement | null>, waits: boolean) =>
+  frame.current?.toggleAttribute('data-pending', waits);
+
+/** Draws what is asked for with the render that asks, so that a move sees at once that it waits. */
+function useDraws(
+  props: LiveFrameProps,
+  frame: RefObject<HTMLIFrameElement | null>,
+  send: { readonly current: () => void },
+) {
+  useLayoutEffect(() => void (props.inert || waited(frame, true)), []);
+  useLayoutEffect(() => {
+    // A page already on screen waits for a move to capture it (motionHold.ts).
+    if (frame.current?.hasAttribute('data-pending')) send.current();
+    else onceCaptured(() => send.current());
+  }, [props.payload, props.turn, props.replay !== undefined]);
+}
+
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
@@ -295,6 +318,7 @@ function useFrameLink(props: LiveFrameProps) {
     Object.assign(state, { drawn: payload, turn });
     if (same && !latest.current.replay) return;
     state.open = payload.open;
+    if (!inert) waited(frame, true);
     postPage(payload, { state, props: latest.current, loads, still });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
@@ -303,7 +327,7 @@ function useFrameLink(props: LiveFrameProps) {
   useLayoutEffect(() => {
     const state = link.current;
     const does = { post: post.current, ask: ask.current, reveal: reveal.current, measure: measure.current };
-    const links: Links = { state, to: latest, timer, ...does };
+    const links: Links = { state, to: latest, timer, drawn: () => waited(frame, false), ...does };
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
       const message = parseFromFrame(event.data);
@@ -318,15 +342,14 @@ function useFrameLink(props: LiveFrameProps) {
     };
   }, [loads]);
 
-  useEffect(() => send.current(), [props.payload, props.turn, props.replay !== undefined]);
+  useDraws(props, frame, send);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed, props.guide?.ring]);
   useEffect(() => ask.current(), [asked]);
   useHovered(props, link, post);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;
   useEffect(() => reveal.current(), [shown]);
   useFocusBack(frame, props.payload.run);
-  const measures = props.onMeasured !== undefined;
-  useEffect(() => measure.current(), [props.width, props.look, measures]);
+  useEffect(() => measure.current(), [props.width, props.look, props.onMeasured !== undefined]);
   return { frame, link };
 }
 

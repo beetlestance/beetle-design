@@ -180,7 +180,10 @@ states, fixtures and markup behind them. It is a specification: build it in the 
    markup. Do not build a screen it leaves out or marks as not approved unless the person says so.
 3. See it: \`preview.html\` shows every screen, state, skin, viewport and content in a browser, without a sign-in or
    network. The \`preview\` address in \`handoff.json\` shows one page alone, for a screenshot.
-4. Build with the design's tokens and the content of its fixtures. Hold fields to the schema's longest lengths, and
+4. Build with the design's tokens and the content of its fixtures. Where the app's repository can take them as a file,
+   run \`beetle-design sync\` there (\`--version v3\` for that version, else the newest named one): it writes
+   \`design/tokens.css\`, the first theme on \`:root\` and each under \`[data-theme='<id>']\`. Import it and never edit it;
+   \`sync --dry-run\` in CI fails when it differs. Hold fields to the schema's longest lengths, and
    compare with the preview in the same browser at the same window size.
 5. Handle the **notes for the builder** (\`notes\` in \`handoff.json\`, also in the README) in your own code: each names the
    fields it is about, for things the design's styles cannot do, such as initials, the wording for one and for many,

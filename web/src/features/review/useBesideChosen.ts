@@ -73,6 +73,12 @@ function styleFor(card: HTMLElement): CSSProperties | undefined {
   };
 }
 
+/** Unseen while its place is being found, so that it never shows in one place and then another;
+    taking the animation off too lets it start once there. */
+const UNPLACED: CSSProperties = { opacity: 0, animation: 'none' };
+/** How long the place is waited for, in ms: the page says where its parts are a moment after. */
+const WAIT = 200;
+
 /** The comment box's place; undefined leaves it where the stylesheet puts it (nothing chosen).
     While the chosen thing is scrolled out of sight the box stays where it was. */
 export function useBesideChosen(card: RefObject<HTMLElement | null>, chosen: boolean): CSSProperties | undefined {
@@ -80,6 +86,7 @@ export function useBesideChosen(card: RefObject<HTMLElement | null>, chosen: boo
   useEffect(() => {
     let last = '';
     let frame = 0;
+    const opened = performance.now();
     const follow = () => {
       const next = card.current ? styleFor(card.current) : undefined;
       const key = JSON.stringify(next) ?? '';
@@ -87,11 +94,11 @@ export function useBesideChosen(card: RefObject<HTMLElement | null>, chosen: boo
       if (key !== last && next) {
         last = key;
         setStyle(next);
-      }
+      } else if (!last && performance.now() - opened > WAIT) setStyle((was) => was ?? {});
       frame = requestAnimationFrame(follow);
     };
     frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
   }, [card]);
-  return chosen ? style : undefined;
+  return chosen ? (style ?? UNPLACED) : undefined;
 }

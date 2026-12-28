@@ -43,6 +43,7 @@ and the operations in
 | `POST …/directions/picks` | Session and CSRF (project Admins) | `{ base, picks: { screen: direction }, heads?, dryRun? }`: 201 the next version from those picks; 200 for a dry run. No token |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff` | Token or session | 200 a named version for whoever builds it, as data; `?screens=all` includes screens not approved |
 | `GET …/handoff/files?path=`, `GET …/handoff.zip`   | Token or session | 200 one of its files; all of them; 409 `nothing_approved` |
+| `POST /api/v1/projects/{p}/design/app-files` | Token or session and CSRF | 200 the files an app takes from a named version, and which version each checksum sent is from |
 | `POST /api/v1/uploads`                             | Token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
 | `POST /api/v1/uploads/{id}/batch`                  | Token, or session and CSRF | 200 `{ files, bytes }`                                |

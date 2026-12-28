@@ -7,9 +7,9 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--press);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
+  background: var(--color-press);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-ink);
   font-size: var(--font-size-11);
   font-weight: var(--weight-strong);
   line-height: 1;
@@ -20,7 +20,7 @@
   font-size: var(--font-size-11);
 }
 .avatar.is-agent {
-  font-family: var(--mono);
+  font-family: var(--font-family-code);
   letter-spacing: -0.04em;
 }
 .who {
@@ -41,7 +41,7 @@
   width: 1px;
   height: 20px;
   margin: 0 var(--space-4);
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
 }
 .account-btn {
   display: inline-flex;
@@ -50,21 +50,21 @@
   height: 36px;
   padding: 0 var(--space-12) 0 var(--space-6);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13)/1 var(--font-family-ui);
   white-space: nowrap;
   cursor: pointer;
 }
 .account-btn:hover,
 .account-btn[aria-expanded='true'] {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .account-who {
   margin: 0;
   padding: var(--space-4) var(--space-8);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   line-height: 1.5;
   white-space: nowrap;
@@ -72,16 +72,16 @@
 /* The line under who is signed in runs the card's width. */
 .menu .account-who ~ .menu-line:first-of-type {
   margin-inline: 0;
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
 }
 .settings .dim {
-  color: var(--body);
+  color: var(--color-body);
 }
 .account-problem {
   white-space: normal;
   margin: var(--space-4) var(--space-10);
   font-size: var(--font-size-12);
-  color: var(--fail);
+  color: var(--color-fail);
 }
 
 /* The Installation page: one row per fact, its label, what it is, and its action. */
@@ -94,7 +94,7 @@
   gap: var(--space-24);
   padding: var(--space-18) var(--space-20);
   font-size: var(--font-size-14);
-  box-shadow: inset 0 -1px 0 var(--ring);
+  box-shadow: inset 0 -1px 0 var(--color-ring);
 }
 .set-row:last-child {
   box-shadow: none;
@@ -102,7 +102,7 @@
 .set-label {
   margin: 0;
   padding-top: 1px;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   font-weight: var(--weight-regular);
 }
@@ -139,8 +139,8 @@
   justify-content: space-between;
   gap: var(--space-12);
   padding: var(--space-10) var(--space-12);
-  border-radius: var(--r-sm);
-  background: var(--track);
+  border-radius: var(--radius-sm);
+  background: var(--color-track);
   font-size: var(--font-size-13);
 }
 .sessions .dim {
@@ -155,7 +155,7 @@
   border: 0;
 }
 .set-body .keep-used {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .connect-url {
   display: flex;
@@ -167,8 +167,8 @@
 .connect-cmd {
   margin: var(--space-8) 0 0;
   padding: var(--space-10) var(--space-12);
-  border-radius: var(--r-sm);
-  background: var(--track);
+  border-radius: var(--radius-sm);
+  background: var(--color-track);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -180,5 +180,5 @@
   display: none;
 }
 .set-note.is-fail {
-  color: var(--fail);
+  color: var(--color-fail);
 }

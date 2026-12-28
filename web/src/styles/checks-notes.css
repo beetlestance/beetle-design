@@ -1,7 +1,7 @@
 /* Checks, above and under the list: the notes and the folds. */
 .ck-note {
   margin: var(--space-10);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .ck-note .btn {
@@ -15,8 +15,8 @@
 .ck-missed {
   margin: 0;
   padding: var(--space-6) var(--space-10) var(--space-10);
-  border-bottom: 1px solid var(--ring-strong);
-  color: var(--ink);
+  border-bottom: 1px solid var(--color-ring-strong);
+  color: var(--color-ink);
 }
 .ck-missed .ck-sev {
   display: inline-block;
@@ -24,7 +24,7 @@
 }
 .ck-missed > div {
   margin: var(--space-8) var(--space-4) 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .ck-missed.ck-unscanned {
@@ -42,11 +42,11 @@
   gap: var(--space-8);
   margin: 0;
   padding: var(--space-10) var(--space-14);
-  border-bottom: 1px solid var(--ring-strong);
+  border-bottom: 1px solid var(--color-ring-strong);
 }
 .ck-going p {
   margin: 0;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-14);
   font-weight: var(--weight-strong);
 }
@@ -79,7 +79,7 @@
 }
 .ck-gap:last-child {
   padding-bottom: var(--space-10);
-  border-bottom: 1px solid var(--ring-strong);
+  border-bottom: 1px solid var(--color-ring-strong);
 }
 .ck-gaphead {
   display: flex;
@@ -88,8 +88,8 @@
   padding: var(--space-4) 0;
   border: 0;
   background: none;
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-13) var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-strong) var(--font-size-13) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -132,6 +132,6 @@
 }
 .ck-gaplines li > :not(.btn) > span,
 .ck-gaplines li > :not(.btn) > small {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }

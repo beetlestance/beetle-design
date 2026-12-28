@@ -50,39 +50,14 @@
   display: flex;
 }
 
-/* Only what is named below is captured: the rest of the page, the drawn design with it, changes at
-   once and stays live. Names are given only while a move runs: a name alone would change how a
-   resting page is layered. Each matches one element on screen. */
-:root:active-view-transition {
-  view-transition-name: none;
-}
+/* A change is one move: the whole page is captured, the drawn design with it, and every part moves
+   on one clock. components/motionParts.ts names the parts and marks them: `changed` says something
+   else than it did, `kept` is there before and after, `bar` and `panel` are surfaces. What is the
+   same does not fade; what differs fades through, so two are never read at once. */
 ::view-transition {
   pointer-events: none;
 }
-:root:active-view-transition .rv-comments {
-  view-transition-name: side-panel;
-}
-:root:active-view-transition .bar-float {
-  view-transition-name: float-bar;
-}
-
-/* The bars and the left panel are one surface each: it grows or shrinks to its new size, and what is
-   on it changes in place, never stretched. With labels on, the bars have a strip below them that the
-   surface would cut, so they only switch. */
-:root:active-view-transition .rv-path {
-  view-transition-name: path-bar;
-  box-shadow: none;
-}
-:root:not([data-labels]):active-view-transition .rv-bar {
-  view-transition-name: tools-bar;
-  box-shadow: none;
-}
-:root:not([data-labels]):active-view-transition .rv-dock {
-  view-transition-name: tool-dock;
-  box-shadow: none;
-}
-:root:active-view-transition :is(.dz-rail, .mx-panel) {
-  view-transition-name: left-panel;
+:root:active-view-transition [data-vt]:is(.rv-path, .rv-bar, .rv-dock, .dz-rail, .mx-panel, .rv-comments) {
   box-shadow: none;
 }
 
@@ -113,7 +88,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: var(--edge-field);
 }
 :root:active-view-transition .tab-list .tab[aria-selected='true']::before {
@@ -132,7 +107,9 @@
   view-transition-name: panel-mark;
 }
 
-::view-transition-group(*) {
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
   animation-duration: var(--motion-move);
   animation-timing-function: var(--motion-ease);
 }
@@ -161,40 +138,29 @@
   animation: none;
 }
 
-::view-transition-new(side-panel):only-child {
-  animation: mv-panel var(--motion-move) var(--motion-ease) both;
+/* A surface is drawn by its group and holds still: it takes its new size with what is on it
+   unstretched, and only that fades. */
+::view-transition-group(.kept.bar),
+::view-transition-group(.kept.panel) {
+  overflow: clip;
+  border-radius: var(--space-24);
+  background: var(--color-float);
+  box-shadow: var(--shadow-float);
 }
-::view-transition-new(float-bar):only-child {
-  animation: mv-bar var(--motion-move) var(--motion-ease) both;
+::view-transition-group(.kept.panel) {
+  border-radius: var(--radius-lg);
 }
-::view-transition-old(side-panel):only-child,
-::view-transition-old(float-bar):only-child {
-  animation: mv-leave var(--motion-fast) var(--motion-ease) both;
-}
-
-::view-transition-group(path-bar),
-::view-transition-group(tools-bar),
-::view-transition-group(tool-dock),
-::view-transition-group(left-panel) {
-  animation-duration: var(--motion-grow);
-}
-::view-transition-old(path-bar),
-::view-transition-new(path-bar),
-::view-transition-old(tools-bar),
-::view-transition-new(tools-bar),
-::view-transition-old(tool-dock),
-::view-transition-new(tool-dock),
-::view-transition-old(left-panel),
-::view-transition-new(left-panel) {
+::view-transition-old(.bar),
+::view-transition-new(.bar),
+::view-transition-old(.panel),
+::view-transition-new(.panel),
+::view-transition-old(caption),
+::view-transition-new(caption) {
   width: 100%;
   height: 100%;
   overflow: clip;
   object-fit: none;
   object-position: left top;
-  border-radius: var(--space-24);
-  background: var(--float);
-  box-shadow: var(--shadow-float);
-  mix-blend-mode: normal;
 }
 ::view-transition-old(tools-bar),
 ::view-transition-new(tools-bar) {
@@ -204,50 +170,65 @@
 ::view-transition-new(tool-dock) {
   object-position: center;
 }
-::view-transition-old(left-panel),
-::view-transition-new(left-panel) {
-  border-radius: var(--r-lg);
+::view-transition-old(.bar):only-child,
+::view-transition-new(.bar):only-child {
+  border-radius: var(--space-24);
+  box-shadow: var(--shadow-float);
+}
+::view-transition-old(.panel):only-child,
+::view-transition-new(.panel):only-child {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
 }
 /* A bar of two rows (frame.css). */
 @media (width < 1000px) {
+  ::view-transition-group(tool-dock),
   ::view-transition-old(tool-dock),
   ::view-transition-new(tool-dock) {
-    border-radius: var(--r-lg);
+    border-radius: var(--radius-lg);
   }
 }
-::view-transition-old(path-bar),
-::view-transition-old(tools-bar),
-::view-transition-old(tool-dock),
-::view-transition-old(left-panel) {
-  animation: none;
+
+/* What says the same as before: the new comes in over the old, which stays whole under it, so what
+   is alike holds still and what is not (a chosen row, a count) changes with the rest. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
 }
-::view-transition-new(path-bar),
-::view-transition-new(tools-bar),
-::view-transition-new(tool-dock),
-::view-transition-new(left-panel) {
-  animation: mv-fade var(--motion-grow) var(--motion-ease) both;
+::view-transition-old(.kept) {
+  animation-name: none;
 }
-/* The bottom bar opens from its middle where there was none, and closes into it. */
-::view-transition-new(tool-dock):only-child {
-  animation: mv-bar-open var(--motion-grow) var(--motion-ease) both;
+::view-transition-new(.kept) {
+  animation-name: mv-over;
 }
-::view-transition-old(tool-dock):only-child {
-  animation: mv-bar-close var(--motion-move) var(--motion-ease) both;
+
+/* Something else in the same place: the old is gone before the new is read. */
+::view-transition-old(*):only-child,
+::view-transition-old(.changed) {
+  animation-name: mv-out;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
 }
-::view-transition-new(left-panel):only-child {
-  animation: mv-rail var(--motion-grow) var(--motion-ease) both;
+::view-transition-new(*):only-child,
+::view-transition-new(.changed) {
+  animation-name: mv-in;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
 }
-::view-transition-old(left-panel):only-child,
-::view-transition-old(path-bar):only-child,
-::view-transition-old(tools-bar):only-child {
-  animation: mv-leave var(--motion-fast) var(--motion-ease) both;
+/* A panel that opens or closes in its view slides over the whole move, in step with what makes it
+   room. Between views it goes and comes with the rest. */
+:root:not([data-vt-view])::view-transition-new(side-panel):only-child {
+  animation: mv-panel var(--motion-move) var(--motion-ease) both;
+}
+:root:not([data-vt-view])::view-transition-old(side-panel):only-child {
+  animation: mv-panel-out var(--motion-move) var(--motion-ease) both;
 }
 ::view-transition-new(view-mark):only-child,
 ::view-transition-new(side-mark):only-child,
 ::view-transition-new(scope-mark):only-child,
 ::view-transition-new(mode-mark):only-child,
 ::view-transition-new(panel-mark):only-child {
-  animation: mv-mark var(--motion-grow) var(--motion-ease) both;
+  animation: mv-mark var(--motion-move) var(--motion-ease) both;
 }
 
 /* `translate` and `scale`, which leave a part's own `transform` in place. */
@@ -256,8 +237,20 @@
     opacity: 0;
   }
 }
-@keyframes mv-leave {
+@keyframes mv-over {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mv-out {
+  45%,
   to {
+    opacity: 0;
+  }
+}
+@keyframes mv-in {
+  from,
+  30% {
     opacity: 0;
   }
 }
@@ -281,48 +274,22 @@
     translate: 0 4px;
   }
 }
-@keyframes mv-bar {
-  from {
-    opacity: 0;
-    translate: 0 12px;
-  }
-}
 @keyframes mv-panel {
   from {
     opacity: 0;
     translate: 16px 0;
   }
 }
-@keyframes mv-rail {
-  from {
+@keyframes mv-panel-out {
+  to {
     opacity: 0;
-    translate: -16px 0;
+    translate: 16px 0;
   }
 }
 @keyframes mv-strip {
   from {
     opacity: 0;
     translate: 0 -16px;
-  }
-}
-@keyframes mv-bar-open {
-  from {
-    left: calc(50% - var(--space-24));
-    width: var(--space-48);
-    opacity: 0;
-  }
-  40% {
-    opacity: 1;
-  }
-}
-@keyframes mv-bar-close {
-  60% {
-    opacity: 1;
-  }
-  to {
-    left: calc(50% - var(--space-24));
-    width: var(--space-48);
-    opacity: 0;
   }
 }
 @keyframes mv-mark {

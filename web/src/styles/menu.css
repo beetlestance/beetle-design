@@ -14,11 +14,11 @@
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: var(--r-lg);
-  background: var(--float);
-  color: var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
+  color: var(--color-ink);
   box-shadow: var(--edge-menu);
-  font: var(--weight-regular) var(--font-size-13)/1.2 var(--sans);
+  font: var(--weight-regular) var(--font-size-13)/1.2 var(--font-family-ui);
   text-align: left;
   text-transform: none;
   white-space: nowrap;
@@ -34,7 +34,7 @@
   flex: none;
   margin: var(--space-4) var(--space-10) var(--space-6);
   overflow-wrap: anywhere;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
   white-space: normal;
@@ -55,27 +55,27 @@
   margin: 0;
   padding: 0 var(--space-10);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
   box-shadow: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1.2 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13)/1.2 var(--font-family-ui);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 .menu .menu-row:hover,
 .menu .menu-row:focus-visible {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .menu .menu-row[aria-checked='true'] {
-  background: var(--press);
+  background: var(--color-press);
 }
 .menu .menu-row:focus-visible {
   outline-offset: -2px;
 }
 .menu .menu-row[aria-disabled='true'] {
-  color: var(--mute);
+  color: var(--color-mute);
   cursor: default;
 }
 .menu .menu-name {
@@ -89,7 +89,7 @@
   max-width: 50%;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .menu .menu-keys {
@@ -103,7 +103,7 @@
   display: inline-flex;
   flex: none;
   width: 16px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .menu .ico {
   flex: none;
@@ -114,5 +114,5 @@
   flex: none;
   height: 1px;
   margin: var(--space-4) var(--space-6);
-  background: var(--ring);
+  background: var(--color-ring);
 }

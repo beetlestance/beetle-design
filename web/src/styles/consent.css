@@ -16,20 +16,20 @@
   text-wrap: wrap;
 }
 .msg.consent > .quiet {
-  color: var(--mute);
+  color: var(--color-mute);
   font-size: var(--font-size-12);
 }
 .msg.consent b {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .msg.consent > .consent-warning {
   align-self: stretch;
   max-width: 100%;
   padding: var(--space-10);
-  border-radius: var(--r-sm);
-  box-shadow: inset 0 0 0 1px var(--field-line);
-  color: var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--color-field-line);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
@@ -45,15 +45,15 @@
   margin: var(--space-8) 0 0;
   padding: var(--space-16);
   border: 0;
-  border-radius: var(--r);
-  background: var(--track);
+  border-radius: var(--radius-md);
+  background: var(--color-track);
   font-size: var(--font-size-13);
 }
 .consent-choices .ac-check > span {
   font-weight: var(--weight-strong);
 }
 .consent-choices .dim {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-regular);
 }
@@ -65,18 +65,18 @@
   font-size: var(--font-size-12);
 }
 .consent-facts dt {
-  color: var(--body);
+  color: var(--color-body);
 }
 .msg.consent .consent-facts dd {
   margin: 0;
   font-weight: var(--weight-regular);
-  color: var(--ink);
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 .consent-facts code {
   padding: 1px 5px;
   border-radius: var(--radius-4);
-  background: var(--track);
+  background: var(--color-track);
   font:
     500 12px ui-monospace,
     'SF Mono',

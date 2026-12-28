@@ -9,16 +9,16 @@
   pointer-events: none;
 }
 .ins-band.is-margin {
-  background: var(--band-margin);
+  background: var(--color-band-margin);
 }
 .ins-band.is-pad {
-  background: var(--band-pad);
+  background: var(--color-band-pad);
 }
 .ins-px {
   padding: 0 3px;
   border-radius: var(--radius-4);
-  color: var(--cap-light-strong);
-  font: var(--weight-strong) var(--font-size-12) / 12px var(--sans);
+  color: var(--color-cap-light-strong);
+  font: var(--weight-strong) var(--font-size-12) / 12px var(--font-family-ui);
   white-space: nowrap;
 }
 .is-margin > .ins-px {
@@ -45,7 +45,7 @@
 }
 .ins-hl {
   position: absolute;
-  border: 1.5px solid var(--info);
+  border: 1.5px solid var(--color-info);
   pointer-events: none;
 }
 .ins-hl.is-hover {
@@ -60,9 +60,9 @@
   left: -1.5px;
   padding: 2px 6px;
   border-radius: var(--radius-4);
-  background: var(--info);
-  color: var(--panel);
-  font: var(--weight-strong) var(--font-size-12) / 16px var(--sans);
+  background: var(--color-info);
+  color: var(--color-panel);
+  font: var(--weight-strong) var(--font-size-12) / 16px var(--font-family-ui);
   white-space: nowrap;
 }
 .ins-tag.is-below {
@@ -75,12 +75,12 @@
 }
 .ins-gap {
   position: absolute;
-  border-top: 1px solid var(--info);
+  border-top: 1px solid var(--color-info);
   pointer-events: none;
 }
 .ins-gap.is-down {
   border-top: 0;
-  border-left: 1px solid var(--info);
+  border-left: 1px solid var(--color-info);
 }
 .ins-gap b {
   position: absolute;
@@ -89,9 +89,9 @@
   transform: translate(-50%, -50%);
   padding: 0 var(--space-4);
   border-radius: var(--radius-4);
-  background: var(--info);
-  color: var(--panel);
-  font: var(--weight-strong) var(--font-size-12) / 16px var(--sans);
+  background: var(--color-info);
+  color: var(--color-panel);
+  font: var(--weight-strong) var(--font-size-12) / 16px var(--font-family-ui);
 }
 .ins > .thread-head h2 {
   margin-left: calc(-1 * var(--space-4));
@@ -109,7 +109,7 @@
   font-size: var(--font-size-14);
 }
 .ins-raw {
-  color: var(--body);
+  color: var(--color-body);
   font-variant-numeric: tabular-nums;
 }
 .ins-crumbs {
@@ -123,7 +123,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--body);
+  color: var(--color-body);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -153,20 +153,20 @@
   margin: 0;
   padding: var(--space-2) 0;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13) / 1.4 var(--font-family-ui);
   text-align: left;
 }
 button.ins-row {
   cursor: pointer;
 }
 button.ins-row:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .ins-label {
-  color: var(--body);
+  color: var(--color-body);
 }
 .ins-val {
   display: flex;
@@ -184,13 +184,13 @@ button.ins-row:hover {
   box-shadow: var(--edge-field);
 }
 .ins-loose {
-  color: var(--warn);
+  color: var(--color-warn);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }
 .ins-copied {
   margin-left: auto;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 
@@ -204,7 +204,7 @@ button.ins-row:hover {
   border: 0;
   border-radius: var(--radius-4);
   background: none;
-  color: var(--body);
+  color: var(--color-body);
   font: inherit;
   text-align: left;
   cursor: copy;
@@ -271,16 +271,16 @@ button.ins-row:hover {
   margin-inline: calc(-1 * var(--space-10));
   padding: var(--space-4) var(--space-10);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13) / 1.4 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13) / 1.4 var(--font-family-ui);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 .ins-line:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .ins-line > span:not(.ins-raw):not(.sr-only) {
   flex: 1;
@@ -291,7 +291,7 @@ button.ins-row:hover {
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--body);
+  color: var(--color-body);
 }
 /* The component on the stage is named, with nothing to open. */
 p.ins-line {

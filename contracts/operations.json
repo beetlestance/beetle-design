@@ -395,6 +395,15 @@
       "auth": "token or session; version is a named version, as v3 or by its id (409 not_named); ?screens=all adds those not approved; 409 nothing_approved"
     },
     {
+      "name": "readDesignAppFiles",
+      "method": "POST",
+      "path": "/projects/{project}/design/app-files",
+      "request": "design-app-files-request",
+      "response": "design-app-files-response",
+      "status": 200,
+      "auth": "token (read), or session + csrf (Viewer); changes nothing. The newest named version unless version names one; 422 unsafe_token"
+    },
+    {
       "name": "createDesign",
       "method": "POST",
       "path": "/projects/{project}/design",

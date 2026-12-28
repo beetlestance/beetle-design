@@ -43,7 +43,7 @@ import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
 import { designResultRoutes } from './design-result-routes.js';
 import type { ResultStore } from '../../ports/result-store.js';
-import { handoffRoutes } from './handoff-routes.js';
+import { builderRoutes } from './design-app-routes.js';
 import { sidesRoutes } from './sides-routes.js';
 import { announcedLocks } from '../../application/announced.js';
 import type { LiveFeed } from '../../application/live-feed.js';
@@ -385,7 +385,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   judgingRoutes(app, designReviewDeps, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
   sidesRoutes(app, { sides: options.sides }, session);
-  handoffRoutes(app, { ...designReviewDeps, ...handoffSettings(options) }, session);
+  builderRoutes(app, { ...designReviewDeps, ...handoffSettings(options) }, session);
   oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });
   mcpRoutes(app, { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session });
 

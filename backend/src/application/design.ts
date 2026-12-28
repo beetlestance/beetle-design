@@ -109,7 +109,7 @@ export const withoutFiles = ({ id, seq, name, message, createdAt, by }: DesignVe
 type Stored = DesignFileRef & { size: number; bytes: Uint8Array; named: boolean };
 
 /** The hash the blob store files these bytes under. */
-const hashOf = async (bytes: Uint8Array<ArrayBuffer>) =>
+export const hashOf = async (bytes: Uint8Array<ArrayBuffer>) =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');

@@ -13,6 +13,8 @@ export * from './consent-redirect-response.js';
 export * from './consent-request.js';
 export * from './consent-response.js';
 export * from './design-analysis-request.js';
+export * from './design-app-files-request.js';
+export * from './design-app-files-response.js';
 export * from './design-approvals-request.js';
 export * from './design-approvals-response.js';
 export * from './design-changes-response.js';

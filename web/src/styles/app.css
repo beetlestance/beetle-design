@@ -7,9 +7,9 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background: var(--bg);
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-14)/1.5 var(--sans);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-14)/1.5 var(--font-family-ui);
   -webkit-font-smoothing: antialiased;
 }
 /* No control or heading keeps the browser's own font or bold; a class still says otherwise. */
@@ -24,25 +24,25 @@ a {
   color: inherit;
 }
 code {
-  font: var(--weight-regular) var(--font-size-12)/1.4 var(--mono);
+  font: var(--weight-regular) var(--font-size-12)/1.4 var(--font-family-code);
   padding: 1px var(--space-6);
   border-radius: var(--radius-6);
-  background: var(--track);
+  background: var(--color-track);
 }
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .mark {
-  color: var(--ink);
+  color: var(--color-ink);
   flex: none;
 }
 
 .chrome {
   position: fixed;
-  top: var(--edge);
-  left: var(--edge);
-  right: var(--edge);
+  top: var(--space-edge);
+  left: var(--space-edge);
+  right: var(--space-edge);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -59,28 +59,28 @@ code {
   gap: var(--space-2);
   height: 48px;
   padding: var(--space-6);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
 }
 .chrome-tools .icon-btn {
-  color: var(--body);
+  color: var(--color-body);
 }
 .chrome-tools .icon-btn:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .docs-link {
   display: inline-flex;
   align-items: center;
   height: 36px;
   padding: 0 var(--space-14);
-  border-radius: var(--pill);
-  color: var(--body);
+  border-radius: var(--radius-pill);
+  color: var(--color-body);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .docs-link:hover {
-  color: var(--ink);
-  background: var(--hover);
+  color: var(--color-ink);
+  background: var(--color-hover);
 }
 .pill {
   display: inline-flex;
@@ -88,7 +88,7 @@ code {
   gap: var(--space-8);
   height: 48px;
   padding: 0 var(--space-18) 0 var(--space-14);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
 }
 .brand {
   font-weight: var(--weight-strong);
@@ -110,10 +110,10 @@ code {
   letter-spacing: -0.02em;
 }
 .lead {
-  color: var(--body);
+  color: var(--color-body);
 }
 .quiet {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 
@@ -127,8 +127,8 @@ code {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-radius: var(--r-lg);
-  background: var(--float);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
   overflow: hidden;
 }
 .pb {
@@ -137,16 +137,16 @@ code {
   height: 6px;
   border-radius: var(--radius-6);
   overflow: hidden;
-  background: var(--track);
+  background: var(--color-track);
 }
 .pb-approved {
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .pb-changes {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .pb-none {
-  background: var(--track);
+  background: var(--color-track);
 }
 
 .banner {
@@ -160,11 +160,11 @@ code {
   align-items: center;
   gap: var(--space-12);
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--r-lg);
-  background: var(--float);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
   font-size: var(--font-size-13);
   box-shadow:
-    0 0 0 1px var(--ring-strong),
+    0 0 0 1px var(--color-ring-strong),
     var(--shadow-float);
 }
 /* With nothing to press, the sentence has the room to stay on one line. */
@@ -176,13 +176,13 @@ code {
   height: 6px;
   border-radius: 50%;
   flex: none;
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .banner-dot.is-fail {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .banner-dot.is-info {
-  background: var(--info);
+  background: var(--color-info);
 }
 /* The dot stands on the message's first line, however many lines it takes. */
 .banner-text {
@@ -211,23 +211,23 @@ code {
   z-index: 21;
 }
 .is-warn {
-  color: var(--warn);
+  color: var(--color-warn);
 }
 /* Upload screenshots' drop zone: the whole card takes a dropped file; the zone also opens the file picker. */
 .drop {
   width: 100%;
   height: 88px;
   border: 0;
-  border-radius: var(--r);
+  border-radius: var(--radius-md);
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--ring-strong);
-  color: var(--body);
-  font: var(--font-size-13) var(--sans);
+  box-shadow: inset 0 0 0 1.5px var(--color-ring-strong);
+  color: var(--color-body);
+  font: var(--font-size-13) var(--font-family-ui);
   cursor: pointer;
 }
 .drop:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--hover);
+  color: var(--color-ink);
+  background: var(--color-hover);
 }
 .drop:disabled {
   cursor: default;
@@ -237,8 +237,8 @@ code {
   align-items: center;
   gap: var(--space-6);
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
-  border-radius: var(--r-sm);
-  background: var(--track);
+  border-radius: var(--radius-sm);
+  background: var(--color-track);
 }
 .cmd code {
   flex: 1;
@@ -246,7 +246,7 @@ code {
   background: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .page h2 {
   margin: 0;
@@ -256,11 +256,11 @@ code {
 .up-problem {
   margin: 0;
   font-size: var(--font-size-13);
-  color: var(--fail);
+  color: var(--color-fail);
 }
 .upload-way.is-over .drop {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 /* A row change that was not saved, said between the tabs and the list. */
 .up-problem:has(+ .hp-list) {

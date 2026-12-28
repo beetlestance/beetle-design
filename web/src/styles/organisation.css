@@ -8,8 +8,8 @@
   min-width: 0;
   height: 48px;
   padding-right: var(--space-6);
-  border-radius: var(--pill);
-  background: var(--float);
+  border-radius: var(--radius-pill);
+  background: var(--color-float);
   box-shadow: var(--shadow-float);
 }
 .chrome-lead .brand.pill {
@@ -24,7 +24,7 @@
 }
 .org-scope .crumb-sep {
   margin-inline: var(--space-8) var(--space-2);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .org-btn {
   display: inline-flex;
@@ -34,16 +34,16 @@
   height: 36px;
   padding: 0 var(--space-10);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  color: var(--ink);
+  color: var(--color-ink);
   cursor: pointer;
 }
 .org-btn:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .org-btn[aria-expanded='true'] {
-  background: var(--press);
+  background: var(--color-press);
 }
 .org-btn b,
 .org-name {
@@ -82,7 +82,7 @@
   gap: var(--space-8);
   padding: var(--space-16) var(--space-20);
   font-size: var(--font-size-13);
-  box-shadow: inset 0 -1px 0 var(--ring);
+  box-shadow: inset 0 -1px 0 var(--color-ring);
 }
 .org-set:last-child {
   box-shadow: none;
@@ -132,17 +132,17 @@
   align-items: center;
   gap: var(--space-10);
   padding: var(--space-6) var(--space-8);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 .ac-pickrow:has(input:checked) {
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: var(--edge-field);
 }
 .ac-pickrow input {
   flex: none;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--color-ink);
 }
 .ac-pickrow .person {
   flex: 1;
@@ -152,7 +152,7 @@
   min-width: 0;
 }
 .ac-tag {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   text-align: right;
 }
@@ -162,7 +162,7 @@
   justify-content: space-between;
   gap: var(--space-12);
   min-height: 40px;
-  box-shadow: inset 0 -1px 0 var(--ring);
+  box-shadow: inset 0 -1px 0 var(--color-ring);
 }
 .ac-projrow > span {
   min-width: 0;
@@ -172,10 +172,10 @@
   height: 28px;
 }
 .ac-ok {
-  color: var(--ok);
+  color: var(--color-ok);
 }
 .ac-no {
-  color: var(--fail);
+  color: var(--color-fail);
 }
 /* Who gains, changes and loses access on a move: one list that scrolls in its own box. */
 .ac-wholist {
@@ -186,7 +186,7 @@
 }
 .ac-who h3 {
   margin: 0 0 var(--space-4);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: bolder;
 }
@@ -200,16 +200,16 @@
   font-weight: var(--weight-regular);
 }
 .ac-who li span {
-  color: var(--body);
+  color: var(--color-body);
 }
 /* A tag after a name: Blocked, Email not verified. */
 .ac-flag {
   display: inline-block;
   margin-left: var(--space-8);
   padding: 0 var(--space-6);
-  border-radius: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--body);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }

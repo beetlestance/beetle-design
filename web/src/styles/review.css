@@ -12,18 +12,18 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   flex: none;
-  color: var(--body);
+  color: var(--color-body);
 }
 .crumb-home:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .crumb-home:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .crumb-sep {
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .crumb-project {
   font-weight: var(--weight-strong);
@@ -49,7 +49,7 @@
 }
 .pos {
   padding: 0 var(--space-10);
-  color: var(--ink);
+  color: var(--color-ink);
   font-variant-numeric: tabular-nums;
 }
 /* No case open (the revision loading, a case not in it): the dock shows, dimmed and inert, so the
@@ -76,21 +76,21 @@
   overflow: auto;
   /* The same room as a live design's stage, so that switching sides moves nothing. */
   padding: var(--stage-top) var(--space-24) 84px;
-  background: var(--stage-dark);
-  --cap: var(--cap-dark);
-  --cap-strong: var(--cap-dark-strong);
+  background: var(--color-stage-dark);
+  --cap: var(--color-cap-dark);
+  --cap-strong: var(--color-cap-dark-strong);
   --avail: calc(100dvh - var(--stage-top) - 84px - 30px);
   scrollbar-width: thin;
 }
 .rv-stage.surround-mid {
-  background: var(--stage-mid);
-  --cap: var(--cap-mid);
-  --cap-strong: var(--cap-mid-strong);
+  background: var(--color-stage-mid);
+  --cap: var(--color-cap-mid);
+  --cap-strong: var(--color-cap-mid-strong);
 }
 .rv-stage.surround-light {
-  background: var(--stage-light);
-  --cap: var(--cap-light);
-  --cap-strong: var(--cap-light-strong);
+  background: var(--color-stage-light);
+  --cap: var(--color-cap-light);
+  --cap-strong: var(--color-cap-light-strong);
 }
 /* A message on the empty stage stands in the middle of what the bars and panels leave. */
 @container screen (width >= 1240px) {
@@ -212,18 +212,18 @@
 }
 /* The view dock. */
 .rv-dock-zone .icon-btn {
-  color: var(--body);
+  color: var(--color-body);
 }
 .rv-dock-zone .icon-btn:hover,
 .rv-dock-zone .icon-btn[aria-pressed='true'] {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 /* A tray: one group of the Review dock on a subtle grey, the pressed control raised. */
 /* The scale of the picture and the viewport's width, in words beside the sizes. */
 .rv-dock .dz-dim {
   flex: none;
   padding: 0;
-  color: var(--body);
+  color: var(--color-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -242,8 +242,8 @@
 }
 .cmpbar.is-on {
   padding: 3px;
-  border-radius: var(--pill);
-  background: var(--track);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
 }
 .cmpbar .seg.tray {
   padding: 0;
@@ -253,15 +253,15 @@
   align-self: stretch;
   width: 1px;
   margin: var(--space-6) var(--space-4);
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
 }
 .rv-dock .icon-btn.dock-compare[aria-pressed='true'] {
   width: 30px;
   height: 30px;
-  border-radius: var(--pill);
-  background: var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
   box-shadow: none;
-  color: var(--bg);
+  color: var(--color-bg);
 }
 .rv-dock-zone .dock-compare[aria-disabled='true'] {
   opacity: 0.45;
@@ -274,14 +274,14 @@
 }
 /* Focus mode stays lit while the panels are away. */
 .rv-dock-zone .dock-pair .icon-btn:first-child[aria-pressed='true'] {
-  background: var(--press);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  background: var(--color-press);
+  box-shadow: inset 0 0 0 1px var(--color-field-line);
 }
 .dock-sep {
   flex: none;
   width: 1px;
   height: 20px;
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
 }
 .swatches {
   display: inline-flex;
@@ -295,23 +295,23 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
   cursor: pointer;
 }
 .sw[aria-pressed='true'] {
   box-shadow:
-    inset 0 0 0 1px var(--ring-strong),
-    0 0 0 2px var(--float),
-    0 0 0 3px var(--ink);
+    inset 0 0 0 1px var(--color-ring-strong),
+    0 0 0 2px var(--color-float),
+    0 0 0 3px var(--color-ink);
 }
 .sw-dark {
-  background: var(--stage-dark);
+  background: var(--color-stage-dark);
 }
 .sw-mid {
-  background: var(--stage-mid);
+  background: var(--color-stage-mid);
 }
 .sw-light {
-  background: var(--stage-light);
+  background: var(--color-stage-light);
 }
 
 /* The bar's trays are 30 × 28 a button, its surround dots 24. */
@@ -335,16 +335,16 @@
   stroke-width: 1.75;
 }
 .rv-bar .rv-end .icon-btn {
-  color: var(--body);
+  color: var(--color-body);
 }
 .rv-bar .rv-end .icon-btn:not(:disabled):hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 
 /* Lit too for the comments on screens that are gone. */
 .rv-bar .talk.is-comments.is-lit {
-  background: var(--press);
-  color: var(--ink);
+  background: var(--color-press);
+  color: var(--color-ink);
 }
 
 /* Focus mode: the screenshot and the bar; Escape, f or the bar's Focus leaves it. */
@@ -366,7 +366,7 @@
 /* A box is a button: a click opens its finding's details beside it. It sits above the pin layer. */
 .finding-box {
   position: absolute;
-  box-shadow: inset 0 0 0 1px var(--fail);
+  box-shadow: inset 0 0 0 1px var(--color-fail);
   opacity: 0.6;
   pointer-events: none;
 }
@@ -391,7 +391,7 @@
 }
 .finding-box.is-open,
 .finding-box.is-current {
-  box-shadow: inset 0 0 0 2px var(--fail);
+  box-shadow: inset 0 0 0 2px var(--color-fail);
   opacity: 1;
 }
 
@@ -401,12 +401,12 @@
   flex-direction: column;
   gap: var(--space-8);
   padding-top: var(--space-10);
-  box-shadow: inset 0 1px 0 var(--ring);
+  box-shadow: inset 0 1px 0 var(--color-ring);
 }
 .fd {
   padding: var(--space-10) var(--space-12);
-  border-radius: var(--r-sm);
-  background: var(--track);
+  border-radius: var(--radius-sm);
+  background: var(--color-track);
   font-size: var(--font-size-13);
 }
 .fd-top {
@@ -417,12 +417,12 @@
   font-size: var(--font-size-12);
 }
 .fd-rule {
-  font: var(--weight-strong) var(--font-size-12) var(--mono);
-  color: var(--ink);
+  font: var(--weight-strong) var(--font-size-12) var(--font-family-code);
+  color: var(--color-ink);
 }
 .fd-msg {
   margin: var(--space-6) 0;
-  color: var(--body);
+  color: var(--color-body);
   line-height: 1.5;
 }
 .fd-boxed,
@@ -432,19 +432,19 @@
   gap: var(--space-6);
   margin: 0 0 var(--space-8);
   font-size: var(--font-size-12);
-  color: var(--body);
+  color: var(--color-body);
 }
 .fd-unmeasured {
   display: block;
 }
 .fd-unmeasured b {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .fd-square {
   width: 10px;
   height: 8px;
-  border: 1.5px solid var(--body);
+  border: 1.5px solid var(--color-body);
   border-radius: 2px;
 }
 .fd-where {
@@ -455,8 +455,8 @@
 }
 .fd-where code {
   overflow-wrap: anywhere;
-  font: var(--weight-regular) var(--font-size-12) var(--mono);
-  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-12) var(--font-family-code);
+  color: var(--color-ink);
 }
 .fd-copy {
   height: 24px;
@@ -469,22 +469,22 @@
 }
 .fd-snippet summary {
   width: fit-content;
-  color: var(--body);
+  color: var(--color-body);
   cursor: pointer;
   font-weight: var(--weight-strong);
 }
 .fd-snippet summary:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .fd-snippet pre {
   max-height: 140px;
   margin: var(--space-6) 0 0;
   padding: var(--space-8) var(--space-10);
   overflow: auto;
-  border-radius: var(--r-sm);
-  background: var(--track);
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-12)/1.5 var(--mono);
+  border-radius: var(--radius-sm);
+  background: var(--color-track);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-12)/1.5 var(--font-family-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -495,10 +495,10 @@
   width: min(300px, calc(100vw - 32px));
   padding: var(--space-12);
   overflow: auto;
-  border-radius: var(--r-lg);
-  background: var(--float);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
   box-shadow:
-    0 0 0 1px var(--ring-strong),
+    0 0 0 1px var(--color-ring-strong),
     var(--shadow-float);
 }
 /* Opened on its own box, it stands flat: no card in the card, and roomier controls. */
