@@ -1,8 +1,9 @@
 /* The head of Review's right panel, on either side: Comments and Findings; on a component, Uses
    and Comments; and Changes while either is compared with an earlier version. The one on view is
    selected. */
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Mark } from '../../components/motion.js';
+import { turnPage } from '../../components/panelPages.js';
 
 export type PanelTab = 'uses' | 'comments' | 'findings' | 'changes';
 
@@ -18,6 +19,8 @@ export function PanelTabs(props: {
   uses?: boolean;
   onTab: (tab: PanelTab) => void;
 }) {
+  const head = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => turnPage(head.current), [props.tab]);
   // While the next state is checked the last count stands, so that no tab changes its width twice.
   const [counted, setCounted] = useState(props.findings);
   if (props.findings !== '…' && props.findings !== counted) setCounted(props.findings);
@@ -29,7 +32,7 @@ export function PanelTabs(props: {
   if (props.uses) tabs.splice(0, 2, { id: 'uses', label: 'Uses', count: undefined }, ...tabs.slice(0, 1));
   if (props.changes !== undefined) tabs.push({ id: 'changes', label: 'Changes', count: props.changes });
   return (
-    <h2 className="pt-head">
+    <h2 className="pt-head" ref={head}>
       <span className="pt-tabs">
         {tabs.map((tab) => (
           <button

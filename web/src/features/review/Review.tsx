@@ -1,6 +1,6 @@
 import '../../app/workbenchStyles.js';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useRoutes, useSearchParams, type Location } from 'react-router-dom';
 import type { ProjectsResponse } from '@beetle-design/contracts';
 import { SignIn } from '../../components/SignIn.js';
 import { Chrome } from '../../components/Chrome.js';
@@ -11,12 +11,15 @@ import { useDelayed } from '../../components/useDelayed.js';
 import { ApiError } from '../../app/api.js';
 import { PathBar } from './PathBar.js';
 import { ReviewScreen } from './ReviewScreen.js';
-import { ScreenTabs, useScreen } from './ScreenTabs.js';
+import { SCREENS as PLACES, screenOf, ScreenTabs, useScreen } from './ScreenTabs.js';
+import { Held } from '../../components/Held.js';
+import { ViewPressed } from '../sides/pressed.js';
 import { ChecksScreen } from './lists/ChecksScreen.js';
 import { MatrixScreen } from './matrix/MatrixScreen.js';
 import { IdleDock } from './Dock.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
 import { StageNote } from './Stage.js';
+import type { ReviewModel } from './model.js';
 import { useRevision } from './useRevision.js';
 import { useViewPrefs } from './useViewPrefs.js';
 import { MovedSample } from './MovedSample.js';
@@ -116,16 +119,25 @@ function useOpen(params: URLSearchParams) {
   const comparing = screen === 'review' && params.has(WITH_PARAM);
   return {
     screen,
-    Screen: SCREENS[screen],
     // Until then, neither the case nor the comparison: one would jump to the other.
     waiting: comparing && !sides.both && sides.pending,
   };
 }
 
+const viewOf = ({ search }: Location) => screenOf(new URLSearchParams(search).get('view'));
+const placeOf = (view: string) => PLACES.findIndex(([id]) => id === view);
+const keepsView = () => true;
+
+/** One of the views, at the address it is asked at. */
+function View({ project, model, location }: { project: string; model: ReviewModel; location: Location }) {
+  const Screen = SCREENS[viewOf(location)];
+  return useRoutes([{ path: '*', element: <Screen model={model} project={project} /> }], location);
+}
+
 function Loaded({ project, params }: { project: string; params: URLSearchParams }) {
   const revision = params.get('revision') ?? 'latest';
   const query = useRevision(project, revision);
-  const { screen, Screen, waiting } = useOpen(params);
+  const { screen, waiting } = useOpen(params);
   const code = query.isError ? codeOf(query.error) : undefined;
   // With nothing read at all, the page itself says so.
   const banner = code !== undefined && query.data !== undefined;
@@ -143,7 +155,9 @@ function Loaded({ project, params }: { project: string; params: URLSearchParams 
     <>
       {query.data && !waiting ? (
         <>
-          <Screen model={query.data} project={project} />
+          <Held id={viewOf} order={placeOf} keeps={keepsView} chosen={ViewPressed}>
+            {(location) => <View {...{ project, location }} model={query.data} />}
+          </Held>
           <SidesUnknown />
         </>
       ) : (

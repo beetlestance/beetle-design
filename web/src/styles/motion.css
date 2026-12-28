@@ -83,6 +83,26 @@
   overflow: hidden;
   background: var(--color-bg);
 }
+/* The old view on its way off: under what the new one draws, over the canvas. */
+.held.is-out {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  will-change: translate, opacity;
+}
+/* The new view over the old: the panels it draws inside its stage are not covered either. */
+.held.is-in main {
+  z-index: 6;
+}
+/* The new page's own ground, which slides with it. */
+.held.is-in::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--page);
+}
 /* What was pressed is still to be drawn: the pointer says so, and on Home the card says which. */
 .held.is-over,
 .held.is-over :is(a, button) {

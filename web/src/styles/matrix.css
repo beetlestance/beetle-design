@@ -55,16 +55,16 @@
   --surround: var(--color-stage-light);
 }
 /* The surround fills the window, behind the bars, the filter panel and the tools, as in Review. */
-html:has(.mx-main .surround-dark) {
+html:has(.mx-main .surround-dark:not(.is-kept *)) {
   background: var(--color-stage-dark);
 }
-html:has(.mx-main .surround-mid) {
+html:has(.mx-main .surround-mid:not(.is-kept *)) {
   background: var(--color-stage-mid);
 }
-html:has(.mx-main .surround-light) {
+html:has(.mx-main .surround-light:not(.is-kept *)) {
   background: var(--color-stage-light);
 }
-html:has(.mx-main [class*='surround-']) body {
+html:has(.mx-main [class*='surround-']:not(.is-kept *)) body {
   background: transparent;
 }
 .mx-grid {

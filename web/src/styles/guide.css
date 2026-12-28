@@ -137,7 +137,7 @@
   }
 }
 /* A banner stands over it. */
-body:has(.bar-float) .banner {
+body:has(.bar-float:not(.is-kept *)) .banner {
   bottom: 144px;
 }
 

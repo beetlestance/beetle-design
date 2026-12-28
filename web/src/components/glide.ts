@@ -1,79 +1,124 @@
-/* What two views share goes from its box in the old one to its box in the new, as the new takes its
-   place (Held.tsx); what only one has comes or goes by itself. The stage between just appears. */
-import { atOnce, come, EASE, go, seconds, type Presence } from './motion.js';
+/* One view takes another's place (Held.tsx). The two slide as pages of a pager, or the new one fades
+   in over the old, which stands whole under it. What both have (the bars, the side panels) does not slide: it goes from its box in
+   the old one to its box in the new. The views move by `translate` and `opacity` alone, which run on
+   while the new view is still busy. */
+import { atOnce, EASE, seconds } from './motion.js';
 import { travel } from './travel.js';
 
-/** The surfaces around the stage, by what they are in each view that has one. */
-const PARTS: readonly { in: string; as: Presence }[] = [
-  { in: '.rv-path, .chrome-lead, .chrome > .brand', as: 'menu' },
-  { in: '.rv-bar, .chrome-tools', as: 'menu' },
-  { in: '.rv-dock', as: 'card' },
-  { in: '.dz-rail, .mx-panel', as: 'rail' },
-  { in: '.rv-comments, .ck-detail', as: 'panel' },
+/** The surfaces around the stage, in each view that has one. */
+const PARTS = [
+  '.rv-path, .chrome-lead, .chrome > .brand',
+  '.rv-bar, .chrome-tools',
+  '.rv-dock',
+  '.dz-rail, .mx-panel',
+  '.rv-comments, .ck-detail',
 ];
 
-/** A copy of `node` where it stands, in copies of what is round it so that its styles still find
-    it, to go once the view it was in is off. */
-function ghost(node: HTMLElement, kind: Presence): () => void {
-  const box = node.getBoundingClientRect();
-  const copy = node.cloneNode(true) as HTMLElement;
-  const from = [node, ...node.querySelectorAll('*')];
-  const to = [copy, ...copy.querySelectorAll('*')];
-  const scrolled = from.map((one) => one.scrollTop);
-  let whole: HTMLElement = copy;
-  for (let up = node.parentElement; up && !up.classList.contains('held'); up = up.parentElement) {
-    const round = up.cloneNode(false) as HTMLElement;
-    round.removeAttribute('id');
-    round.style.display = 'contents';
-    round.append(whole);
-    whole = round;
-  }
-  Object.assign(copy.style, {
-    position: 'fixed',
-    zIndex: '10',
-    left: `${box.x}px`,
-    top: `${box.y}px`,
-    right: 'auto',
-    bottom: 'auto',
-    width: `${box.width}px`,
-    height: `${box.height}px`,
-    boxSizing: 'border-box',
-    margin: '0',
-    transform: 'none',
-  });
-  return () => {
-    document.body.append(whole);
-    go(copy, kind, node.scrollTop, whole);
-    to.forEach((one, i) => void (scrolled[i] && (one.scrollTop = scrolled[i])));
-  };
+export interface Swap {
+  /** Once the old view stands beside the new. */
+  start: () => void;
+  /** Ends it where it is. */
+  stop: () => void;
+  whenOver: (over: () => void) => void;
 }
 
-const shown = (view: Element, selector: string) => {
-  const node = view.querySelector<HTMLElement>(selector);
-  return node?.getBoundingClientRect().width ? node : undefined;
-};
+const shown = (view: Element, selector: string) =>
+  [...view.querySelectorAll<HTMLElement>(selector)].find((node) => node.getBoundingClientRect().width > 0);
 
-function part(old: Element, next: Element, { in: selector, as }: (typeof PARTS)[number]) {
+interface Shared {
+  from: HTMLElement;
+  to: HTMLElement;
+  box: DOMRect;
+}
+
+function shared(old: Element, next: Element, selector: string): Shared | undefined {
   const from = shown(old, selector);
   const to = shown(next, selector);
-  if (from && to) return travelling(to, from.getBoundingClientRect());
-  if (from) return ghost(from, as);
-  return to && (() => come(to, as));
+  return from && to && { from, to, box: from.getBoundingClientRect() };
 }
 
-const travelling = (to: HTMLElement, box: DOMRect) => () => travel(to, box, { duration: seconds('move'), ease: EASE });
+const there = <T>(one: T | undefined): one is T => one !== undefined;
 
-/** The marks both views have, after the bars they stand in. */
-function marks(old: Element, next: Element) {
-  return [...next.querySelectorAll<HTMLElement>('.mv-mark')].map((to) => {
-    const from = shown(old, `.mv-mark[data-mark='${to.dataset.mark}']`);
-    return from && travelling(to, from.getBoundingClientRect());
-  });
+/** The colour behind a view, which the page takes from the stage in it. */
+export function pageColour(view: Element): string {
+  const stage = view.querySelector('.dz-stage, .rv-stage, .mx-grid');
+  const colour = stage ? getComputedStyle(stage).backgroundColor : '';
+  return colour && colour !== 'rgba(0, 0, 0, 0)' ? colour : 'var(--color-bg)';
 }
 
-/** Read with both views on the page; what it returns is run once the old one is off. */
-export function glide(old: Element, next: Element): () => void {
-  if (atOnce()) return () => {};
-  const moves = [...PARTS.map((one) => part(old, next, one)), ...marks(old, next)];
-  return () => moves.forEach((move) => move?.());
+/** All of a view that is not shared, in as few pieces as there are. */
+function pieces(node: Element, kept: readonly HTMLElement[]): HTMLElement[] {
+  if (!(node instanceof HTMLElement) || kept.includes(node)) return [];
+  const whole = getComputedStyle(node).display !== 'contents' && !kept.some((one) => node.contains(one));
+  return whole ? [node] : [...node.children].flatMap((child) => pieces(child, kept));
+}
+
+const easing = `cubic-bezier(${EASE.join(', ')})`;
+
+/** The two pages, side by side, one window's width along. */
+function slide(old: HTMLElement, next: HTMLElement, moved: readonly HTMLElement[], way: number, duration: number) {
+  const timing = { duration, easing, fill: 'both' } as const;
+  const comes = [{ translate: `${way * 100}vw 0` }, { translate: '0 0' }];
+  return [
+    old.animate([{ translate: '0 0' }, { translate: `${way * -100}vw 0` }], timing),
+    next.animate(comes, { ...timing, pseudoElement: '::before' }),
+    ...moved.map((piece) => piece.animate(comes, timing)),
+  ];
+}
+
+/** Read with both views on the page. `way` is 1 to a view at the right, -1 to one at the left. */
+export function glide(old: HTMLElement, next: HTMLElement, way: number): Swap | undefined {
+  if (atOnce()) return undefined;
+  const both = PARTS.map((part) => shared(old, next, part)).filter(there);
+  const marks = [...next.querySelectorAll<HTMLElement>('.mv-mark')]
+    .map((mark) => shared(old, next, `.mv-mark[data-mark='${mark.dataset.mark}']`))
+    .filter(there);
+  const moved = way
+    ? pieces(
+        next,
+        both.map((one) => one.to),
+      )
+    : [];
+  const colours = [pageColour(old), pageColour(next)] as const;
+  // A page's width in the time the panels take would be a jump.
+  const duration = way ? 2 * seconds('short') : seconds('move');
+  let running: Animation[] = [];
+  let over: (() => void) | undefined;
+
+  const clear = () => {
+    for (const one of running) one.cancel();
+    running = [];
+    for (const { from } of both) from.style.removeProperty('visibility');
+    old.style.removeProperty('background');
+    next.classList.remove('is-in');
+    next.style.removeProperty('--page');
+  };
+  return {
+    start: () => {
+      if (running.length > 0) return;
+      for (const { from } of both) from.style.visibility = 'hidden';
+      old.style.background = colours[0];
+      next.style.setProperty('--page', colours[1]);
+      next.classList.add('is-in');
+      if (way) {
+        running = slide(old, next, moved, way, duration * 1000);
+      } else {
+        running = moved.map((piece) => piece.animate({ opacity: [0, 1] }, { duration: duration * 1000, easing }));
+      }
+      for (const { to, box } of [...both, ...marks]) travel(to, box, { duration, ease: EASE });
+      void running[0]?.finished.then(
+        () => {
+          over?.();
+          clear();
+        },
+        () => {},
+      );
+    },
+    stop: () => {
+      if (running.length === 0) return;
+      over?.();
+      clear();
+    },
+    whenOver: (done) => (over = done),
+  };
 }

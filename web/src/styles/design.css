@@ -607,15 +607,15 @@
   --color-cap-dark: var(--color-cap-light);
   --color-cap-dark-strong: var(--color-cap-light-strong);
 }
-html:has(.dz-stage.surround-dark),
+html:has(.dz-stage.surround-dark:not(.is-kept *)),
 .rv.dz:has(> .dz-stage.surround-dark) {
   background: var(--color-stage-dark);
 }
-html:has(.dz-stage.surround-mid),
+html:has(.dz-stage.surround-mid:not(.is-kept *)),
 .rv.dz:has(> .dz-stage.surround-mid) {
   background: var(--color-stage-mid);
 }
-html:has(.dz-stage.surround-light),
+html:has(.dz-stage.surround-light:not(.is-kept *)),
 .rv.dz:has(> .dz-stage.surround-light) {
   background: var(--color-stage-light);
 }
