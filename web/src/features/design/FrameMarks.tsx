@@ -170,7 +170,7 @@ function FoundBoxes({ frame, found }: { frame: Frame; found: Found[] }) {
   );
 }
 
-export function FrameMarks(props: Frame & { marks: Marks; onSelect?: (comment: string) => void }) {
+export function FrameMarks(props: Frame & { marks: Marks; onSelect?: ((comment: string) => void) | undefined }) {
   const { marks, onSelect, ...frame } = props;
   const selected = marks.pins.filter((p) => p.selected);
   const spots = spotsOf(frame, [...marks.pins, ...(marks.draft ? [marks.draft] : [])]);

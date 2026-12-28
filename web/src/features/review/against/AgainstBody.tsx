@@ -1,6 +1,6 @@
 /* Compare with design on Review's stage: a case's screenshot against the live page it implements,
    state by state; a state without one shows the page alone and says so. Each takes comments. */
-import { WIDE_FROM } from '../../../components/arrangement.js';
+import { isStacked } from '../../../components/arrangement.js';
 import { useState, type ReactNode } from 'react';
 import { Message } from '../../../components/Message.js';
 import { CaseGap, type CaseSide } from '../CaseSide.js';
@@ -20,8 +20,6 @@ import { VersionPick } from './VersionPick.js';
 
 /** The size to fit while nothing is known. */
 const UNKNOWN = { width: 1280, height: 800 };
-/** Up to a small desktop the two pages stand one above the other, as sides.css does. */
-const STACKED = `(max-width: ${WIDE_FROM - 0.02}px)`;
 
 /** Both sides; `page` once the design's side is known. */
 function useStage(model: ReviewModel, { sides, key }: CaseSide, sel: Selection) {
@@ -175,7 +173,7 @@ export function AgainstBody({ state, side }: { state: ScreenState; side: CaseSid
   const { viewport } = stage;
   // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
   const noShot = !sel.shot || model.revision.cleared !== undefined;
-  const beside = (mode === 'beside' || noShot) && !window.matchMedia(STACKED).matches;
+  const beside = (mode === 'beside' || noShot) && !isStacked();
   // Each gets half of what the gap between them leaves.
   const fit = useFit(viewport.width, viewport.height, beside ? 2 : 1);
   const scale = zoom.zoom ?? { fit: fit.scale, width: fit.wide, actual: 1 }[prefs.size];

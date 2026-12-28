@@ -23,9 +23,19 @@ interface Measure {
   frame: Extent;
 }
 
-const span = (from: number[], to: number[]) => (from.length ? Math.max(...to) - Math.min(...from) + 2 * EDGE : 0);
+/** From the first edge to the last, with the space around them; undefined of nothing. */
+export interface Reach {
+  from: number;
+  to: number;
+}
 
-function extentOf({ cells, parts, rects, frame }: Measure): Extent | undefined {
+const reach = (from: number[], to: number[]): Reach | undefined =>
+  from.length ? { from: Math.min(...from) - EDGE, to: Math.max(...to) + EDGE } : undefined;
+
+const long = (r: Reach | undefined) => (r ? r.to - r.from : 0);
+
+/** Where the drawings are on the page. */
+function reachOf({ cells, parts, rects, frame }: Measure) {
   const of = (anchors: Anchor[]) => anchors.flatMap((a) => rects[anchorKey(a)] ?? []);
   const boxes = of(cells);
   const inner = of(parts);
@@ -33,15 +43,23 @@ function extentOf({ cells, parts, rects, frame }: Measure): Extent | undefined {
   const across = [...boxes, ...inner.filter((r) => r.w < frame.width - 1)];
   const down = [...boxes, ...inner.filter((r) => r.h < frame.height - 1)];
   return {
-    width: span(
+    across: reach(
       across.map((r) => r.x),
       across.map((r) => r.x + r.w),
     ),
-    height: span(
+    down: reach(
       down.map((r) => r.y),
       down.map((r) => r.y + r.h),
     ),
   };
+}
+
+/** From top to bottom, as the page is drawn now. */
+export const downOf = (measure: Measure): Reach | undefined => reachOf(measure)?.down;
+
+function extentOf(measure: Measure): Extent | undefined {
+  const at = reachOf(measure);
+  return at && { width: long(at.across), height: long(at.down) };
 }
 
 const differs = (a: Extent, b: Extent) => Math.abs(a.width - b.width) > 1 || Math.abs(a.height - b.height) > 1;
