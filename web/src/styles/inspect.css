@@ -93,6 +93,9 @@
   color: var(--panel);
   font: var(--weight-strong) var(--font-size-12) / 16px var(--sans);
 }
+.ins > .thread-head h2 {
+  margin-left: calc(-1 * var(--space-4));
+}
 .ins-lead {
   margin: 0;
   font-size: var(--font-size-14);
@@ -220,8 +223,44 @@ button.ins-row:hover {
 }
 /* A sheet's component, open: its kinds and screens stand under its name. */
 .cp-member > .ins-group {
-  padding: 0 0 0 var(--space-14);
+  padding: 0 0 0 18px;
   border: 0;
+}
+/* The Uses tab: one list, a row the height of the panel's other lists; what is open is strong. */
+.cp-uses .ins-used + .ins-used {
+  margin-top: calc(-1 * var(--space-10));
+}
+.cp-uses .ins-group .ins-used {
+  margin-top: 0;
+}
+.cp-uses .ins-line {
+  gap: var(--space-10);
+  min-height: 36px;
+  padding-inline: var(--space-16);
+}
+.cp-uses .ins-line[aria-expanded='true'] {
+  font-weight: var(--weight-strong);
+}
+.cp-uses .ins-raw {
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
+}
+.cp-uses .ins-used ul {
+  padding-left: 48px;
+}
+.cp-uses .cp-member .is-flat ul {
+  padding-left: var(--space-24);
+}
+.cp-uses > .is-flat ul {
+  padding-left: 0;
+}
+.cp-uses li .ico {
+  width: 18px;
+  height: 18px;
+}
+/* Under a kind or a sheet's component, its indent is enough. */
+.cp-uses :is(.cp-member, .ins-used:not(.is-flat)) li .ico {
+  display: none;
 }
 .ins-line {
   display: flex;

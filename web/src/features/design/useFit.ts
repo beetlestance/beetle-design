@@ -7,8 +7,8 @@ const CAPTION = 30;
 const GAP = 16;
 
 /** `across`: how many sides share the stage, for one that can grow past its share; the room is then
-    the stage's, whatever the sides hold. */
-export function useFit(width: number, height: number, across?: number) {
+    the stage's, whatever the sides hold. `gap`: what stands between them, not scaled. */
+export function useFit(width: number, height: number, across?: number, gap = GAP) {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [space, setSpace] = useState({ width: 0, height: 0 });
   const ref = useCallback((el: HTMLElement | null) => setElement(el), []);
@@ -20,11 +20,11 @@ export function useFit(width: number, height: number, across?: number) {
     const watch = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const { width: all, height: high } = entry.contentRect;
-      setSpace({ width: (all - GAP * (n - 1)) / n, height: high });
+      setSpace({ width: (all - gap * (n - 1)) / n, height: high });
     });
     watch.observe(stage);
     return () => watch.disconnect();
-  }, [element, across]);
+  }, [element, across, gap]);
   const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
   /** As large as fits with nothing else there, however much that is. */
   const filled = Math.min(space.width / width, space.height / height);

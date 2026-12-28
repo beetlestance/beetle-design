@@ -44,6 +44,9 @@
   height: 26px;
   box-shadow: 0 0 0 1px var(--ring-strong);
 }
+.cm-where .who {
+  gap: var(--space-8);
+}
 .cm-own .icon-btn {
   width: 26px;
   height: 26px;
@@ -110,5 +113,7 @@
 }
 .cm-head .cm-from,
 .cm-was {
+  align-content: center;
+  min-height: 24px;
   white-space: nowrap;
 }

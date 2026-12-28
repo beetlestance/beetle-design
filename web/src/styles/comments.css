@@ -338,7 +338,7 @@
   background: var(--hover);
   color: var(--ink);
 }
-.cm-fold .ico {
+.cm-fold:not(.cm-earlier) .ico {
   width: 14px;
   height: 14px;
 }
@@ -690,6 +690,10 @@ body:has(> .banner) .rv-saved {
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {
   display: none;
+}
+/* Where a comment is keeps a target of 24px, and the lines around it stand as for its words alone. */
+.cm > .part-on button {
+  margin-block: -3px;
 }
 /* The findings tab: the case on view and its facts. */
 .rv-comments .pn-case h2 {

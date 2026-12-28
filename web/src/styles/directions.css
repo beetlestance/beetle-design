@@ -2,7 +2,7 @@
    app's tokens (decision 012). It is Review's stage, so the panels stand where Review's do. */
 /* The box itself ends at the panels and the bar, so what scrolls in it never runs under them. */
 .rv.dz > .dz-stage.vr-main {
-  top: var(--stage-top);
+  top: calc(var(--stage-top) - 4px);
   right: var(--space-24);
   bottom: 84px;
   left: 264px;
@@ -129,10 +129,6 @@
   height: 30px;
   align-items: center;
   gap: var(--space-4);
-}
-.vr-acts .ico {
-  width: 14px;
-  height: 14px;
 }
 .vr-line {
   display: flex;

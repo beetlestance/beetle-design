@@ -45,7 +45,7 @@ function captionOf(design: Design, look: Look, viewport: Viewport, { said, condi
 
 /** What the caption says of the version on screen; a project with no screenshots says which side
     this is here, having none to switch to. */
-export function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace, both: boolean): string {
+function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace, both: boolean): string {
   if (direction && direction.state !== 'open') return `${direction.state === 'used' ? 'Used' : 'Closed'} · read only`;
   const label = statusLabel(answer.versions, version);
   if (older) return `${label} · read only`;
@@ -77,24 +77,23 @@ export function NotLoading({ reason, onRetry }: { reason: string | null; onRetry
   );
 }
 
+/** The same words with the dot of what is live. */
+export function LiveSaid({ workspace }: { workspace: ReadyWorkspace }) {
+  const { both } = useSides();
+  return (
+    <>
+      {!workspace.older && <span className="dz-dot" aria-hidden="true" />}
+      {liveWords(workspace, both)}
+    </>
+  );
+}
+
 function Caption(props: { workspace: ReadyWorkspace; what: string; hidden: boolean }) {
   const { workspace, what, hidden } = props;
-  const { older, updated } = workspace;
-  const { both } = useSides();
+  const { updated } = workspace;
   // In full screen the page is all there is.
   if (hidden) return null;
-  return (
-    <PageCaption
-      what={what}
-      isNew={updated}
-      from={
-        <>
-          {!older && <span className="dz-dot" aria-hidden="true" />}
-          {liveWords(workspace, both)}
-        </>
-      }
-    />
-  );
+  return <PageCaption what={what} isNew={updated} from={<LiveSaid workspace={workspace} />} />;
 }
 
 const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {

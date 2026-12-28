@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The app was compared with its approved design again, and what differed was brought back to it:
+  spacing, sizes, colours and icons in Review, Compare, Checks, Break UI, Play, Variants, Inspect,
+  Consent, Home and the hand off and export dialogs.
+- Two versions of a design side by side stand 24 px apart and no longer reach under the right panel.
+  Their captions name only the side and the version.
+- A component's Uses are one even list, with what is open in strong type. Its Comments say how many
+  are open, as a state's do. The caption over a component or a Stylesheet page has the dot of what
+  is live.
+- The Findings panel says "Checking…" in its heading until a state's checks are in.
+
 ## 0.84.0
 
 - Coverage and missing previews can use either idle renderer page while a long check is running.

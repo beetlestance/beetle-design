@@ -6,7 +6,6 @@ import { useBoardSteps } from './useBoardSteps.js';
 import { notesOf, SheetHeads, useReveal, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
-import { useSides } from '../sides/context.js';
 import { boardOf, cellOf, EDGE, partsOf, rootOfKind, sectionOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { InspectOverlay } from './InspectOverlay.js';
@@ -14,7 +13,7 @@ import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { whileOn, type PartInspecting } from './PartSide.js';
 import { chosenAnchors, frameLinks } from './useInspect.js';
 import { drawingOf, titleOf, type Design, type Drawing } from './model.js';
-import { liveWords, NotLoading } from './ReviewStage.js';
+import { LiveSaid, NotLoading } from './ReviewStage.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import { fitOf, useDrawingSize, type Extent } from './useDrawingSize.js';
 import { useFit } from './useFit.js';
@@ -157,7 +156,7 @@ function failureOf(
 }
 
 /** The caption's words, and what the frame reports: the comparison's where there is one. */
-function saidOf(props: ComponentStageProps, live: ReturnType<typeof liveWords>) {
+function saidOf(props: ComponentStageProps, live: ReactNode) {
   const { compared } = props;
   if (!compared) return { what: captionOf(props), from: live, onMeasured: undefined, look: undefined };
   return { what: compared.what, from: compared.note, onMeasured: compared.onLook, look: compared.combo };
@@ -196,7 +195,6 @@ export function ComponentStage(props: ComponentStageProps) {
   const heads = useScrollTo(props.staged.sheet === undefined ? undefined : props.name, drawn);
   const percent = Math.round(scale * 100);
   useEffect(() => onScale(percent), [percent, onScale]);
-  const { both } = useSides();
   const drawing = drawingOf(design, {
     screen: staged.screen,
     state: staged.state,
@@ -208,7 +206,7 @@ export function ComponentStage(props: ComponentStageProps) {
     conditions: props.conditions,
   });
   const failed = failureOf(staged, drawing, result);
-  const said = saidOf(props, liveWords(workspace, both));
+  const said = saidOf(props, <LiveSaid workspace={workspace} />);
   const figure = useComparing(props, failed, rects);
   return (
     <div className="dz-fit" ref={ref}>
