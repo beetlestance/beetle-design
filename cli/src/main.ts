@@ -10,6 +10,7 @@ import { helpOf, overview, ownHelp, ownHelpOf } from './help.js';
 import { send, sendJson } from './http.js';
 import { login, logout } from './login.js';
 import { push } from './push.js';
+import { sync } from './sync.js';
 import { originOf, projectFile, settings, type Settings } from './settings.js';
 import { update, versionNote } from './update.js';
 
@@ -27,6 +28,7 @@ const values = [
   'message',
   'agent',
   'organisation',
+  'only',
 ];
 
 /** Every option of every command; one the command does not take is refused in `unused`. */
@@ -45,6 +47,7 @@ const everywhere = ['server', 'project', 'out', 'help'];
 const ownOptions: Readonly<Record<string, readonly string[]>> = {
   login: ['token', 'no-browser'],
   push: ['design', 'revision', 'format', 'organisation', 'dry-run', 'keep', 'no-wait'],
+  sync: ['version', 'only', 'dry-run'],
   'design create': ['message', 'organisation'],
   'design pull': ['version', 'direction'],
   'design cat': ['version', 'lines', 'direction'],
@@ -142,6 +145,12 @@ const own: Readonly<Record<string, Own>> = {
       dryRun: options['dry-run'] === true,
       keep: options.keep === true,
       noWait: options['no-wait'] === true,
+    }),
+  sync: (at, given, options) =>
+    sync(at, given, {
+      version: textOf(options, 'version'),
+      only: textOf(options, 'only'),
+      dryRun: options['dry-run'] === true,
     }),
   'design create': (at, [folder], options) =>
     createDesign(at, folder, { message: textOf(options, 'message'), organisation: textOf(options, 'organisation') }),

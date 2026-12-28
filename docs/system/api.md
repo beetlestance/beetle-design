@@ -44,6 +44,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
 | `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff`, `/handoff/files`, `/handoff.zip` | Token or session | One named version for whoever builds it ([handoff](designs.md#handoff)) |
+| `POST /api/v1/projects/{p}/design/app-files` | Token (**read**) or session + CSRF (Viewer) | The [files an app takes](designs.md#the-files-an-app-takes) from a named version, and which version each checksum sent is from; changes nothing |
 | `GET /api/v1/projects/{p}/design/directions[/{d}]` | Token or session | A design's [directions](designs.md#directions) |
 | `POST /api/v1/projects/{p}/design/directions`, `/{d}/close` | Token or project Admin session + CSRF | Start or close a direction |
 | `POST /api/v1/projects/{p}/design/directions/{d}/use`, `DELETE …/{d}` | Project Admin session + CSRF, no token | Make it the design's next version; remove a used or closed one |

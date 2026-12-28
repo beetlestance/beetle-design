@@ -19,6 +19,12 @@ export interface Chosen {
   project?: string | undefined;
 }
 
+/** What `.beetle-design` says, and the folder it is in. */
+interface Here extends Chosen {
+  folder?: string | undefined;
+  root?: string;
+}
+
 const folder = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'beetle-design');
 export const keptFile = () => join(folder(), 'cli.json');
 
@@ -66,14 +72,14 @@ export function originOf(address: string): string {
 }
 
 /** The nearest `.beetle-design` from here upwards. */
-async function projectSettings(): Promise<Chosen> {
+async function projectSettings(): Promise<Here> {
   for (let at = resolve('.'); ; at = dirname(at)) {
     const found = (await readJson(join(at, projectFile))) as Record<string, unknown> | undefined;
     if (found) {
       const text = (name: string) => (typeof found[name] === 'string' ? found[name] : undefined);
       if ('token' in found)
         throw new Failure(`${join(at, projectFile)} holds a token. Remove it, and revoke the token.`);
-      return { server: text('server'), project: text('project') };
+      return { server: text('server'), project: text('project'), folder: text('folder'), root: at };
     }
     if (dirname(at) === at) return {};
   }
@@ -87,6 +93,9 @@ export interface Settings {
   server: string;
   project: string | undefined;
   token: string | undefined;
+  /** Where `sync` writes when no folder is given: `.beetle-design`'s `folder`, else `design`, in
+      `root`, the folder that file is in. */
+  design?: { folder: string; root: string | undefined };
 }
 
 /** The first of these that is set. */
@@ -106,5 +115,6 @@ export async function settings(asked: Chosen): Promise<Settings> {
       `Set BEETLE_DESIGN_URL too: a ${projectFile} file alone does not decide where BEETLE_DESIGN_TOKEN is sent.`,
     );
   const project = first(asked.project, BEETLE_DESIGN_PROJECT, here.project);
-  return { server, project, token: first(given, kept.installations[server]?.token) };
+  const design = { folder: here.folder || 'design', root: here.root };
+  return { server, project, token: first(given, kept.installations[server]?.token), design };
 }
