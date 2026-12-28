@@ -1,10 +1,5 @@
-/* Hand off a named version: its dialog, and what a decision says of it
-   (the D6 prototype). Tokens only; colour only on small status marks. */
-.ho-since {
-  display: block;
-  margin-top: var(--space-2);
-  color: var(--warn);
-}
+/* Hand off a named version: its dialog (the D6 prototype). Tokens only; colour only on small status
+   marks. */
 
 .dialog.ho {
   width: min(600px, 100%);

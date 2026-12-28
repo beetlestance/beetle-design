@@ -46,6 +46,8 @@ interface ShellProps extends PartProps {
   panel: ReactNode;
   /** A sheet, as long as it is: the stage scrolls. */
   long?: boolean;
+  /** `j` and `k` through the changes, where they are listed; else they walk the panel's list. */
+  onStep?: (by: 1 | -1) => void;
 }
 
 /** The zoom of a part's stage, and its keys. */
@@ -55,11 +57,12 @@ export function usePartZoom(key: string) {
   return zoom;
 }
 
-/** The panel's list, and j and k through the open section. */
-function useList({ workspace, screen }: PartProps) {
+/** The panel's list, and j and k through the changes or the open section. */
+function useList({ workspace, screen, onStep }: ShellProps) {
   const list = useDesignList({ workspace, screen: screen.id, current: '' });
-  useReviewKeys({ j: () => list.steps?.onStep(1), k: () => list.steps?.onStep(-1) });
-  return list;
+  const step = onStep ?? list.steps?.onStep;
+  useReviewKeys({ j: () => step?.(1), k: () => step?.(-1) });
+  return onStep && list.steps ? { ...list, steps: { ...list.steps, keyless: true } } : list;
 }
 
 function useKeys({ reviewing, ways }: ShellProps) {

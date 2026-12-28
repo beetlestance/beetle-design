@@ -13,6 +13,8 @@ export interface ChangeItem {
   detail: string;
   file?: string;
   anchor?: Anchor;
+  /** The heading it is listed under: its component, on a sheet. */
+  group?: string;
   /** The skin a token change shows in. */
   skin?: string;
 }

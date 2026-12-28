@@ -1,6 +1,6 @@
-/* The Changes tab of the right panel while comparing with an earlier version: what differs in the
-   files, then what looks different on the state on view. */
-import { useEffect, useRef, type ReactNode } from 'react';
+/* The Changes tab of the right panel while comparing with an earlier version: what looks different
+   on the state on view, then what differs in the files. */
+import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
@@ -35,12 +35,30 @@ function saidOf({ items, failed }: Changes['looks']): string {
   return items.length > 0 ? `${items.length} looking different` : 'Nothing looks different here.';
 }
 
+/** While another state is measured the list keeps the height it had, so that what is under it
+    stays where it is. */
+function useKeptHeight(measured: boolean) {
+  const ref = useRef<HTMLUListElement>(null);
+  const height = useRef(0);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    if (!list) return;
+    list.style.minHeight = measured ? '' : `${height.current}px`;
+    if (measured) height.current = list.offsetHeight;
+  });
+  return ref;
+}
+
+/** What the list of what looks different reads; a component has no files listed, so no `files`. */
+export type Looked = Pick<Changes, 'looks' | 'files' | 'combo' | 'index' | 'select'>;
+
 /** What the two pages on view show differently, whatever changed it. */
-function LooksList({ changes }: { changes: Changes }) {
+export function LooksList({ changes }: { changes: Looked }) {
   const { looks, files, combo, index, select } = changes;
   const from = files?.length ?? 0;
   const { items = [] } = looks;
   const said = saidOf(looks);
+  const list = useKeptHeight(looks.items !== undefined);
   return (
     <section aria-label="Looks different">
       <h3>{looks.items ? `Looks different · ${items.length}` : 'Looks different'}</h3>
@@ -48,9 +66,16 @@ function LooksList({ changes }: { changes: Changes }) {
       <p role="status" className={items.length > 0 ? 'sr-only' : undefined}>
         {said}
       </p>
-      <ul>
+      <ul ref={list}>
         {items.map((item, i) => (
-          <Item key={selOf(item, i)} item={item} current={from + i === index} onPick={() => select(from + i)} />
+          <Fragment key={selOf(item, i)}>
+            {item.group !== items[i - 1]?.group && (
+              <li className="dz-chgroup">
+                <h4>{item.group}</h4>
+              </li>
+            )}
+            <Item item={item} current={from + i === index} onPick={() => select(from + i)} />
+          </Fragment>
         ))}
       </ul>
     </section>
@@ -89,10 +114,9 @@ function quietLine({ files, looks, before }: Changes): string | undefined {
   return looks.items.length === 0 ? 'Nothing changed.' : undefined;
 }
 
-export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
-  const { changes, tabs, onClose } = props;
-  const { before } = changes;
-  const quiet = quietLine(changes);
+/** The tab's frame: the tabs and the way to close it, what is listed, and Approve's foot. */
+export function ChangesShell(props: { tabs: ReactNode; onClose: () => void; children: ReactNode }) {
+  const { tabs, onClose, children } = props;
   return (
     <section className="rv-comments dz-comments dz-changes" aria-label="Changes">
       <div className="thread-head">
@@ -107,14 +131,25 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {children}
+      <ApproveFoot />
+    </section>
+  );
+}
+
+export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose: () => void }) {
+  const { changes, tabs, onClose } = props;
+  const { before } = changes;
+  const quiet = quietLine(changes);
+  return (
+    <ChangesShell tabs={tabs} onClose={onClose}>
       {quiet !== undefined && (
         <p className="dz-quiet" role="status">
           {quiet}
         </p>
       )}
-      {quiet === undefined && <FilesList changes={changes} />}
       {quiet === undefined && before && <LooksList changes={changes} />}
-      <ApproveFoot />
-    </section>
+      {quiet === undefined && <FilesList changes={changes} />}
+    </ChangesShell>
   );
 }

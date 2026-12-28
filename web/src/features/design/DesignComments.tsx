@@ -1,6 +1,9 @@
 /* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
+import { personOf } from '../../app/people.js';
 import { ApproveFoot, ApprovingContext } from '../../components/ApproveFoot.js';
+import { EndedApproval } from '../../components/EndedApproval.js';
+import { when } from '../home/when.js';
 import { KeepPictures } from '../../components/AsItWas.js';
 import { useContext, useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
@@ -10,8 +13,6 @@ import type { Verdict } from './changed/useChanged.js';
 import { labelOfId } from './versions.js';
 import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
-import { useChangedSince } from './handoff/data.js';
-import { someOf } from './handoff/words.js';
 import { isResolved, isUnfixed, type Placed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import { useQueryChange } from './view.js';
@@ -26,37 +27,34 @@ interface PanelProps {
   reviewing: Reviewing;
 }
 
-/** What made an approval stop holding. */
-function Since({ changed, readOnly, unread }: { changed: string[] | undefined; readOnly: boolean; unread: boolean }) {
-  const files = changed?.length ? `Changed since: ${someOf(changed)}.` : 'Changed since approval.';
+/** An earlier approval that did not carry to the version on screen. */
+function Ended({ workspace, reviewing, unread }: PanelProps & { unread: boolean }) {
+  const { decision, people, readOnly } = reviewing;
+  if (!decision) return null;
+  const changed = unread ? 'Could not be compared.' : 'Changed since.';
   return (
-    <span className="ho-since">
-      {unread ? 'Could not be compared with the version it was approved at.' : files}
-      {!readOnly && ' Approve again to hand it off.'}
-    </span>
+    <p className="cm-decision is-ended">
+      <span className="cm-dot" aria-hidden="true" />
+      <EndedApproval
+        at={labelOfId(workspace.answer.versions, decision.version)}
+        who={`By ${personOf(people, decision.decidedBy).name} · ${when.format(new Date(decision.decidedAt))}`}
+        next={readOnly ? changed : `${changed} Approve again.`}
+      />
+    </p>
   );
 }
 
-/** An approval made at another version than the one on screen: it holds here, or it did not carry. */
-function Approval({ workspace, reviewing, holds, unread = false }: PanelProps & { holds: boolean; unread?: boolean }) {
-  const { decision, people, readOnly } = reviewing;
-  const changed = useChangedSince(workspace.project, workspace.version, holds ? undefined : decision);
+/** An approval that holds, made at another version than the one on screen or at it. */
+function Held({ workspace, reviewing }: PanelProps) {
+  const { decision, people } = reviewing;
   if (!decision) return null;
   const { versions } = workspace.answer;
   const before = versions.find((v) => v.id === decision.version);
-  const unchanged = holds && before !== undefined && before.seq < workspace.version.seq;
+  const unchanged = before !== undefined && before.seq < workspace.version.seq;
   return (
-    <p className={holds ? 'cm-decision is-approved' : 'cm-decision'}>
+    <p className="cm-decision is-approved">
       <span className="cm-dot" aria-hidden="true" />
-      <span>
-        {approvalLine(decision, versions, people, unchanged)}
-        {!holds && <Since changed={changed} readOnly={readOnly} unread={unread} />}
-      </span>
-      {!readOnly && (
-        <button type="button" className="btn ghost" disabled={reviewing.writes.saving} onClick={reviewing.undo}>
-          Undo
-        </button>
-      )}
+      <span>{approvalLine(decision, versions, people, unchanged)}</span>
     </p>
   );
 }
@@ -68,7 +66,7 @@ function Holds(props: PanelProps) {
   return (
     <>
       {settled && <StandingLine status="approved">{`Approved, ${settled}.`}</StandingLine>}
-      {readOnly && <Approval {...props} holds />}
+      {readOnly && <Held {...props} />}
     </>
   );
 }
@@ -105,7 +103,7 @@ function StateStatus(props: PanelProps) {
   return (
     <>
       {verdict === 'differs' || verdict === 'unread' ? (
-        <Approval {...props} holds={false} unread={verdict === 'unread'} />
+        <Ended {...props} unread={verdict === 'unread'} />
       ) : (
         <Pending {...props} verdict={verdict} />
       )}

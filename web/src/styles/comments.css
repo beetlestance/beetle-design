@@ -378,6 +378,30 @@
   color: var(--ink);
 }
 
+/* An approval that has ended (EndedApproval): the version, then what to do on a line of its own. */
+.ap-ended {
+  flex: 1;
+  min-width: 0;
+}
+.ap-ended-at,
+.ap-ended-next {
+  display: block;
+}
+.ap-ended-at {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.ap-ended-next {
+  margin-top: var(--space-8);
+  color: var(--warn);
+}
+
 .pin-layer {
   position: absolute;
   inset: 0;

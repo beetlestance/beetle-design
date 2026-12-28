@@ -1,7 +1,7 @@
 /* The foot of the right panel, on every tab: Approve, or who approved and when with Undo. The view
    says what there is to approve; without it (a Viewer, a direction) there is no foot.
    Styles: styles/comments.css. */
-import { createContext, useContext, useId } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
 import { when } from '../features/home/when.js';
 import { settledCount, type Settles } from './ApproveDialog.js';
 import { tip } from './HoverLabel.js';
@@ -22,8 +22,8 @@ export interface Approving {
   why?: string | undefined;
   /** Said above Approve, such as how the other side stands, or why a save failed. */
   said?: string[] | undefined;
-  /** An approval that no longer holds and what changed since, marked as the standing line is. */
-  standing?: string | undefined;
+  /** An approval that no longer holds (`EndedApproval`), marked as the standing line is. */
+  standing?: ReactNode;
   /** Who approved and when, of an approval that no longer holds; directly above Approve. */
   before?: string | undefined;
   /** Said beside Approve, such as how much of a screen is approved. */
