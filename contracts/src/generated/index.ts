@@ -56,6 +56,7 @@ export * from './design-response.js';
 export * from './design-results.js';
 export * from './design-results-find-request.js';
 export * from './design-review-response.js';
+export * from './design-screen-states.js';
 export * from './design-search-response.js';
 export * from './design-sort-request.js';
 export * from './design-sorted.js';

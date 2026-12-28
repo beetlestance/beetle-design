@@ -1,0 +1,197 @@
+/* Screens kept as folders (docs/system/designs.md#screens-as-folders): `flatOf` reads a design's files
+   as if each screen were the one file it once was, so that everything that asks about a screen, its
+   components, content and states reads both kinds alike; `pageOf` is what one state shows, and no more.
+   A design without folders is answered as it is. Pure: the server and the page share it. */
+import {
+  type Files,
+  type FolderState,
+  idsIn,
+  type Line,
+  partsIn,
+  readJson,
+  readable,
+  screenFolders,
+  statesOf,
+  unionOf,
+} from './folder-files.js';
+
+export { fileHolding, type FolderState } from './folder-files.js';
+
+const COMPONENT = /^components\/[a-z0-9-]+\/([a-z0-9-]+\.html)$/;
+const LAYOUT = /^layouts\/([a-z0-9-]+\.html)$/;
+const LOCALE = /^locales\/([a-z-]+)\/([a-z0-9-]+)\.json$/;
+const DATA = /^screens\/([a-z0-9-]+)\/data\/([a-z0-9-]+)\.json$/;
+const FOLDER = /^(components\/[^/]+\/|layouts\/|locales\/|assets\/|screens\/[^/]+\/)/;
+
+/** What a screen made of a folder begins with once it is read as one file. */
+const FOLDED = '<!--folder-->';
+export const isFolded = (markup: string | undefined): boolean => markup?.startsWith(FOLDED) === true;
+
+/* Content is kept in layers beside the profiles' own, under names no file of a design can have. */
+const COMMON = 'fixtures/~words.json';
+const wordsOf = (screen: string) => `fixtures/${screen}~~words.json`;
+const wordsAt = (name: string) => (name === 'common' ? COMMON : wordsOf(name));
+const dataOf = (screen: string, name: string) => `fixtures/${screen}~${name}.json`;
+
+/** The language drawn: English where there is one, else the first. */
+function languageOf(files: Files): string | undefined {
+  const all = [...files.keys()].flatMap((path) => LOCALE.exec(path)?.[1] ?? []).sort();
+  return all.includes('en') ? 'en' : all[0];
+}
+
+/** Where a file is read from in the flat design; undefined for one that is not read by itself. */
+function placeOf(path: string, language: string | undefined): string | undefined {
+  if (!FOLDER.test(path)) return path;
+  const component = COMPONENT.exec(path) ?? LAYOUT.exec(path);
+  if (component) return `components/${component[1]}`;
+  const words = LOCALE.exec(path);
+  if (words) return words[1] === language ? wordsAt(words[2] as string) : undefined;
+  const data = DATA.exec(path);
+  return data ? dataOf(data[1] as string, data[2] as string) : undefined;
+}
+
+interface Folded {
+  source: Files;
+  /** By flat path, the file it was read from. */
+  from: Map<string, string>;
+  /** By screen, where each line of its markup was written. */
+  lines: Map<string, Line[]>;
+  states: Map<string, FolderState[]>;
+  pages: Map<string, string>;
+}
+
+const folds = new WeakMap<Files, Folded>();
+const flats = new WeakMap<Files, Files>();
+
+/** The order the screens are listed in: as design.json says, then as states.json has them, then by name. */
+function inOrder(files: Files, entries: Record<string, unknown>): Record<string, unknown> {
+  const said = readJson(files.get('design.json'))?.screens;
+  const first = Array.isArray(said) ? said.filter((id): id is string => typeof id === 'string') : [];
+  const ids = [...new Set([...first.filter((id) => Object.hasOwn(entries, id)), ...Object.keys(entries)])];
+  return Object.fromEntries(ids.map((id) => [id, entries[id]]));
+}
+
+/** The entry `states.json` would have for the screen, with what each state shows and reads. */
+function entryOf(files: Files, screen: string, states: readonly FolderState[]) {
+  const said = readJson(files.get(`screens/${screen}/states.json`)) ?? {};
+  return {
+    ...(typeof said.group === 'string' && { group: said.group }),
+    profiles: Array.isArray(said.profiles) ? (said.profiles as unknown[]) : [],
+    states: states.map(({ id, open, show, data }) => ({ id, ...(open !== null && { start: { open } }), show, data })),
+  };
+}
+
+function fold(files: Files): Files {
+  const language = languageOf(files);
+  const out = new Map<string, string>();
+  const folded: Folded = { source: files, from: new Map(), lines: new Map(), states: new Map(), pages: new Map() };
+  for (const [path, text] of files) {
+    const place = placeOf(path, language);
+    if (place === undefined) continue;
+    const layout = LAYOUT.test(path);
+    const read = path.endsWith('.html') ? readable(files, text) : text;
+    // A layout is drawn as a component, and listed as none.
+    out.set(place, layout ? read.replace(/<template\b/, '<template data-piece="layout"') : read);
+    if (place !== path) folded.from.set(place, path);
+  }
+  const root = readJson(files.get('states.json'));
+  const entries: Record<string, unknown> = { ...(root?.screens as Record<string, unknown> | undefined) };
+  for (const screen of screenFolders(files)) {
+    const states = statesOf(files, screen);
+    const { text, lines } = unionOf(files, screen, states);
+    out.set(`screens/${screen}.html`, FOLDED + readable(files, text));
+    folded.lines.set(screen, lines);
+    folded.states.set(screen, states);
+    entries[screen] = entryOf(files, screen, states);
+  }
+  if (folded.states.size > 0 || files.has('states.json'))
+    out.set('states.json', JSON.stringify({ ...root, screens: inOrder(files, entries) }));
+  folds.set(out, folded);
+  return out;
+}
+
+/** The design with every screen as one file: its markup holds each part its states show, once. */
+export function flatOf(files: Files): Files {
+  const known = flats.get(files);
+  if (known) return known;
+  const flat = [...files.keys()].some((path) => FOLDER.test(path)) ? fold(files) : files;
+  flats.set(files, flat);
+  return flat;
+}
+
+/** Where a line of the flat design was written. */
+export function writtenAt(flat: Files, path: string, line?: number): { path: string; line?: number } {
+  const folded = folds.get(flat);
+  const as = line === undefined ? {} : { line };
+  const screen = /^screens\/(.+)\.html$/.exec(path)?.[1] ?? '';
+  const lines = folded?.lines.get(screen);
+  if (lines) return (line === undefined ? undefined : lines[line - 1]) ?? { path: `screens/${screen}/index.html` };
+  return { path: folded?.from.get(path) ?? path, ...as };
+}
+
+/** The states of a screen kept as a folder; undefined for any other. */
+export const folderStates = (flat: Files, screen: string) => folds.get(flat)?.states.get(screen);
+
+/** The markup of one state of a folder screen; undefined for any other screen, drawn from its one file. */
+export function pageOf(flat: Files, screen: string, state: string): string | undefined {
+  const folded = folds.get(flat);
+  const states = folded?.states.get(screen);
+  if (!folded || !states) return undefined;
+  const show = (states.find((s) => s.id === state) ?? states[0])?.show ?? {};
+  const key = JSON.stringify([screen, show]);
+  const page = folded.pages.get(key) ?? readable(folded.source, partsIn(folded.source, screen, show).text);
+  folded.pages.set(key, page);
+  return page;
+}
+
+/** The `data-id`s that the state's own files write. */
+export function idsShown(files: Files, screen: string, { show }: FolderState): Set<string> {
+  return new Set(partsIn(files, screen, show).files.flatMap((path) => idsIn(files.get(path) ?? '')));
+}
+
+type Json = Record<string, unknown>;
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** One content over another: objects merge, anything else replaces, and null takes a key away. */
+function over(under: Json, top: Json): Json {
+  const out = { ...under };
+  for (const [key, value] of Object.entries(top)) {
+    const below = out[key];
+    if (value === null) delete out[key];
+    else out[key] = isObject(value) ? over(isObject(below) ? below : {}, value) : value;
+  }
+  return out;
+}
+
+/** The files a screen's content is read from in a profile, the later over the earlier. */
+export function contentFiles(flat: Files, screen: string, profile: string, data: readonly string[] = []): string[] {
+  const own = `fixtures/${profile}.json`;
+  if (!isFolded(flat.get(`screens/${screen}.html`))) return [own];
+  const layers = [COMMON, wordsOf(screen), own, ...['default', ...data].map((name) => dataOf(screen, name))];
+  return layers.filter((path) => flat.has(path));
+}
+
+/** The content of a screen in a profile, for a state's own `data`; undefined when it has no file.
+    `read` may answer from what was read before. */
+export function contentOf(
+  flat: Files,
+  { screen, profile, data }: { screen: string; profile: string; data?: readonly string[] },
+  read: (path: string) => unknown = (path) => readJson(flat.get(path)),
+): unknown {
+  const paths = contentFiles(flat, screen, profile, data);
+  if (paths.length === 1) return read(paths[0] as string) ?? undefined;
+  return paths.map(read).reduce<Json>((under, top) => (isObject(top) ? over(under, top) : under), {});
+}
+
+/** Whether a content file is read by this screen: another folder's layers are not. */
+export const isContentFor = (path: string, screen: string): boolean => {
+  const owner = /^fixtures\/([a-z0-9-]*)~/.exec(path)?.[1];
+  return owner === undefined || owner === '' || owner === screen;
+};
+
+/** The lists of data files the screen's states read, each once; one empty list for a flat screen. */
+export function dataLists(flat: Files, screen: string): string[][] {
+  const screens = readJson(flat.get('states.json'))?.screens as Record<string, { states?: { data?: string[] }[] }>;
+  const lists = (screens[screen]?.states ?? []).map((s) => JSON.stringify(s.data ?? []));
+  return [...new Set(lists)].map((list) => JSON.parse(list) as string[]);
+}

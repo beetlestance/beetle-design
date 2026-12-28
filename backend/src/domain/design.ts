@@ -3,6 +3,7 @@
 import { handlerWritten } from './event-handlers.js';
 import {
   checkDesignFile,
+  checkDesignScreenStates,
   checkDesignStates,
   checkDesignTokens,
   type DesignFile,
@@ -10,16 +11,19 @@ import {
   type DesignTokens,
   kindProblems,
 } from '@beetle-design/contracts';
+import { flatOf, writtenAt } from '@beetle-design/contracts/folders';
 import pkg from '../../package.json' with { type: 'json' };
 import { styleLineRules } from './css-rules.js';
 import { markupProblems as parsedMarkupProblems, type Element } from './design-html.js';
 import { partProblems } from './design-parts.js';
+import { folderProblems } from './folder-checks.js';
 import { linkProblems } from './links.js';
-import { readingOf } from './design-reading.js';
+import { readingOf, type Reading } from './design-reading.js';
+import type { Files } from './handoff-parts.js';
 
 /** The paths a design may hold, as `design-files-response` names them. */
 export const designPathPattern =
-  /^(design\.json|tokens\.json|states\.json|flows\.json|content\.schema\.json|fixtures\/[a-z0-9][a-z0-9-]{0,39}\.json|styles\/[a-z0-9][a-z0-9-]{0,39}\.css|components\/[a-z0-9][a-z0-9-]{0,39}\.html|screens\/[a-z0-9][a-z0-9-]{0,39}\.html)$/;
+  /^(design\.json|tokens\.json|states\.json|flows\.json|content\.schema\.json|fixtures\/[a-z0-9][a-z0-9-]{0,39}\.json|styles\/[a-z0-9][a-z0-9-]{0,39}\.css|components\/([a-z0-9][a-z0-9-]{0,39}\/)?[a-z0-9][a-z0-9-]{0,39}\.html|layouts\/[a-z0-9][a-z0-9-]{0,39}\.html|locales\/[a-z]{2,3}(-[a-z0-9]{2,8})?\/[a-z0-9][a-z0-9-]{0,39}\.json|assets\/[a-z0-9][a-z0-9-]{0,39}\.(svg|webp|png)|screens\/[a-z0-9][a-z0-9-]{0,39}\.html|screens\/[a-z0-9][a-z0-9-]{0,39}\/(index\.html|states\.json|(views|dialogs)\/[a-z0-9][a-z0-9-]{0,39}\.html|data\/[a-z0-9][a-z0-9-]{0,39}\.json))$/;
 
 export const designLimits = {
   files: 600,
@@ -42,7 +46,7 @@ export interface DesignProblem {
   message: string;
 }
 
-const required = ['design.json', 'tokens.json', 'states.json', 'content.schema.json'] as const;
+const required = ['design.json', 'tokens.json', 'content.schema.json'] as const;
 
 const idOf = (path: string, folder: string, ext: string) =>
   path.startsWith(`${folder}/`) && path.endsWith(ext) ? path.slice(folder.length + 1, -ext.length) : undefined;
@@ -114,7 +118,11 @@ function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): 
     if (bytes > designLimits.fileBytes) problems.push({ path: file.path, message: 'is larger than 256 KiB' });
   }
   if (total > designLimits.totalBytes) problems.push({ path: '/', message: 'the files are larger than 4 MiB' });
-  for (const path of required) if (!files.some((f) => f.path === path)) problems.push({ path, message: 'is missing' });
+  const has = (path: string) => files.some((f) => f.path === path);
+  for (const path of required) if (!has(path)) problems.push({ path, message: 'is missing' });
+  // Screens kept as folders say their own states.
+  if (!has('states.json') && !files.some((f) => /^screens\/[^/]+\/states\.json$/.test(f.path)))
+    problems.push({ path: 'states.json', message: 'is missing' });
 }
 
 const markupFindings = (file: DesignText, parse: (text: string) => Element[]): Finding[] => [
@@ -141,7 +149,9 @@ function fileFindings(file: DesignText, parse: (text: string) => Element[]): Fin
   if (file.path.startsWith('styles/'))
     for (const [rule, message] of styleLineRules) found.push(...lineFindings(file, rule, message));
   if (file.path.endsWith('.html')) found.push(...markupFindings(file, parse));
-  if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') found.push(...jsonFindings(file));
+  if (/^(fixtures|locales)\/|\/data\/|^content\.schema\.json$/.test(file.path)) found.push(...jsonFindings(file));
+  if (/^assets\/.*\.(webp|png)$/.test(file.path) && !/^[A-Za-z0-9+/\s]+={0,2}\s*$/.test(file.text))
+    found.push({ message: 'is not a picture as base64 text', capped: false });
   return found;
 }
 
@@ -167,16 +177,39 @@ interface Parsed {
 
 function referenceProblems(files: readonly DesignText[], parsed: Parsed, problems: DesignProblem[]): void {
   const { design, tokens, states } = parsed;
-  const screens = new Set(files.flatMap((f) => idOf(f.path, 'screens', '.html') ?? []));
+  const screens = new Set(files.flatMap((f) => /^screens\/([^/]+?)(?:\.html|\/index\.html)$/.exec(f.path)?.[1] ?? []));
   const fixtures = new Set(files.flatMap((f) => idOf(f.path, 'fixtures', '.json') ?? []));
   const profiles = new Set(design.profiles.map((p) => p.id));
   if (!screens.has(design.entry))
     problems.push({ path: 'design.json', message: `entry screen ${design.entry} has no file` });
+  const flat = Object.keys(states.screens).filter((id) => files.some((f) => f.path === `screens/${id}.html`));
+  // A screen kept as a folder has its own data, so a profile only those claim needs no file.
+  const reads = (id: string) => screens.size === 0 || flat.some((s) => states.screens[s]?.profiles.includes(id));
   for (const id of profiles)
-    if (!fixtures.has(id)) problems.push({ path: `fixtures/${id}.json`, message: 'is missing for a profile' });
+    if (!fixtures.has(id) && (flat.length === screens.size || reads(id)))
+      problems.push({ path: `fixtures/${id}.json`, message: 'is missing for a profile' });
   for (const skin of design.skins)
     if (!tokens.skins[skin.id]) problems.push({ path: 'tokens.json', message: `has no values for skin ${skin.id}` });
   stateProblems(screens, profiles, states, problems);
+}
+
+/** states.json, with the states of screens kept as folders, each checked in its own file. */
+function statesOf(files: Files, problems: DesignProblem[]): DesignStates | undefined {
+  const root = files.get('states.json');
+  const own =
+    root === undefined ? { screens: {} } : checked({ path: 'states.json', text: root }, checkDesignStates, problems);
+  const screens: DesignStates['screens'] = { ...own?.screens };
+  let whole = own !== undefined;
+  for (const [path, text] of files) {
+    const id = /^screens\/([^/]+)\/states\.json$/.exec(path)?.[1];
+    if (id === undefined) continue;
+    const said = checked({ path, text }, checkDesignScreenStates, problems);
+    if (!said) whole = false;
+    else if (Object.hasOwn(screens, id))
+      problems.push({ path, message: `repeats screen ${id}, which states.json has` });
+    else screens[id] = { profiles: said.profiles, states: said.states.map(({ id: state }) => ({ id: state })) };
+  }
+  return whole ? { screens } : undefined;
 }
 
 function stateProblems(
@@ -206,17 +239,33 @@ export function* designChecks(
   if (byPath.size !== files.length) problems.push({ path: '/', message: 'a path appears twice' });
   sizeProblems(files, problems);
   yield;
-  const reading = readingOf(new Map(files.map((f) => [f.path, f.text])));
+  const written = new Map(files.map((f) => [f.path, f.text]));
+  const flat = flatOf(written);
+  const reading = readingOf(flat);
   yield* contentProblems(files, problems, { parse: reading.parse, keep });
   const design = checked(byPath.get('design.json'), checkDesignFile, problems);
   const tokens = checked(byPath.get('tokens.json'), checkDesignTokens, problems);
-  const states = checked(byPath.get('states.json'), checkDesignStates, problems);
+  const states = statesOf(written, problems);
   if (design && tokens && states) referenceProblems(files, { design, tokens, states }, problems);
   yield;
+  if (flat !== written && problems.length === 0) yield* folderProblems({ files: written, reading }, problems);
   // Read only when every file parses.
-  if (problems.length === 0) yield* partProblems(files, problems, reading);
-  if (problems.length === 0) yield* linkProblems(files, problems, reading);
+  if (problems.length === 0) yield* readProblems(files, flat === written ? undefined : flat, problems, reading);
   return problems.slice(0, 50);
+}
+
+/** What the files say together. A design with folders is judged as it is read, and a problem is told
+    where it was written. */
+function* readProblems(
+  files: readonly DesignText[],
+  flat: Files | undefined,
+  problems: DesignProblem[],
+  reading: Reading,
+): Generator<void, void> {
+  const texts = flat ? [...flat].map(([path, text]) => ({ path, text })) : files;
+  yield* partProblems(texts, problems, reading);
+  if (problems.length === 0) yield* linkProblems(texts, problems, reading);
+  if (flat) problems.splice(0, problems.length, ...problems.map((p) => ({ ...p, ...writtenAt(flat, p.path, p.line) })));
 }
 
 /** One line per problem, for logs and error messages. */

@@ -10,6 +10,8 @@
     "./render": "./src/render.ts",
     "./address": "./src/address.ts",
     "./attributes": "./src/attributes.ts",
+    "./folders": "./src/folders.ts",
+    "./folder-files": "./src/folder-files.ts",
     "./links": "./src/links.ts",
     "./leads": "./src/leads.ts",
     "./data-path": "./src/data-path.ts",

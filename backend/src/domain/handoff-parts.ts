@@ -10,6 +10,7 @@ import {
   PROP_PREFIX,
   textKeyOf,
 } from '@beetle-design/contracts/attributes';
+import { isFolded } from '@beetle-design/contracts/folders';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -230,7 +231,8 @@ function usedAs(parts: Parts, path: string, use: Element) {
   parts.kinds.set(path, (parts.kinds.get(path) ?? new Set()).add(use.attrs.get('kind') ?? ''));
 }
 
-function readerOf(files: Files, parse: (text: string) => Element[]) {
+/** `most` components may be at one depth. */
+function readerOf(files: Files, parse: (text: string) => Element[], most = mostPlaced) {
   const parts: Parts = {
     components: new Set(),
     kinds: new Map(),
@@ -261,7 +263,7 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
       return undefined;
     }
     parts.components.add(path);
-    if (depth >= deepest || beside > mostPlaced) {
+    if (depth >= deepest || beside > most) {
       parts.problem ??= `components nest more than ${deepest} deep, or more than ${mostPlaced} are at one depth`;
       return undefined;
     }
@@ -312,8 +314,9 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
 
 /** `parse` may answer from what it has read before; its elements are not changed here. */
 export function partsOf(files: Files, screen: string, parse = elementsOf): Parts {
-  const { parts, visit } = readerOf(files, parse);
   const file = `screens/${screen}.html`;
+  // A folder's parts are read together and drawn a state at a time, which is what the frame counts.
+  const { parts, visit } = readerOf(files, parse, isFolded(files.get(file)) ? Infinity : mostPlaced);
   for (const el of parse(files.get(file) ?? ''))
     if (!el.parent) visit(el, { file, chain: [], rows: [], depth: 0, use: '', stands: [], given: new Map() });
   return parts;
