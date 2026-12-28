@@ -93,7 +93,7 @@ export interface ServerOptions {
   /** The beetle-design command, with this installation's address in it. */
   cli: string;
   /** The OpenID Connect issuer and client of a network installation, for the Installation page. */
-  provider?: { issuer: URL; clientId: string } | undefined;
+  provider?: { name: string; issuer: URL; clientId: string } | undefined;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });

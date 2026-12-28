@@ -1,4 +1,4 @@
-import type { DesignPreviewMarks } from '@beetle-design/contracts';
+import { thumbnails } from './thumbnails.js';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
@@ -7,10 +7,9 @@ import { clocked, count, timed } from './meter.js';
 sharp.cache(false);
 sharp.concurrency(1);
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
-type Image = { id: string; hash: string; pixels: () => Promise<Uint8Array> };
-type Stored = { hash: string; png: Uint8Array | null };
+export type Image = { fresh: boolean; id: string; hash: string; pixels: () => Promise<Uint8Array> };
 
-// Both pages remain live until the decision, so no speculative PNG is needed.
+// Only paint geometry differences on two fitting pages need a pixel comparison.
 function needsPixels(hash: string, previous: string) {
   return hash.endsWith(':yes') && previous.endsWith(hash.slice(hash.indexOf(':')));
 }
@@ -18,10 +17,13 @@ function needsPixels(hash: string, previous: string) {
 const limit = 256 * 1024 * 1024;
 export function archive(path: string) {
   const db = new DatabaseSync(path);
-  db.exec(`PRAGMA cache_size=-2048; PRAGMA secure_delete=ON;
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
+    PRAGMA wal_autocheckpoint=512; PRAGMA journal_size_limit=4194304;
+    PRAGMA cache_size=-2048; PRAGMA secure_delete=ON;
  CREATE TABLE IF NOT EXISTS images(id TEXT PRIMARY KEY,setup TEXT,hash TEXT,png BLOB,used INTEGER);
  CREATE INDEX IF NOT EXISTS oldest ON images(used);`);
-  const get = db.prepare('SELECT hash,png FROM images WHERE id=?');
+  const get = db.prepare('SELECT hash FROM images WHERE id=?');
+  const read = db.prepare('SELECT png FROM images WHERE id=?');
   const attach = db.prepare('UPDATE images SET png=? WHERE id=? AND png IS NULL');
   const touch = db.prepare('UPDATE images SET used=? WHERE id=?');
   const put = db.prepare('INSERT OR IGNORE INTO images VALUES(?,?,?,?,?)');
@@ -41,22 +43,26 @@ export function archive(path: string) {
   ): Promise<Image> => {
     const id = digest(setup + key);
     const known = clocked('cache', () => {
-      const found = get.get(id) as Stored | undefined;
+      const found = get.get(id);
       if (found) touch.run(Date.now(), id);
       return found;
     });
     count(known ? 'picturesReused' : 'picturesDrawn');
-    const hash = known?.hash ?? (await draw());
+    const hash = known ? String(known.hash) : await draw();
     // Both sides can miss the same key concurrently. Count a row only once.
     if (!known)
       clocked('cache', () => {
         if (put.run(id, setup, hash, null, Date.now()).changes) reserve(setup.length + 256);
       });
+    let captured: Uint8Array | undefined;
     return {
       id,
       hash,
+      fresh: !known,
       async pixels() {
-        if (known?.png) return known.png;
+        if (captured) return captured;
+        const existing = known && original(id);
+        if (existing) return existing;
         // A stored hash has no current page. Draw it and verify before capture.
         if (known) {
           count('picturesDrawnAgain');
@@ -64,53 +70,23 @@ export function archive(path: string) {
         }
         const pixels = await capture();
         clocked('cache', () => attach.run(pixels, id).changes && reserve(pixels.byteLength));
+        captured = pixels;
         return pixels;
       },
     };
   };
-  return {
-    image,
-    ...previewIndex((id) => {
-      const entry = get.get(id) as Stored | undefined;
-      if (entry?.png) touch.run(Date.now(), id);
-      return entry?.png;
-    }),
-  };
-}
-function previewIndex(read: (id: string) => Uint8Array | null | undefined) {
-  // Keep only digests and optional overlay geometry in the preview index.
-  type Address = { id: string; marks?: DesignPreviewMarks | undefined; bytes: number };
-  const addresses = new Map<string, Address>();
-  let used = 0;
-  function forget(key: string) {
-    used -= addresses.get(key)?.bytes ?? 0;
-    addresses.delete(key);
+  function original(id: string) {
+    const png = read.get(id)?.png as Uint8Array | undefined;
+    if (png) touch.run(Date.now(), id);
+    return png;
   }
-  function remember(address: string, id: string, marks?: DesignPreviewMarks) {
-    forget(address);
-    const bytes = 128 + (marks ? JSON.stringify(marks).length * 2 : 0);
-    addresses.set(address, { id, marks, bytes });
-    used += bytes;
-    while (used > 1024 * 1024) {
-      const oldest = addresses.keys().next().value;
-      if (!oldest) break;
-      forget(oldest);
-    }
+  // Checks don't fingerprint. Their captures must never supply comparison evidence.
+  function savePreview(key: string, png: Uint8Array) {
+    const id = 'preview:' + key;
+    if (put.run(id, '', null, png, Date.now()).changes) reserve(png.byteLength + 256);
+    return id;
   }
-  function lookup(address: string) {
-    const known = addresses.get(address);
-    if (!known) return;
-    const png = read(known.id);
-    if (!png) {
-      forget(address);
-      return;
-    }
-
-    addresses.delete(address);
-    addresses.set(address, known);
-    return { png, marks: known.marks };
-  }
-  return { remember, lookup };
+  return { image, savePreview, ...thumbnails(db, original) };
 }
 const raw = async (image: Image) => {
   const png = await image.pixels();
