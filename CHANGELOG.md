@@ -42,6 +42,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Every drop-down is now one control, drawn as in the design. In Inspect, **Part** has room around
   its arrow and rounded ends, as in the Audit filters, and so has the variant choice in Review.
 
+- Installation and the account menu call the sign-in provider by the name set in
+  `BEETLE_DESIGN_OIDC_NAME`, not by its host. The host still shows when no name is set.
+
 ## 0.80.0
 
 - An approval of screenshots now ends when a newer revision looks different: a screenshot that

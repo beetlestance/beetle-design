@@ -64,6 +64,11 @@ export type Wiring = WiringOptions & ({ db: DatabaseSync } | { stores: DataStore
 
 /** What people read: the name set for the provider, or its host. */
 const providerName = ({ name, issuer }: NonNullable<Wiring['oidc']>) => name ?? issuer.host;
+const shownProvider = (oidc: NonNullable<Wiring['oidc']>) => ({
+  name: providerName(oidc),
+  issuer: oidc.issuer,
+  clientId: oidc.clientId,
+});
 
 /** Network sign-in, when the installation is on the network and has an issuer. */
 const oidcLogin = (options: Wiring) =>
@@ -212,12 +217,9 @@ export function wire(options: Wiring) {
     reviews: stores.reviews,
     removal: stores.removal,
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
-    ...(oidc && options.oidc && {
-        provider: {
-          name: providerName(options.oidc),
-          issuer: options.oidc.issuer,
-          clientId: options.oidc.clientId,
-        },
+    ...(oidc &&
+      options.oidc && {
+        provider: shownProvider(options.oidc),
       }),
     uploads: {
       uploads: stores.uploads,

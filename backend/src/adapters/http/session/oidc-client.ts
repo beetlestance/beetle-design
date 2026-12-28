@@ -8,7 +8,7 @@ export interface OidcSettings {
   ownerEmail: string;
   /** `BEETLE_DESIGN_OIDC_API_AUDIENCE`: the audience of machines' access tokens. */
   apiAudience?: string;
-  /** `BEETLE_DESIGN_OIDC_NAME`: what the sign-in page calls the provider. */
+  /** `BEETLE_DESIGN_OIDC_NAME`: what people see the provider called. */
   name?: string;
 }
 
