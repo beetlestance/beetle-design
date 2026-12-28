@@ -118,6 +118,15 @@
 .rv-comments > .pt-scoperow + .cm-side:empty + :is(.dz-gone) {
   width: auto;
 }
+/* Of an ended approval only the first line shares the switch's row. */
+.rv-comments > .pt-scoperow + .cm-decision.is-ended,
+.rv-comments > .pt-scoperow + .cm-side:empty + .cm-decision.is-ended {
+  margin-right: var(--space-4) !important;
+}
+.rv-comments > .pt-scoperow + .cm-decision.is-ended .ap-ended-at,
+.rv-comments > .pt-scoperow + .cm-side:empty + .cm-decision.is-ended .ap-ended-at {
+  max-width: calc(100% - 126px);
+}
 /* A message that is the first line reads from the left, at its own height. */
 .rv-comments > .pt-scoperow + :is(.msg.is-small[role]:not(.cm-unread)),
 .rv-comments > .pt-scoperow + .cm-side:empty + :is(.msg.is-small[role]:not(.cm-unread)) {

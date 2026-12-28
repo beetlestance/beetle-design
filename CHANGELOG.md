@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- An approval that has ended says **Approved at v25** and, under it, **Changed since. Approve
+  again.** Who approved it and when are on its hover label. It no longer lists files or offers
+  Undo, and the text has the panel's full width under the Screen/State switch.
 - Comparing a component or a sheet has the **Changes** tab: each thing that looks different,
   outlined on Before and After and scrolled to, with `j` and `k` to step through. Parts that only
   moved on the sheet are not counted.

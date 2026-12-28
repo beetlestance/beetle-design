@@ -244,6 +244,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   switch has the row to itself. It scrolls with the list. In Tab order it follows the tabs. A status
   that counts open comments says only "2 open comments" beside its dot; a screen reader also hears
   "Changes requested".
+- **An approval that has ended** (`EndedApproval.tsx`), on a state's status line and in the foot of
+  a component or Stylesheet page: **Approved at v25**, the version it was approved at, with who
+  approved it and when behind its hover label (keyboard and screen readers have it too); under it
+  **Changed since. Approve again.** A Viewer reads only "Changed since.", and where the versions
+  could not be compared it says "Could not be compared." in its place. No files are named and there
+  is no Undo. Only the first line shares the Screen/State switch's row.
 - **Foot** (`ApproveFoot.tsx`): who approved and when stands above Approve; where a later comment
   ended the approval, "Approved by …, before a later comment" is directly above the button.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
