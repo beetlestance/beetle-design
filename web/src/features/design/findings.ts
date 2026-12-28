@@ -19,6 +19,8 @@ export interface Finding extends FrameFinding {
 
 function keyOf(f: FrameFinding): string {
   if (f.check === 'Token drift' || f.check === 'Reduced motion') return `${f.rule}:${f.found}`;
+  // Said of the whole page, so once for a screen.
+  if (f.check === 'Structure') return f.rule;
   const at = `${f.rule}@${f.anchor ? anchorKey(f.anchor) : 'page'}`;
   return f.check === 'Formatting' ? `${at}:${f.message}` : at;
 }
@@ -29,6 +31,13 @@ function add(into: Map<string, Finding>, job: CheckJob, f: FrameFinding) {
   const seen = into.get(id);
   if (!seen) {
     into.set(id, { ...f, key, screen: job.screen, anchors: f.anchor ? [f.anchor] : [], seen: [job] });
+    return;
+  }
+  // The state that has the most is the one told, and shown first.
+  if (f.check === 'Structure') {
+    const more = parseInt(f.found, 10) > parseInt(seen.found, 10);
+    if (more) Object.assign(seen, { ...f, anchors: f.anchor ? [f.anchor] : [], seen: [job, ...seen.seen] });
+    else seen.seen.push(job);
     return;
   }
   const at = f.anchor;

@@ -12,6 +12,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   work and look as they did, and a design can move one screen at a time.
 - Agents make new designs in this layout: the skill explains it with a small complete design, and says how to
   move an older design one screen at a time.
+- **Checks** warns of how a design is built: a state with more than 1,400 elements or many hidden ones,
+  `!important`, repeated classes and rules, rules that match nothing, pasted pictures, pictures without a size,
+  motion of positions, inline styles, text in HTML, needless wrappers and long files. Each is one line for a file
+  or a screen, with the first places and what to do.
 - `data-vars` gives styles sample numbers from the content, such as a card's position.
 - The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
 

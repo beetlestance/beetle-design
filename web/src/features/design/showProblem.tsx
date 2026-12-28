@@ -11,6 +11,7 @@ import { stageOf } from './componentBoard.js';
 import type { ComponentProblem } from './componentProblems.js';
 import type { WrittenProblem } from './componentWritten.js';
 import type { Spot } from './componentFiles.js';
+import type { StructureProblem } from './structure/problems.js';
 import { resultOf } from './checkStore.js';
 import type { StyleProblem } from './stylesInUse/problems.js';
 import { showStyle } from './stylesInUse/showStyle.js';
@@ -200,9 +201,27 @@ function showWritten(at: At, problem: WrittenProblem, place: string): Shown {
   return { at: 'Components', picture: <NoPicture>Fix some of those listed to see the next ones.</NoPicture> };
 }
 
+/** The element on its screen, else the line as it is written. */
+function showStructure(at: At, problem: StructureProblem, place: string): Shown {
+  const written = problem.at[Number(place)];
+  if (!written)
+    return { at: problem.where, picture: <NoPicture>Fix some of those listed to see the others.</NoPicture> };
+  const { path, line, text, spot } = written;
+  if (spot) return { ...showSpot(at, spot), at: `${path}, line ${line}` };
+  return {
+    at: `${path}, line ${line}`,
+    picture: (
+      <NoPicture>
+        <code>{text}</code>
+      </NoPicture>
+    ),
+  };
+}
+
 export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
   if (problem.source === 'unused') return showUnused(at, problem.component);
   if (problem.source === 'written') return showWritten(at, problem, place);
+  if (problem.source === 'structure') return showStructure(at, problem, place);
   if (problem.source === 'copy') return showCopy(at, problem);
   if (problem.source === 'style') return showStyle(at, problem, place);
   if (problem.source === 'load') return showLoad(at, problem.load);

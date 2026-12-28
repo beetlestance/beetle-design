@@ -4,6 +4,7 @@ import { laps } from './laps.js';
 import { accessibility } from './checks/accessibility.js';
 import { commonProblems, looked } from './checks/look.js';
 import { once } from './checks/measures.js';
+import { built } from './checks/built.js';
 import { overflow } from './checks/overflow.js';
 import { gather, type Problem } from './checks/problem.js';
 import { stillMoving } from './checks/reduced.js';
@@ -30,7 +31,7 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
     lap('tokens');
     if (!colourOnly) {
       const { text, layout } = commonProblems(cleanText);
-      problems.push(...text, ...overflow(), ...layout);
+      problems.push(...text, ...overflow(), ...layout, ...built());
     }
     lap('layout');
     const checked: Checked = gather(problems, payload.screenPath);

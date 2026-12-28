@@ -183,6 +183,10 @@ function waysOf(files: Files, problems: FileProblem[]): Pick<Design, 'flows' | '
   };
 }
 
+/** The files as they were saved, by the design's own components: Checks names files and lines. */
+const sources = new WeakMap<Design['components'], Files>();
+export const sourceOf = ({ components }: Design): Files | undefined => sources.get(components);
+
 export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
   const source: Files = new Map(answer.files.map((f) => [f.path, f.text]));
   const files = flatOf(source);
@@ -210,6 +214,7 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
     ...(folders && { folders }),
     ...waysOf(files, problems),
   };
+  sources.set(design.components, source);
   return { ok: true, design };
 }
 

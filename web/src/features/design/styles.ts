@@ -29,12 +29,12 @@ const TOKEN =
 const CLOSES: Record<string, string> = { '{': '}', '(': ')', '[': ']' };
 
 /** One rule as written: all of it, or what is before its block, the block and what closes it. */
-interface Written {
+export interface Written {
   text: string;
   block?: { prelude: string; inner: string; end: string };
 }
 
-const BLANK = /\/\*[\s\S]*?(?:\*\/|$)/g;
+export const BLANK = /\/\*[\s\S]*?(?:\*\/|$)/g;
 const isAtRule = (text: string) => text.replace(BLANK, '').trimStart().startsWith('@');
 
 /** Follows a bracket; true when it closed the last one open. */
@@ -64,7 +64,7 @@ function ruleOf(css: string, { start, brace, close, end }: Span): Written {
 }
 
 /** The top rules of a style sheet, as written; together they are the whole of it. */
-function* written(css: string): Generator<Written> {
+export function* written(css: string): Generator<Written> {
   const open: string[] = [];
   let [start, brace] = [0, -1];
   const cut = (end: number, close: number) => {
@@ -91,7 +91,7 @@ function selectorsIn({ prelude, inner }: NonNullable<Written['block']>): string[
 }
 
 /** A group's rules are looked at one by one; the group stays, as a layer's place in the order does. */
-const GROUP = /^\s*@(media|supports|container|layer)\b/i;
+export const GROUP = /^\s*@(media|supports|container|layer)\b/i;
 
 type Kept = string | { selectors: string[]; text: string } | { head: string; rules: Kept[]; end: string };
 

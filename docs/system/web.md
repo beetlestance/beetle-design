@@ -1058,6 +1058,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 | Reduced motion | What still slides, scales, turns or scrolls smoothly for a reader who asks for less motion: a motion, a transition that names a moving property, or `scroll-behavior: smooth`. One line for each, however many elements have it. Fades and colours are not reported, nor `transition: all`, whose changes cannot be seen. A page cannot turn the setting on, so the design's `prefers-reduced-motion` queries are answered as on while the styles are read (`checks/reduced.ts`) |
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
+| Structure | How much a state builds and hides (below) |
 | Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or in the other's grid cell |
 
 - Review checks the combination on view. Checks, while open, checks every
@@ -1090,6 +1091,25 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
   that use a listed component or hold a control. Other pieces and artwork are pictures and are not
   read; controls and rows are not looked for inside a listed component. At most 20 of each of the
   three are listed, with a line counting the rest, and 12 places of each.
+- The warnings of kind **Structure** say where a design leaves [its layout's rules](design-structure.md#rules).
+  Flat designs get the same ones. None stops an approval or a save.
+  - Measured on the drawing, in each state (`frame/checks/built.ts`), one for a rule and a screen, told by the state
+    that has the most: more than 1,400 elements or 32 deep, Lighthouse's limits; more than 200 elements the
+    state hides; a picture loaded while hidden. What the worker left out of its smaller page is counted in
+    (`spared` in `state-page.ts`), so the numbers are those of the page a browser gets.
+  - Read from the files as saved (`features/design/structure/`), one for a rule and a file, with its
+    first 6 lines: `!important` (not where it stops motion under `prefers-reduced-motion`), a class
+    repeated in a selector, a rule written twice word for word, a rule that matches nothing, `:has()`
+    on `html`, `body` or `:root`, an empty element that only marks a state, a transition or motion of
+    positions or sizes, a pasted `data:` picture, an `img` without width and height, a `style` attribute,
+    text written in HTML, a wrapper that may not be needed, and a file over 200 lines. At most 20 files
+    of each are listed, with a line counting the rest.
+  - "Matches nothing" is said only when a class, or a tag with its classes, is on no element the rule could
+    style. States, attributes and how elements stand to each other are not judged, so some dead
+    rules are not found. A wrapper is a `div` or `span` around one element, with no words, no
+    other attribute and no style that names it.
+  - The files are read once for a version, in the browser, in the same turns as Components: about 0.1 s
+    in all for a design of 440 files. The drawing's part is one walk of the page in each full check.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
