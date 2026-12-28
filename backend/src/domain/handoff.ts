@@ -247,6 +247,14 @@ export interface HandoffParts {
 }
 
 /** The actors that start on an included screen, with the places that stay within the handoff. */
+/** The flows that start on an included screen; steps that leave the handoff are not listed. */
+function flowsWithin(files: Parameters<typeof flowsOf>[0], ids: ReadonlySet<string>) {
+  const has = (written: string) => ids.has(targetOf(written)?.screen ?? '');
+  return flowsOf(files)
+    .filter((flow) => has(flow.start))
+    .map(({ steps, ...flow }) => ({ ...flow, ...(steps?.every(has) && { steps }) }));
+}
+
 function actorsWithin(files: Parameters<typeof actorsOf>[0], ids: ReadonlySet<string>) {
   const has = (written: string) => ids.has(targetOf(written)?.screen ?? '');
   return actorsOf(files)
@@ -291,7 +299,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
       knownLimits: limitsOf(source, ids),
       notes: notesOf(source.files, included),
       motions: motionsOf(source.files),
-      flows: flowsOf(source.files).filter((flow) => ids.has(targetOf(flow.start)?.screen ?? '')),
+      flows: flowsWithin(source.files, ids),
       actors: actorsWithin(source.files, ids),
       ...commentsOf(source, ids, components),
     },

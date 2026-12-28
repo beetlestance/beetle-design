@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useLeaving } from './motion.js';
 
 const focusable = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -72,6 +73,8 @@ export interface DialogProps {
 /** A modal dialog: focus moves in and stays inside, Escape closes it, the rest of the page is inert,
     and closing returns focus to the element that opened it. */
 export function Dialog(props: DialogProps) {
+  const scrim = useRef<HTMLDivElement>(null);
+  useLeaving(scrim);
   const layer = useLayer();
   useReturnFocus(props.returnFocus);
   const { initialFocus } = props;
@@ -87,7 +90,7 @@ export function Dialog(props: DialogProps) {
   };
   if (!layer) return null;
   return createPortal(
-    <div className={`dialog-scrim${props.wide ? ' is-sheet' : ''}`}>
+    <div ref={scrim} className={`dialog-scrim${props.wide ? ' is-sheet' : ''}`}>
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Tab are handled for the whole dialog */}
       <div
         className={`dialog${props.wide ? ' is-wide' : ''}${props.className ? ` ${props.className}` : ''}`}

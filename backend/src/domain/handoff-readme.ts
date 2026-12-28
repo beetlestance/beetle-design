@@ -85,10 +85,12 @@ ${view}
 /** The ways through the screens worth playing, with the address preview.html shows their start at. */
 function flowsPart({ flows = [] }: HandoffData): string {
   if (flows.length === 0) return '';
-  const rows = flows.map(({ name, start }) => {
+  const rows = flows.map(({ name, start, goal, steps }) => {
     const [screen = '', state] = start.split('.');
     const at = `preview.html#screen=${screen}${state === undefined ? '' : `&state=${state}`}`;
-    return `- ${cell(name)}: starts at ${code(start)}, \`${at}\``;
+    const towards = goal === undefined ? '' : `; goal: ${cell(goal)}`;
+    const through = steps === undefined ? '' : `; goes through ${steps.map(code).join(', ')}`;
+    return `- ${cell(name)}: starts at ${code(start)}, \`${at}\`${towards}${through}`;
   });
   return `## Flows\n\nPresses lead from screen to screen; \`preview.html\` follows them. These are the ways through:\n\n${rows.join('\n')}\n`;
 }

@@ -7,7 +7,7 @@ export const designFlowsSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-flows.schema.json",
   "title": "DesignFlows",
-  "description": "A design's flows.json: the ways through its screens worth playing. A flow has a name and where it starts; the links (data-go) are its steps. Actors are the people the design can be viewed as in Play.",
+  "description": "A design's flows.json: the ways through its screens worth playing. A flow has a name and where it starts, and may name its goal and the places it goes through; the links (data-go) lead between them. Actors are the people the design can be viewed as in Play.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -39,6 +39,22 @@ export const designFlowsSchema = {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
             "description": "A screen, or screen.state."
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "What playing it is for, in a few words."
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "The places it goes through, in order, the start first: each a screen or screen.state."
           }
         }
       }

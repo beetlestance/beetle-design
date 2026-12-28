@@ -166,9 +166,14 @@ function Pass({ design, source }: { design: Design; source: Source }) {
     const { signal } = controller;
     let retry: ReturnType<typeof setTimeout> | undefined;
     async function attempt(remaining: number) {
-      status(answers, '');
+      // The words stay while it tries again, and the button beside them keeps the focus.
+      status(answers, answers.status && 'Retrying…');
       const failed = await pass(design, answers, combos, signal);
-      if (signal.aborted || !failed.size) return;
+      if (signal.aborted) return;
+      if (!failed.size) {
+        status(answers, '');
+        return;
+      }
       const screens = failed.size === 1 ? [...failed][0] : `${failed.size} screens`;
       if (!remaining) {
         status(answers, `Could not open ${screens}.`);

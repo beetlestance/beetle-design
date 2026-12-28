@@ -15,6 +15,7 @@ import { viewing } from '../design/actors.js';
 import { useDesign, useDesignFiles } from '../design/data.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
 import { drawingOf, type Design, type Flow, type ParsedDesign } from '../design/model.js';
+import { PlayRings } from '../design/PlayRings.js';
 import { defaultState, placeOf, usePlay, type Place } from '../design/usePlay.js';
 import { carried, lookOf, screenPath, useQueryChange } from '../design/view.js';
 import { askedId } from '../design/versions.js';
@@ -56,6 +57,7 @@ function Playing({ project, design, flow, place }: PlayingProps) {
     design,
     here: { screen: screen.id, state: state.id },
     run: true,
+    flow: flow.id,
     path: (to) => {
       const at = { screen: to.screen.id, state: to.state.id, as: params.get('as') ?? undefined };
       return flowPath(project, flow.id) + carried(params, at);
@@ -83,8 +85,10 @@ function Playing({ project, design, flow, place }: PlayingProps) {
           // Escape with nothing open goes back to the screen's own state.
           onEscape={() => opened(null)}
           play={play}
+          guide={play.guide.frame}
         />
       )}
+      <PlayRings rings={play.guide.rings} scale={1} />
       {failed !== undefined && <Nothing title="This screen does not load" said={failed ?? undefined} />}
     </main>
   );

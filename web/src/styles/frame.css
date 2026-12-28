@@ -245,7 +245,7 @@
   background: var(--float);
   box-shadow: var(--edge-menu);
 }
-.dialog:is(.ac-sheet, .add-dialog, .add-sent, .import-dialog) .icon-btn.sheet-close {
+.dialog .icon-btn:is(.panel-x, .sheet-close) {
   width: var(--space-36);
   height: var(--space-36);
   color: var(--ink);

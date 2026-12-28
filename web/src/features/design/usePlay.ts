@@ -7,11 +7,14 @@ import { BACK, isMotionName } from '@beetle-design/contracts/links';
 import { viewing } from './actors.js';
 import { sameSpot, type Move, type Spot } from './moves.js';
 import { placeOf, type Place } from './places-named.js';
+import { usePlayGuide } from './usePlayGuide.js';
 import type { Design } from './model.js';
 
 export { defaultState, placeOf, type Place } from './places-named.js';
 
-interface Came {
+export interface Came {
+  /** Changes when the play starts again, so that a flow's steps are counted afresh. */
+  begun?: number;
   /** How many places this play has behind the one shown. */
   played?: number;
   from?: Spot;
@@ -25,6 +28,8 @@ export interface Playing {
   run: boolean;
   /** The address of a place, in the flow and as the actor named, or the link's. */
   path: (place: Place, named?: { flow?: string; as?: string }) => string;
+  /** The flow played, where the address is not what names it. */
+  flow?: string | undefined;
   /** Shows another state of the screen on view, with everything else as it is. */
   onState?: ((state: string) => void) | undefined;
 }
@@ -57,6 +62,10 @@ const moveOf = (from: Spot, to: Spot | undefined, motion: string | undefined): M
   return { from, to, ...(motion !== undefined && isMotionName(motion) && { motion }) };
 };
 
+/** Where Restart goes: the start, unless the play is there with nothing counted past it. */
+const restartsAt = (start: Place | undefined, here: Spot, counted: boolean) =>
+  start && (counted || !sameSpot(spotOf(start), here)) ? start : undefined;
+
 /** Where play goes: by a link, back, to its start, into a flow and as another actor. */
 function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const { design, here, path } = playing;
@@ -66,26 +75,34 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const played = came.played ?? 0;
   const next = useRef<string>(undefined);
   const flows = design.flows.filter((f) => placeOf(design, f.start));
-  const flow = flows.find((f) => f.id === params.get('flow'));
+  const flow = flows.find((f) => f.id === (playing.flow ?? params.get('flow')));
   const view = viewing(design, params.get('as'));
-  const push = (place: Place, start: Spot, named?: { flow: string }) =>
-    void navigate(path(place, named), { state: { played: played + 1, from: here, start } });
+  const push = (place: Place, start: Spot) =>
+    void navigate(path(place), { state: { played: played + 1, from: here, start, begun: came.begun } });
   const own = view.actor?.start ?? (came.start && `${came.start.screen}.${came.start.state}`);
   // A flow's start goes through the actor's places; an actor's own start is theirs already.
   const startAt = flow ? view.leadsTo(flow.start) : own === undefined ? undefined : placeOf(design, own);
-  const atStart = !startAt || sameSpot(spotOf(startAt), here);
+  const guide = usePlayGuide(playing, { flow, view, came });
+  const restartTo = restartsAt(startAt, here, guide.advanced);
+  /** The play starts again at a place, so a flow's steps are counted afresh. */
+  const afresh = (place: Place, named?: { flow: string }) => {
+    hold(undefined);
+    const state = { played: played + 1, from: here, start: spotOf(place), begun: Date.now() };
+    void navigate(path(place, named), { state });
+  };
   return {
+    guide,
     flows,
     flow,
     actors: view.actors,
     actor: view.actor,
     notDrawn: playing.run ? view.notDrawn(here) : undefined,
     canBack: played > 0,
-    canRestart: !atStart,
+    canRestart: restartTo !== undefined,
     /** A link was pressed. */
     go: (to: string, named: string | null) => {
       const place = to === BACK ? undefined : view.leadsTo(to);
-      if (place === undefined && (to !== BACK || played === 0)) return;
+      if (place === undefined && (to !== BACK || played === 0)) return void guide.nowhere();
       const motion = named ?? design.file.move;
       next.current = motion;
       hold(moveOf(here, place ? spotOf(place) : came.from, motion));
@@ -103,17 +120,11 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
       hold(undefined);
       void navigate(-1);
     },
-    restart: () => {
-      if (atStart) return;
-      hold(undefined);
-      push(startAt, spotOf(startAt));
-    },
+    restart: () => restartTo && afresh(restartTo),
     pick: (id: string) => {
       const found = flows.find((f) => f.id === id);
       const place = found && view.leadsTo(found.start);
-      if (!place) return;
-      hold(undefined);
-      push(place, spotOf(place), { flow: id });
+      if (place) afresh(place, { flow: id });
     },
     /** The play starts again at this actor's start, with nothing to go back to. */
     viewAs: (id: string) => {
@@ -121,7 +132,7 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
       const place = found && placeOf(design, found.start);
       if (!place) return;
       hold(undefined);
-      void navigate(path(place, { as: id }), { state: { played: 0, start: spotOf(place) } });
+      void navigate(path(place, { as: id }), { state: { played: 0, start: spotOf(place), begun: Date.now() } });
     },
   };
 }

@@ -221,6 +221,20 @@ function actorsProblems(text: string, actors: readonly Actor[], { known, say }: 
   }
 }
 
+/** A flow's steps: places that are there, the first being its start. */
+function stepProblems(
+  { id, start, steps }: DesignFlows['flows'][number],
+  known: Known,
+  { say, line }: { say: Say; line: (said: string) => number | undefined },
+) {
+  steps?.forEach((step, i) => {
+    const problem = targetProblem(step, known);
+    if (problem) say(FLOWS_FILE, line(step), `gives flow "${id}" a step "${step}", ${problem}`);
+    else if (i === 0 && placeIn(step, known) !== placeIn(start, known))
+      say(FLOWS_FILE, line(step), `gives flow "${id}" a first step "${step}" that is not its start "${start}"`);
+  });
+}
+
 function flowProblems(files: Files, known: Known, say: Say) {
   const text = files.get(FLOWS_FILE);
   if (text === undefined) return;
@@ -232,11 +246,13 @@ function flowProblems(files: Files, known: Known, say: Say) {
   }
   if (!checked.ok) return checked.errors.slice(0, 5).forEach((error) => say(FLOWS_FILE, undefined, error));
   const ids = new Set<string>();
-  for (const { id, start } of checked.value.flows) {
+  for (const flow of checked.value.flows) {
+    const { id, start } = flow;
     if (ids.has(id)) say(FLOWS_FILE, lineOf(text, id), `repeats flow "${id}"`);
     ids.add(id);
     const problem = targetProblem(start, known);
     if (problem) say(FLOWS_FILE, lineOf(text, start), `starts flow "${id}" at "${start}", ${problem}`);
+    else stepProblems(flow, known, { say, line: (said) => lineOf(text, said, Math.max(0, text.indexOf(`"${id}"`))) });
   }
   actorsProblems(text, checked.value.actors ?? [], { known, say });
 }

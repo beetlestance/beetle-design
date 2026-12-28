@@ -1,7 +1,6 @@
 /* Both sandboxed pages draw in place and answer the viewer.
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
-import { triggered } from './address.js';
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { focusPart, elementsShown, hitAt, rectsOf, reveal } from './marks.js';
@@ -19,6 +18,7 @@ import {
   type Wanted,
 } from './protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
+import { closeAll, follow } from './press.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
 import { version, type Templates } from './versions.js';
@@ -35,43 +35,14 @@ let drawn: { shared: number; reads: Read[]; byState: ByState | null } | undefine
 let recipient = window.location.origin;
 const say = (message: FromFrame) => window.parent.postMessage(message, recipient);
 
-const openElements = () => [...document.querySelectorAll('[data-open]')];
-
-function closeAll(): boolean {
-  const open = openElements();
-  for (const el of open) el.removeAttribute('data-open');
-  return open.length > 0;
-}
-
 const told = (id: string | null) => say({ bd: 1, type: 'opened', key: shown?.key ?? 0, id });
-
-function toggle({ element, name }: { element: Element; name: string }) {
-  const on = !element.hasAttribute('data-open');
-  closeAll();
-  if (on) element.setAttribute('data-open', '');
-  told(on ? name : null);
-}
-
-/** Run mode's click: a link goes, a trigger toggles its element, a press outside what is open closes
-    it. The nearer of a link and a trigger counts. */
-function follow(target: Element, at: LoadPayload) {
-  const trigger = target.closest('[data-go], [data-opens]');
-  const to = trigger?.getAttribute('data-go');
-  if (trigger && to != null) {
-    const move = trigger.getAttribute('data-move');
-    return say({ bd: 1, type: 'went', key: at.key, to, move });
-  }
-  const found = trigger && triggered(document.body, at.screenPath, trigger, at.opens);
-  if (found) toggle(found);
-  else if (!target.closest('[data-open]') && closeAll()) told(null);
-}
 
 function onClick(event: MouseEvent) {
   const target = event.target;
   if (!(target instanceof Element)) return;
   // A design's links never leave the frame.
   if (target.closest('a, area')) event.preventDefault();
-  if (shown?.run) follow(target, shown);
+  if (shown?.run) follow(target, shown, say);
   else if (shown?.pin) picked(shown, target, event);
 }
 

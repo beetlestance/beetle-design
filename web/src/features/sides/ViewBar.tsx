@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useReadOnly } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
+import { moved } from '../../components/motion.js';
 import { ThemeButton } from '../../components/Theme.js';
 import { HelpMenu } from '../review/help/HelpMenu.js';
 import { SideToggle, type Place } from './SideToggle.js';
@@ -36,7 +37,7 @@ export function ViewBar<V extends string>(props: {
               aria-controls={main}
               className="tab"
               {...tip(title)}
-              onClick={() => view !== id && onView(id)}
+              onClick={() => view !== id && moved(() => onView(id))}
             >
               {name}
             </button>

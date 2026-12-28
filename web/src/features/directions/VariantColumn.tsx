@@ -10,6 +10,7 @@ import { anchorsOf, FrameMarks, revealOf, type Marks } from '../design/FrameMark
 import type { Kept } from '../design/kept.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
 import { replayOf } from '../design/moves.js';
+import { PlayRings } from '../design/PlayRings.js';
 import { useFrameKey } from '../design/useFrameKey.js';
 import type { Play } from '../design/usePlay.js';
 import { drawingOf, stateName, type Design, type ScreenDef, type StateDef } from '../design/model.js';
@@ -104,6 +105,7 @@ const heardBy = (focus: Focused | undefined) =>
     onPick: focus.reviewing.writing.pick,
     onElements: focus.reviewing.writing.draft ? focus.onElements : undefined,
     play: focus.play,
+    guide: focus.play?.guide.frame,
     onEscape: focus.onEscape,
   };
 
@@ -120,6 +122,25 @@ const selecting = (focus: Focused | undefined) => (comment: string) => {
 };
 
 type PageProps = ColumnProps & { workspace: ReadyWorkspace; screen: ScreenDef; state: StateDef; width: number };
+
+/** What is drawn over the page in focus: a flow's rings and the comments' pins. */
+function Over(props: {
+  focus: Focused | undefined;
+  rects: Record<string, Rect[]>;
+  scale: number;
+  viewport: Shown['viewport'];
+}) {
+  const { focus, rects, scale, viewport } = props;
+  if (!focus) return null;
+  return (
+    <>
+      {focus.play && <PlayRings rings={focus.play.guide.rings} scale={scale} />}
+      {focus.marks && (
+        <FrameMarks marks={focus.marks} {...{ rects, scale }} {...viewport} onSelect={selecting(focus)} />
+      )}
+    </>
+  );
+}
 
 /** The live page and, in focus, its pins. */
 function Page(props: PageProps) {
@@ -156,9 +177,7 @@ function Page(props: PageProps) {
           {...heardBy(focus)}
         />
       )}
-      {drawing.ok && marks && (
-        <FrameMarks marks={marks} rects={rects} scale={scale} {...at.viewport} onSelect={selecting(focus)} />
-      )}
+      {drawing.ok && <Over {...{ focus, rects, scale }} viewport={at.viewport} />}
       {failed !== undefined && (
         <p className="dz-failnote" role="alert">
           {failed}

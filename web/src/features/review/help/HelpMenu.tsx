@@ -2,6 +2,7 @@
    Guide, Keyboard shortcuts and the Show labels switch. The `?` key still opens the guide. */
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../components/Icon.js';
+import { labelsOpening } from '../../../components/motion.js';
 import { setLabels, useLabels } from '../../../components/settings.js';
 import { ShortLabel } from '../../../components/ShortLabel.js';
 import { MenuButton, type MenuEntry } from '../../../components/Menu.js';
@@ -36,7 +37,10 @@ export function HelpMenu({ onGuide }: { onGuide?: (() => void) | undefined }) {
       checked: labels,
       toggle: true,
       stays: true,
-      onPick: () => setLabels(!labels),
+      onPick: () => {
+        if (!labels) labelsOpening();
+        setLabels(!labels);
+      },
     },
   ];
   return (

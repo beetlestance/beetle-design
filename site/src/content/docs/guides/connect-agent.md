@@ -146,6 +146,27 @@ last saved, which is how `beetle-design design outline --project PROJECT` prints
 on a computer. On a phone it shows only the prototype. Whoever opens it signs in and must be able to see the project;
 there are no public links.
 
+A flow may also say what it is for and which places it goes through:
+
+```json
+{
+  "flows": [
+    {
+      "id": "finish-a-task",
+      "name": "Finish a task",
+      "start": "inbox",
+      "goal": "mark the task done",
+      "steps": ["inbox", "task-detail", "task-detail.done"]
+    }
+  ]
+}
+```
+
+`steps` holds 2 to 30 places in order, the first being the start. Playing such a flow, the line above the page ends in
+the goal, the bar over Play says how far along you are, such as "2 of 3", and **Show me** (`n`) rings the control that
+leads to the next step. A press that leads nowhere briefly rings everything that can be pressed. Nothing is blocked: you
+can leave the path, and the count stays at the last step reached. At the last step it says **Done**.
+
 Where people see different things, `flows.json` may also name up to 10 actors, and where each is taken:
 
 ```json

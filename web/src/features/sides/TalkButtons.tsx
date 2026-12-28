@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { moved } from '../../components/motion.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 
 export interface TalkState {
@@ -62,7 +63,7 @@ function Talk(props: { kind: keyof typeof KINDS; state: TalkState | undefined; w
       aria-expanded={state?.expanded}
       aria-disabled={off}
       {...tip(hint)}
-      onClick={() => !off && state?.onToggle()}
+      onClick={() => !off && state && moved(state.onToggle)}
     >
       <Icon name={kind.icon} />
       <ShortLabel text={kind.name} />

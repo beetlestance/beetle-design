@@ -1,5 +1,6 @@
 /* The findings tab of a design's Review (`h`): what this browser found on the combination on view,
    by check, each outlined on the live page. Findings inform; they never hold back a decision. */
+import { moved } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
@@ -125,7 +126,7 @@ export function FindingsPanel({ tabs, scope, onHide, children }: Frame & { child
           type="button"
           className="icon-btn panel-x"
           aria-label="Close the panel"
-          onClick={onHide}
+          onClick={() => moved(onHide)}
           {...tip('Close the panel (h)')}
         >
           <span aria-hidden="true">×</span>
