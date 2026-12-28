@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.83.1
 
 - An outline over a live design now covers only the part of an element that can be seen, not all
   of one that a window or a scrolling box cuts off. Nothing is outlined of one wholly cut away.
