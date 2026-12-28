@@ -933,10 +933,14 @@ by comparing its parts (`sameDrawing`), not by keeping it as text.
 
 When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
 shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything
-else differs: the screen, state, skin or version, a list or its rows, `data-when` (the state is sent
+else differs: the screen, skin or version, the state where the page shows by state, a list or its rows, `data-when` (the state is sent
 only to a design that shows by state), `data-bind-*`, a text
 inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
+
+A screen [kept as a folder](designs.md#screens-as-folders) is sent as its state's own page and
+content (`features/design/folders.ts`), so parts another state shows are never built. States that show
+the same parts have the same page, and going between them is such a change of text.
 
 A frame that draws a thumbnail takes the page it replaces apart, element by element, so that whatever
 in the browser still holds one of them does not keep the whole page.

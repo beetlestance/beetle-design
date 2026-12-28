@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.91.0
+
+- **Screens as folders.** A screen can be a folder of small files: an `index.html`, its views and dialogs,
+  its states and its sample data, with words in `locales/`, page frames in `layouts/` and pictures in `assets/`.
+  A state says which parts it shows and what data differs, and only that is put on the page.
+  [How a design is laid out](docs/system/design-structure.md) shows it all. Designs written as before
+  work and look as they did, and a design can move one screen at a time.
+- `data-vars` gives styles sample numbers from the content, such as a card's position.
+- The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
+
 ## 0.90.0
 
 - **Views slide** like pages: Review, Matrix, Checks and Home move left or right in the order of their
