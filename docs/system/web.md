@@ -131,18 +131,28 @@ Nothing moves with reduced motion.
 
 - Hover, press and focus colours take `--motion-fast`. A switch's knob slides.
 - A menu, a dialog with its backdrop and the comment box come in by CSS animation. As their component
-  goes, `useLeaving` leaves an inert copy that fades out in `--motion-fast`; the page never waits.
+  goes, `useLeaving` leaves an inert copy that fades out in `--motion-fast`; the page never waits. A
+  design's comment box is unseen until its place beside what it is about is found (at most 200 ms),
+  and only then comes in.
 - Show labels: the strip and the names come in once, as the setting is turned on.
-- A press on a tab, a switch (`Segment`, Screen or State), Comments or Findings, the side panel button and its close
-  or a previous/next arrow goes through `moved`, a view transition. The root is not captured, so the
-  drawn design changes at once and stays live. Captured: the chosen mark (only it slides), the side
-  panel, the floating bar over the bottom bar, and the path bar, tools bar, bottom bar and left panel,
-  each one surface that changes size with its contents unstretched.
-- The page holds still until the change is drawn, at most 100 ms; a change that takes longer just
-  switches. A second press ends the running move first, and a press on a captured part is passed on.
+- A press on a tab, a switch (`Segment`, Screen or State), Comments or Findings, the side panel button
+  and its close or a previous/next arrow goes through `moved`: one view transition over the whole
+  page, the drawn design with it, on one duration (`--motion-move`; a chosen mark `--motion-short`).
+- `components/motionParts.ts` names the parts: the board and its caption, the left and side panels,
+  the path, tools and bottom bars and the floating bar; the rest is the root. A part that says the
+  same before and after holds still (the new comes in over the old), one that glides or grows does so
+  in step with the rest, and one that says something else fades through: the old is gone before the
+  new is read. A panel that opens or closes in its view slides.
+- The move starts together. The page holds still until the change is drawn, at most 100 ms; then the
+  old page is shown until a live frame on screen has drawn what it was asked (it is asked only once
+  the old page is captured, `components/motionHold.ts`) and a new view has settled. Where either takes
+  too long, the page just switches.
+- A second press ends the running move first, and a press during a move is passed on.
 - Keyboard shortcuts and links do not go through `moved`, so held keys are instant. Neither does a
-  browser without view transitions and `:active-view-transition`, or a page with a dialog open.
-- With Show labels on, the tools bar and bottom bar only switch: a surface would cut the strip.
+  browser without view transitions and `:active-view-transition`, or a page with a dialog or the guide
+  open.
+- With Show labels on, the tools bar and bottom bar are not surfaces of their own: they go with the
+  root.
 
 ## Chrome and Installation
 

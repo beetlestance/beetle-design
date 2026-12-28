@@ -1,8 +1,10 @@
-/* What moves (styles/motion.css). `moved` runs a change as a view transition, in which only the
-   named parts are captured: what is chosen slides and the bars grow, while the rest of the page
-   changes at once and keeps taking presses. `useLeaving` lets what closes fade out. Nothing moves
-   with reduced motion. */
+/* What moves (styles/motion.css). `moved` runs a change as one view transition: the whole page is
+   captured and named parts of it (motionParts.ts) glide, or fade through where they say something
+   else, on one clock. A change whose new view cannot be drawn in time just switches. `useLeaving`
+   lets what closes fade out. Nothing moves with reduced motion. */
 import { useLayoutEffect, type RefObject } from 'react';
+import { hold, release } from './motionHold.js';
+import { compare, name, pending, unanswered, unname } from './motionParts.js';
 
 /** The longest the page holds still for the change to be drawn, in ms; then it just switches. */
 const CAP = 100;
@@ -11,13 +13,12 @@ const PRESSABLE = 'button, a[href], input, select, summary, [role="button"], [ro
 
 const still = () => !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches;
 
+/** What is drawn over the page and is not one of its parts: a move would pass under or over it. */
+const covered = () => document.querySelector('.dialog-scrim:not(.is-leaving), .guide') !== null;
+
 /** A browser without `:active-view-transition` would cross-fade the whole page, so it only switches. */
 const canMove = () =>
-  !still() &&
-  'startViewTransition' in document &&
-  CSS.supports('selector(:active-view-transition)') &&
-  // What is captured is drawn over everything, a dialog's layer included.
-  !document.querySelector('.dialog-scrim:not(.is-leaving)');
+  !still() && 'startViewTransition' in document && CSS.supports('selector(:active-view-transition)') && !covered();
 
 /** What is chosen on the page, and the place among the states: it differs once a change is drawn. */
 function drawn(): unknown[] {
@@ -31,18 +32,49 @@ const differs = (a: unknown[], b: unknown[]) => a.length !== b.length || a.some(
 function untilDrawn(change: () => void): Promise<boolean> {
   return new Promise((resolve) => {
     const before = drawn();
-    const settle = (ready: boolean) => {
+    const ready = () => differs(before, drawn()) && !pending();
+    let queued = false;
+    const settle = (done: boolean) => {
       observer.disconnect();
       clearTimeout(timer);
-      resolve(ready);
+      resolve(done);
     };
-    const check = () => differs(before, drawn()) && settle(true);
+    // A task later, so that what the change's own effects draw is there too.
+    const check = () => {
+      if (queued || !ready()) return;
+      queued = true;
+      setTimeout(() => {
+        queued = false;
+        if (ready()) settle(true);
+      });
+    };
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: CHOSEN });
-    const timer = setTimeout(() => settle(false), CAP);
+    const attributeFilter = [...CHOSEN, 'data-pending'];
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter });
+    // Pictures say they are in by an event alone.
+    const timer = setTimeout(() => settle(ready()), CAP);
     change();
     check();
   });
+}
+
+/** Holds the move at its start, the old page showing, until what is on screen has drawn what it was
+    asked and a new view has done what it does as it first comes there: either would otherwise change
+    or stall the move half way. A frame that does not answer in time ends it: the page just switches. */
+function startTogether(transition: ViewTransition) {
+  const parts = document.getAnimations().filter((a) => {
+    const pseudo = (a.effect as KeyframeEffect | null)?.pseudoElement;
+    return pseudo?.startsWith('::view-transition');
+  });
+  for (const part of parts) part.pause();
+  release();
+  const asked = performance.now();
+  const start = () => {
+    if (!unanswered()) parts.forEach((part) => part.play());
+    else if (performance.now() - asked < CAP) requestAnimationFrame(start);
+    else transition.skipTransition();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(start)));
 }
 
 /** Ends the move that is running, making its change first where it is still to be made. */
@@ -68,8 +100,16 @@ export function moved(update: () => void): void {
     update();
     return true;
   };
+  const before = name();
   const transition = document.startViewTransition(async () => {
-    if (!made && !(await untilDrawn(change))) transition.skipTransition();
+    if (made) return;
+    hold();
+    const ready = await untilDrawn(change);
+    // A later press has started its own move: the names on the page are that one's.
+    if (end !== mine) return;
+    unname();
+    if (ready && !covered()) compare(before, name());
+    else transition.skipTransition();
   });
   const mine = () => {
     change();
@@ -78,10 +118,14 @@ export function moved(update: () => void): void {
   end = mine;
   addEventListener('pointerdown', pressThrough, true);
   // A move that is skipped rejects here, and the change is made all the same.
-  transition.ready.catch(() => undefined);
+  transition.ready.then(
+    () => startTogether(transition),
+    () => release(),
+  );
   void transition.finished.finally(() => {
     if (end !== mine) return;
     end = undefined;
+    unname();
     removeEventListener('pointerdown', pressThrough, true);
   });
 }
@@ -97,7 +141,9 @@ function fadeOut(copy: HTMLElement, scrolled: number) {
   for (const frame of copy.querySelectorAll('iframe')) frame.remove();
   document.body.append(copy);
   copy.scrollTop = scrolled;
-  const duration = parseFloat(getComputedStyle(copy).getPropertyValue('--motion-fast'));
+  // The build writes `100ms` as `.1s`.
+  const speed = getComputedStyle(copy).getPropertyValue('--motion-fast').trim();
+  const duration = parseFloat(speed) * (speed.endsWith('ms') ? 1 : 1000);
   const fade = copy.animate({ opacity: 0 }, { duration, easing: 'ease-out', fill: 'forwards' });
   void fade.finished.finally(() => copy.remove());
 }

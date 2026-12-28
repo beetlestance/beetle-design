@@ -209,6 +209,7 @@ export function ReviewStage(props: {
         <div
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={viewport.width}
+          data-page={[look.screen.id, look.state.id, look.state.open, look.skin, look.profile, viewport.id].join('/')}
           style={{ width: viewport.width * scale, height: viewport.height * scale }}
         >
           {drawing.ok && (

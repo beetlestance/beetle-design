@@ -103,7 +103,8 @@ export function DesignComposer(props: Picking & { kept?: Unsent | undefined }) {
   const { text, setText, field } = useText(hit, props.kept);
   const form = useRef<HTMLFormElement>(null);
   useLeaving(form);
-  const style = useBesideChosen(form, hit !== undefined);
+  // What it is about may be a moment behind the box (the `c` key), so a place is always looked for.
+  const style = useBesideChosen(form, true);
   const trimmed = text.trim();
   const ready = Boolean(trimmed && hit && !reviewing.writes.saving);
   const send = () => void (ready && reviewing.send(trimmed));

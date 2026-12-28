@@ -11,6 +11,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   is enough.
 - The app takes its colours, fonts, spacing, radii and motion from its own design's `tokens.css`, under the
   design's names. It looks as before.
+- A change on screen is one move. Nothing switches ahead of the rest, the board glides to its new place
+  as a panel opens or closes, and lists that differ no longer show through each other. What closes now
+  fades out, and the comment box no longer jumps into place.
 
 ## 0.87.0
 
