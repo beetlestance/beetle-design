@@ -28,8 +28,9 @@ React Router 7, TanStack Query 5, Motion (`motion`), Geist from `@fontsource-var
   `magnify.ts`), `lists/` (Coverage, Findings), `compare/` (`link.ts`, `data.ts`,
   `matching.ts`, `modes.ts`, `useComparing.ts`), `export/`, `help/`. `Guide.tsx` is the
   first-use guide; every menu is `components/Menu.tsx`; hover labels go through `tip()` and `components/HoverLabel.tsx`; icons in
-  `components/Icon.tsx`; motion in `components/motion.tsx` (Motion), the old view held while the
-  next draws in `Held.tsx` and `drawn.ts`, late pictures in `pictures.ts`.
+  `components/Icon.tsx`; motion in `components/motion.tsx` (Motion), the bars and panels two views
+  share in `glide.ts` and `travel.ts`, the old view held while the next draws in `Held.tsx` and
+  `drawn.ts`, a picture held until the next in `Keep.tsx`, late pictures in `pictures.ts`.
 - Design or Implementation (`features/sides`): `context.tsx` (both sides of the route's project and
   how they pair), `pairing.ts` (pure), `links.ts` (the same place on the other side), `data.ts` (the
   answer), `SideToggle.tsx`, `ScreenMenu.tsx`, `Nothing.tsx`; shared

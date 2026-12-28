@@ -1,94 +1,95 @@
-/* What moves, on the Motion library. The mark of what is chosen slides (`Mark`), what opens and
-   closes comes and goes (`useComeAndGo`), and the board glides to the room a panel leaves it. Nothing
-   else moves: what a view shows is replaced only by what has drawn (features/design/HeldViews.tsx).
-   A shortcut switches at once, and nothing moves with reduced motion. */
-import { LazyMotion, MotionConfig, useInstantLayoutTransition } from 'motion/react';
-import * as m from 'motion/react-m';
+/* What moves, with the `animate` of the Motion library. What is chosen has a mark that slides
+   (`Mark`), what opens and closes comes and goes (`useComeAndGo`), the board glides to the room a
+   panel leaves it (`useBoardGlide`), and the bars and panels two views share go from their boxes in
+   one to their boxes in the other (glide.ts). A view's own content is only ever replaced by what has
+   drawn (Held.tsx). A shortcut switches at once, and nothing moves with reduced motion. */
 import { animate } from 'motion/mini';
-import { useLayoutEffect, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { travel } from './travel.js';
 
 /** A time of the design's tokens, in seconds. The build writes `100ms` as `.1s`. */
-function seconds(token: 'fast' | 'short' | 'move'): number {
+export function seconds(token: 'fast' | 'short' | 'move'): number {
   const said = getComputedStyle(document.documentElement).getPropertyValue(`--motion-${token}`).trim();
   return (parseFloat(said) || 0) / (said.endsWith('ms') ? 1000 : 1);
 }
 
 /** `--motion-ease`. */
-const EASE = [0.2, 0, 0, 1] as const;
+export const EASE = [0.2, 0, 0, 1] as const;
 
-/** Reduced motion: nothing is given to move. */
-export const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false;
+const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false;
 
 /* The last thing done was a shortcut: what it changes, changes at once. */
 let snapped = false;
-
-/** Says a shortcut is about to make a change. */
-export function useSnap(): () => void {
-  const instant = useInstantLayoutTransition();
-  return () => {
-    snapped = true;
-    // Not even the one frame a move of no length would take.
-    instant();
-  };
-}
+export const snap = () => void (snapped = true);
 for (const press of ['pointerdown', 'keydown'] as const)
   addEventListener(press, () => void (snapped = false), { capture: true });
 
-/* A press on a choice: its mark slides. One that moves for another reason, as a bar does that took
-   a new width, is just there. */
-let markedAt = -Infinity;
-addEventListener(
-  'click',
-  (event) => {
-    if ((event.target as Element).closest?.('.has-mark, .pt-tab')) markedAt = performance.now();
-  },
-  { capture: true },
-);
-const marking = () => performance.now() - markedAt < WITHIN;
+/** Whether nothing is to move: a shortcut, or reduced motion. */
+export const atOnce = () => snapped || still();
 
 /** How long after a press what it asked for may still be drawn. */
 const WITHIN = 600;
 
-export const timing = (token: 'short' | 'move') => ({
-  duration: snapped ? 0 : seconds(token),
-  ease: EASE,
-});
-
-/** The layout features are a chunk of their own, asked for at once: until then nothing slides. */
-const features = () => import('./motionFeatures.js').then((module) => module.features);
-
-export function MotionRoot({ children }: { children: ReactNode }) {
-  return (
-    <LazyMotion features={features} strict>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
-    </LazyMotion>
-  );
-}
+/* A press on a choice: its mark slides from where the marks stood. One that moves for another
+   reason is just there. */
+let markedAt = -Infinity;
+const pressed = new Map<string, DOMRect>();
+addEventListener(
+  'click',
+  (event) => {
+    if (!(event.target as Element).closest?.('.has-mark, .pt-tab')) return;
+    markedAt = performance.now();
+    pressed.clear();
+    for (const mark of document.querySelectorAll<HTMLElement>('.mv-mark'))
+      if (!mark.closest('[inert]')) pressed.set(mark.dataset.mark as string, mark.getBoundingClientRect());
+  },
+  { capture: true },
+);
 
 /** Behind the words of what is chosen (styles/motion.css). Marks of one `id` are one mark, which
     slides to wherever it stands next. */
 export function Mark({ id, line }: { id: string; line?: boolean }) {
-  return (
-    <m.span
-      className={line ? 'mv-mark is-line' : 'mv-mark'}
-      aria-hidden="true"
-      {...(still() ? {} : { layoutId: id })}
-      transition={{ layout: marking() ? timing('short') : { duration: 0 } }}
-      style={line ? {} : { borderRadius: 999 }}
-    />
-  );
+  const mark = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = mark.current;
+    const from = pressed.get(id);
+    // One drawn under an old view takes its place with the view.
+    if (!node || !from || atOnce() || performance.now() - markedAt > WITHIN || node.closest('[inert]')) return;
+    travel(node, from, { duration: seconds('short'), ease: EASE });
+  }, [id]);
+  return <span ref={mark} className={line ? 'mv-mark is-line' : 'mv-mark'} data-mark={id} aria-hidden="true" />;
 }
 
-/* A press that opens or closes a panel. The view is drawn a task or two later. */
+/* A press that opens or closes a panel, and where the board stood. The view is drawn a task or two
+   later. */
 let shiftedAt = -Infinity;
+let board: DOMRect | undefined;
 
 /** Makes a change that opens or closes a panel, which then moves. */
 export function shift(update: () => void): void {
   shiftedAt = performance.now();
+  const boards = [...document.querySelectorAll('.dz-fw')];
+  board = boards.find((one) => !one.closest('[inert], .is-leaving'))?.getBoundingClientRect();
   update();
 }
 
-export const shifting = () => !snapped && performance.now() - shiftedAt < WITHIN;
+const shifting = () => !atOnce() && performance.now() - shiftedAt < WITHIN;
+
+/** A panel opened or closed by a press: the board goes to its new place and size by transform
+    alone, which the page in it is not told of. */
+export function useBoardGlide(ref: RefObject<HTMLElement | null>, panels: string): void {
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || !board || !shifting()) return;
+    const to = node.getBoundingClientRect();
+    const from = `translate(${board.x - to.x}px, ${board.y - to.y}px) scale(${board.width / to.width}, ${board.height / to.height})`;
+    node.style.transformOrigin = '0 0';
+    void animate(node, { transform: [from, 'none'] }, { duration: seconds('move'), ease: EASE }).then(() => {
+      node.style.removeProperty('transform');
+      node.style.removeProperty('transform-origin');
+    });
+  }, [ref, panels]);
+}
 
 export type Presence = 'panel' | 'rail' | 'dialog' | 'scrim' | 'card' | 'menu';
 
@@ -109,7 +110,7 @@ function placed(node: Element) {
 }
 
 export function come(node: HTMLElement, kind: Presence, from = 0): void {
-  if (still() || snapped) return;
+  if (atOnce()) return;
   const at = placed(node);
   const away = AWAY[kind] === 'none' ? at || 'none' : `${at} ${AWAY[kind]}`.trim();
   const coming = animate(
@@ -124,8 +125,9 @@ export function come(node: HTMLElement, kind: Presence, from = 0): void {
   });
 }
 
-/** A copy of what was closed, over the page, going. It takes no press and says nothing. */
-function go(copy: HTMLElement, kind: Presence, scrolled: number) {
+/** A copy of what was closed, over the page, going. It takes no press and says nothing; `whole`
+    is what holds it. */
+export function go(copy: HTMLElement, kind: Presence, scrolled: number, whole: Element = copy) {
   copy.classList.add('is-leaving');
   copy.dataset.leaving = kind;
   copy.inert = true;
@@ -138,7 +140,7 @@ function go(copy: HTMLElement, kind: Presence, scrolled: number) {
   const at = placed(copy);
   const away = AWAY[kind] === 'none' ? at || 'none' : `${at} ${AWAY[kind]}`.trim();
   const fade = animate(copy, { opacity: 0, transform: away }, { duration: seconds('short'), ease: EASE });
-  void fade.then(() => copy.remove());
+  void fade.then(() => whole.remove());
 }
 
 /** Opened again while it was going: the new one goes on from where the old one is. */
@@ -155,7 +157,7 @@ const goings = new Map<Presence, HTMLElement>();
 const PANELS: readonly Presence[] = ['panel', 'rail'];
 
 function leave(node: HTMLElement, kind: Presence) {
-  const moves = !still() && !snapped && (!PANELS.includes(kind) || shifting());
+  const moves = !atOnce() && (!PANELS.includes(kind) || shifting());
   const copy = node.cloneNode(true) as HTMLElement;
   const scrolled = node.scrollTop;
   const parent = node.parentElement;

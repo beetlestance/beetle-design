@@ -126,10 +126,9 @@ Pieces every screen uses, so a screen only arranges them.
 
 ## Motion
 
-Animation is [Motion](https://motion.dev) (`motion`, MIT) in `components/motion.tsx`; its layout
-features are a chunk of their own (`motionFeatures.ts`), asked for as the app starts. Durations and
-easing are the `--motion-*` tokens. Hover, press and focus colours and a switch's knob stay CSS
-(`styles/motion.css`).
+`components/motion.tsx`, with the `animate` of the [Motion](https://motion.dev) library (`motion`,
+MIT; `motion/mini`, so the browser's own animations). Durations and easing are the `--motion-*`
+tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/motion.css`).
 
 - **Nothing dims or empties.** What is on screen stays, whole, until what replaces it has drawn, then
   is replaced at once. No view fades out or through another.
@@ -139,7 +138,12 @@ easing are the `--motion-*` tokens. Hover, press and focus colours and a switch'
   is answered at once: the chosen tab or side is marked in the old view.
 - A slow part arrives over a quiet fill, with no words, and pictures that come close together come
   together (`components/pictures.ts`). One already seen is there at once.
+- As a view takes the old one's place, the path, the top right bar, the bottom bar and the two side
+  panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`): the new contents are
+  there at once, clipped by the surface as it grows. One only one view has comes or goes by itself.
+  The stage or grid just appears. A second press during the move goes on from where they are.
 - The mark of the chosen tab or switch slides, for a press on it alone.
+- On Checks the problem shown stays until the next one's picture is in (`components/Keep.tsx`).
 - A panel opened or closed by a press comes or goes, and the board glides to the room left, by
   transform: the live page is not told of it. Menus, dialogs and the comment box come in and go; what
   goes is an inert copy, so the page never waits.

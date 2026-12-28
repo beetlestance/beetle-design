@@ -12,9 +12,9 @@ import {
   type Context,
   type ReactNode,
 } from 'react';
-import { LayoutGroup } from 'motion/react';
 import { useLocation, type Location } from 'react-router-dom';
 import { drawn } from './drawn.js';
+import { glide } from './glide.js';
 
 /** The longest the old view stays. */
 const CAP = 1200;
@@ -86,8 +86,16 @@ export function Held(props: {
   const next = useDeferredValue(key);
   const coming = !same && next === key ? { id: key, location } : undefined;
   const [under, setUnder] = useState<HTMLElement | null>(null);
+  const above = useRef<HTMLDivElement>(null);
+  // What the bars and panels do once the old view is off (glide.ts).
+  const move = useRef<() => void>(undefined);
+  useLayoutEffect(() => {
+    move.current?.();
+    move.current = undefined;
+  }, [shown.id]);
   useArrival(coming ? under : null, () => {
     if (under) keepFocus(under);
+    if (under && above.current) move.current = glide(above.current, under);
     setShown({ id: key, location });
   });
   const layers = same ? [{ id: key, location }] : [shown, ...(coming ? [coming] : [])];
@@ -95,20 +103,12 @@ export function Held(props: {
     const over = !same && layer.id === shown.id;
     const arriving = !same && !over;
     return (
-      <div
-        key={layer.id}
-        ref={arriving ? setUnder : undefined}
-        className={over ? 'held is-over' : 'held'}
-        inert={arriving}
-      >
-        {/* The two draw the same marks: each slides its own. */}
-        <LayoutGroup id={layer.id}>
-          <Leaving value={leaving || over}>
-            <Chosen value={over ? key : undefined}>
-              <Suspense fallback={fallback}>{children(layer.location)}</Suspense>
-            </Chosen>
-          </Leaving>
-        </LayoutGroup>
+      <div key={layer.id} ref={arriving ? setUnder : above} className={over ? 'held is-over' : 'held'} inert={arriving}>
+        <Leaving value={leaving || over}>
+          <Chosen value={over ? key : undefined}>
+            <Suspense fallback={fallback}>{children(layer.location)}</Suspense>
+          </Chosen>
+        </Leaving>
       </div>
     );
   });

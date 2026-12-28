@@ -1,8 +1,7 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
-import { useEffect, useMemo, useState } from 'react';
-import * as m from 'motion/react-m';
-import { shifting, still, timing } from '../../components/motion.js';
+import { useEffect, useMemo, useState, useRef } from 'react';
+import { useBoardGlide } from '../../components/motion.js';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
@@ -173,14 +172,6 @@ function useScale(
   return { ref, scale };
 }
 
-/** A panel opened or closed by a press: the board goes to its new place and size by transform
-    alone, which the page in it is not told of. */
-const glide = (panels: string) => ({
-  layout: !still(),
-  layoutDependency: panels,
-  transition: { layout: shifting() ? timing('move') : { duration: 0 } },
-});
-
 export function ReviewStage(props: {
   workspace: ReadyWorkspace;
   look: Look;
@@ -210,6 +201,8 @@ export function ReviewStage(props: {
 }) {
   const { workspace, look, viewport, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
   const { ref, scale } = useScale(viewport, props);
+  const board = useRef<HTMLDivElement>(null);
+  useBoardGlide(board, props.panels);
   const { result, setResult, rects, setRects, attempt, again } = useAnswer(look.screen.id);
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);
@@ -218,8 +211,8 @@ export function ReviewStage(props: {
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <Caption hidden={props.full} workspace={workspace} what={captionOf(workspace.design, look, viewport, props)} />
-        <m.div
-          {...glide(props.panels)}
+        <div
+          ref={board}
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={viewport.width}
           style={{ width: viewport.width * scale, height: viewport.height * scale }}
@@ -253,7 +246,7 @@ export function ReviewStage(props: {
             />
           )}
           {failed !== undefined && <NotLoading reason={failed} onRetry={drawing.ok ? again : undefined} />}
-        </m.div>
+        </div>
       </figure>
     </div>
   );

@@ -50,6 +50,7 @@
   box-shadow: none;
 }
 .mv-mark {
+  border-radius: var(--radius-pill);
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -89,4 +90,13 @@
 }
 .held.is-over .home-card:focus-within .home-shot {
   box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* A surface on its way to its new box (components/travel.ts): what it holds is clipped by it. */
+.is-gliding {
+  overflow: hidden !important;
+}
+.rv-bar.is-gliding,
+.chrome-tools.is-gliding {
+  justify-content: flex-end;
 }

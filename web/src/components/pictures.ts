@@ -2,7 +2,7 @@
    then it comes in, those arriving close together at once. One shown before is just there. */
 import { animate } from 'motion/mini';
 import type { SyntheticEvent } from 'react';
-import { timing } from './motion.js';
+import { EASE, seconds } from './motion.js';
 
 /** Long enough to take in the neighbours of a picture, short enough not to be waited for. */
 const TOGETHER = 60;
@@ -17,7 +17,7 @@ function reveal() {
   animate(
     images.filter((image) => image.isConnected),
     { opacity: [0, 1] },
-    timing('short'),
+    { duration: seconds('short'), ease: [...EASE] },
   );
 }
 

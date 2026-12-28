@@ -81,9 +81,6 @@ const withRail = (rail: ReactNode, page: ReactNode) => (
 /** What a link to a screen or a problem takes out of one to the other page. */
 const NO_PAGE = { page: undefined, value: undefined };
 
-/** Which view of a picture a problem is looked at in. */
-const viewOf = (problem: Problem) => problem.together ?? problem.key;
-
 /** Nothing is listed yet, and more is on its way. */
 const filling = (pending: boolean | undefined, problems: readonly unknown[]) =>
   (pending && problems.length === 0) || undefined;
@@ -126,7 +123,7 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
         onPick={(key) => change({ problem: key })}
       />
       <section className="ck-detail" aria-label="Problem" data-pending={filling(pending, problems)}>
-        {chosen ? <Detail key={viewOf(chosen)} problem={chosen} show={(place) => show(chosen, place)} /> : empty()}
+        {chosen ? <Detail problem={chosen} show={(place) => show(chosen, place)} /> : empty()}
       </section>
     </>
   );
