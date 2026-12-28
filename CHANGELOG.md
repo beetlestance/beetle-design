@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Switching views no longer flickers. What is on screen stays until the next view has drawn, and
+  nothing fades to a blank on the way. Matrix, Home and Checks pictures arrive over a quiet fill,
+  those close together at the same moment, and are there at once when you come back.
+- Animation is now done by the Motion library, in place of the browser's view transitions, so it also
+  runs in browsers without them. Marks slide, panels and the board move together, and menus, dialogs
+  and the comment box open and close. The top bar and bottom bar change width without a move.
+- The Findings tab keeps its count while the next one is worked out.
+
 ## 0.88.0
 
 - `beetle-design sync` writes the approved design's `tokens.css` into your app: the newest named version, or
