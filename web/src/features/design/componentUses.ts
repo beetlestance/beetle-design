@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { isProperty } from '../../../frame/expand.js';
 import { parseComponent, parseMarkup } from './markup.js';
+import { contentAt } from './folders.js';
 import type { Design } from './model.js';
 
 /** Where a use stands: what it reads and what the component around it says. */
@@ -329,9 +330,10 @@ function build(design: Design, profile: string): ComponentIndex {
     kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };
   const found: Building['found'] = new Map(names.map((name) => [name, { screens: new Map(), kinds: new Map() }]));
-  const b: Building = { design, fixture: design.fixtures[profile], rules, found, placed: [] };
+  const b: Building = { design, fixture: undefined, rules, found, placed: [] };
   for (const { id } of design.screens) {
     b.placed = [];
+    b.fixture = contentAt(design, id, profile);
     const start = { screen: id, chain: [], list: null, times: 1, address: '', props: new Map(), depth: 0 };
     for (const el of parseMarkup(design.html[id] ?? '').children) visit(b, el, { ...start, given: new Map() });
   }

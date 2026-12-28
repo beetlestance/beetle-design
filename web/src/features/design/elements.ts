@@ -1,6 +1,7 @@
 /* A version's markup by element, for naming what a comment is pinned to or a change touched. Parsed
    on demand in the browser and never put on the page. */
 import type { Anchor } from '../../../frame/protocol.js';
+import { flatPath } from '@beetle-design/contracts/folders';
 import { drawnAt } from './drawn.js';
 import { parseMarkup } from './markup.js';
 import type { Design } from './model.js';
@@ -8,7 +9,9 @@ import type { Design } from './model.js';
 const parsed = new WeakMap<Design, Map<string, ParentNode | undefined>>();
 
 function sourceOf(design: Design, file: string): string | undefined {
-  const [folder, name = ''] = file.replace(/\.html$/, '').split('/');
+  const [folder, name = ''] = flatPath(file)
+    .replace(/\.html$/, '')
+    .split('/');
   const files = folder === 'components' ? design.components : design.html;
   return Object.hasOwn(files, name) ? files[name] : undefined;
 }

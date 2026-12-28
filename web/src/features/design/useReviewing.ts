@@ -158,7 +158,7 @@ function pinOf(design: ReadyWorkspace['design'], profile: string, { comment, spo
   const element = { file, id, fx, fy };
   const said = onPart(partName(design, element, comment.look.profile, spot.screen), id);
   if (!row) return { ...element, on: said };
-  const listed = noRow ? undefined : listedAt(design, element, { screen: spot.screen, profile });
+  const listed = noRow ? undefined : listedAt(design, element, { screen: spot.screen, state: spot.state, profile });
   const index = rowIn(listed, row, profile === comment.look.profile);
   return listed && index !== undefined ? { ...element, row: index, on: onRowSaid(said, listed, index + 1) } : undefined;
 }
@@ -227,7 +227,12 @@ function onComponentSaid({ component }: Looked, file: string) {
 
 /** The element pressed as a comment keeps it, with its row when it is in a list. */
 function elementOf(design: ReadyWorkspace['design'], at: Looked, { file, id, fx, fy, row }: Hit) {
-  return withRow(design, { file, id, fx, fy }, { screen: at.screen.id, profile: at.look.profile.id }, row);
+  return withRow(
+    design,
+    { file, id, fx, fy },
+    { screen: at.screen.id, state: at.state.id, profile: at.look.profile.id },
+    row,
+  );
 }
 
 /** The new comment as it is sent: where it is pinned, what was on view and the move it is about. */

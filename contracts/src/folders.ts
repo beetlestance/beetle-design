@@ -50,6 +50,15 @@ function placeOf(path: string, language: string | undefined): string | undefined
   return data ? dataOf(data[1] as string, data[2] as string) : undefined;
 }
 
+/** The file of the flat design that shows what a file holds; the path itself for one read as it is. */
+export function flatPath(path: string): string {
+  const component = COMPONENT.exec(path) ?? LAYOUT.exec(path);
+  if (component) return `components/${component[1]}`;
+  const words = LOCALE.exec(path)?.[2];
+  const screen = /^screens\/([^/]+)\//.exec(path)?.[1] ?? (words === 'common' ? undefined : words);
+  return screen === undefined ? path : `screens/${screen}.html`;
+}
+
 interface Folded {
   source: Files;
   /** By flat path, the file it was read from. */
@@ -163,6 +172,10 @@ function over(under: Json, top: Json): Json {
   return out;
 }
 
+/** The later over the earlier. */
+export const mergeContent = (layers: readonly unknown[]): Json =>
+  layers.reduce<Json>((under, top) => (isObject(top) ? over(under, top) : under), {});
+
 /** The files a screen's content is read from in a profile, the later over the earlier. */
 export function contentFiles(flat: Files, screen: string, profile: string, data: readonly string[] = []): string[] {
   const own = `fixtures/${profile}.json`;
@@ -180,7 +193,7 @@ export function contentOf(
 ): unknown {
   const paths = contentFiles(flat, screen, profile, data);
   if (paths.length === 1) return read(paths[0] as string) ?? undefined;
-  return paths.map(read).reduce<Json>((under, top) => (isObject(top) ? over(under, top) : under), {});
+  return mergeContent(paths.map(read));
 }
 
 /** Whether a content file is read by this screen: another folder's layers are not. */

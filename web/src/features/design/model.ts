@@ -3,13 +3,17 @@
 import {
   checkDesignFile,
   checkDesignFlows,
+  checkDesignScreenStates,
   checkDesignStates,
   checkDesignTokens,
   type Check,
   type DesignFile,
   type DesignFilesResponse,
+  type DesignStates,
   type DesignTokens,
 } from '@beetle-design/contracts';
+import { flatOf } from '@beetle-design/contracts/folders';
+import { contentAt, foldersOf, htmlOf, isLayer, triedOn, type Folders } from './folders.js';
 import type { Condition, LoadPayload } from '../../../frame/protocol.js';
 
 export interface StateDef {
@@ -64,6 +68,8 @@ export interface Design {
   components: Record<string, string>;
   html: Record<string, string>;
   fixtures: Record<string, Record<string, unknown>>;
+  /** Of the screens kept as folders. */
+  folders?: Folders;
   flows: Flow[];
   actors: Actor[];
 }
@@ -80,7 +86,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const asObject: Check<Record<string, unknown>> = (value) =>
   isRecord(value) ? { ok: true, value } : { ok: false, errors: ['/ must be an object'] };
 
-type Files = Map<string, string>;
+type Files = ReadonlyMap<string, string>;
 
 /** A JSON file's checked value; a problem is recorded and undefined answered. */
 function read<T>(files: Files, path: string, check: Check<T>, problems: FileProblem[]): T | undefined {
@@ -115,7 +121,7 @@ export function titleOf(id: string): string {
 
 export const stateName = (id: string) => id.replaceAll('-', ' ');
 
-function screensOf(states: NonNullable<ReturnType<typeof readStates>>): ScreenDef[] {
+function screensOf(states: DesignStates): ScreenDef[] {
   const screens = Object.entries(states.screens).map(([id, screen]) => ({
     id,
     title: titleOf(id),
@@ -142,7 +148,16 @@ function together(screens: ScreenDef[]): ScreenDef[] {
     .map(({ screen }) => screen);
 }
 
-const readStates = (files: Files, problems: FileProblem[]) => read(files, 'states.json', checkDesignStates, problems);
+/** states.json, and those of the screens kept as folders, each checked as it was written. */
+function readStates(source: Files, files: Files, problems: FileProblem[]) {
+  if (files === source) return read(files, 'states.json', checkDesignStates, problems);
+  const known = problems.length;
+  if (source.has('states.json')) read(source, 'states.json', checkDesignStates, problems);
+  for (const path of source.keys())
+    if (/^screens\/[^/]+\/states\.json$/.test(path)) read(source, path, checkDesignScreenStates, problems);
+  // Made from what was just checked.
+  return problems.length > known ? undefined : (JSON.parse(files.get('states.json') ?? '{}') as DesignStates);
+}
 
 const tokensOf = (tokens: DesignTokens): LoadPayload['tokens'] => ({
   all: tokens.all as Record<string, string>,
@@ -150,7 +165,7 @@ const tokensOf = (tokens: DesignTokens): LoadPayload['tokens'] => ({
 });
 
 function fixturesOf(files: Files, problems: FileProblem[]): Design['fixtures'] {
-  const names = Object.keys(folder(files, 'fixtures/', '.json'));
+  const names = Object.keys(folder(files, 'fixtures/', '.json')).filter((n) => !isLayer(`fixtures/${n}`));
   return Object.fromEntries(
     names.flatMap((name) => {
       const value = read(files, `fixtures/${name}.json`, asObject, problems);
@@ -169,14 +184,16 @@ function waysOf(files: Files, problems: FileProblem[]): Pick<Design, 'flows' | '
 }
 
 export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
-  const files: Files = new Map(answer.files.map((f) => [f.path, f.text]));
+  const source: Files = new Map(answer.files.map((f) => [f.path, f.text]));
+  const files = flatOf(source);
   const problems: FileProblem[] = [];
   const file = read(files, 'design.json', checkDesignFile, problems);
   const tokens = read(files, 'tokens.json', checkDesignTokens, problems);
-  const states = readStates(files, problems);
+  const states = readStates(source, files, problems);
   const schema = read(files, 'content.schema.json', asObject, problems);
   const fixtures = fixturesOf(files, problems);
   const screens = states ? screensOf(states) : [];
+  const folders = foldersOf(source, files, screens, problems);
   if (states && screens.length === 0) problems.push({ file: 'states.json', message: 'It lists no screen.' });
   if (!file || !tokens || !schema || problems.length > 0) return { ok: false, problems };
   const design: Design = {
@@ -190,6 +207,7 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
     components: folder(files, 'components/', '.html'),
     html: folder(files, 'screens/', '.html'),
     fixtures,
+    ...(folders && { folders }),
     ...waysOf(files, problems),
   };
   return { ok: true, design };
@@ -239,9 +257,11 @@ export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: fa
 export function drawingOf(design: Design, look: Look): Drawing {
   const { screen, state, profile, skin, run = false, pin = false, conditions } = look;
   const inspecting = look.inspect ? { inspect: true } : {};
-  const html = design.html[screen.id];
+  const html = htmlOf(design, screen.id, state.id);
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
-  const fixture = look.fixture ?? design.fixtures[profile];
+  const fixture = look.fixture
+    ? triedOn(design, screen.id, state.id, look.fixture)
+    : contentAt(design, screen.id, profile, state.id);
   if (!fixture) return { ok: false, reason: `fixtures/${profile}.json does not exist` };
   return {
     ok: true,

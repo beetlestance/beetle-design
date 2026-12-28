@@ -1,6 +1,7 @@
 /* What Compare lists: the elements and files the installation says differ, with what differs read
    from the two versions' files, and which screen and state show each. */
 import type { DesignChangesResponse } from '@beetle-design/contracts';
+import { flatPath } from '@beetle-design/contracts/folders';
 import { answersTo } from '../../../frame/address.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { elementIn, tagOf } from './elements.js';
@@ -99,8 +100,11 @@ function placedBy(design: Design, screen: string): Set<string> {
 
 const uses = (design: Design, screen: string, component: string) => placedBy(design, screen).has(component);
 
-/** `screens/inbox.html` as its folder and name. */
-const partsOf = (file: string) => file.replace(/\.html$/, '').split('/');
+/** `screens/inbox.html`, or a file of that screen's folder, as `screens` and the name. */
+const partsOf = (file: string) =>
+  flatPath(file)
+    .replace(/\.html$/, '')
+    .split('/');
 
 /** Whether a change can show on a screen: all can but another screen's own, and a component that
     neither version places on it. */
@@ -126,6 +130,13 @@ function within(el: Element, screenPath: string, open: string): boolean {
   return false;
 }
 
+/** In a screen kept as a folder, the first state that shows the element changed. */
+function firstShowing(item: ChangeItem | undefined, design: Design, { id, states }: ScreenDef) {
+  if (!item?.anchor || !item.file?.startsWith('screens/')) return undefined;
+  const first = design.folders?.shown[id]?.[item.anchor.id];
+  return states.find((s) => s.id === first);
+}
+
 /** For a change in the files, the state that opens what holds the element; else the one in the link
     (`asked`), or the screen's default. */
 export function stateOf(
@@ -137,6 +148,8 @@ export function stateOf(
   const el = item?.kind === 'Element' && item.anchor ? elementIn(design, item.anchor) : undefined;
   const named = item && item.kind !== 'Looks' ? undefined : screen.states.find((s) => s.id === asked);
   if (named) return named;
-  const open = screen.states.find((s) => s.open !== null && el && within(el, `screens/${screen.id}.html`, s.open));
+  const open =
+    firstShowing(item, design, screen) ??
+    screen.states.find((s) => s.open !== null && el && within(el, `screens/${screen.id}.html`, s.open));
   return open ?? screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
 }

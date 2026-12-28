@@ -24,7 +24,8 @@ function available(base: Base) {
   const raw = base.raw.deref();
   if (raw) return { markup: false, texts: new Map(raw.files.map((f) => [f.sha256, f.text])) };
   const design = base.parsed.deref();
-  if (!design) return;
+  // The pages of a design kept as folders are made of its files, which are not kept.
+  if (!design || design.folders) return;
   const texts = new Map<string, string>();
   for (const [hash, path] of base.markup) {
     const group = path.startsWith('components/') ? design.components : design.html;

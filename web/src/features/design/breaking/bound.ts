@@ -64,9 +64,16 @@ function anchorAt({ file, use }: Writing, screenPath: string, id: string): Ancho
 
 /** The state an element is looked at in: the one that opens it, else, when `data-when` leaves out
     the one so far, the first it names. */
-function stateAt(el: Element, address: string | undefined, screen: ScreenDef, at: StateDef): StateDef {
+function stateAt(
+  el: Element,
+  address: string | undefined,
+  { screen, shown }: { screen: ScreenDef; shown: Record<string, string> | undefined },
+  at: StateDef,
+): StateDef {
   const id = el.getAttribute('data-id');
-  const opened = screen.states.find((s) => s.open !== null && (s.open === address || s.open === id));
+  const opened =
+    screen.states.find((s) => s.open !== null && (s.open === address || s.open === id)) ??
+    screen.states.find((s) => s.id === shown?.[address ?? '']);
   const named = statesNamed(el.getAttribute('data-when') ?? '');
   const state = opened ?? at;
   if (!named || named.includes(state.id)) return state;
@@ -113,6 +120,8 @@ function fedBy(use: Element, at: Writing): Map<string, Fed> {
 export function boundOn(design: Design, screen: ScreenDef): Bound[] {
   const plain = screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
   const screenPath = `screens/${screen.id}.html`;
+  // In a folder the first state that shows an element, where it writes it in a part.
+  const shown = design.folders?.shown[screen.id];
   const out: Bound[] = [];
   const place = (use: Element, at: Place) => {
     const name = use.getAttribute('name') ?? '';
@@ -123,7 +132,8 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     const id = use.getAttribute('data-id');
     const address = at.use === null || id === null ? null : `${at.use}${id}`;
     // A state may open the use itself: everything its component draws.
-    const state = screen.states.find((s) => address !== null && s.open === address) ?? at.state;
+    const state =
+      screen.states.find((s) => address !== null && (s.open === address || s.id === shown?.[address])) ?? at.state;
     const path = address === null ? null : `${address}/`;
     const kind = use.getAttribute('kind');
     const inside = { file: `components/${name}.html`, use: path, chain, state, kind, depth: at.depth + 1 };
@@ -151,7 +161,7 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     const anchor = id === null ? undefined : anchorAt(at, screenPath, id);
     const here = {
       ...at,
-      state: stateAt(el, anchor?.id, screen, at.state),
+      state: stateAt(el, anchor?.id, { screen, shown }, at.state),
       at: anchor ? [anchor, ...at.at] : at.at,
     };
     const each = el.getAttribute('data-each');

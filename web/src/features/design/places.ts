@@ -84,7 +84,11 @@ function onRow(design: Design, placed: Placed): Placed {
   const { spot, comment, moved, lacks } = placed;
   const { row } = spot.element;
   if (!row || moved || lacks) return placed;
-  const listed = listedAt(design, spot.element, { screen: spot.screen, profile: comment.look.profile });
+  const listed = listedAt(design, spot.element, {
+    screen: spot.screen,
+    state: spot.state,
+    profile: comment.look.profile,
+  });
   const index = rowIn(listed, row, true);
   if (index === undefined) return { ...placed, moved: true, noRow: true };
   const element = { ...spot.element, row: { ...row, number: index + 1 } };

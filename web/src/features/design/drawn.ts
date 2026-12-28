@@ -22,7 +22,9 @@ export function drawnScreen(design: Design, screen: string): Element {
   let root = cache.get(screen);
   if (!root) {
     root = parseMarkup(design.html[screen] ?? '');
-    const source = { components: design.components, screenPath: `screens/${screen}.html` };
+    // Every part of a folder's states together, which are never drawn so.
+    const most = design.folders?.pages[screen] ? { most: Infinity } : {};
+    const source = { components: design.components, screenPath: `screens/${screen}.html`, ...most };
     expand({ ...source, parse: parseComponent, lenient: true }, root);
     cache.set(screen, root);
   }

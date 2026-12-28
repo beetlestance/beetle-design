@@ -7,6 +7,7 @@ import { chainOf, FILE, ROOT } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
+import { contentAt, contentOfAll } from './folders.js';
 import type { Design } from './model.js';
 
 const SHORT = 32;
@@ -204,8 +205,10 @@ function nameOf(source: Source, el: Element): string | undefined {
   return own && `${own.slice(0, SHORT - 1).trimEnd()}…`;
 }
 
-const fixtureOf = (design: Design, profile: string | undefined) =>
-  design.fixtures[profile ?? ''] ?? design.fixtures[design.file.profiles[0]?.id ?? ''] ?? {};
+function fixtureOf(design: Design, profile: string | undefined, screen: string | undefined) {
+  const at = (name: string) => (screen === undefined ? contentOfAll(design, name) : contentAt(design, screen, name));
+  return at(profile ?? '') ?? at(design.file.profiles[0]?.id ?? '') ?? {};
+}
 
 /** A part, and, when it is one seen on a page, which of its copies there. */
 type Named = Anchor & { copy?: number };
@@ -231,7 +234,7 @@ export function partName(design: Design, anchor: Named, profile?: string, screen
   const el = elementIn(design, anchor);
   if (!el) return undefined;
   const kind = kindOf(el, anchor);
-  const source = { design, fixture: fixtureOf(design, profile) };
+  const source = { design, fixture: fixtureOf(design, profile, screen) };
   const names = new Set(drawnOf(design, anchor, el, screen).map((drawn) => nameOf(source, drawn)));
   const name = names.size === 1 ? [...names][0] : keyWord(el);
   // "text" alone says nothing.

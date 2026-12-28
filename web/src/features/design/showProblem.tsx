@@ -16,6 +16,7 @@ import type { StyleProblem } from './stylesInUse/problems.js';
 import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
 import { LivePicture, SavedPicture } from './LivePicture.js';
+import { contentOfAll } from './folders.js';
 import { drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
@@ -87,7 +88,7 @@ function showUnused({ workspace, params }: At, component: string): Shown {
     state: staged.state,
     profile,
     skin: design.file.skins[0]?.id ?? '',
-    fixture: design.fixtures[profile],
+    fixture: contentOfAll(design, profile),
   });
   // A board of the picture's own size, so the component shows at its real size.
   const board = { ...widest, width: 548, height: 342 };
@@ -145,7 +146,10 @@ function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown 
     picture: (
       <LivePicture
         key={spot.id}
-        drawing={drawingOf(alone, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+        drawing={drawingOf(alone, {
+          ...{ screen, state, profile, skin: design.file.skins[0]?.id ?? '' },
+          fixture: contentOfAll(design, profile),
+        })}
         viewport={widest}
         anchor={{ file: `screens/${PART_PAGE}.html`, id: `${PART_USE}/${spot.id}` }}
         title={`${title} alone, with the part marked`}
