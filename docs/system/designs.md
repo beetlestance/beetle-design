@@ -704,6 +704,8 @@ query parameters plus the request schema from `contracts/`.
 connection, every tool's HTTP operation and an example of each editing operation, written from
 the tool list, `operations.json` and the schemas built into the backend, with the installation's
 origin.
+It has agents make a new design [in folders](design-structure.md), with a small whole design as
+the example (`skill-folders.ts`), edit a flat one as it is, and move a screen only when asked.
 
 ## Handoff
 

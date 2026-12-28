@@ -10,6 +10,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   A state says which parts it shows and what data differs, and only that is put on the page.
   [How a design is laid out](docs/system/design-structure.md) shows it all. Designs written as before
   work and look as they did, and a design can move one screen at a time.
+- Agents make new designs in this layout: the skill explains it with a small complete design, and says how to
+  move an older design one screen at a time.
 - `data-vars` gives styles sample numbers from the content, such as a card's position.
 - The `beetle-design` command sends and writes a design's `.webp` and `.png` files.
 

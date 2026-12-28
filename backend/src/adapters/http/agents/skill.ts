@@ -1,6 +1,7 @@
 /* SKILL.md (the Agent Skills format) for agents, written from the tool list, operations.json and
    the request schemas, all built into the backend; only the installation's addresses are filled in. */
 import { prototypeGuide } from './skill-play.js';
+import { foldersGuide } from './skill-folders.js';
 import { rowsGuide } from './skill-rows.js';
 import { contentKinds, designOperationsRequestSchema, type DesignOperationsRequest } from '@beetle-design/contracts';
 import { accessOf, agentTools, routeOf, type AgentTool } from './tools.js';
@@ -56,42 +57,13 @@ function row(tool: AgentTool): string {
   return `| \`${tool.name}\` | ${calls} | ${takes.filter(Boolean).join('; ')} | ${needs} | ${tool.description} |`;
 }
 
-const creatingGuide = `## Creating a design
-
-\`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1. The smallest set:
-
-- \`design.json\`: name, entry screen, skins, viewports and content profiles.
-- \`tokens.json\`: values per skin and for all skins; \`color.bg\` is \`var(--color-bg)\` in styles.
-- \`states.json\`: for each screen, the profiles it claims and its states, and optionally \`group\`, the heading the
-  screen is listed under (\`{ "setJson": { "file": "states.json", "pointer": "/screens/inbox/group", "value": "Account" } }\`).
-- \`content.schema.json\` and \`fixtures/<profile>.json\` for each profile: the text, bound with \`data-k\`.
-- \`styles/<name>.css\`, using tokens only, and \`screens/<id>.html\`, without scripts, forms or links.
-- \`components/<name>.html\` for the parts screens share ([Components](#components)).
-- Icons are one component, \`components/icon.html\`: mark each icon's shapes \`data-kind="back"\`, and
-  \`<bd-use name="icon" kind="back">\` puts only those on the page (any component may do this; hide nothing by CSS). A picture or sample drawing is a component with
-  \`<template data-piece="artwork">\`.
-
-Read the installation's sample, project \`_design\`, for a complete example when it is there
-(\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
-\`problems\`. With the files in a folder, \`beetle-design design create FOLDER --project PROJECT\` sends them as they are, and
-\`beetle-design design put styles/fonts.css FILE\` puts one in place later. Over MCP a request is at most 1 MiB (6 MiB over
-HTTP): start small and add screens with \`edit_design\`.
-
-A project can hold a design and screenshots of its implementation. They pair by id only, and nobody can pair or correct
-one by hand: name each screenshot's case \`<screen>.<state>\` and use the design's skin and viewport ids. State
-\`menu-open\` of screen \`inbox\`, in skin \`dark\` and viewport \`phone\`, is case \`inbox.menu-open\` with skin \`dark\` and
-viewport \`phone\` in \`manifest.json\`. A case named otherwise shows as not in the design: fix its name and upload
-again. Upload them with \`beetle-design push FOLDER_OR_ZIP --project PROJECT --design v3\`, where v3 is the named version
-they were built from. Comments and decisions stay with their side.
-`;
-
 const componentsGuide = `## Components
 
 A reusable part, such as a button, bar, icon, menu or field, is a component: screens say where it goes and what it reads.
 A screen is then a few lines, and a change to the part is one file.
 A picture or sample drawing is no component: write \`<template data-piece>\` and it is not listed as one.
 Structure belongs to a component, data does not: a row, cell or card is a component with named places such as \`icon\`,
-\`title\`, \`description\` and \`action\`, rows come from the fixture with \`data-each\`, and a screen holds layout, uses and data.
+\`title\`, \`description\` and \`action\`, rows come from the content with \`data-each\`, and a screen holds layout, uses and data.
 Checks warns of a control written by hand, rows written out one by one and a block written three times. Small ones (buttons, chips, icons) share a page: \`<template data-sheet="Controls">\`.
 
 \`\`\`html
@@ -125,7 +97,8 @@ ${rowsGuide}- Inside a component, write \`id\` and \`aria-labelledby\`, \`aria-d
   \`data-id\` gets one on saving. Markup in the screen, and in a slot, keeps its own id.
 - Edits change files, not addresses: to change a part for every screen that uses it, edit \`components/menu.html\` by id;
   for one use only, edit the \`bd-use\` or the content it reads. An edit aimed at an address is refused and says which.
-- \`data-when="state:loading failed"\` shows an element only in those states of the screen, so no CSS needs a state's id.
+- \`data-when="state:loading failed"\` shows an element only in those states: in a shared component or a flat screen. In a
+  screen's folder the state's \`show\` says it.
 
 ## Motions
 
@@ -135,7 +108,7 @@ Write a motion once, in \`styles/motion.css\`, and use it by name in \`styles/\`
 \`\`\`css
 /* styles/motion.css */
 @keyframes menu-in { from { opacity: 0; } }
-/* components/menu.html, in <style> */
+/* components/overlays/menu.html, in <style> */
 .menu[data-open] { animation: menu-in var(--motion-fast) var(--motion-ease); }
 \`\`\`
 
@@ -144,7 +117,7 @@ Declare \`motion.fast\` and \`motion.ease\` (or your own names) in \`tokens.json
 lists the motions and where each is used.
 `;
 
-const creating = `${creatingGuide}
+const creating = `${foldersGuide}
 ${componentsGuide}
 ${prototypeGuide}`;
 
@@ -200,14 +173,14 @@ Build from the bottom up:
 1. Tokens first: colours, type, spacing, radii and motion speeds. No raw values.
 2. Then [components](#components): reusable parts (a button, bar, icon, menu or field), never a whole screen, a page
    frame, a panel used once or a picture. Search the outline before making one. Near copies are kinds of one component
-   (\`kind="quiet"\` on \`bd-use\`), not copies. Icons are one component, \`components/icon.html\`, each icon a kind;
+   (\`kind="quiet"\` on \`bd-use\`), not copies. Icons are one component, each icon a kind;
    people see them on the Stylesheet's Icons page, not in Components.
 3. Small components name a shared sheet, \`<template data-sheet="Controls">\` (Controls, Fields, Menus, Bars, Rows,
    Dialogs), so people review them together, as in a Figma library; pictures are \`data-piece="artwork"\` and show on the
    Stylesheet's Artwork page.
 4. Screens hold layout and \`bd-use\` lines. Give each page of the product one screen: its tabs, dialogs, menus, empty
-   and error looks are states of it (at most 200), by \`data-when\` and \`data-mark-*\`. What can show on any page goes
-   in one Common screen.
+   and error looks are states of it (at most 200), each [a record](#a-state-is-a-record) of what it shows and reads.
+   What can show on any page goes in one Common screen.
 
 Edit live:
 
@@ -368,7 +341,7 @@ is: every edit for a direction carries its id.
    \`base\`. A direction has its own head. \`read_element\`, \`search_design\`, \`read_changes\` and the screen locks take
    \`direction\` too; in the command it is \`--direction\`, over HTTP \`?direction=\`.
 4. Change the files the idea needs and no others. A direction keeps what it changed over the version it started from; if
-   the design later changes the same file, it cannot be used. A person may pick screen by screen, so keep a screen's change in its own HTML where you can.
+   the design later changes the same file, it cannot be used. A person may pick screen by screen, so keep a screen's change in its own files where you can.
 5. Do not \`name_version\`, approve or decide: a direction has none of those. Tell the person the directions are ready.
 
 Choosing (one direction, or one for each screen; it makes the design's next version) and removing one are the project Admin's, signed in to the
