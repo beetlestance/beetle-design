@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.91.1
+
+- Checks opens every state of a large screen kept as a folder. With more than a hundred states it ran out of
+  memory, said "Could not open" and retried without end.
+
 ## 0.91.0
 
 - **Screens as folders.** A screen can be a folder of small files: an `index.html`, its views and dialogs,

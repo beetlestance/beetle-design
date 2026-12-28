@@ -110,11 +110,19 @@ export function triedOn(design: Design, screen: string, state: string, fixture: 
   return own.length > 0 ? mergedOf(design, own, fixture) : fixture;
 }
 
-/** Every different content a screen's states read in a profile. */
-export function contentsAt(design: Design, screen: string, profile: string): (Content | undefined)[] {
-  const pages = design.folders?.pages[screen];
-  if (!pages) return [design.fixtures[profile]];
-  return [...new Set(Object.keys(pages).map((state) => contentAt(design, screen, profile, state)))];
+/** All a screen's states read in a profile, each file once: together, and by where it is kept, shared
+    with other screens or the screen's own. A copy per state would not fit in the worker's browser. */
+export function contentsOf(design: Design, screen: string, profile: string) {
+  const pages = Object.values(design.folders?.pages[screen] ?? {});
+  if (pages.length === 0) return { all: design.fixtures[profile], shared: [design.fixtures[profile]], own: [] };
+  const names = [...new Set(pages.flatMap((page) => page.content[profile] ?? []))];
+  const mine = (name: string) => name.startsWith(`fixtures/${screen}~`);
+  const read = (name: string) => mergedOf(design, [name]);
+  return {
+    all: mergedOf(design, names),
+    shared: names.filter((name) => !mine(name)).map(read),
+    own: names.filter(mine).map((name) => [name, read(name)]),
+  };
 }
 
 /** Content for a part seen by itself, on no screen: everything the screens read, what holds in every
