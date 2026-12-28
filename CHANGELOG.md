@@ -3,8 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.90.0
 
+- **Views slide** like pages: Review, Matrix, Checks and Home move left or right in the order of their
+  tabs, while the bars and panels stay and glide to their new size. The right panel's tabs do the same.
+- A view you go back to is still there: nothing is loaded again and it is scrolled where you left it.
+- **Compare** moves between its ways: the boards grow, shrink and slide from where they stood instead of
+  being loaded again.
 - **Show labels** moves the bars, on and off: each grows or shrinks to its new size, its icons go to
   their new places, and the strip of names slides out from under it and back. The bottom bar moves the
   same way when Compare's ways open and close in it.

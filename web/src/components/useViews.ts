@@ -3,7 +3,7 @@
 import { useDeferredValue, useLayoutEffect, useRef, useState, type Context, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, type Location } from 'react-router-dom';
-import { CAP, drawn } from './drawn.js';
+import { CAP, CAP_IN_PLACE, drawn } from './drawn.js';
 import { glide, pageColour, type Swap } from './glide.js';
 
 interface Layer {
@@ -25,8 +25,10 @@ const put = (layers: readonly Layer[], layer: Layer): readonly Layer[] => {
   return layers[at]?.location === layer.location ? layers : layers.with(at, layer);
 };
 
+const capOf = (way: number) => (way === 0 ? CAP_IN_PLACE : CAP);
+
 /** Watches the new view until it has drawn. */
-function useArrival(element: HTMLElement | null, arrived: () => void) {
+function useArrival(element: HTMLElement | null, cap: number, arrived: () => void) {
   const done = useRef(arrived);
   useLayoutEffect(() => {
     done.current = arrived;
@@ -38,12 +40,12 @@ function useArrival(element: HTMLElement | null, arrived: () => void) {
     // Two frames first: effects, and what measures itself, draw after the view does.
     let wait = 2;
     const look = () => {
-      if (wait-- <= 0 && (drawn(element) || performance.now() - asked > CAP)) return done.current();
+      if (wait-- <= 0 && (drawn(element) || performance.now() - asked > cap)) return done.current();
       frame = requestAnimationFrame(look);
     };
     frame = requestAnimationFrame(look);
     return () => cancelAnimationFrame(frame);
-  }, [element]);
+  }, [element, cap]);
 }
 
 /** Focus on a control of the old view goes to the same control of the new one; a tab's, to the
@@ -136,14 +138,15 @@ export function useViews({ id, holds = always, order = never, keeps = none }: He
   const swap = useRef<Swap>(undefined);
   useGround(elements, from, same);
 
-  useArrival(coming ? under : null, () => {
+  const way = wayOf(order, from, key);
+  useArrival(coming ? under : null, capOf(way), () => {
     const old = elements.get(from);
     if (!old || !under) return;
     // One that has not drawn by now is not kept: what it waits for would not be heard.
     const stays = drawn(old) && keeps(from, key);
     swap.current?.stop();
     keepFocus(under);
-    const move = glide(old, under, wayOf(order, from, key));
+    const move = glide(old, under, way);
     swap.current = move;
     setViews((now) =>
       arrive(now, { id: key, location }, (one) => (one === from ? stays : keeps(one, key)), move && from),

@@ -2,7 +2,7 @@
    width; beside each other, the screenshot alone, under a handle, or one fading over the other.
    Without a screenshot the design stays, and what is missing is said beside it. A picture that stands
    by itself takes comments; two laid over each other take none. */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Anchor, Hit, Rect } from '../../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, type Marks } from '../../design/FrameMarks.js';
 import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
@@ -11,6 +11,7 @@ import { SwipeHandle } from '../compare/SwipeHandle.js';
 import type { Picture } from '../model.js';
 import type { DesignSide } from './useAgainst.js';
 import type { WithDesign } from './useWithDesign.js';
+import { useBoardMoves } from '../../../components/boardMoves.js';
 import { Message } from '../../../components/Message.js';
 
 /** Commenting on the design's page. */
@@ -104,20 +105,32 @@ const Shot = ({ drawn, takes = false }: { drawn: Drawn; takes?: boolean }) => (
   </div>
 );
 
-/** The design left of the handle, the screenshot right of it: the same swipe as between two versions. */
-function Swipe({ drawn, handle }: { drawn: Drawn; handle: WithDesign['handle'] }) {
+/** The screenshot over the design, right of the handle or see-through. */
+function Over({ drawn, comparing }: { drawn: Drawn; comparing: WithDesign }) {
+  const { mode, opacity, handle } = comparing;
+  const swiping = mode === 'swipe';
   return (
-    <div className="dz-fw cmp-swipe" data-w={drawn.width} style={sizeOf(drawn)} {...handle.pointer}>
-      <Page drawn={drawn} inert />
-      <div className="sd-over" style={{ clipPath: `inset(0 0 0 ${handle.at}%)` }}>
+    <>
+      <div
+        className="sd-over"
+        data-over="shot"
+        style={swiping ? { clipPath: `inset(0 0 0 ${handle.at}%)` } : { opacity }}
+      >
         <Shot drawn={drawn} />
       </div>
-      <SwipeHandle handle={handle} left="Design" right="Implementation" />
-    </div>
+      {swiping && <SwipeHandle handle={handle} left="Design" right="Implementation" />}
+    </>
   );
 }
 
-export function AgainstStage(props: {
+/** Nothing to swipe or fade without a screenshot: every mode then shows the design and, beside it,
+    what is missing, so that neither hides the other. */
+const wayOf = ({ picture }: Drawn, { mode }: WithDesign) => {
+  if (mode === 'beside' || !picture) return 'pair';
+  return mode === 'alone' ? 'alone' : 'over';
+};
+
+interface StageProps {
   drawn: Drawn;
   comparing: WithDesign;
   designCaption: ReactNode;
@@ -126,66 +139,67 @@ export function AgainstStage(props: {
   look: string;
   /** In the screenshot's place when there is none. */
   missing: ReactNode;
-}) {
-  const { drawn, comparing, designCaption, implementationCaption, look, missing } = props;
-  const { mode, opacity } = comparing;
+}
+
+const figureOf = (way: string) => (way === 'pair' ? 'dz-fig' : 'dz-fig sd-one');
+
+/** The design, with the screenshot over it when the two are laid over each other. */
+function DesignFigure({ way, ...props }: StageProps & { way: string }) {
+  const { drawn, comparing, designCaption, implementationCaption } = props;
   const size = sizeOf(drawn);
-  const key = `${drawn.side.version.id} ${drawn.side.look?.screen.id ?? ''}`;
-  // Nothing to swipe or fade without a screenshot: every mode then shows the design and, beside it,
-  // what is missing, so that neither hides the other.
-  if (mode === 'beside' || !drawn.picture)
-    return (
-      <div className="sd-pairs">
-        <figure className="dz-fig" style={{ width: size.width }}>
-          <figcaption>{designCaption}</figcaption>
-          <div className="dz-fw" data-w={drawn.width} style={size}>
-            <Page key={key} drawn={drawn} />
-          </div>
-        </figure>
-        <figure className="dz-fig" style={{ width: size.width }}>
-          <figcaption>
-            {implementationCaption}
-            {/* All or nothing: cut short, the combination would say less than the dock does. */}
-            <span className="sd-look">
-              <span className="dz-live">{look}</span>
-            </span>
-          </figcaption>
-          <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} data-w={drawn.width} style={size}>
-            {drawn.picture ? <Shot drawn={drawn} takes /> : missing}
-          </div>
-        </figure>
-      </div>
-    );
-  if (mode === 'alone')
-    return (
-      <figure className="dz-fig sd-one" style={{ width: size.width }}>
-        <figcaption>
-          {implementationCaption}
-          <span className="sd-look">
-            <span className="dz-live">{look}</span>
-          </span>
-        </figcaption>
-        <div className="dz-fw" data-w={drawn.width} style={size}>
-          <Shot drawn={drawn} takes />
-        </div>
-      </figure>
-    );
+  const over = way === 'over';
+  const swiping = over && comparing.mode === 'swipe';
   return (
-    <figure className="dz-fig sd-one" style={{ width: size.width }}>
+    <figure className={figureOf(way)} style={{ width: size.width, display: way === 'alone' ? 'none' : undefined }}>
       <figcaption>
         {designCaption}
-        <span className="sd-right">{implementationCaption}</span>
+        {over && <span className="sd-right">{implementationCaption}</span>}
       </figcaption>
-      {mode === 'swipe' ? (
-        <Swipe key={key} drawn={drawn} handle={comparing.handle} />
-      ) : (
-        <div className="dz-fw" data-w={drawn.width} style={size}>
-          <Page key={key} drawn={drawn} inert />
-          <div className="sd-over" style={{ opacity }}>
-            <Shot drawn={drawn} />
-          </div>
-        </div>
-      )}
+      <div
+        className={swiping ? 'dz-fw cmp-swipe' : 'dz-fw'}
+        data-board="design"
+        data-w={drawn.width}
+        style={size}
+        {...(swiping ? comparing.handle.pointer : {})}
+      >
+        <Page
+          key={`${drawn.side.version.id} ${drawn.side.look?.screen.id ?? ''}`}
+          drawn={drawn}
+          inert={way !== 'pair'}
+        />
+        {over && <Over {...{ drawn, comparing }} />}
+      </div>
     </figure>
+  );
+}
+
+function ShotFigure({ way, drawn, implementationCaption, look, missing }: StageProps & { way: string }) {
+  const size = sizeOf(drawn);
+  return (
+    <figure className={figureOf(way)} style={{ width: size.width }}>
+      <figcaption>
+        {implementationCaption}
+        {/* All or nothing: cut short, the combination would say less than the dock does. */}
+        <span className="sd-look">
+          <span className="dz-live">{look}</span>
+        </span>
+      </figcaption>
+      <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} data-board="shot" data-w={drawn.width} style={size}>
+        {drawn.picture ? <Shot drawn={drawn} takes /> : missing}
+      </div>
+    </figure>
+  );
+}
+
+/** The design's page stays the same page however the two stand: it is not loaded again. */
+export function AgainstStage(props: StageProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const way = wayOf(props.drawn, props.comparing);
+  useBoardMoves(stage, way);
+  return (
+    <div ref={stage} className={way === 'pair' ? 'sd-pairs' : 'sd-pairs is-one'}>
+      <DesignFigure {...props} way={way} />
+      {way !== 'over' && <ShotFigure {...props} way={way} />}
+    </div>
   );
 }

@@ -114,6 +114,9 @@ button.dz-back {
     /* Room to scroll the lower page clear of the dock. */
     padding-bottom: 84px;
   }
+  .sd-pairs.is-one {
+    padding-bottom: 0;
+  }
 }
 .sd-cap {
   display: inline-flex;

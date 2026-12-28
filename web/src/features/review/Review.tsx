@@ -124,13 +124,19 @@ function useOpen(params: URLSearchParams) {
   };
 }
 
-const viewOf = ({ search }: Location) => screenOf(new URLSearchParams(search).get('view'));
-const placeOf = (view: string) => PLACES.findIndex(([id]) => id === view);
-const keepsView = () => true;
+/** Compare with design has a stage of its own, in Review's place. */
+const COMPARED = 'review:with';
+const shownAt = ({ search }: Location) => screenOf(new URLSearchParams(search).get('view'));
+const viewOf = (location: Location) => {
+  const view = shownAt(location);
+  return view === 'review' && new URLSearchParams(location.search).has(WITH_PARAM) ? COMPARED : view;
+};
+const placeOf = (view: string) => PLACES.findIndex(([id]) => id === (view === COMPARED ? 'review' : view));
+const keepsView = (view: string) => view !== COMPARED;
 
 /** One of the views, at the address it is asked at. */
 function View({ project, model, location }: { project: string; model: ReviewModel; location: Location }) {
-  const Screen = SCREENS[viewOf(location)];
+  const Screen = SCREENS[shownAt(location)];
   return useRoutes([{ path: '*', element: <Screen model={model} project={project} /> }], location);
 }
 

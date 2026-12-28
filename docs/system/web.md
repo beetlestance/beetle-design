@@ -131,18 +131,26 @@ Pieces every screen uses, so a screen only arranges them.
 MIT; `motion/mini`, so the browser's own animations). Durations and easing are the `--motion-*`
 tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/motion.css`).
 
-- **Nothing dims or empties.** What is on screen stays, whole, until what replaces it has drawn, then
-  is replaced at once. No view fades out or through another.
-- A change of screen kind (Home, a project, Review, Matrix, Checks, Compare) goes through
-  `components/Held.tsx`: the new view mounts under the old one and takes its place once nothing in it
-  but pictures is on its way (`drawn.ts`: no `data-pending`), or after 250 ms. No press waits for a
-  picture. It is answered at once: the chosen tab or side is marked in the old view.
+- **Nothing empties.** What is on screen stays until what replaces it has drawn, then gives way.
+- **Views are pages in a row.** Home, Review, Matrix and Checks stand in the order of their tabs
+  (`components/Held.tsx`, `useViews.ts`): a press slides the old one out and the next in from its own
+  side. A change that has no side, such as Compare or the other side of the project, comes in over the
+  old one in place. A slide waits at most 250 ms for its view to draw, one in place 600 ms (`drawn.ts`:
+  no `data-pending`), and never for a picture.
+- A view left behind is kept, hidden and with its effects stopped (React's `Activity`), so going back
+  finds it as it was, scrolled where it was. A live page that missed its frame's word while it was
+  hidden is asked again, or started again (`LiveFrame.tsx`).
+- The right panel's tabs slide the same way (`components/panelPages.ts`).
 - A slow part arrives over a quiet fill, with no words, and pictures that come close together come
   together (`components/pictures.ts`). One already seen is there at once.
-- As a view takes the old one's place, the path, the top right bar, the bottom bar and the two side
-  panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`): the new contents are
-  there at once, clipped by the surface as it grows. One only one view has comes or goes by itself.
-  The stage or grid just appears. A second press during the move goes on from where they are.
+- What both views have stays through the slide: the path, the top right bar, the bottom bar and the
+  two side panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`), over the views,
+  clipped by the surface as it grows. One only one view has comes or goes by itself. A second press
+  during the move goes on from where they are.
+- **Ways of comparing** keep their pages. Beside, Alone, Swipe and Opacity move each board from where it
+  stood to its new place and size (`components/boardMoves.ts`); a screenshot on view is drawn back to
+  the handle. Between two versions, Swipe and Difference are drawn unseen and come in over the pair
+  (`Keep` with `fades`).
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
 - A panel opened or closed by a press comes or goes, and the board glides to the room left, by

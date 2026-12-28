@@ -20,6 +20,8 @@ export interface LiveFrameProps {
   turn?: number | undefined;
   /** Out of the tab order and deaf to the pointer: a thumbnail. */
   inert?: boolean;
+  /** Waited for though it is inert: a page laid over another. */
+  awaited?: boolean;
   /** Drawn with nothing moving, for one too small to be read. */
   still?: boolean;
   onResult?: ((result: FrameResult) => void) | undefined;

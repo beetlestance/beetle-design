@@ -11,6 +11,7 @@ import { fitted } from './fitted.js';
 import { acted } from './quiet.js';
 import { sameDrawing, sharing } from './sharing.js';
 import type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
+import { atOnce, seconds } from '../../components/motion.js';
 import { relayPinch } from '../review/usePinch.js';
 
 export type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
@@ -208,7 +209,7 @@ function useDraws(
   useLayoutEffect(() => {
     if (link.current.answered) return;
     link.current.drawn = undefined;
-    if (!props.inert) waited(frame, true);
+    if (isAwaited(props)) waited(frame, true);
   }, []);
   useLayoutEffect(() => {
     send.current();
@@ -216,6 +217,12 @@ function useDraws(
 }
 
 type Ref<T> = { readonly current: T };
+
+/** A page that is late for the view it is in comes in on the empty board. */
+function comeIn(frame: HTMLIFrameElement | null) {
+  if (!frame || atOnce() || frame.closest('[inert]')) return;
+  frame.animate([{ opacity: 0 }, { opacity: 1 }], seconds('short') * 1000);
+}
 
 /** Hears the frame for as long as it is on the page. */
 function useAnswers(
@@ -231,9 +238,12 @@ function useAnswers(
   const { link, latest, timer, frame, loads } = of;
   useLayoutEffect(() => {
     const state = link.current;
+    let first = !state.answered && !latest.current.inert;
     const { post, ask, reveal, measure, send } = does;
     const calls = { post: post.current, ask: ask.current, reveal: reveal.current, measure: measure.current };
     const drawn = () => {
+      if (first) comeIn(frame.current);
+      first = false;
       state.answered = true;
       waited(frame, false);
     };
@@ -252,6 +262,9 @@ function useAnswers(
     };
   }, [loads]);
 }
+
+/** Whether what shows it waits for it: a thumbnail comes when it comes. */
+const isAwaited = ({ inert, awaited }: LiveFrameProps) => !inert || awaited === true;
 
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -306,7 +319,7 @@ function useFrameLink(props: LiveFrameProps) {
     Object.assign(state, { drawn: payload, turn });
     if (same && !latest.current.replay) return;
     Object.assign(state, { open: payload.open, answered: false });
-    if (!inert) waited(frame, true);
+    if (isAwaited(latest.current)) waited(frame, true);
     postPage(payload, { state, props: latest.current, loads, still });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);

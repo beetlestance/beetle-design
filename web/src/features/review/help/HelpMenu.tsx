@@ -9,13 +9,22 @@ import { MenuButton, type MenuEntry } from '../../../components/Menu.js';
 import { ShortcutsDialog } from './ShortcutsDialog.js';
 
 /** Show labels applies to every screen with the top pills: `data-labels` on the root element. */
+const showing = new Set<object>();
+
 function useLabelsOnPage(on: boolean) {
   useEffect(() => {
     const root = document.documentElement;
-    if (on) root.dataset.labels = 'on';
-    else delete root.dataset.labels;
+    const menu = {};
+    if (on) showing.add(menu);
+    const say = () => {
+      if (showing.size > 0) root.dataset.labels = 'on';
+      else delete root.dataset.labels;
+    };
+    say();
+    // The view that leaves has its menu too: the names stay while another shows them.
     return () => {
-      delete root.dataset.labels;
+      showing.delete(menu);
+      queueMicrotask(say);
     };
   }, [on]);
 }

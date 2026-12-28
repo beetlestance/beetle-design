@@ -2,11 +2,31 @@
    unseen over the old, and it takes the old one's place once nothing in it is on its way. */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CAP } from './drawn.js';
+import { atOnce, EASE, seconds } from './motion.js';
 
 const ready = (element: Element) =>
   !element.querySelector('[data-pending]') && [...element.querySelectorAll('img')].every((image) => image.complete);
 
-export function Keep({ id, className, children }: { id: string; className: string; children: ReactNode }) {
+/** One stage gives way to another: the new one comes in as the old one goes. */
+function cross(next: HTMLElement): Promise<unknown> {
+  const timing = {
+    duration: seconds('move') * 1000,
+    easing: `cubic-bezier(${EASE.join(', ')})`,
+    fill: 'both',
+  } as const;
+  // Whole until the new one covers most of it, so that nothing behind the two shows through.
+  next.previousElementSibling?.animate({ opacity: [1, 1, 0] }, timing);
+  return next.animate({ opacity: [0, 1] }, timing).finished;
+}
+
+export function Keep(props: {
+  id: string;
+  className: string;
+  /** Whether the two change places over a moment, for boards; words would be read through each other. */
+  fades?: boolean;
+  children: ReactNode;
+}) {
+  const { id, className, fades = false, children } = props;
   const [shown, setShown] = useState(id);
   const same = id === shown;
   // What was last drawn of the one on view, to stand while the next is on its way.
@@ -19,13 +39,20 @@ export function Keep({ id, className, children }: { id: string; className: strin
     if (!next) return undefined;
     const asked = performance.now();
     let frame = 0;
+    let gone = false;
+    const show = () => void (gone || setShown(id));
     const look = () => {
-      if (ready(next) || performance.now() - asked > CAP) return setShown(id);
+      if (ready(next) || performance.now() - asked > CAP)
+        return fades && !atOnce() ? void cross(next).then(show, () => {}) : show();
       frame = requestAnimationFrame(look);
     };
     frame = requestAnimationFrame(look);
-    return () => cancelAnimationFrame(frame);
-  }, [next, id]);
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+      for (const one of next.getAnimations()) one.cancel();
+    };
+  }, [next, id, fades]);
   return (
     <div className="kept">
       {!same && (

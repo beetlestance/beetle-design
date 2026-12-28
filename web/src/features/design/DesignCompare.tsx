@@ -1,7 +1,9 @@
 /* Compare: an earlier version and the one on screen, live side by side, between the screens and the
    right panel. Choosing a change shows its screen and state and outlines the element in both. */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { isStacked } from '../../components/arrangement.js';
+import { useBoardMoves } from '../../components/boardMoves.js';
+import { Keep } from '../../components/Keep.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { ChangedRegions } from './ChangedRegions.js';
@@ -84,6 +86,7 @@ function Figures(props: PairProps) {
       <CompareFigure
         key={`${screen.id} ${id}`}
         {...side}
+        board={label}
         label={name}
         title={`${name} · ${screen.title} · ${stateName(changes.state.id)}`}
         note={label === 'After' ? foundBy(changes) : undefined}
@@ -94,23 +97,27 @@ function Figures(props: PairProps) {
     );
   };
   const alone = way === 'alone';
+  const pair = useRef<HTMLDivElement>(null);
+  useBoardMoves(pair, `${way} ${stacked}`);
   return (
     <div className="dz-fit" ref={fit.ref}>
-      <div className={stacked ? 'dz-pair is-stacked' : 'dz-pair'} style={{ gap: stacked ? STACKED_GAP : GAP }}>
-        {!alone && figure('Before')}
+      <div
+        ref={pair}
+        className={stacked ? 'dz-pair is-stacked' : 'dz-pair'}
+        style={{ gap: stacked ? STACKED_GAP : GAP }}
+      >
+        {/* The same page seen or not: it is not loaded again. */}
+        <div className={alone ? 'dz-unseen' : 'dz-seen'} aria-hidden={alone} inert={alone}>
+          {figure('Before')}
+        </div>
         {figure('After')}
-        {alone && (
-          <div className="dz-unseen" aria-hidden="true" inert>
-            {figure('Before')}
-          </div>
-        )}
       </div>
     </div>
   );
 }
 
 function Pair(props: PairProps) {
-  const { workspace, screen, changes, look, way, stacked, zoom, chrome, talk } = props;
+  const { workspace, screen, changes, way, stacked, zoom, chrome, talk } = props;
   return (
     <main
       id="design-main"
@@ -118,20 +125,30 @@ function Pair(props: PairProps) {
       className={`rv-main dz-stage is-compare ${chrome.classOf(talk, zoom.panned || stacked)}`}
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: compare ${screen.title}`}</h1>
-      {changes.before && !laidOver(way) && <Figures {...props} />}
-      {(way === 'swipe' || way === 'diff') && changes.before && (
-        <LiveOverlay
-          key={`${screen.id} ${way}`}
-          way={way}
-          before={sideOf(props, 'Before')}
-          after={sideOf(props, 'After')}
-          viewport={look.viewport}
-          zoom={zoom}
-          what={`${screen.title} · ${stateName(changes.state.id)}`}
-          note={foundBy(changes)}
-        />
+      {changes.before && (
+        <Keep id={laidOver(way) ? way : 'figures'} className="dz-kept" fades>
+          <Ways {...props} />
+        </Keep>
       )}
     </main>
+  );
+}
+
+/** The two versions, as the chosen way shows them. */
+function Ways(props: PairProps) {
+  const { screen, changes, look, way, zoom } = props;
+  if (way !== 'swipe' && way !== 'diff') return <Figures {...props} />;
+  return (
+    <LiveOverlay
+      key={`${screen.id} ${way}`}
+      way={way}
+      before={sideOf(props, 'Before')}
+      after={sideOf(props, 'After')}
+      viewport={look.viewport}
+      zoom={zoom}
+      what={`${screen.title} · ${stateName(changes.state.id)}`}
+      note={foundBy(changes)}
+    />
   );
 }
 

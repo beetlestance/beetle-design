@@ -73,12 +73,8 @@ export function glide(old: HTMLElement, next: HTMLElement, way: number): Swap | 
   const marks = [...next.querySelectorAll<HTMLElement>('.mv-mark')]
     .map((mark) => shared(old, next, `.mv-mark[data-mark='${mark.dataset.mark}']`))
     .filter(there);
-  const moved = way
-    ? pieces(
-        next,
-        both.map((one) => one.to),
-      )
-    : [];
+  const stay = both.map((one) => one.to);
+  const moved = pieces(next, stay);
   const colours = [pageColour(old), pageColour(next)] as const;
   // A page's width in the time the panels take would be a jump.
   const duration = way ? 2 * seconds('short') : seconds('move');
@@ -103,7 +99,9 @@ export function glide(old: HTMLElement, next: HTMLElement, way: number): Swap | 
       if (way) {
         running = slide(old, next, moved, way, duration * 1000);
       } else {
-        running = moved.map((piece) => piece.animate({ opacity: [0, 1] }, { duration: duration * 1000, easing }));
+        const timing = { duration: duration * 1000, easing };
+        const stands = old.animate({ opacity: [1, 1] }, timing);
+        running = [stands, ...moved.map((piece) => piece.animate({ opacity: [0, 1] }, timing))];
       }
       for (const { to, box } of [...both, ...marks]) travel(to, box, { duration, ease: EASE });
       void running[0]?.finished.then(

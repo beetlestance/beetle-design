@@ -13,7 +13,7 @@ const BARS = '.rv-path, .rv-bar, .rv-dock-zone > .rv-dock';
 const UNDER = '.rv-comments, .dz-rail, .mx-panel, .ck-detail';
 /** Its icon stays in its middle; anything else starts at its left. */
 const CENTRED = '.icon-btn, .is-icon, .sw';
-const OURS = '.bar-surface, .bar-strip, .bar-gone';
+const OURS = '.bar-surface, .bar-strip, .bar-gone, [popover]';
 /** How long after a press what it asked for may still be drawn. */
 const WITHIN = 600;
 

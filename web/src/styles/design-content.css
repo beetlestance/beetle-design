@@ -116,3 +116,6 @@
   left: -9999px;
   top: 0;
 }
+.dz-seen {
+  display: contents;
+}
