@@ -4,6 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 're
 import { SidePanel } from '../../components/SidePanel.js';
 import { shift } from '../../components/motion.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
+import { Message } from '../../components/Message.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { ChangeItem } from './changes.js';
 import { selOf, type Changes } from './useChanges.js';
@@ -146,9 +147,9 @@ export function ChangesPanel(props: { changes: Changes; tabs: ReactNode; onClose
   return (
     <ChangesShell tabs={tabs} onClose={onClose}>
       {quiet !== undefined && (
-        <p className="dz-quiet" role="status">
-          {quiet}
-        </p>
+        <Message small role="status">
+          <p>{quiet}</p>
+        </Message>
       )}
       {quiet === undefined && before && <LooksList changes={changes} />}
       {quiet === undefined && <FilesList changes={changes} />}

@@ -61,11 +61,6 @@
 .ck aside.ck-rail li.ck-top {
   margin-bottom: var(--space-6);
 }
-/* The count stands at the row's end. */
-.ck aside.ck-rail .dz-stname {
-  flex: 1;
-  max-width: none;
-}
 /* The line for the clean screens, under the others. */
 .ck aside.ck-rail.dz-rail > .ck-clean.st-row {
   --row-start: var(--space-10);
@@ -219,11 +214,7 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-/* The panel's messages: the small one stands at its top, both titles in ink. */
-.ck-detail > .msg.is-small {
-  flex: none;
-  margin-block: 0 auto;
-}
+/* The panel's messages: both titles in ink. */
 .ck-detail > .msg h2 {
   color: var(--color-ink);
   font-size: var(--font-size-14);

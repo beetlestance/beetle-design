@@ -98,12 +98,6 @@
   font-size: var(--font-size-14);
   line-height: 1.5;
 }
-/* Nothing at all: a quiet line. */
-.dz-checks .dz-clean.is-none {
-  margin: 0;
-  color: var(--color-body);
-  font-size: var(--font-size-13);
-}
 
 /* Outlines over the live page. The chosen one has a white halo, so it shows on any design. */
 .dz-found {

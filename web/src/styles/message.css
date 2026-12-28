@@ -1,5 +1,6 @@
 /* The one message (components/Message.tsx). It takes what room its parent has left and stands in
-   the middle of it, both ways. */
+   the middle of it, both ways; no other sheet places it. Its parent is a column or a grid, whose other
+   parts keep their own height. */
 .msg {
   display: flex;
   flex: 1 0 auto;
@@ -109,16 +110,7 @@
 .stage-note .msg.is-small {
   color: var(--cap-strong);
 }
-/* In a panel or a cell. Where content follows it, it keeps to its own height. */
-.msg.is-small:not(:last-child) {
-  flex: 0 0 auto;
-  margin-block: 0;
-}
-/* With only the panel's foot after it, it takes the middle of what is left. */
-.msg.is-small:has(+ .ap-foot:last-child) {
-  flex: 1 0 auto;
-  margin-block: auto;
-}
+/* In a panel or a cell. */
 .msg.is-small {
   gap: var(--space-6);
   padding: var(--space-16);

@@ -104,24 +104,27 @@ interface Chosen {
 }
 
 /** What an empty list means: nothing found, or never looked for. */
-function Scans({ model, item }: { model: ReviewModel; item: Case }) {
+function scansSaid(model: ReviewModel, item: Case): string | undefined {
   const shots = model.shotsOf(item.id);
   const open = shots.filter((s) => !model.scanned(s.id)).length;
-  if (shots.length === 0)
-    return (
-      <Message small>
-        <p>There is no screenshot here.</p>
-      </Message>
-    );
-  if (open === shots.length)
-    return (
-      <Message small>
-        <p>No screenshot here was scanned, so it may still have problems.</p>
-      </Message>
-    );
-  if (open > 0) return <p className="pn-where">{`${open} of ${shots.length} screenshots were not scanned.`}</p>;
-  if (model.problemsOf(item.id).findings.length > 0) return null;
-  return <p className="pn-where is-none">The scans found nothing.</p>;
+  if (shots.length === 0) return 'There is no screenshot here.';
+  if (open === shots.length) return 'No screenshot here was scanned, so it may still have problems.';
+  if (open > 0) return `${open} of ${shots.length} screenshots were not scanned.`;
+  return model.problemsOf(item.id).findings.length > 0 ? undefined : 'The scans found nothing.';
+}
+
+/** Said in the middle of what is left where nothing is listed, else as a line under the list. `among`:
+    under a state's heading, with other states listed. */
+function Scans({ model, item, among }: { model: ReviewModel; item: Case; among?: boolean }) {
+  const said = scansSaid(model, item);
+  if (said === undefined) return null;
+  const { findings, changed, missing } = model.problemsOf(item.id);
+  if (among || findings.length + changed.length + missing.length > 0) return <p className="pn-where">{said}</p>;
+  return (
+    <Message small>
+      <p>{said}</p>
+    </Message>
+  );
 }
 
 function Found({ model, item, selected, onShow }: { model: ReviewModel; item: Case } & Chosen) {
@@ -221,7 +224,7 @@ export function ScreenFindingsPanel(
               </h3>
               <Failed model={model} item={item} />
               <Found {...{ model, item, selected, onShow }} />
-              <Scans model={model} item={item} />
+              <Scans model={model} item={item} among />
             </section>
           ),
       )}

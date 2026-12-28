@@ -1,7 +1,8 @@
 /* The one message: what a page or panel says when it has nothing else to show (empty, loading,
    not found, refused, not answering). A drawing or the mark, a title, a line and one or two
-   buttons, all on one axis, in the middle of the space there is. In a panel or a cell it takes its
-   small form, without a drawing. Styles: styles/message.css. */
+   buttons, all on one axis. It takes the room its place has left and stands in the middle of it by
+   itself: no use positions it. In a panel or a cell it takes its small form, without a drawing. A hint
+   under what is listed is a line of the list, not a message. Styles: styles/message.css. */
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { Art, type Drawing } from './Art.js';
 import { PanesMark } from './PanesMark.js';

@@ -61,8 +61,10 @@ export interface TreeState {
   mark?: TreeMark | undefined;
   /** Open comments. */
   count?: number | undefined;
-  /** Said at the right: "fixed", "changed", "fails", "not in the design". */
+  /** Said at the right, always whole, so a word or two: "fixed", "changed", "not in the design". */
   note?: string | undefined;
+  /** Said after it, cut where there is no room: "by Menu and Nav", a variant's name. */
+  by?: string | undefined;
   /** The mark is not said in words: the note and the count say all there is. */
   unsaid?: boolean | undefined;
   /** The row's hover label. */
