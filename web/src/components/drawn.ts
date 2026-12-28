@@ -1,38 +1,10 @@
-/* Whether a view that is being drawn under the old one (Held.tsx) has all its first screen shows. */
+/* Whether a view that is being drawn under the old one (Held.tsx) is all there but for its pictures:
+   those come in over a quiet fill (pictures.ts), and no press waits for one. */
 
-/** What says by itself that it is on its way. */
-const WAITING = '[data-pending], main[role="status"], main .msg-going, main [aria-busy="true"]';
+/** The longest what was on screen stays after a press: longer reads as slow. */
+export const CAP = 250;
 
-/** Loaded, and no longer waiting to come in (pictures.ts). */
-const loaded = (image: HTMLImageElement) =>
-  image.getAttribute('src') !== null && image.complete && image.style.opacity !== '0';
+/** What says by itself that it is on its way; a picture of a problem on Checks is not waited for. */
+const WAITING = '[data-pending]:not(.ck-shot, .ck-shot *), main[role="status"], main .msg-going';
 
-function inView(element: Element, view: DOMRect): boolean {
-  const box = element.getBoundingClientRect();
-  return box.bottom > view.top && box.top < view.bottom && box.right > view.left && box.left < view.right;
-}
-
-/** The pictures of a grid that are on screen; those out of it wait to be scrolled to. */
-function gridIn(main: Element): boolean {
-  const grid = main.querySelector('.mx-grid');
-  if (!grid) return true;
-  const view = grid.getBoundingClientRect();
-  return [...grid.querySelectorAll<HTMLImageElement>('img.dz-cell-page')].every(
-    (image) => !inView(image.parentElement!, view) || loaded(image),
-  );
-}
-
-/** Home's pictures that are on screen; a card with none to show has no child to wait for. */
-function cardsIn(view: Element): boolean {
-  const screen = new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-  return [...view.querySelectorAll('.home-shot img')].every(
-    (image) => !inView(image.parentElement!, screen) || loaded(image as HTMLImageElement),
-  );
-}
-
-export function drawn(view: Element): boolean {
-  const main = view.querySelector('main');
-  if (!main || view.querySelector(WAITING)) return false;
-  const eager = view.querySelectorAll<HTMLImageElement>('img[src]:not([loading="lazy"], .dz-cell-page)');
-  return [...eager].every((image) => image.complete) && gridIn(main) && cardsIn(view);
-}
+export const drawn = (view: Element): boolean => view.querySelector('main') !== null && !view.querySelector(WAITING);
