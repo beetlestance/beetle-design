@@ -147,7 +147,7 @@ function useWays(workspace: ReadyWorkspace, screen: ScreenDef, against: string, 
       beside: `Before ${label} and After side by side`,
       alone: 'After only, the chosen change outlined',
       swipe: `Before ${label} on the left of the handle, After on its right`,
-      diff: `what differs between Before ${label} and After, on black`,
+      diff: `what differs between Before ${label} and After, in red`,
     },
     before && !has ? `this state is not in ${label}` : '',
   );

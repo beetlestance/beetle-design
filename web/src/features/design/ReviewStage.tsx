@@ -2,6 +2,7 @@
    or an older version. A state that does not load says why. */
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useBoardGlide } from '../../components/motion.js';
+import { useLabels } from '../../components/settings.js';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
@@ -202,7 +203,7 @@ export function ReviewStage(props: {
   const { workspace, look, viewport, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
   const { ref, scale } = useScale(viewport, props);
   const board = useRef<HTMLDivElement>(null);
-  useBoardGlide(board, props.panels);
+  useBoardGlide(board, `${props.panels} ${useLabels()}`);
   const { result, setResult, rects, setRects, attempt, again } = useAnswer(look.screen.id);
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);

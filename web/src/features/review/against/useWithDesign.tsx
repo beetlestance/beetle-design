@@ -6,6 +6,7 @@ import { FloatingBar } from '../../../components/FloatingBar.js';
 import { Icon } from '../../../components/Icon.js';
 import { useSides } from '../../sides/context.js';
 import { WITH_PARAM } from '../../sides/links.js';
+import { useSwipeHandle } from '../compare/SwipeHandle.js';
 import type { Tray } from '../Dock.js';
 import type { ScreenState } from '../ReviewBody.js';
 import { withChange } from '../ScreenTabs.js';
@@ -45,7 +46,7 @@ export function useWithDesign() {
   const [params, setParams] = useSearchParams();
   const sides = useSides();
   const [opacity, setOpacity] = useState(0.5);
-  const [swipe, setSwipe] = useState(0.5);
+  const handle = useSwipeHandle(50);
   const value = params.get(WITH_PARAM);
   const mode = ON.find((id) => id === value) ?? 'beside';
   const pick = (next: AgainstMode | undefined) =>
@@ -58,7 +59,7 @@ export function useWithDesign() {
   };
   // A project with one side has nothing to compare with, whatever the link says.
   const on = value !== null && sides.both;
-  return { on, mode, pick, next: ON[(ON.indexOf(mode) + 1) % ON.length], tray, opacity, setOpacity, swipe, setSwipe };
+  return { on, mode, pick, next: ON[(ON.indexOf(mode) + 1) % ON.length], tray, opacity, setOpacity, handle };
 }
 
 export type WithDesign = ReturnType<typeof useWithDesign>;
@@ -73,22 +74,19 @@ export function commentOff({ against, sel, model }: ScreenState) {
   return against.on && overlaid && pictured ? { name: `Comment: ${OVERLAID}`, why: OVERLAID } : undefined;
 }
 
-/** The slider over the pressed way: how strongly the implementation shows over the design, or, in
-    Swipe, where the line between them stands from the left. */
-export function ShareRange({ against }: { against: WithDesign }) {
-  const swiping = against.mode === 'swipe';
-  const onChange = swiping ? against.setSwipe : against.setOpacity;
+/** The slider over Opacity's button: how strongly the implementation shows over the design. */
+export function OpacityRange({ against }: { against: WithDesign }) {
   return (
-    <FloatingBar anchor='.cmpbar .seg [aria-pressed="true"]' label={swiping ? 'Swipe line' : 'Opacity'}>
+    <FloatingBar anchor='.cmpbar .seg [aria-pressed="true"]' label="Opacity">
       <Icon name="side-design" />
       <input
         className="sd-range"
         type="range"
         min={0}
         max={100}
-        value={Math.round((swiping ? against.swipe : against.opacity) * 100)}
-        aria-label={swiping ? 'Line between the design and the implementation' : 'Implementation over the design'}
-        onChange={(event) => onChange(Number(event.target.value) / 100)}
+        value={Math.round(against.opacity * 100)}
+        aria-label="Implementation over the design"
+        onChange={(event) => against.setOpacity(Number(event.target.value) / 100)}
       />
       <Icon name="side-impl" />
     </FloatingBar>

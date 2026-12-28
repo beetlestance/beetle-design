@@ -224,7 +224,7 @@ function useWays(label: string, sides: [Side, Side], sheet: boolean): Ways {
       beside: `Before ${label} and After side by side`,
       alone: 'After only',
       swipe: `Before ${label} on the left of the handle, After on its right`,
-      diff: `what differs between Before ${label} and After, on black`,
+      diff: `what differs between Before ${label} and After, in red`,
     },
     noOverlay,
   );
