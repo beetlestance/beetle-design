@@ -58,8 +58,10 @@ export async function writeKept(kept: Kept): Promise<void> {
 }
 
 const loopback = new Set(['127.0.0.1', 'localhost', '[::1]']);
+/** A name without a dot, such as a container's: it exists only on a private network. */
+const inside = /^[a-z][a-z0-9_-]*$/;
 
-/** An installation's origin; a token never travels unencrypted except on this computer. */
+/** An installation's origin; a token travels unencrypted only on this computer or a private network. */
 export function originOf(address: string): string {
   let url: URL;
   try {
@@ -67,8 +69,11 @@ export function originOf(address: string): string {
   } catch {
     throw wrong(`"${address}" is not an address, such as https://design.example.com.`);
   }
-  if (url.protocol === 'https:' || (url.protocol === 'http:' && loopback.has(url.hostname))) return url.origin;
-  throw wrong(`${address} must start with https:// (http:// only for this computer).`);
+  const near = loopback.has(url.hostname) || inside.test(url.hostname);
+  if (url.protocol === 'https:' || (url.protocol === 'http:' && near)) return url.origin;
+  throw wrong(
+    `${address} must start with https:// (http:// only for this computer, or a name without a dot, such as a container’s).`,
+  );
 }
 
 /** The nearest `.beetle-design` from here upwards. */
