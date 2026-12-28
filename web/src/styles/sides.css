@@ -3,7 +3,7 @@
 .rv-tabs .sd-toggle .seg {
   height: 36px;
   padding: 3px;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
 }
 .rv-tabs .sd-toggle .seg button {
   height: 30px;
@@ -25,7 +25,7 @@
   text-overflow: ellipsis;
 }
 .dz-mark.is-none {
-  box-shadow: inset 0 0 0 1px var(--mute);
+  box-shadow: inset 0 0 0 1px var(--color-mute);
   opacity: 0.6;
 }
 .sd-details {
@@ -35,7 +35,7 @@
 button.dz-back {
   border: 0;
   background: none;
-  font: var(--weight-regular) var(--font-size-13) var(--sans);
+  font: var(--weight-regular) var(--font-size-13) var(--font-family-ui);
   cursor: pointer;
 }
 /* The implementation's Review: the screenshot stands beside the states. */
@@ -66,7 +66,7 @@ button.dz-back {
     left: 264px;
   }
   .rv.no-side:has(.rv-stage) .rv-comments {
-    left: var(--edge);
+    left: var(--space-edge);
   }
 }
 .has-sides.is-focus .dz-rail {
@@ -77,12 +77,12 @@ button.dz-back {
   display: flex;
 }
 .rv-stage.is-against.surround-mid {
-  --cap-dark: var(--cap-mid);
-  --cap-dark-strong: var(--cap-mid-strong);
+  --color-cap-dark: var(--color-cap-mid);
+  --color-cap-dark-strong: var(--color-cap-mid-strong);
 }
 .rv-stage.is-against.surround-light {
-  --cap-dark: var(--cap-light);
-  --cap-dark-strong: var(--cap-light-strong);
+  --color-cap-dark: var(--color-cap-light);
+  --color-cap-dark-strong: var(--color-cap-light-strong);
 }
 /* Larger than the stage: it scrolls, and stays as wide as what it holds. */
 .rv-stage.is-against.is-panned {
@@ -120,11 +120,11 @@ button.dz-back {
   align-items: center;
   gap: var(--space-8);
   min-width: 0;
-  color: var(--cap-dark);
+  color: var(--color-cap-dark);
   font-weight: var(--weight-regular);
 }
 .sd-cap > b {
-  color: var(--cap-dark-strong);
+  color: var(--color-cap-dark-strong);
   font-weight: var(--weight-strong);
 }
 .sd-cap .dz-pickwrap {
@@ -133,7 +133,7 @@ button.dz-back {
 }
 .sd-cap .dz-pick {
   height: 24px;
-  background: var(--float);
+  background: var(--color-float);
 }
 /* The combination on view, at the end of a pair's captions. */
 .sd-look .dz-live {
@@ -188,7 +188,7 @@ button.dz-back {
   margin: 0;
   padding: 0 var(--space-16);
   text-align: center;
-  color: var(--cap-dark);
+  color: var(--color-cap-dark);
   font-size: var(--font-size-13);
 }
 /* Where a screenshot would be: words alone, with no edge round them. */
@@ -225,7 +225,7 @@ button.dz-back {
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: var(--info);
+  background: var(--color-info);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
@@ -240,13 +240,13 @@ button.dz-back {
   height: 20px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--info);
+  background: var(--color-info);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 .sd-split:focus-visible .sd-knob {
   box-shadow:
     0 0 0 2px #ffffff,
-    0 0 0 4px var(--focus);
+    0 0 0 4px var(--color-focus);
 }
 /* Which side is which, in the bottom corners. */
 .sd-side {
@@ -255,8 +255,8 @@ button.dz-back {
   left: var(--space-8);
   padding: var(--space-2) var(--space-8);
   border-radius: var(--radius-4);
-  background: var(--info);
-  color: var(--bg);
+  background: var(--color-info);
+  color: var(--color-bg);
   font-size: var(--font-size-12);
   pointer-events: none;
 }
@@ -267,7 +267,7 @@ button.dz-back {
 .sd-range.sd-range {
   width: 96px;
   margin: 0;
-  accent-color: var(--info);
+  accent-color: var(--color-info);
 }
 /* 11 px between the sides and the views, as between the pill's other groups. */
 .rv-tabs .sd-sep {

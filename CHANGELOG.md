@@ -9,6 +9,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   `--version v30`, into `design/` or the folder you name. `--dry-run` writes nothing, says what differs
   (edited here, from an earlier version, missing) and exits with an error, for CI. A token that may only read
   is enough.
+- The app takes its colours, fonts, spacing, radii and motion from its own design's `tokens.css`, under the
+  design's names. It looks as before.
 
 ## 0.87.0
 

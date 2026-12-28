@@ -7,10 +7,10 @@
   height: 28px;
   padding: 0 var(--space-12);
   border: 0;
-  border-radius: var(--pill);
-  background: var(--ink);
-  color: var(--bg);
-  font: var(--weight-strong) var(--font-size-13)/1 var(--sans);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font: var(--weight-strong) var(--font-size-13)/1 var(--font-family-ui);
   cursor: pointer;
 }
 a.btn {
@@ -22,7 +22,7 @@ a.btn {
 .btn.ghost,
 .btn.plain {
   background: transparent;
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-regular);
 }
 .btn.ghost {
@@ -30,11 +30,11 @@ a.btn {
 }
 .btn.ghost:hover,
 .btn.plain:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .btn.danger {
-  background: var(--fail);
-  color: var(--bg);
+  background: var(--color-fail);
+  color: var(--color-bg);
 }
 .btn:disabled,
 .btn[aria-disabled='true'] {
@@ -50,10 +50,10 @@ a.btn {
 .dock-btn {
   height: 36px;
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-13)/1 var(--sans);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-13)/1 var(--font-family-ui);
   cursor: pointer;
 }
 .tab:not(:disabled):hover,
@@ -61,8 +61,8 @@ a.btn {
 .pos:hover,
 .seg button:not(:disabled):hover,
 .dock-btn:hover {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 .tab:disabled,
 .icon-btn:disabled,
@@ -81,7 +81,7 @@ a.btn {
   display: inline-grid;
   place-items: center;
   width: 36px;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .icon-btn.panel-x,
 .icon-btn.sheet-close {
@@ -89,7 +89,7 @@ a.btn {
   width: 32px;
   height: 32px;
   margin-left: auto;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-16);
   line-height: 1;
 }
@@ -118,8 +118,8 @@ a.btn {
 }
 .seg.tray {
   padding: 3px;
-  border-radius: var(--pill);
-  background: var(--track);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
 }
 .seg.tray button {
   height: 28px;
@@ -140,18 +140,18 @@ a.btn {
   height: 28px;
   padding: 0 var(--space-10);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
   box-shadow: var(--edge-strong);
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-13)/1 var(--sans);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-13)/1 var(--font-family-ui);
   white-space: nowrap;
   cursor: pointer;
 }
 .dz-chip:hover,
 .mx .chip:hover {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 
 /* The one selected look: a tint, an outline that reads at 3:1, ink and the heavier weight. */
@@ -162,9 +162,9 @@ a.btn {
 .dz-chip[aria-pressed='true'],
 .mx .chip[aria-pressed='true'],
 .dz-st[aria-current='true'] {
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: var(--edge-field);
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 
@@ -181,24 +181,24 @@ a.btn {
 .pick-one select {
   border: 0;
   border-radius: var(--radius-6);
-  background: var(--float);
+  background: var(--color-float);
   box-shadow: var(--edge-field);
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1.4 var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13)/1.4 var(--font-family-ui);
 }
 .vw-input,
 .mx-search,
 .im-input {
   height: 32px;
   padding: 0 var(--space-14);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
 }
 .rv-composer textarea,
 .cm-answer textarea,
 .bk-bug textarea {
   width: 100%;
   padding: var(--space-8);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   resize: vertical;
 }
 .rv-composer textarea {
@@ -207,7 +207,7 @@ a.btn {
 .dock-select {
   height: 32px;
   padding: 0 var(--space-8);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
 }
 /* A drop-down is as wide as what it says, with its arrow inside the outline. */
 .pick-one {
@@ -222,7 +222,7 @@ a.btn {
   max-width: 280px;
   height: 32px;
   padding: 0 var(--space-32) 0 var(--space-10);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   text-overflow: ellipsis;
 }
 .pick-one .ico {
@@ -231,13 +231,13 @@ a.btn {
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--body);
+  color: var(--color-body);
   pointer-events: none;
 }
 .pick-one.is-wide {
   display: flex;
   gap: var(--space-8);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-13);
 }
 .pick-one.is-wide select {
@@ -254,7 +254,7 @@ a.btn {
   .cm-answer textarea,
   .bk-bug textarea
 ):hover {
-  box-shadow: inset 0 0 0 1px var(--field-line-hover);
+  box-shadow: inset 0 0 0 1px var(--color-field-line-hover);
 }
 :is(
   .vw-input,
@@ -266,17 +266,17 @@ a.btn {
   .bk-bug textarea
 ):focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 :is(.vw-input, .mx-search)::placeholder {
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .vw-input[aria-invalid='true'],
 .vw-input[aria-invalid='true']:hover {
-  box-shadow: inset 0 0 0 1px var(--fail);
+  box-shadow: inset 0 0 0 1px var(--color-fail);
 }
 input:is([type='checkbox'], [type='radio'], [type='range']) {
-  accent-color: var(--ink);
+  accent-color: var(--color-ink);
 }
 
 /* Badges: a status dot, then the word. */
@@ -289,15 +289,15 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   gap: var(--space-6);
   height: 22px;
   padding: 0 var(--space-8);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   box-shadow: var(--edge-strong);
-  color: var(--body);
-  font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
+  color: var(--color-body);
+  font: var(--weight-strong) var(--font-size-12)/1 var(--font-family-ui);
   white-space: nowrap;
 }
 /* The dot has the status colour, the word does not. */
 .dz-badge.is-ok {
-  color: var(--body);
+  color: var(--color-body);
 }
 .dz-badge::before,
 .tag::before {
@@ -305,20 +305,20 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--mute);
+  background: var(--color-mute);
 }
 .tag::before,
 .dz-badge.is-ok::before {
-  background: var(--ok);
+  background: var(--color-ok);
 }
 .dz-badge.is-warn::before {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 .dz-badge.is-fail::before {
-  background: var(--fail);
+  background: var(--color-fail);
 }
 .dz-badge.is-info::before {
-  background: var(--info);
+  background: var(--color-info);
 }
 
 /* A review mark: hollow while not decided, then the status colour. */
@@ -329,25 +329,25 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--mute);
+  box-shadow: inset 0 0 0 1.5px var(--color-mute);
 }
 .crumb-mark.is-approved,
 .is-approved > .cm-dot {
-  background: var(--ok);
+  background: var(--color-ok);
   box-shadow: none;
 }
 .crumb-mark.is-changes,
 .is-changes > .cm-dot,
 .dz-mark.is-fail {
-  background: var(--fail);
+  background: var(--color-fail);
   box-shadow: none;
 }
 .crumb-mark.is-fixed,
 .is-fixed > .cm-dot {
-  background: var(--warn);
+  background: var(--color-warn);
   box-shadow: none;
 }
 .crumb-mark.is-changed {
-  background: var(--info);
+  background: var(--color-info);
   box-shadow: none;
 }

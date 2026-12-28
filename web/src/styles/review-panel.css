@@ -4,7 +4,7 @@
   max-width: 100%;
   max-height: 140px;
   border-radius: var(--radius-4);
-  box-shadow: 0 0 0 1px var(--ring);
+  box-shadow: 0 0 0 1px var(--color-ring);
 }
 .rv-comments > .dz-gone {
   flex: none;
@@ -14,7 +14,7 @@
 /* Open, it says so with its chevron; only the pointer fills it. */
 .rv-comments > .dz-gone[aria-expanded='true']:not(:hover) {
   background: none;
-  color: var(--body);
+  color: var(--color-body);
 }
 .pn-gone h3 {
   margin: 0 0 var(--space-4);
@@ -36,8 +36,8 @@
   align-items: baseline;
   gap: var(--space-8);
   padding: var(--space-8) var(--space-6);
-  border-radius: var(--r-sm);
-  background: var(--hover);
+  border-radius: var(--radius-sm);
+  background: var(--color-hover);
   font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
@@ -50,7 +50,7 @@
   font-weight: var(--weight-strong);
 }
 .find b + span {
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 /* Drawn as a line of text; pointed at or focused, the underline shows it can be pressed. */
@@ -67,7 +67,7 @@
   text-decoration: underline;
 }
 .fd-show[aria-pressed='true'] {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 
@@ -81,5 +81,5 @@
 
 /* A review that could not be read: in the middle of the panel, not beside Screen and State. */
 .msg.cm-unread p {
-  color: var(--fail);
+  color: var(--color-fail);
 }

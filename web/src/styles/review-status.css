@@ -1,7 +1,7 @@
 /* The review's four statuses, and what a comment's author does with it. */
 .is-fixed > .cm-dot,
 .dz-gone > .cm-dot {
-  background: var(--warn);
+  background: var(--color-warn);
   box-shadow: none;
 }
 .cm-decision .btn {
@@ -15,11 +15,11 @@
   width: auto;
 }
 .cm-head .cm-from {
-  color: var(--body);
+  color: var(--color-body);
   font-size: 12px;
 }
 .cm-was {
-  color: var(--body);
+  color: var(--color-body);
   font-size: 12px;
 }
 /* "from v1" stays beside the status; the card's icons stand together at the end. */
@@ -42,7 +42,7 @@
 .cm-where .avatar.is-xs {
   width: 26px;
   height: 26px;
-  box-shadow: 0 0 0 1px var(--ring-strong);
+  box-shadow: 0 0 0 1px var(--color-ring-strong);
 }
 .cm-where .who {
   gap: var(--space-8);
@@ -50,10 +50,10 @@
 .cm-own .icon-btn {
   width: 26px;
   height: 26px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .cm-own .icon-btn:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .cm-own .ico {
   width: 14px;
@@ -68,10 +68,10 @@
   resize: vertical;
   padding: 8px 10px;
   border: 0;
-  border-radius: var(--r-sm);
-  background: var(--float);
-  box-shadow: inset 0 0 0 1px var(--field-line);
-  color: var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-float);
+  box-shadow: inset 0 0 0 1px var(--color-field-line);
+  color: var(--color-ink);
   font: inherit;
   font-size: var(--font-size-14);
 }
@@ -85,10 +85,10 @@
   width: 100%;
   padding: 8px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--body);
-  font: 400 12px var(--sans);
+  color: var(--color-body);
+  font: 400 12px var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -99,11 +99,11 @@
 }
 .dz-gone:hover,
 .dz-gone[aria-expanded='true'] {
-  background: var(--track);
-  color: var(--ink);
+  background: var(--color-track);
+  color: var(--color-ink);
 }
 .pb-fixed {
-  background: var(--warn);
+  background: var(--color-warn);
 }
 /* One row: where a comment is from can be long, and is cut, told whole on its hover label. */
 .cm-head .cm-from {

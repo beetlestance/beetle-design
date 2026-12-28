@@ -13,7 +13,7 @@
   margin: 0 0 var(--space-6) var(--space-2);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
-  color: var(--body);
+  color: var(--color-body);
 }
 .dz-rail ul {
   display: flex;
@@ -31,16 +31,16 @@
   height: 36px;
   padding: 0 var(--space-10);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-13) var(--sans);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-13) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
 .dz-st:hover {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 .dz-stname {
   flex: 1;
@@ -51,11 +51,11 @@
 }
 .dz-fails {
   font-size: var(--font-size-12);
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .st-tag {
   flex: none;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-regular);
   white-space: nowrap;
@@ -63,7 +63,7 @@
 .dz-dim {
   flex: none;
   padding: 0 var(--space-6);
-  color: var(--mute);
+  color: var(--color-mute);
   font-size: var(--font-size-12);
   white-space: nowrap;
 }
@@ -96,15 +96,15 @@
   height: 32px;
   padding: 0 var(--space-8);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  color: var(--ink);
+  color: var(--color-ink);
   cursor: pointer;
 }
 .st-filter:hover,
 .st-filter.is-on,
 .st-filter[aria-expanded='true'] {
-  background: var(--press);
+  background: var(--color-press);
 }
 .st-filter .ico {
   width: 18px;
@@ -124,7 +124,7 @@
   padding-right: 36px;
 }
 .st-find .st-filter {
-  color: var(--body);
+  color: var(--color-body);
   position: absolute;
   top: 2px;
   right: 2px;
@@ -150,7 +150,7 @@
   height: calc(34px + var(--rail-pad));
   margin-top: calc(-1 * var(--rail-pad));
   padding-top: var(--rail-pad);
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 .st-tree:has(> :is(ul, .dz-gone):last-child) {
   padding-bottom: 0;
@@ -159,9 +159,9 @@
   margin-bottom: calc(-1 * var(--space-8));
 }
 .dz-rail .st-row[aria-current='true'] {
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: none;
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .dz-rail .st-row:focus-visible {
@@ -202,8 +202,8 @@
   min-height: 34px;
   border: 0;
   background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13) var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--font-size-13) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -213,7 +213,7 @@
 }
 .st-pick:not([aria-disabled='true']):hover,
 .st-pick[aria-expanded='true'] {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .st-pick-ico {
   display: grid;
@@ -225,7 +225,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .st-pick-name {
   flex: 1;
@@ -249,13 +249,13 @@
   min-height: 34px;
   border: 0;
   background: none;
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-13) var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-strong) var(--font-size-13) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
 .st-screen:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 /* Named groups of screens: a rule between one and what stands beside it. */
 .st-group::before,
@@ -263,7 +263,7 @@
   display: block;
   height: 1px;
   margin: var(--space-4) calc(-1 * var(--rail-pad));
-  background: var(--ring);
+  background: var(--color-ring);
   content: '';
 }
 .st-group:first-child::before {
@@ -277,20 +277,20 @@
   min-height: 34px;
   border: 0;
   background: none;
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-13) var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-strong) var(--font-size-13) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
 .st-grouphead:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .st-chev {
   display: grid;
   flex: none;
   place-items: center;
   width: 16px;
-  color: var(--body);
+  color: var(--color-body);
 }
 .st-chev .ico {
   width: 14px;
@@ -322,7 +322,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--body);
+  color: var(--color-body);
   font-weight: var(--weight-regular);
   white-space: nowrap;
 }
@@ -331,10 +331,10 @@
   min-width: 18px;
   height: 18px;
   padding: 0 var(--space-4);
-  border-radius: var(--pill);
-  background: var(--track);
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-12)/18px var(--sans);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+  color: var(--color-ink);
+  font: var(--weight-strong) var(--font-size-12)/18px var(--font-family-ui);
   text-align: center;
 }
 .st-foot {
@@ -342,7 +342,7 @@
   flex-direction: column;
   gap: var(--space-4);
   padding-top: var(--space-6);
-  box-shadow: inset 0 1px 0 var(--ring);
+  box-shadow: inset 0 1px 0 var(--color-ring);
 }
 /* A foot's only button fills the panel's width. */
 .st-foot > .btn:only-of-type {
@@ -364,7 +364,7 @@
   gap: var(--space-2);
   margin: auto calc(-1 * var(--rail-pad)) calc(-1 * var(--rail-pad));
   padding: var(--space-8) var(--rail-pad) var(--space-10);
-  background: var(--float);
+  background: var(--color-float);
 }
 .dz-rail > .st-foot.is-end + .st-steps {
   margin-top: 0;
@@ -375,14 +375,14 @@
   right: var(--space-10);
   left: var(--space-10);
   height: 1px;
-  background: var(--ring-strong);
+  background: var(--color-ring-strong);
   content: '';
 }
 .st-steps .pos {
   line-height: 36px;
   min-width: 44px;
   padding: 0 var(--space-10);
-  color: var(--body);
+  color: var(--color-body);
   text-align: center;
   white-space: nowrap;
 }
@@ -423,11 +423,11 @@
   font-size: var(--font-size-12);
 }
 .st-sechead:hover {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 /* The sections shut under the open one stand under a rule. */
 .st-sec.is-open + .st-sec {
-  border-top: 1px solid var(--ring-strong);
+  border-top: 1px solid var(--color-ring-strong);
 }
 .st-sechead h2 button {
   display: flex;
@@ -438,7 +438,7 @@
   padding: 0 0 0 var(--space-4);
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--color-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -477,15 +477,15 @@
   margin-block: var(--space-12) var(--space-10);
 }
 .dz-rail .st-line.is-head h2 {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .st-line.is-head h2 span {
-  color: var(--body);
+  color: var(--color-body);
   font-weight: var(--weight-strong);
   letter-spacing: normal;
 }
 .st-seccount {
-  color: var(--body);
+  color: var(--color-body);
 }
 /* Positioned, or the words for screen readers in its rows stretch the panel past its foot. */
 .st-secbody {
@@ -512,8 +512,8 @@
   min-height: 36px;
   border: 0;
   background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12) var(--sans);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-12) var(--font-family-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -526,16 +526,16 @@
 .st-waiting {
   margin: 0;
   padding: var(--space-8) var(--space-14);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .dz-rail .st-more:hover {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
   text-decoration: underline;
 }
 .st-find .st-filter:is(:hover, .is-on, [aria-expanded='true']) {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 /* Nothing found: said where the first row would stand, not in the middle. */
 .dz-rail .msg.is-small {

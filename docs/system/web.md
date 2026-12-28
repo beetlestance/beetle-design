@@ -79,9 +79,15 @@ neither.
 
 Pieces every screen uses, so a screen only arranges them.
 
-- `styles/tokens.css`: colours for both themes, six type sizes (`--font-size-12` to `24`), two
-  weights, spacing (`--space-2` to `48`), radii and the edges (`--edge-quiet`, `-strong`,
-  `-field`, `-menu`). A thing has a border or a fill, not both; only floating things cast a shadow.
+- `styles/design/tokens.css`: the design's tokens as `beetle-design sync web/src/styles/design` writes
+  them ([the files an app takes](designs.md#the-files-an-app-takes)): colours for both themes
+  (`--color-*`), fonts (`--font-family-ui`, `-code`), type sizes (`--font-size-12` to `24`), spacing
+  (`--space-*`), radii (`--radius-*`), shadows and motion. Never edited by hand, and kept from
+  Prettier: change the design, then sync.
+- `styles/tokens.css`: what the design does not give: `color-scheme`, `--font-size-11`, the two
+  weights, the edges (`--edge-quiet`, `-strong`, `-field`, `-menu`), `--stage-ok` and the solid band
+  colours. It defines no name the design's file does. A thing has a border or a fill, not both; only
+  floating things cast a shadow.
 - `styles/controls.css`: buttons (`.btn`, filled, at most one a view; `.ghost`, `.plain`,
   `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, badges, status marks and
   the one selected style (tint, inset outline, heavier weight).
@@ -203,7 +209,7 @@ Viewer's review draws no write control, and `c`, `a` and `r` say read only in Re
 line; no chip names a role. A
 project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
 
-Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
+Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--color-field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--color-float`.
 
 ## Review (`features/review`)
 

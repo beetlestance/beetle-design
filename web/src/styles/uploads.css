@@ -6,12 +6,12 @@
   right: var(--space-16);
   bottom: var(--space-16);
   width: 360px;
-  border-radius: var(--r-lg);
-  background: var(--float);
-  color: var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--color-float);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
   box-shadow:
-    0 0 0 1px var(--ring-strong),
+    0 0 0 1px var(--color-ring-strong),
     var(--shadow-float);
 }
 /* Over a review, it stands above the right panel's Approve. */
@@ -49,7 +49,7 @@ body:has(.ap-foot) .up-panel {
   align-items: center;
   gap: var(--space-6) var(--space-12);
   padding: var(--space-12) var(--space-14);
-  box-shadow: inset 0 1px 0 var(--ring-strong);
+  box-shadow: inset 0 1px 0 var(--color-ring-strong);
 }
 .up-name {
   display: flex;
@@ -62,10 +62,10 @@ body:has(.ap-foot) .up-panel {
   font-weight: bolder;
 }
 .up-name > span {
-  color: var(--body);
+  color: var(--color-body);
 }
 .up-line.is-failed .up-name > span {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .up-prog {
@@ -74,12 +74,12 @@ body:has(.ap-foot) .up-panel {
   height: 6px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .up-prog > span {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: var(--color-ink);
 }
 .up-acts {
   display: flex;

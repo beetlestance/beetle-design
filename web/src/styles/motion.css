@@ -113,7 +113,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--press);
+  background: var(--color-press);
   box-shadow: var(--edge-field);
 }
 :root:active-view-transition .tab-list .tab[aria-selected='true']::before {
@@ -192,7 +192,7 @@
   object-fit: none;
   object-position: left top;
   border-radius: var(--space-24);
-  background: var(--float);
+  background: var(--color-float);
   box-shadow: var(--shadow-float);
   mix-blend-mode: normal;
 }
@@ -206,13 +206,13 @@
 }
 ::view-transition-old(left-panel),
 ::view-transition-new(left-panel) {
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
 }
 /* A bar of two rows (frame.css). */
 @media (width < 1000px) {
   ::view-transition-old(tool-dock),
   ::view-transition-new(tool-dock) {
-    border-radius: var(--r-lg);
+    border-radius: var(--radius-lg);
   }
 }
 ::view-transition-old(path-bar),

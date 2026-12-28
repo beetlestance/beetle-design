@@ -33,7 +33,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--color-ok);
 }
 /* The screen stays readable; a long design name gives way first. */
 .dz-pickwrap {
@@ -53,16 +53,16 @@
   height: 28px;
   padding: 0 var(--space-8) 0 var(--space-10);
   border: 0;
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   background: none;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12)/1 var(--sans);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-12)/1 var(--font-family-ui);
   white-space: nowrap;
   cursor: pointer;
 }
 .dz-pick.is-screen {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .dz-pick > span:not(.dz-dot) {
@@ -76,14 +76,14 @@
 }
 .dz-pick:hover,
 .dz-pick[aria-expanded='true'] {
-  background: var(--hover);
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 /* Run is a mode: pressed, it is as strong as a chosen tab. */
 .dz-pos {
   display: inline-flex;
   align-items: center;
-  color: var(--body);
+  color: var(--color-body);
   cursor: default;
 }
 .dz-pos:hover {
@@ -94,7 +94,7 @@
 .dz-stage {
   display: flex;
   padding: var(--stage-top) var(--space-24) 84px 264px;
-  background: var(--stage-dark);
+  background: var(--color-stage-dark);
 }
 .dz-fit {
   flex: 1;
@@ -116,7 +116,7 @@
   align-items: center;
   gap: var(--space-12);
   height: 24px;
-  color: var(--cap-dark-strong);
+  color: var(--color-cap-dark-strong);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
   white-space: nowrap;
@@ -127,7 +127,7 @@
   text-overflow: ellipsis;
 }
 .dz-fig figcaption .dz-badge {
-  background: var(--float);
+  background: var(--color-float);
 }
 .dz-live {
   display: inline-flex;
@@ -135,11 +135,11 @@
   align-items: center;
   gap: var(--space-6);
   margin-left: auto;
-  color: var(--cap-dark);
+  color: var(--color-cap-dark);
   font-weight: var(--weight-strong);
 }
 .dz-changed {
-  color: var(--cap-dark-strong);
+  color: var(--color-cap-dark-strong);
 }
 .dz-changed .cmp-dot {
   display: inline-block;
@@ -149,17 +149,17 @@
   font-weight: var(--weight-strong);
 }
 .dz-live.is-new {
-  color: var(--cap-dark-strong);
+  color: var(--color-cap-dark-strong);
 }
 .dz-live.is-new .dz-dot {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ok) 35%, transparent);
 }
 .dz-fw {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-4);
   box-shadow:
-    0 0 0 1px var(--ring),
+    0 0 0 1px var(--color-ring),
     var(--shadow-float);
 }
 .dz-failnote {
@@ -170,12 +170,12 @@
   max-width: 640px;
   margin: 0;
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--r-sm);
-  background: var(--float);
+  border-radius: var(--radius-sm);
+  background: var(--color-float);
   box-shadow:
-    inset 3px 0 0 var(--fail),
-    0 0 0 1px var(--ring-strong);
-  color: var(--ink);
+    inset 3px 0 0 var(--color-fail),
+    0 0 0 1px var(--color-ring-strong);
+  color: var(--color-ink);
   font-size: var(--font-size-12);
   line-height: 1.45;
 }
@@ -204,9 +204,9 @@
   align-items: flex-start;
   width: max-content;
   min-width: 100%;
-  background: var(--bg);
-  box-shadow: inset 0 -1px 0 var(--ring);
-  color: var(--body);
+  background: var(--color-bg);
+  box-shadow: inset 0 -1px 0 var(--color-ring);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 .dz-mxcorner,
@@ -233,12 +233,12 @@
   min-width: 100%;
   margin: 0;
   padding: var(--space-8) var(--space-10) 0;
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
 }
 .dz-mxgroup.is-next h2 {
-  box-shadow: inset 0 1px 0 var(--ring-strong);
+  box-shadow: inset 0 1px 0 var(--color-ring-strong);
 }
 .dz-mxscreen h2 {
   display: flex;
@@ -253,16 +253,16 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-14);
-  border-radius: var(--pill);
+  border-radius: var(--radius-pill);
   padding-block: var(--space-4);
   line-height: 22px;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-14);
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .dz-mxtitle span {
-  color: var(--mute);
+  color: var(--color-mute);
   font-size: var(--font-size-12);
 }
 .dz-mxstate {
@@ -270,11 +270,11 @@
   left: 0;
   z-index: 2;
   padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
-  background: var(--bg);
+  background: var(--color-bg);
 }
 .dz-mxlabel {
   margin: 0;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
 }
@@ -328,7 +328,7 @@
 }
 .dz-open:hover,
 .dz-open:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 
@@ -336,7 +336,7 @@
 .dz-page {
   overflow: auto;
   padding: calc(var(--stage-top) + 12px) var(--space-32) 96px;
-  background: var(--bg);
+  background: var(--color-bg);
 }
 .dz-page h1 {
   margin: 0 0 var(--space-8);
@@ -378,7 +378,7 @@
   list-style: none;
 }
 .dz-problems code {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .stage-note .msg .dz-problems code {
@@ -395,18 +395,18 @@
   gap: var(--space-8);
   padding: 0 var(--space-10) 0 var(--space-4);
   font-size: var(--font-size-12);
-  color: var(--body);
+  color: var(--color-body);
   white-space: nowrap;
 }
 .agent-seg b {
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
 }
 .live-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--color-ok);
   flex: none;
 }
 .live-dot.pulse {
@@ -414,7 +414,7 @@
 }
 @keyframes live-pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent);
   }
   100% {
     box-shadow: 0 0 0 8px transparent;
@@ -446,8 +446,8 @@
 .dz-overlay .pin.is-sel {
   z-index: 1;
   box-shadow:
-    0 0 0 2px var(--float),
-    0 0 0 5px var(--focus),
+    0 0 0 2px var(--color-float),
+    0 0 0 5px var(--color-focus),
     var(--shadow-float);
 }
 /* Two rings, so the outline shows on a light and a dark design. */
@@ -455,15 +455,15 @@
   position: absolute;
   border-radius: 3px;
   box-shadow:
-    0 0 0 2px var(--info),
-    0 0 0 4px var(--float);
+    0 0 0 2px var(--color-info),
+    0 0 0 4px var(--color-float);
 }
 .dz-cm-head {
   width: 100%;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--body);
+  color: var(--color-body);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -474,20 +474,20 @@
   gap: var(--space-6) var(--space-12);
   margin: 0;
   padding-top: var(--space-10);
-  box-shadow: inset 0 1px 0 var(--ring);
+  box-shadow: inset 0 1px 0 var(--color-ring);
   font-size: var(--font-size-12);
 }
 .dz-where dt {
-  color: var(--mute);
+  color: var(--color-mute);
 }
 .dz-where dd {
   margin: 0;
   overflow-wrap: anywhere;
-  color: var(--body);
+  color: var(--color-body);
 }
 .dz-where code {
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-12) var(--sans);
+  color: var(--color-ink);
+  font: var(--weight-strong) var(--font-size-12) var(--font-family-ui);
 }
 .dz-others {
   align-self: flex-start;
@@ -505,13 +505,13 @@
 /* The whole tab in one line: nothing changed, or it is still being looked at. */
 .dz-changes > .dz-quiet {
   padding: 0 var(--space-4);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .dz-changes h3 {
   margin: var(--space-6) var(--space-4) var(--space-6);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
-  color: var(--body);
+  color: var(--color-body);
 }
 .dz-changes ul {
   display: flex;
@@ -527,7 +527,7 @@
 }
 .dz-changes section p {
   margin: 0 var(--space-4) var(--space-4);
-  color: var(--body);
+  color: var(--color-body);
   font-size: var(--font-size-12);
 }
 /* A sheet's lines, under their component. */
@@ -535,7 +535,7 @@
   margin: var(--space-6) var(--space-2) 0;
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .dz-ch {
   display: grid;
@@ -545,25 +545,25 @@
   width: 100%;
   padding: var(--space-10) var(--space-12);
   border: 0;
-  border-radius: var(--r);
-  background: var(--track);
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12)/1.4 var(--sans);
+  border-radius: var(--radius-md);
+  background: var(--color-track);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-12)/1.4 var(--font-family-ui);
   overflow-wrap: anywhere;
   text-align: left;
   cursor: pointer;
 }
 .dz-ch:is(:hover, [aria-current='true']) {
-  background: var(--hover);
+  background: var(--color-hover);
 }
 .dz-ch[aria-current='true'] {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .dz-ch .dz-sev {
   margin-top: calc((1.45em - 8px) / 2);
 }
 .dz-chtitle {
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-13);
 }
 .dz-chdetail {
@@ -588,30 +588,30 @@
    and `body` is no taller than nothing behind a fixed stage. */
 /* Messages on the stage are read in the surround's colours, as its captions are. */
 .dz-stage {
-  --cap: var(--cap-dark);
-  --cap-strong: var(--cap-dark-strong);
+  --cap: var(--color-cap-dark);
+  --cap-strong: var(--color-cap-dark-strong);
 }
 .dz-stage.surround-mid {
-  background: var(--stage-mid);
-  --cap-dark: var(--cap-mid);
-  --cap-dark-strong: var(--cap-mid-strong);
+  background: var(--color-stage-mid);
+  --color-cap-dark: var(--color-cap-mid);
+  --color-cap-dark-strong: var(--color-cap-mid-strong);
 }
 .dz-stage.surround-light {
-  background: var(--stage-light);
-  --cap-dark: var(--cap-light);
-  --cap-dark-strong: var(--cap-light-strong);
+  background: var(--color-stage-light);
+  --color-cap-dark: var(--color-cap-light);
+  --color-cap-dark-strong: var(--color-cap-light-strong);
 }
 html:has(.dz-stage.surround-dark),
 .rv.dz:has(> .dz-stage.surround-dark) {
-  background: var(--stage-dark);
+  background: var(--color-stage-dark);
 }
 html:has(.dz-stage.surround-mid),
 .rv.dz:has(> .dz-stage.surround-mid) {
-  background: var(--stage-mid);
+  background: var(--color-stage-mid);
 }
 html:has(.dz-stage.surround-light),
 .rv.dz:has(> .dz-stage.surround-light) {
-  background: var(--stage-light);
+  background: var(--color-stage-light);
 }
 .dz-stage.is-norail {
   padding-left: var(--space-24);
@@ -648,7 +648,7 @@ html:has(.dz-stage.surround-light),
     width: auto;
   }
   .rv.dz:has(> .dz-stage.is-norail) .rv-comments {
-    left: var(--edge);
+    left: var(--space-edge);
   }
 }
 
@@ -681,14 +681,14 @@ html:has(.dz-stage.surround-light),
   padding: 0;
   border: 0;
   background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12) var(--sans);
+  color: var(--color-body);
+  font: var(--weight-regular) var(--font-size-12) var(--font-family-ui);
   text-decoration: underline;
   white-space: nowrap;
   cursor: pointer;
 }
 .cm-head .cm-go:hover {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 /* Where exactly, on a comment's card: plain lines, the values in ink. */
 .cm .dz-where {
@@ -697,13 +697,13 @@ html:has(.dz-stage.surround-light),
   font-size: var(--font-size-13);
 }
 .cm .dz-where dt {
-  color: var(--body);
+  color: var(--color-body);
 }
 .cm .dz-where dd,
 .cm .dz-where code {
   padding: 0;
   background: none;
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: var(--weight-regular);
 }
 /* How a gone screen or element was: the old page, small and still. */
@@ -712,9 +712,9 @@ html:has(.dz-stage.surround-light),
   position: relative;
   flex: none;
   overflow: hidden;
-  border-radius: var(--r-sm);
-  background: var(--float);
-  box-shadow: inset 0 0 0 1px var(--ring);
+  border-radius: var(--radius-sm);
+  background: var(--color-float);
+  box-shadow: inset 0 0 0 1px var(--color-ring);
 }
 /* Focus mode: the page and the bottom bar; the bar's button, Escape or f leaves it. */
 .rv:has(> .dz-stage.is-focus) > :is(.rv-top, .dz-rail, .rv-comments) {
@@ -726,14 +726,14 @@ html:has(.dz-stage.surround-light),
 }
 /* Matrix: its sizes and surround stand above the grid, which has no bottom bar. */
 .dz-mx {
-  --surround: var(--stage-dark);
+  --surround: var(--color-stage-dark);
   padding-bottom: var(--space-24);
 }
 .dz-mx.surround-mid {
-  --surround: var(--stage-mid);
+  --surround: var(--color-stage-mid);
 }
 .dz-mx.surround-light {
-  --surround: var(--stage-light);
+  --surround: var(--color-stage-light);
 }
 /* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
 .dz-mx .dz-mxrow {
@@ -749,17 +749,17 @@ html:has(.dz-stage.surround-light),
   flex-wrap: wrap;
   gap: var(--space-4) var(--space-10);
   margin: var(--space-2) 0 0;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: var(--font-size-12);
 }
 .dz-mxnote .is-changes {
-  color: var(--fail);
+  color: var(--color-fail);
 }
 .dz-mxnote .is-fixed {
-  color: var(--warn);
+  color: var(--color-warn);
 }
 .dz-mxnote .is-approved {
-  color: var(--ok);
+  color: var(--color-ok);
 }
 /* Matrix at Fit: the columns share the width in their viewports' shapes, so both skins and every
    size are on screen; below a desktop each skin takes a line. */
