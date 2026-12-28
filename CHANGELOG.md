@@ -16,6 +16,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   and names that source: more than 1,400 elements, pictures loaded unseen or without a size, `data:`
   pictures over 4 KB, motion of positions or sizes, rules that match nothing or are written twice, `!important`, and
   `style` attributes. None stops an approval or a save.
+- Checks no longer warns of controls, rows and blocks written by hand instead of as components: that is a design's
+  own choice, not a standard.
 - Empty, loading and error messages stand in the middle of their panel everywhere: in the left list, Checks,
   Findings, Comments, Changes and Inspect.
 - In the left list a status such as "changed" is always whole. A long name is shortened instead, and pointing at

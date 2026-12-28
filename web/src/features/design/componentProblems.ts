@@ -1,13 +1,11 @@
-/* What Checks says of a design's components: one nothing uses, markup that copies one by hand, and
-   what is written by hand or again instead of a component (componentWritten.ts); and of how its files
-   are written (structure/problems.ts). Read from the files, once for a version, after the page has drawn. Warnings all: none stops an approval. */
+/* What Checks says of a design's components: one nothing uses, and markup that copies one by hand; and
+   of how its files are written (structure/problems.ts). Read from the files, once for a version, after the page has drawn. Warnings all: none stops an approval. */
 import { useEffect, useState } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
 import { counted, type Problem } from '../checks/problems.js';
 import { copiesIn, type Copy } from './componentCopies.js';
-import { readDesign, type Found } from './componentRead.js';
 import { isPiece, useComponentIndex, type ComponentIndex } from './componentUses.js';
-import { COMPONENTS_ROW, writtenProblems, type WrittenProblem } from './componentWritten.js';
+import { COMPONENTS_ROW } from './componentFiles.js';
 import { titleOf, type Design, type ScreenDef } from './model.js';
 import { onPart, partName } from './partName.js';
 import { readStructure, type StructureProblem } from './structure/problems.js';
@@ -16,7 +14,6 @@ export { COMPONENTS_ROW };
 
 export type ComponentProblem =
   | (Problem & ({ source: 'unused'; component: string } | { source: 'copy'; at: ScreenDef; anchor: Anchor }))
-  | WrittenProblem
   | StructureProblem;
 
 /** How long one turn of the reading takes before the page goes on. */
@@ -37,7 +34,7 @@ function unused(component: string): ComponentProblem {
   };
 }
 
-function problemsOf(design: Design, index: ComponentIndex, copied: Copy[], found: Found): ComponentProblem[] {
+function problemsOf(design: Design, index: ComponentIndex, copied: Copy[]): ComponentProblem[] {
   const idle = [...index]
     .filter(([name, uses]) => uses.screens.length === 0 && !isPiece(design, name))
     .map(([name]) => unused(name));
@@ -62,13 +59,12 @@ function problemsOf(design: Design, index: ComponentIndex, copied: Copy[], found
       },
     ];
   });
-  return [...idle, ...copies, ...writtenProblems(found)];
+  return [...idle, ...copies];
 }
 
 function* readAll(design: Design, index: ComponentIndex, copied: Copy[]): Generator<undefined, ComponentProblem[]> {
-  const found = yield* readDesign(design, copied);
   const structure = yield* readStructure(design, index);
-  return [...problemsOf(design, index, copied, found), ...structure];
+  return [...problemsOf(design, index, copied), ...structure];
 }
 
 /** Reads a turn at a time; the call it returns stops it. */

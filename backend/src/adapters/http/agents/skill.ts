@@ -64,7 +64,7 @@ A screen is then a few lines, and a change to the part is one file.
 A picture or sample drawing is no component: write \`<template data-piece>\` and it is not listed as one.
 Structure belongs to a component, data does not: a row, cell or card is a component with named places such as \`icon\`,
 \`title\`, \`description\` and \`action\`, rows come from the content with \`data-each\`, and a screen holds layout, uses and data.
-Checks warns of a control written by hand, rows written out one by one and a block written three times. Small ones (buttons, chips, icons) share a page: \`<template data-sheet="Controls">\`.
+Checks warns of a component nothing uses and of a component's markup copied into a screen. Small ones (buttons, chips, icons) share a page: \`<template data-sheet="Controls">\`.
 
 \`\`\`html
 <bd-use name="menu" data="menus.screens" side="right"></bd-use>

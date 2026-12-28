@@ -2,10 +2,9 @@
    rule and a file, with how often and the first few places. */
 import { counted, type Problem } from '../../checks/problems.js';
 import { isPiece, type ComponentIndex } from '../componentUses.js';
-import type { Spot } from '../componentFiles.js';
+import { COMPONENTS_ROW, type Spot } from '../componentFiles.js';
 import { sourceOf, type Design } from '../model.js';
 import { STYLES_ROW } from '../stylesInUse/problems.js';
-import { COMPONENTS_ROW } from '../componentWritten.js';
 import type { Node } from './markup.js';
 import { read } from './reading.js';
 import { findingsIn, type Advice, type Place, type RuleFinding } from './rules.js';

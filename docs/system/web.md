@@ -1074,26 +1074,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
   - A screen's markup that copies a component instead of using it. A copy is said only where the
     elements, their classes and their order are the template's, the template's outermost element has
     a class, it has at least three elements or is a control, it has no slot, and no second component
-    fits. What it says is not said again by the three below.
-  - **Controls written by hand** (`componentControls.ts`), one for each file: a button, input,
-    select, textarea, checkbox, radio button, tab, menu item, or a link drawn as a box, in the
-    file's own markup, what it writes into a component's slot included; not what a component's
-    template holds. The line names the design's component for it, if one is it.
-  - **Rows written out one by one** (`componentRepeats.ts`), one for each file: `li`, `tr` or uses
-    of a component that is one, of the same shape, side by side and in the same states.
-  - **The same block** in three places or more, counted over all screens: at least three elements
-    with the same tags, classes (`is-` ones apart) and order, whatever their words, ids, content keys
-    and states. Only the largest is said. It has to draw a look (a control, heading, row, or a class
-    or `style` with a colour, font, border, shadow or padding) or hold words in a box of its own, so
-    layout around uses is not one; nor is a `<main>`, a screen's outermost box or a plain box around
-    one element. Where each fills a slot of one component, the line says that component needs named
-    places. A control already reported, or a `<label>` around one with its words, is not said again
-    as a block.
-
-  These read the screens, the components and the **parts of the interface**: `data-piece` components
-  that use a listed component or hold a control. Other pieces and artwork are pictures and are not
-  read; controls and rows are not looked for inside a listed component. At most 20 of each of the
-  three are listed, with a line counting the rest, and 12 places of each.
+    fits.
 - The warnings of kind **Structure** are only what web standards or widely used tools advise against, for
   flat designs and folders alike. Each names its source, and one without a public source is not added: how we like
   to lay out files is said as [suggestions](design-structure.md#suggestions), never as a warning. None stops

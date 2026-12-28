@@ -131,8 +131,7 @@ and in the viewer `web/src/features/design/drawn.ts`.
 - **`<template data-piece>`**: markup a design only repeats, such as a picture, a sample drawing or
   a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
   not listed or counted as one, and Inspect names the nearest component around it that is not a
-  piece. Checks reads one that uses a component or holds a control as part of the interface
-  ([web](web.md#checks)); any other is a picture. A comment on one still opens it.
+  piece. A comment on one still opens it.
 - **`<template data-sheet="Controls">`**: a label of 1 to 40 characters. Components with the same
   one are shown together, as one [sheet](web.md#component-sheets), instead of each on its own page.
   It changes nothing of how a component is used or drawn on a screen, and a comment stays on its own
@@ -254,8 +253,7 @@ are base styles and are not counted. The viewer does not show it.
 ### Seen on their own
 
 Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
-[Checks](web.md#checks) warns of one nothing uses, of markup copied by hand, and of controls, rows
-and blocks written by hand or again. A person or an agent may
+[Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent may
 [comment on a component](#comments-on-a-component).
 
 Structure is a component's, data is not. A row, cell, card, list or table is a component with named
