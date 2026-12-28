@@ -137,27 +137,15 @@ function reducePage(root: HTMLElement, p: LoadPayload) {
   return changed;
 }
 
-/** How many elements the page on view was made without, and how deep the whole of it nests: what a
-    browser would build, for checks/built.ts. */
-export const spared = { elements: 0, depth: 0 };
-
-function depthOf(root: Element): number {
-  let deepest = 0;
-  const walk = (el: Element, depth: number) => {
-    deepest = Math.max(deepest, depth);
-    for (const child of el.children) walk(child, depth + 1);
-  };
-  walk(root, 0);
-  return deepest;
-}
+/** How many elements the page on view was made without, which a browser would build (checks/built.ts). */
+export const spared = { elements: 0 };
 
 export function compact(root: HTMLElement, p: LoadPayload, lap: (name: string) => void) {
-  Object.assign(spared, { elements: 0, depth: 0 });
+  spared.elements = 0;
   if (!p.compact || !p.still) return false;
   const before = root.getElementsByTagName('*').length;
-  const depth = depthOf(root);
   const changed = reducePage(root, p);
-  if (changed) Object.assign(spared, { elements: before - root.getElementsByTagName('*').length, depth });
+  if (changed) spared.elements = before - root.getElementsByTagName('*').length;
   lap(changed ? 'compact' : 'whole');
   return changed;
 }

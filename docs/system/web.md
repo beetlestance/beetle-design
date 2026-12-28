@@ -1102,7 +1102,6 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
   | Warning | Source |
   | --- | --- |
   | More than 1,400 elements on the page | [Lighthouse, DOM size](https://developer.chrome.com/docs/lighthouse/performance/dom-size) |
-  | More than 32 elements deep | The same audit, which advised it until version 6 and now reports the depth without a limit |
   | A picture loaded while hidden, without `loading="lazy"` | [web.dev, lazy loading](https://web.dev/articles/browser-level-image-lazy-loading) |
   | An `img` without `width` and `height`, unless a style gives it a ratio or both sizes | [web.dev, layout shift](https://web.dev/articles/optimize-cls) |
   | A `data:` picture over 4 KB, the size to which build tools such as Vite paste pictures by themselves | [web.dev, data URLs](https://web.dev/articles/optimize-lcp) |

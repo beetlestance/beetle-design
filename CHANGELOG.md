@@ -13,7 +13,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Agents make new designs in this layout: the skill explains it with a small complete design, and says how to
   move an older design one screen at a time.
 - **Checks** warns of how a design is built, only where a web standard or a widely used tool advises against it,
-  and names that source: more than 1,400 elements or 32 deep, pictures loaded unseen or without a size, `data:`
+  and names that source: more than 1,400 elements, pictures loaded unseen or without a size, `data:`
   pictures over 4 KB, motion of positions or sizes, rules that match nothing or are written twice, `!important`, and
   `style` attributes. None stops an approval or a save.
 - Empty, loading and error messages stand in the middle of their panel everywhere: in the left list, Checks,
