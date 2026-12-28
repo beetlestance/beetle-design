@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.83.0
+
+- Saved previews can load immediately after a worker restart with the bundled
+  browser, even while the drawing queue is full. On-demand previews save
+  thumbnails too. Matrix reuses unchanged pictures across versions, including
+  narrow views of secondary themes.
+
+- After comparison, background Checks can use both existing worker pages when
+  CPU and memory allow. Unchanged drawings can reuse Checks, Styles in use and
+  previews across checkpoints. New drawings can supply the next comparison
+  before Checks change the page.
+
 ## 0.82.1
 
 - The line of an ended approval stays on one line beside the Screen/State switch, and what follows
@@ -24,16 +36,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   own “serious” or “moderate”.
 
 ## 0.81.0
-
-- Saved previews can load immediately after a worker restart with the bundled
-  browser, even while the drawing queue is full. On-demand previews save
-  thumbnails too. Matrix reuses unchanged pictures across versions, including
-  narrow views of secondary themes.
-
-- After comparison, background Checks can use both existing worker pages when
-  CPU and memory allow. Unchanged drawings can reuse Checks, Styles in use and
-  previews across checkpoints. New drawings can supply the next comparison
-  before Checks change the page.
 
 - Matrix, Home and Checks reuse pictures saved during comparison and Checks. Cached
   pictures can load while the worker draws a different preview. Preparing pictures
