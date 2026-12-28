@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.82.0
 
 - An approval that has ended says **Approved at v25** and, under it, **Changed since. Approve
   again.** Who approved it and when are on its hover label. It no longer lists files or offers
