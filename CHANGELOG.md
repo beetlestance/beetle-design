@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.88.0
 
 - `beetle-design sync` writes the approved design's `tokens.css` into your app: the newest named version, or
   `--version v30`, into `design/` or the folder you name. `--dry-run` writes nothing, says what differs
