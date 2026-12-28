@@ -21,6 +21,8 @@ function words(element: HTMLElement): string {
 }
 
 const ONE = '.dz-fit > .dz-fig:only-child';
+/** The top bars say nearly the same in every view: they never dim, and what differs changes in place. */
+const same = () => '';
 const pageOf = (board: HTMLElement) => board.dataset.page ?? words(board);
 
 const PARTS: Part[] = [
@@ -28,8 +30,8 @@ const PARTS: Part[] = [
   { name: 'caption', at: `${ONE} > figcaption` },
   { name: 'left-panel', at: '.dz-rail, .mx-panel:not([hidden])', surface: 'panel' },
   { name: 'side-panel', at: '.rv-comments', surface: 'panel' },
-  { name: 'path-bar', at: '.rv-path', surface: 'bar' },
-  { name: 'tools-bar', at: '.rv-bar', surface: 'bar', plain: true },
+  { name: 'path-bar', at: '.rv-path', surface: 'bar', said: same },
+  { name: 'tools-bar', at: '.rv-bar', surface: 'bar', plain: true, said: same },
   { name: 'tool-dock', at: '.rv-dock:not(.play-pill)', surface: 'bar', plain: true },
   { name: 'float-bar', at: '.bar-float:not(.is-leaving)' },
 ];
