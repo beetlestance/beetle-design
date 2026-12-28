@@ -179,8 +179,8 @@ function useOpen() {
   };
 }
 
-const intro = (host: string) =>
-  `Machine identities from ${host} (client credentials). No secret is stored here. A machine never comments or decides.`;
+const intro = (provider: string) =>
+  `Machine identities from ${provider} (client credentials). No secret is stored here. A machine never comments or decides.`;
 
 function List({ accounts, open }: { accounts: Account[] | undefined; open: ReturnType<typeof useOpen> }) {
   const changed = useMachinesChanged();
@@ -230,7 +230,7 @@ const RegisterButton = ({ onRegister }: { onRegister: () => void }) => (
 );
 
 /** Register machine and where the machines come from, once the accounts are read. */
-function Head({ data, onRegister }: { data: Accounts; onRegister: () => void }) {
+function Head({ data, provider, onRegister }: { data: Accounts; provider: string; onRegister: () => void }) {
   return (
     <>
       {data.enabled && (
@@ -238,7 +238,7 @@ function Head({ data, onRegister }: { data: Accounts; onRegister: () => void }) 
           <RegisterButton onRegister={onRegister} />
         </div>
       )}
-      {data.provider && <p className="ac-help">{intro(data.provider.host)}</p>}
+      {data.provider && <p className="ac-help">{intro(provider)}</p>}
     </>
   );
 }
@@ -260,6 +260,7 @@ function Nothing({ data, onRegister }: { data: Accounts; onRegister: () => void 
 
 /** The accounts, and what tried to get in, under their heading. */
 function Listed(props: {
+  provider: string;
   data: Accounts | undefined;
   machines: ComponentProps<typeof SeenList>['machines'];
   open: ReturnType<typeof useOpen>;
@@ -267,7 +268,7 @@ function Listed(props: {
   const { data, open } = props;
   return (
     <>
-      {data && <Head data={data} onRegister={() => open.edit({})} />}
+      {data && <Head data={data} provider={props.provider} onRegister={() => open.edit({})} />}
       <List accounts={data?.accounts} open={open} />
       {data?.enabled && <SeenList machines={props.machines} onRegister={(m) => open.edit({ seen: m })} />}
     </>
@@ -278,7 +279,7 @@ function Listed(props: {
 const isBare = (data: Accounts, seen: number | undefined) =>
   data.accounts.length === 0 && (!data.enabled || seen === 0);
 
-export function ServiceAccounts() {
+export function ServiceAccounts({ provider }: { provider: string }) {
   const accounts = useAccounts();
   const seen = useSeen();
   const open = useOpen();
@@ -295,7 +296,7 @@ export function ServiceAccounts() {
       {data && isBare(data, seen.data?.machines.length) ? (
         <Nothing data={data} onRegister={() => open.edit({})} />
       ) : (
-        <Listed data={data} machines={machines} open={open} />
+        <Listed provider={provider} data={data} machines={machines} open={open} />
       )}
       {open.editing && <MachineDialog target={open.editing} returnFocus={open.returnFocus} onClose={open.close} />}
       {open.deleting && <Delete account={open.deleting} returnFocus={open.returnFocus} onClose={open.close} />}

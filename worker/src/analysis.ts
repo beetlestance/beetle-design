@@ -2,7 +2,7 @@ import { validated, identify } from './inputs.js';
 import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, profileOf, type Unit, type Drawing } from '../../web/renderer.js';
-import { version } from './preview.js';
+import { preparePreview, version } from './preview.js';
 import { measurements, measurementKey } from './measurements.js';
 import { clocked, count } from './meter.js';
 import { type Session } from './surface.js';
@@ -55,6 +55,7 @@ async function measure(session: Session, at: Target, colourOnly: boolean) {
   if (answer.styles) results.push({ name: 'u|' + suffix, browser, result: answer.styles });
   if (answer.baseline) await baseline(session, at, key, answer.baseline);
   const batch = validated(results);
+  if (answer.previewReady) await preparePreview(session, at, findings);
   recent.put(slot, batch.results);
   return batch;
 }

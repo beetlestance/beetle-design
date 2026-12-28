@@ -88,7 +88,7 @@ function readApiAudience(value: string | undefined): string | undefined {
   return audience || undefined;
 }
 
-/** What the sign-in page calls the provider; its host unless set. */
+/** What people see the provider called; its host unless set. */
 function readProviderName(value: string | undefined): string | undefined {
   const name = value?.trim();
   if (name && name.length > 40) throw new Error('BEETLE_DESIGN_OIDC_NAME must be 1 to 40 characters');

@@ -41,9 +41,8 @@ export interface SessionOptions {
     client: OidcClient;
     ownerEmail: string;
     /** The issuer's host. */
+    /** The provider's set name, or its host. */
     provider: string;
-    /** What the sign-in page calls the provider. */
-    signInName: string;
     sessionKey: string;
     emailHash(email: string): string;
   };

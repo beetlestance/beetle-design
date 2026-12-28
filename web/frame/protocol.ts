@@ -83,6 +83,7 @@ export interface CheckWanted {
 
 /** What checking one drawing answers. */
 export interface Checked extends CheckFindings {
+  previewReady?: boolean;
   baseline?: LookFinding[];
   /** How long each part of the check took, in milliseconds. */
   took?: Record<string, number>;
@@ -374,6 +375,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     y: shape.isWithin,
   },
   checked: {
+    previewReady: (v) => v === undefined || typeof v === 'boolean',
     baseline: (v) => v === undefined || isListOf(LOOKED, FINDINGS_MAX)(v),
     key: Number.isInteger,
     reason: shape.isStringOrNull,

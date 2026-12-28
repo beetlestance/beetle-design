@@ -41,12 +41,13 @@ export const installationResponseSchema = {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "host",
+            "name",
             "issuer",
             "clientId"
           ],
           "properties": {
-            "host": {
+            "name": {
+              "description": "BEETLE_DESIGN_OIDC_NAME, or the issuer's host.",
               "type": "string",
               "minLength": 1,
               "maxLength": 255

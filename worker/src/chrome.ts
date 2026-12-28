@@ -246,17 +246,17 @@ export async function chrome(driver: string, signal: AbortSignal) {
     const send = pipe(child.stdio[3] as Writable, child.stdio[4] as Readable);
     const product = field((await send('Browser.getVersion')).product);
     const current = await page(send, driver);
-    // Previews, Checks and the new version share one page. A cache hit on the
-    // old version needs no second context unless pixels are requested later.
+    // Checks use the current page. Cold previews share the other page with
+    // Break UI and the earlier version. Cache reads need neither page.
     let previous: ReturnType<typeof page> | undefined;
     const secondary = () => (previous ??= page(send, driver));
-    const target = (side: string) => (side === 'from' || side === 'break' ? secondary() : current);
+    const target = (side: string) =>
+      side === 'from' || side === 'break' || side === 'preview' ? secondary() : current;
     return {
       product,
       close,
       current,
       secondary,
-      focus: current.focus,
       async draw(...args: Parameters<typeof current.draw>) {
         return (await target(args[0])).draw(...args);
       },
