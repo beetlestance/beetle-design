@@ -57,6 +57,9 @@ function reachOf({ cells, parts, rects, frame }: Measure) {
 /** From top to bottom, as the page is drawn now. */
 export const downOf = (measure: Measure): Reach | undefined => reachOf(measure)?.down;
 
+/** From left to right, as the page is drawn now. */
+export const acrossOf = (measure: Measure): Reach | undefined => reachOf(measure)?.across;
+
 function extentOf(measure: Measure): Extent | undefined {
   const at = reachOf(measure);
   return at && { width: long(at.across), height: long(at.down) };

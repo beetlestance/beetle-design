@@ -36,7 +36,7 @@ function Going({ plan, label, waiting }: { plan: CheckedPlan; label: string; wai
       <p>
         {plan.settled
           ? `Checking ${plan.done} of ${plan.jobs.length} combinations of ${label}…`
-          : `Opening every state of ${label}…`}
+          : `Opened ${results.size} of ${combos.length} states of ${label}…`}
       </p>
       <progress
         className="bk-bar"
@@ -44,6 +44,15 @@ function Going({ plan, label, waiting }: { plan: CheckedPlan; label: string; wai
         max={Math.max(1, plan.settled ? plan.jobs.length : combos.length)}
         value={plan.settled ? plan.done : results.size}
       />
+      {!plan.settled && plan.status && (
+        <div role="status">
+          {plan.status}{' '}
+          <button type="button" className="btn ghost" onClick={plan.retryCoverage}>
+            Retry now
+          </button>
+        </div>
+      )}
+      {!plan.settled && plan.done > 0 && <div>{counted(plan.done, 'combination')} processed</div>}
       {waiting !== undefined && <div>{`${waiting} · checking`}</div>}
     </div>
   );

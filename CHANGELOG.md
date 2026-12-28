@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.86.0
+
+- Checks finish much sooner. On a design of 345 states a first run took 10 minutes instead of 31,
+  with the same findings.
+- Checks says how many states have opened, and which screens did not answer, with a button to try
+  again. The other screens go on meanwhile.
+- Where two checks at a time are slow or fail, the rest of that screen is checked one at a time, so
+  that opening a page does not wait for them. A check that runs out of time no longer restarts the
+  browser other work is using.
+- The first visit after this update can take longer: check results are made again once, on demand.
+- A component that places itself to one side of the page, such as a menu, stands in the middle of the
+  stage and is no longer cut off at the left, alone or compared.
+
 ## 0.85.0
 
 - The app was compared with its approved design again, and what differed was brought back to it:
