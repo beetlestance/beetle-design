@@ -31,14 +31,15 @@ is asynchronous and has one adapter for each.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 16 (= SQLite 25). Step 25 (PostgreSQL 16) adds `shot_verdicts`
-  ([newer screenshots](review.md#approvals-and-newer-screenshots)); an earlier release refuses the
-  database (`schema_newer`), so going back means restoring a backup. Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 16 (= SQLite 25). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
-- **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
-  under a session advisory lock). A failure leaves the previous release's schema; a newer
-  schema stops startup (`schema_newer`). A step must be transactional: no `VACUUM`,
-  `PRAGMA journal_mode`/`foreign_keys` or `CREATE INDEX CONCURRENTLY`.
+- **Migrations** (`migrations.ts`): an empty database gets the tables of version 25 (PostgreSQL
+  16), then any later step; one at this release's version is left as it is. All in one
+  transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL under a session advisory lock), so a failure
+  leaves the previous release's schema. Startup stops, changing nothing, on a newer schema
+  (`schema_newer`) and on one from before release 0.95.0 (`schema_older`): open that one once
+  with 0.95.0, then update. A later step is appended to `laterSteps` in both adapters and must be
+  transactional: no `VACUUM`, `PRAGMA journal_mode`/`foreign_keys` or `CREATE INDEX CONCURRENTLY`.
 - **MCP sign-in**: `oauth_clients` and `oauth_authorizations` are in both databases, their
   import and backups; the daily pass that purges the audit list also drops expired
   authorizations and unused clients ([security](security.md#mcp-sign-in-oauth-21)).
@@ -92,8 +93,8 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
 
 Which screenshots are kept is an installation setting (`installation_settings`), changed by the
 Owner and installation Admins on the Installation page: `newest` (each project's newest 20
-versions of screenshots) or `all`. A new installation starts on `newest`; one upgraded from an
-earlier release, or restored from an older backup, on `all`. Code: `domain/screenshots.ts`,
+versions of screenshots) or `all`. A new installation starts on `newest`; one that was upgraded from a
+release without the setting stays on `all`. Code: `domain/screenshots.ts`,
 `application/clear-screenshots.ts`, `adapters/{sqlite,postgres}/screenshot-store.ts`,
 `adapters/http/screenshot-routes.ts`. Designs and directions are files, not screenshots, and keep
 everything.
@@ -266,7 +267,8 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
   protection: there a clearing can fail the backup, which is then run again. A restored backup
   has the pictures and the setting it was taken with.
 - **Restore**: refuses (exit 2) a volume with anything under `backend/` or `blobs/`, or a newer
-  schema. Writes to `staging/restore-<id>/`, checks hashes, `PRAGMA quick_check`, schema and
+  schema or one from before release 0.95.0 (restore that one with 0.95.0). Writes to
+  `staging/restore-<id>/`, checks hashes, `PRAGMA quick_check`, schema and
   counts, then moves blobs, markers and last the database into place; a failure removes the
   work folder (exit 1). No `--replace`.
 - **Going back after an upgrade**: restore the backup and start the previous release's images

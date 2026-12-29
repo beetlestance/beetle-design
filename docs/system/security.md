@@ -3,7 +3,7 @@
 Sessions, sign-in, roles, MCP sign-in and the supply chain. Code: `backend/src/adapters/http/session/`,
 `adapters/http/oauth/`, `domain/oauth.ts`, `application/oauth-{clients,consent,exchange}.ts`,
 `route-access.ts`, `member-routes.ts`, `organisation-routes.ts`, `upload-access.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
-`domain/access-upgrade.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
+`domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
 `session/machine-keys.ts`, `session/machine-bearer.ts`, `application/service-accounts.ts`,
 `bootstrap/config.ts`, `bootstrap/proxy-config.ts`, `adapters/http/client-address.ts`,
 `adapters/http/agents/`. Archive and upload limits are in [imports](imports.md) and
@@ -321,11 +321,8 @@ provider still signs the person in, and a local installation's Owner approves on
 - **Blocking** (installation) takes every role, ends the person's sessions and revokes their
   tokens in one transaction; unblocking gives nothing back. Only the Owner blocks an Admin of
   anything. Removing from an organisation takes the roles there and leaves the person signed in.
-- **Upgrading** to organisations puts every project into one, "My organisation", and writes
-  each person's access as roles on it or on projects (`domain/access-upgrade.ts`), never more
-  than before. Someone who had every project except some now holds chosen projects, and gets no
-  later project by itself. Invites and domain rules nobody had signed in with are dropped, and
-  existing service accounts reach that first organisation only.
+- **Upgrading** from a release before organisations is done by release 0.95.0, which puts every
+  project into one, "My organisation", and gives nobody more than they had.
 
 ## Audit
 

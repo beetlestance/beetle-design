@@ -9,6 +9,7 @@ import { openDatabase, schemaState } from '../adapters/sqlite/database.js';
 import { openBlobStore } from './blob-store.js';
 import { loadConfig } from './config.js';
 import { openPostgresAsIs } from './database.js';
+import { notCurrent } from './not-current.js';
 import { sqliteStores, type DataStores } from './stores.js';
 
 const fail = (line: string, code: number): never => {
@@ -25,8 +26,7 @@ async function source(): Promise<DataStores> {
   if (!existsSync(config.databasePath)) fail(`No database at ${config.databasePath}; nothing to copy.`, 2);
   const db = openDatabase(config.databasePath);
   const state = schemaState(db);
-  if (state.kind !== 'current')
-    fail(`The database is at schema ${state.found}, not this release's; start this release's backend once first.`, 2);
+  if (state.kind !== 'current') fail(notCurrent('database', state.found), 2);
   return sqliteStores(db);
 }
 
