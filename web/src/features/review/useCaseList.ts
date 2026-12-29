@@ -7,6 +7,7 @@ import {
   nextState,
   pickChoice,
   REASON_SHOWN,
+  rolledUp,
   stepsThrough,
   type Choice,
   type Reason,
@@ -63,14 +64,6 @@ const openOf = ({ reviewOf, designOf }: Reviews, units: Unit[]) =>
   units.reduce((n, u) => n + (u.item ? reviewOf(u.item.id).open : 0), 0) +
   [...new Set(units.map((u) => u.ref))].reduce((n, ref) => n + designOf(ref).open, 0);
 
-/** A screen's mark: its worst state's; approved only when every state is. */
-function screenStatus(reviews: Reviews, units: Unit[]): Status {
-  const all = units.map((u) => statusOfUnit(reviews, u));
-  if (all.includes('changes')) return 'changes';
-  if (all.includes('fixed')) return 'fixed';
-  return all.length > 0 && all.every((s) => s === 'approved') ? 'approved' : 'undecided';
-}
-
 /** A state no case shows: nothing to decide there. */
 const NO_REVIEW = { status: undefined, open: 0, fixed: 0 };
 
@@ -112,7 +105,7 @@ function screenOf(props: ListProps, group: Group, changed: ReadonlySet<string> |
     id: group.id,
     title: group.title,
     open,
-    mark: screenStatus(props, group.units),
+    mark: rolledUp(group.units.map((u) => statusOfUnit(props, u))),
     count: openOf(props, group.units),
     onPick: () => !open && first && props.onPick(first),
     states: group.units.map((unit) => stateOf(props, unit, changed)),

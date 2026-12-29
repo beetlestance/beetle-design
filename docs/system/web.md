@@ -1599,9 +1599,14 @@ In a design's Review the sections are Screens, Flows, Components and Stylesheet.
 (`features/design/flowSection.tsx`) lists the design's flows by name; choosing one starts
 [Play](#comment-inspect-and-play) on it, from whatever is on the stage. Under the running one are
 its steps, named by their places, done or now; its row says how far it has come ("2 of 3") or
-"done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
-`j`/`k`, go from flow to flow. The search finds a flow by name; the filter leaves
-the flows that start at or go through a state it lists, and previous and next go through those.
+"done", and a press folds the steps. A step is only said, not pressed. A step's mark is its state's,
+as under Screens (walked is said in words only), and every flow's row has the mark of the states it
+goes through by a screen's rule: approved only when every one is, else changes, then fixed, else not
+decided. A flow that cannot be walked is never marked approved. A flow has no approval of its own.
+Previous and next, and `j`/`k`, go from flow to flow. The search finds a flow by name; the filter
+leaves the flows that start at or go through a state it lists, and previous and next go through
+those; a step it lists carries its state's word for why (such as **changed**), and the other steps
+stay.
 A flow that cannot be walked to its end says **no way there** on its row ([ways](designs.md#ways)). Checks lists them as warnings under
 **Flows** and **Interactions**, each with its file and line; what is written for the whole design
 stands in a row of its own, **Interactions**.

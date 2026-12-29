@@ -27,7 +27,7 @@ import { StateSteps, type Steps } from './StateSteps.js';
 import { useShowCurrent } from './useShowCurrent.js';
 
 /** `said` when the row's own words already say it. */
-function Mark({ mark, said }: { mark: TreeMark | undefined; said?: boolean | undefined }) {
+export function Mark({ mark, said }: { mark: TreeMark | undefined; said?: boolean | undefined }) {
   if (!mark || mark === 'none') return null;
   return (
     <>

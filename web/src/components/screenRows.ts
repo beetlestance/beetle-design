@@ -115,6 +115,14 @@ export interface Since {
   unread?: boolean;
 }
 
+/** The mark of several states as one row, a screen's or a flow's: approved only when every one is,
+    else changes, then fixed, else undecided. */
+export function rolledUp(marks: readonly (TreeMark | undefined)[]) {
+  if (marks.includes('changes')) return 'changes';
+  if (marks.includes('fixed')) return 'fixed';
+  return marks.length > 0 && marks.every((m) => m === 'approved') ? 'approved' : 'undecided';
+}
+
 const holds = ({ facts }: TreeState, choice: Reason) => facts?.includes(choice) === true;
 
 const belongs = (state: TreeState, choice: Reason) =>

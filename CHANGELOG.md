@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Flows follow the colours and the filter: a step is marked as its state is (green means approved, not walked), a
+  flow is green only when every state it goes through is, and under a filter a listed step says why.
 - The side panel scrolls to the row you are on: after approving, stepping or opening a link, the next row is no
   longer left out of sight.
 - Checks no longer reports a control as too small to press because an open menu, list, dialog or tooltip lies over
