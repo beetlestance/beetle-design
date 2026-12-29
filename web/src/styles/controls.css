@@ -193,6 +193,11 @@ a.btn {
   padding: 0 var(--field-inset);
   border-radius: var(--field-corner);
 }
+/* A line to type in has the field's own ground (the design's text field). */
+.vw-input,
+.im-input {
+  background: var(--field-surface);
+}
 .rv-composer textarea,
 .cm-answer textarea,
 .bk-bug textarea {
@@ -267,6 +272,33 @@ a.btn {
 ):focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 var(--edge-width-mid) var(--color-accent);
+}
+/* Forced colours drop the box-shadow that draws the edge: an outline then draws it, inside the box. */
+@media (forced-colors: active) {
+  :is(
+    .vw-input,
+    .mx-search,
+    .im-input,
+    .saved-link input,
+    .rv-composer textarea,
+    .cm-answer textarea,
+    .bk-bug textarea
+  ) {
+    outline: var(--edge-width) solid;
+    outline-offset: calc(-1 * var(--edge-width));
+  }
+  :is(
+    .vw-input,
+    .mx-search,
+    .im-input,
+    .saved-link input,
+    .rv-composer textarea,
+    .cm-answer textarea,
+    .bk-bug textarea
+  ):focus-visible {
+    outline: var(--edge-width-strong) solid Highlight;
+    outline-offset: calc(-1 * var(--edge-width-strong));
+  }
 }
 :is(.vw-input, .mx-search)::placeholder {
   color: var(--color-mute);

@@ -203,9 +203,6 @@
 .dialog.ac-sheet h2 {
   font-weight: var(--weight-strong);
 }
-.dialog.ac-sheet .vw-input {
-  background: var(--field-surface);
-}
 .ac-form {
   display: grid;
   gap: var(--space-14);

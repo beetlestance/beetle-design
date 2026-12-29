@@ -15,6 +15,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   size from its place gets the cell's, lazy pictures are fetched, and an empty drawing is said to draw nothing.
 - With no flow running, the foot of the panel says how many flows the list shows ("29 flows") instead of "– / 29",
   and its arrows walk those.
+- The one-line text boxes are the design's one box: the field's ground, and one dark line when focused. The Playwright
+  import and an organisation's name take that ground, and in forced-colours mode every text box keeps an edge.
 
 ## 0.97.0
 

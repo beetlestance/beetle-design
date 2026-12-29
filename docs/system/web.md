@@ -249,7 +249,7 @@ Viewer's review draws no write control, and `c`, `a` and `r` say read only in Re
 line; no chip names a role. A
 project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
 
-Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--field-edge-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--color-float`.
+Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--field-edge-hover`), and a 1.5 px ink ring on focus, on the boundary, with no outline outside it; in forced-colours mode an outline inside the box draws both. A line to type in (`.vw-input`, `.im-input`) is the design's one text box, on `--field-surface`; Home's search, on the page itself, and the comment box fill with `--color-float`.
 
 ## Review (`features/review`)
 

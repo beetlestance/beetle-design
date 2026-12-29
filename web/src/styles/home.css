@@ -15,9 +15,11 @@
   gap: var(--space-10);
   margin-right: var(--space-8);
 }
+/* On the page itself the search lies on the floating ground, as the design's does. */
 .home-search {
   flex: 0 1 280px;
   min-width: 0;
+  background: var(--color-float);
 }
 .home-chips {
   display: flex;
