@@ -3,8 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.93.0
 
+- **Fixes the renderer in 0.92.0**, which drew no page at all: checks, comparisons, approvals that carry and pictures
+  of a design's states waited 25 seconds and failed. Upgrade from 0.92.0; nothing saved was harmed.
 - Pictures and checks made by the renderer set text as wide as browsers on macOS and Windows do. Linux rounded each
   letter to whole pixels, which made lines wider and could wrap a word that fits. Pictures are drawn again
   once after the upgrade.
