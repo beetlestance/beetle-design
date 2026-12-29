@@ -1,6 +1,7 @@
 /* What Inspect says of a part from the design's files: the limits its content has, where it goes,
    and which component draws it. */
-import { modelOf, resolve } from '@beetle-design/contracts/interactions';
+import { modelOf, resolve, type Ask, type Model } from '@beetle-design/contracts/interactions';
+import { viewing } from './actors.js';
 import { defaultState, placeOf, type Place } from './usePlay.js';
 import { chainOf, FILE, USE } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
@@ -67,24 +68,49 @@ export interface Here {
   state?: string | undefined;
 }
 
-/** Where the part's press leads from here: its place, or "Back"; undefined where nothing says. */
-export function goesFrom(design: Design, { rows }: PartDetail, { screen, state }: Here) {
-  const press = rows.find((r) => r.label === 'Press')?.value;
-  if (press === undefined) return undefined;
-  const model = modelOf(design.interactions, design.screens);
-  const found = resolve(model, { screen, state: state ?? model.screens.get(screen)?.first ?? '', press });
-  if (!found.ok) return undefined;
-  if (found.back) return { title: 'Back', place: undefined };
-  const place = placeOf(design, `${found.to.screen}.${found.to.state}`);
-  return place && { title: placeTitle(place), place };
+/** A row saying where the part's press leads, and the place it opens. */
+export interface Goes {
+  label: string;
+  title: string;
+  /** Absent for "back" and where nothing answers. */
+  place: Place | undefined;
 }
 
-/** The frame's rows with the content's limits added, and where a press leads said. */
+/** Where a press leads for one actor, or for anyone. */
+function destination(design: Design, model: Model, ask: Ask): Omit<Goes, 'label'> {
+  const found = resolve(model, ask);
+  if (!found.ok) return { title: 'Nothing answers it', place: undefined };
+  if (found.back) return { title: 'Back', place: undefined };
+  const place = placeOf(design, `${found.to.screen}.${found.to.state}`);
+  return { title: place ? placeTitle(place) : 'Nothing answers it', place };
+}
+
+/** Where the part's press leads from here: one row where every actor gets to the same place, else a
+    row for each; none for a part with no press. */
+export function goesFrom(design: Design, { rows }: PartDetail, { screen, state }: Here): Goes[] {
+  const press = rows.find((r) => r.label === 'Press')?.value;
+  if (press === undefined) return [];
+  const model = modelOf(design.interactions, design.screens);
+  const ask = { screen, state: state ?? model.screens.get(screen)?.first ?? '', press };
+  const each = viewing(design, null).actors.map((actor) => ({
+    ...destination(design, model, { ...ask, actor }),
+    label: `${actor.name} goes to`,
+  }));
+  if (new Set(each.map((goes) => goes.title)).size > 1) return each;
+  return [{ ...(each[0] ?? destination(design, model, ask)), label: 'Goes to' }];
+}
+
+/** The frame's rows with where a press leads said under its name, and the content's limits added. */
 export function inspectRows(design: Design, detail: PartDetail, here: Here): PartRow[] {
-  const goes = goesFrom(design, detail, here);
-  const named = detail.rows.map((row) =>
-    row.label === 'Press' && goes ? { ...row, label: 'Goes to', value: goes.title } : row,
-  );
+  const goes = goesFrom(design, detail, here).map(({ label, title }): PartRow => ({
+    group: 'Behaviour',
+    label,
+    value: title,
+    token: null,
+    swatch: null,
+    loose: false,
+  }));
+  const named = detail.rows.flatMap((row) => (row.label === 'Press' ? [row, ...goes] : [row]));
   return [...named, ...limitRows(design, detail, here.screen)];
 }
 

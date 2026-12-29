@@ -72,13 +72,13 @@ function Pick({ subject, inspect, page }: Context & { page?: Size | undefined })
   );
 }
 
-/** Where the part's press goes, opened by its row. */
-interface Goes {
+/** Where a row's press goes, opened by it. */
+interface Opens {
   title: string;
   open: () => void;
 }
 
-function GoesRow({ row, goes }: { row: PartRow; goes: Goes }) {
+function GoesRow({ row, goes }: { row: PartRow; goes: Opens }) {
   return (
     <button type="button" className="ins-row ins-goes" onClick={goes.open} {...tip(`Open ${goes.title}`)}>
       <span className="ins-label">{row.label}</span>
@@ -106,7 +106,7 @@ function Row({ row, onCopy, copied }: { row: PartRow; onCopy: () => void; copied
   );
 }
 
-function Rows({ rows, goes }: { rows: PartRow[]; goes: Goes | undefined }) {
+function Rows({ rows, goes }: { rows: PartRow[]; goes: ReadonlyMap<string, Opens> }) {
   const [copied, setCopied] = useState<string>();
   return (
     <>
@@ -116,22 +116,19 @@ function Rows({ rows, goes }: { rows: PartRow[]; goes: Goes | undefined }) {
         return (
           <div key={group} className="ins-group">
             <h3>{group}</h3>
-            {list.map((row) =>
-              row.label === 'Goes to' && goes ? (
-                <GoesRow key={row.label} row={row} goes={goes} />
-              ) : (
+            {list.map((row) => {
+              const opens = goes.get(row.label);
+              if (opens) return <GoesRow key={row.label} row={row} goes={opens} />;
+              const key = `${group} ${row.label}`;
+              return (
                 <Row
                   key={row.label}
                   row={row}
-                  copied={copied === `${group} ${row.label}`}
-                  onCopy={() =>
-                    void copyText(row.token ?? row.value).then((ok) =>
-                      setCopied(ok ? `${group} ${row.label}` : undefined),
-                    )
-                  }
+                  copied={copied === key}
+                  onCopy={() => void copyText(row.token ?? row.value).then((ok) => setCopied(ok ? key : undefined))}
                 />
-              ),
-            )}
+              );
+            })}
           </div>
         );
       })}
@@ -142,10 +139,13 @@ function Rows({ rows, goes }: { rows: PartRow[]; goes: Goes | undefined }) {
   );
 }
 
-/** The place the part's press leads to; "back" names none. */
-function goesOf(subject: Subject, detail: PartDetail, onGo: (place: Place) => void): Goes | undefined {
-  const place = goesFrom(subject.design, detail, subject.here)?.place;
-  return place && { title: place.screen.title, open: () => onGo(place) };
+/** The rows that name a place to open, by label. */
+function opened(subject: Subject, detail: PartDetail, onGo: (place: Place) => void): Map<string, Opens> {
+  return new Map(
+    goesFrom(subject.design, detail, subject.here).flatMap(({ label, title, place }) =>
+      place ? [[label, { title, open: () => onGo(place) }] as const] : [],
+    ),
+  );
 }
 
 type ChosenProps = Context & {
@@ -187,7 +187,7 @@ function Chosen(props: ChosenProps) {
       <MotionGroup moving={props.moving} />
       {subject.uses(detail)}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
-      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(subject, detail, onGo)} />
+      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={opened(subject, detail, onGo)} />
     </>
   );
 }

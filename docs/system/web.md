@@ -769,8 +769,10 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
   "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a
   [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
   state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
-  does nothing on the first. Comment and Inspect press as before; Inspect says **Goes to** under
-  Behaviour, and that row opens the place.
+  does nothing on the first. Comment and Inspect press as before; under Behaviour, Inspect says a
+  control's **Press** name, then **Goes to** the place that answers it: one row where every
+  [actor](designs.md#prototype) gets to the same place, else a row for each (**Owner goes to**). Such a row
+  opens its place; "Back" and "Nothing answers it" open nothing.
 
 While Play is on, a bar floats above its button (`features/design/{usePlay,PlayControls}.ts*`,
 [FloatingBar](#shared-look)) with:
