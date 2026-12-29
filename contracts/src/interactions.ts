@@ -216,3 +216,73 @@ export function walk(model: Model, flow: Flow, actor: Actor | undefined): Walk {
   const ends = flow.ends === undefined ? undefined : placeFor(model, actor, flow.ends);
   return { places, arrived: flow.ends === undefined || (!!ends && same(ends, places.at(-1) as Spot)) };
 }
+
+/* An interaction is one screen's click: a press of a screen, and the screen it takes to, or `back`.
+   It is what Play lists and what is approved; an exit of one screen is the enter of the other. */
+export interface Interaction {
+  /** `screen.press.to`. */
+  name: string;
+  screen: string;
+  press: string;
+  /** The screen it goes to, its own among them, or `back`. */
+  to: string;
+  by?: Rule['by'];
+  /** Each way it goes in the states of its screen, one for each that differs. */
+  goes: Going[];
+}
+
+export interface Going {
+  /** `screen.state`, or `back`. */
+  target: string;
+  /** The other outcomes, by name, each with where it leads. */
+  or: [string, string][];
+  /** The motion it goes by, the design's where the rule names none. */
+  move: string | undefined;
+}
+
+const nameOf = (model: Model, screen: string, press: string, rule: Rule) => {
+  const to = rule.target === BACK ? BACK : targetSpot(model, screen, rule.target)?.screen;
+  return to === undefined ? undefined : `${screen}.${press}.${to}`;
+};
+
+/** The interaction a press in a state is; undefined where no rule leads anywhere. */
+export function interactionAt(model: Model, spot: Spot, press: string): string | undefined {
+  const rule = rulesIn(model, spot).get(press);
+  return rule ? nameOf(model, spot.screen, press, rule) : undefined;
+}
+
+const placeSaid = (model: Model, screen: string, written: string) => {
+  const spot = written === BACK ? undefined : targetSpot(model, screen, written);
+  return spot ? `${spot.screen}.${spot.state}` : written;
+};
+
+function goingOf(model: Model, screen: string, rule: Rule, move: string | undefined): Going {
+  const or = Object.entries(rule.or ?? {})
+    .map(([name, to]): [string, string] => [name, placeSaid(model, screen, to)])
+    .sort(([a], [b]) => a.localeCompare(b));
+  return { target: placeSaid(model, screen, rule.target), or, move: rule.move ?? move };
+}
+
+/** Every interaction the rules give, by name, whether or not a state draws its control; `move` is
+    the design's own motion. */
+export function interactionsIn(model: Model, move: string | undefined): Map<string, Interaction> {
+  const found = new Map<string, Interaction>();
+  const seen = new Set<string>();
+  for (const [screen, { states }] of model.screens)
+    for (const state of states)
+      for (const [press, rule] of rulesIn(model, { screen, state })) {
+        const name = rule ? nameOf(model, screen, press, rule) : undefined;
+        if (!rule || name === undefined) continue;
+        const going = goingOf(model, screen, rule, move);
+        const key = `${name} ${JSON.stringify(going)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const known = found.get(name);
+        if (known) known.goes.push(going);
+        else {
+          const to = name.slice(name.lastIndexOf('.') + 1);
+          found.set(name, { name, screen, press, to, ...(rule.by && { by: rule.by }), goes: [going] });
+        }
+      }
+  return found;
+}

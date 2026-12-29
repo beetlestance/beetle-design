@@ -5,7 +5,7 @@
   "description": "Whether a version's product can be walked: what cannot, with the file and line, where each flow goes and, for information, the states no press leads to.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "findings", "unreached", "dropped", "flows"],
+  "required": ["version", "findings", "unreached", "dropped", "flows", "interactions"],
   "properties": {
     "version": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
     "findings": {
@@ -42,6 +42,20 @@
           "path": { "type": "string", "minLength": 1, "maxLength": 120 },
           "line": { "type": "integer", "minimum": 1 },
           "screen": { "type": "string", "maxLength": 40 },
+          "state": { "type": "string", "maxLength": 40 }
+        }
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "maxItems": 5000,
+      "description": "The interactions a person can make: those whose control a state draws, and those that happen by themselves, each with the first state of its screen it starts in.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "state"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 122 },
           "state": { "type": "string", "maxLength": 40 }
         }
       }

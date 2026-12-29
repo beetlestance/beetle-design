@@ -200,7 +200,9 @@ function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   });
 }
 
-/** Components and Stylesheet pages, several in one request. */
+const interactionPattern = /^[a-z0-9][a-z0-9-]{0,39}(\.[a-z0-9][a-z0-9-]{0,39}){2}$/;
+
+/** Components, Stylesheet pages and interactions, several in one request. */
 function approvalRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.put(`${design}/approvals`, async (request, reply) => {
     const body = checkDesignApprovalsRequest(request.body);
@@ -209,20 +211,24 @@ function approvalRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   });
 
   scope.delete(`${design}/approvals`, async (request, reply) => {
-    const query = request.query as { components?: unknown; pages?: unknown };
-    const [components, pages] = [namesIn(query.components), namesIn(query.pages)];
-    // A component name and a page have the form of a screen id.
-    if (!components || !pages) return bad(reply, 'Give components and pages as names with commas between.');
-    return answer(reply, await clearDesignApprovals(deps, projectOf(request), { components, pages }), 204);
+    const query = request.query as { components?: unknown; pages?: unknown; interactions?: unknown };
+    // A component name and a page have the form of a screen id; an interaction is three with dots.
+    const components = namesIn(query.components, screenPattern);
+    const pages = namesIn(query.pages, screenPattern);
+    const interactions = namesIn(query.interactions, interactionPattern);
+    if (!components || !pages || !interactions)
+      return bad(reply, 'Give components, pages and interactions as names with commas between.');
+    const named = { components, pages, interactions };
+    return answer(reply, await clearDesignApprovals(deps, projectOf(request), named), 204);
   });
 }
 
 /** Names with commas between; undefined when it is anything else. */
-function namesIn(value: unknown): string[] | undefined {
+function namesIn(value: unknown, pattern: RegExp): string[] | undefined {
   if (value === undefined) return [];
   if (typeof value !== 'string') return undefined;
   const names = value.split(',').filter((name) => name !== '');
-  return names.every((name) => screenPattern.test(name)) ? names : undefined;
+  return names.every((name) => pattern.test(name)) ? names : undefined;
 }
 
 function sortedRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {

@@ -15,7 +15,8 @@ export const designWaysResponseSchema = {
     "findings",
     "unreached",
     "dropped",
-    "flows"
+    "flows",
+    "interactions"
   ],
   "properties": {
     "version": {
@@ -101,6 +102,29 @@ export const designWaysResponseSchema = {
           "screen": {
             "type": "string",
             "maxLength": 40
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "maxItems": 5000,
+      "description": "The interactions a person can make: those whose control a state draws, and those that happen by themselves, each with the first state of its screen it starts in.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "state"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 122
           },
           "state": {
             "type": "string",

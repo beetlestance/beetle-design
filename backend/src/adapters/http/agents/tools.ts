@@ -322,17 +322,18 @@ const judging: AgentTool[] = [
     name: 'approve_parts',
     operation: 'approveDesignParts',
     description:
-      'Approves components and Stylesheet pages at a named version, all named or none. A state that changed only by them, all of them approved, keeps its approval. With alone true it settles no state: each then needs its own. A state never approved stays so. states approves these states in the same action.',
+      'Approves components, Stylesheet pages and interactions (screen.press.to, as design ways lists them) at a named version, all named or none. A state that changed only by them, all of them approved, keeps its approval. With alone true it settles no state: each then needs its own. A state never approved stays so. states approves these states in the same action.',
     body: designApprovalsRequestSchema,
   },
   {
     name: 'clear_part_approvals',
     operation: 'clearDesignApprovals',
     description:
-      'Withdraws the approvals of components and Stylesheet pages: the states they settled ask for approval again.',
+      'Withdraws the approvals of components, Stylesheet pages and interactions: the states that components and pages settled ask for approval again.',
     query: {
       components: { schema: text('Component names, with commas between.'), optional: true },
       pages: { schema: text('Stylesheet pages, with commas between.'), optional: true },
+      interactions: { schema: text('Interactions, screen.press.to, with commas between.'), optional: true },
     },
   },
 ];

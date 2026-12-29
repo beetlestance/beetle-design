@@ -1,8 +1,18 @@
-/* What is approved beside screens' states: components, and the pages of the Stylesheet section. */
+/* What is approved beside screens' states: components, the pages of the Stylesheet section, and
+   Play's interactions. */
 import type { DesignApprovalsResponse } from './generated/design-approvals-response.js';
 import type { DesignReviewResponse } from './generated/design-review-response.js';
 
-export type DesignPartApproval = DesignApprovalsResponse['approvals'][number];
+type Approved = DesignApprovalsResponse['approvals'][number];
+
+export type DesignPartApproval = Omit<Approved, 'kind'> & { kind: 'component' | 'page' };
+/** An interaction's approval as stored: `does` is what it did at its version (where it leads and
+    how it moves), so that no old version is read to hold it against a later one. */
+export type DesignInteractionApproval = Pick<Approved, 'name' | 'version' | 'decidedAt' | 'decidedBy'> & {
+  kind: 'interaction';
+  does: string;
+};
+export type DesignInteractionStand = DesignReviewResponse['interactions'][number];
 export type DesignPartStand = DesignReviewResponse['parts'][number];
 export type DesignPartRef = DesignReviewResponse['partChanges'][number]['by'][number];
 

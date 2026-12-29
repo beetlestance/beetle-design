@@ -8,6 +8,7 @@ import { BACK } from '@beetle-design/contracts/links';
 import { contentOf, flatOf, folderStates, pageOf, writtenAt } from '@beetle-design/contracts/folders';
 import {
   ALL_FILE,
+  interactionAt,
   interactionsOf,
   modelOf,
   rulesIn,
@@ -270,6 +271,24 @@ function flowsFound(read: Read, { flows, actors }: { flows: Flow[]; actors: Acto
   return { findings, paths };
 }
 
+/** As many interactions as the answer lists. */
+const INTERACTIONS = 5000;
+
+/** The interactions a person can make, and those that happen by themselves, each with the state it
+    starts in: the screen's first, else the first that draws its control. */
+function made(read: Read): Ways['interactions'] {
+  const found = new Map<string, string>();
+  for (const [screen, { states, first }] of read.model.screens)
+    for (const state of [first, ...states]) {
+      const spot = { screen, state };
+      for (const [press, rule] of rulesIn(read.model, spot)) {
+        const name = rule && (rule.by || draws(read, spot, press)) && interactionAt(read.model, spot, press);
+        if (name && !found.has(name)) found.set(name, state);
+      }
+    }
+  return [...found].slice(0, INTERACTIONS).map(([name, state]) => ({ name, state }));
+}
+
 /** What can and cannot be walked in a version's files; it pauses after each state. */
 export function* waySteps(files: Files): Generator<void, Ways> {
   const flat = flatOf(files);
@@ -280,6 +299,7 @@ export function* waySteps(files: Files): Generator<void, Ways> {
   const findings = [...flows.findings, ...unanswered(read), ...unused];
   const untouched = unreached(read, led, ways);
   return {
+    interactions: made(read),
     findings: findings.slice(0, MOST),
     unreached: untouched.slice(0, MOST),
     dropped: Math.max(0, findings.length - MOST) + Math.max(0, untouched.length - MOST),
