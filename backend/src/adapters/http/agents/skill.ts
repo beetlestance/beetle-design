@@ -197,7 +197,7 @@ states, interactions, fixtures and markup behind them. It is a specification: bu
 4. Build with the design's tokens and the content of its fixtures. Where the app's repository can take them as a file,
    run \`beetle-design sync\` there (\`--version v3\` for that version, else the newest named one): it writes
    \`design/tokens.css\`, the first theme on \`:root\` and each under \`[data-theme='<id>']\`, and
-   \`design/components/<name>.css\` for each component with a \`<style>\`. Put \`data-bd="<name>"\` on every element you build
+   \`design/components/<name>.css\` for each component, pattern, layout and screen’s own component with a \`<style>\`. Put \`data-bd="<name>"\` on every element you build
    from that component's template (not on components it places or on slot content), import the design's shared styles
    too, and never edit these files; \`sync --dry-run\` in CI fails when they differ. Hold fields to the schema's longest lengths, and
    compare with the preview in the same browser at the same window size.

@@ -826,8 +826,9 @@ Uploads name the version they were built from (`design=v3`, [uploads](uploads.md
 ## The files an app takes
 
 What `beetle-design sync` ([cli](cli.md#sync)) writes into the app's own repository, from a named version:
-`tokens.css`, and `components/<name>.css` for each [component](#components) or layout whose own `<style>` has a
-rule. One name is one component, whichever group folder it is in, so no two write one file. Markup is not
+`tokens.css`, and `components/<name>.css` for each [component](#components), pattern, layout or screen's own component
+whose own `<style>` has a rule. One name is one component, whichever folder it is in, and saving refuses two of one
+name, so no two write one file. Markup is not
 exported, and neither are the shared styles of `styles/`. Code: `contracts/src/{tokens-css,component-css,
 scoped-selector}.ts`, `domain/{app-files,app-component-files}.ts`, `application/{app-files,app-component-files}.ts`,
 `adapters/http/design-app-routes.ts`.

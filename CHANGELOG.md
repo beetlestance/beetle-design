@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- `beetle-design sync` writes the styles of patterns and of screens' own components beside the components', each as
+  `components/<name>.css`.
 - A handoff includes the tokens in the Design Tokens format (2025.10), `tokens/<skin>.tokens.json`, with pointers
   kept as references.
 - The sample design uses the common component names (`button`, `text-field`, `switch`, `badge`, `menu`), keeps its
