@@ -82,11 +82,17 @@ Pieces every screen uses, so a screen only arranges them.
 - `styles/design/tokens.css`: the design's tokens as `beetle-design sync web/src/styles/design` writes
   them ([the files an app takes](designs.md#the-files-an-app-takes)): colours for both themes
   (`--color-*`), fonts (`--font-family-ui`, `-code`), type sizes (`--font-size-12` to `24`), spacing
-  (`--space-*`), radii (`--radius-*`), shadows and motion. Never edited by hand, and kept from
-  Prettier: change the design, then sync.
+  (`--space-*`), radii (`--radius-*`), shadows and motion; what a place is for (`--size-control-*`,
+  `--edge-width*`, `--type-*`, `--color-accent`); and the parts' own tokens (`--button-*`,
+  `--field-*`, `--card-*`, `--dialog-*`, `--menu-*`, `--chip-*`), which the shared controls, the
+  dialog, the menu and the cards use, so that a skin changes a part by its tokens. A part's token is
+  worked out at the root: a place that gives a colour another value (the Matrix's surround) gives the
+  part's token too. Never edited by hand, and kept from Prettier: change the design, then sync.
 - `styles/tokens.css`: what the design does not give: `color-scheme`, `--font-size-11`, the two
-  weights, the edges (`--edge-quiet`, `-strong`, `-field`, `-menu`), `--stage-ok` and the solid band
-  colours. It defines no name the design's file does. A thing has a border or a fill, not both; only
+  weights, the edges (`--edge-quiet`, `-strong`, `-field`, `-menu`), a field's edge under the pointer
+  (`--field-edge-hover`), the ground under a live page (`--live-paper`), the captions of the mid and
+  light surrounds (`--stage-cap-*`) and the solid band colours. It defines no name the design's file
+  does. A thing has a border or a fill, not both; only
   floating things cast a shadow.
 - `styles/controls.css`: buttons (`.btn`, filled, at most one a view; `.ghost`, `.plain`,
   `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, badges, status marks and
@@ -243,7 +249,7 @@ Viewer's review draws no write control, and `c`, `a` and `r` say read only in Re
 line; no chip names a role. A
 project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
 
-Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--color-field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--color-float`.
+Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--field-edge-hover`), and a 1.5 px ink ring on focus, on the boundary, with no outline outside it; in forced-colours mode an outline inside the box draws both. A line to type in (`.vw-input`, `.im-input`) is the design's one text box, on `--field-surface`; Home's search, on the page itself, and the comment box fill with `--color-float`.
 
 ## Review (`features/review`)
 
@@ -1605,10 +1611,16 @@ theme and how often the design reads it with `var()`; a dot marks what changed. 
 run from small to large, the rest as the file has them. **Play** runs a motion on a sample: keyframes
 with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
 on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
-of every drawing, one larger than its cell scaled down, what the design's styles hide outside its
-place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a drawing
-with a `viewBox` and no width taken from that, and one that still takes no room said to draw nothing;
-each is laid out and painted only when near the view (`content-visibility`). There is nothing to edit
+of every drawing, one for each kind of a file that has kinds, under the file's and the kind's name,
+and the page counts drawings. One larger than its cell is scaled down, what the design's styles hide
+outside its place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a
+drawing with a `viewBox` and no width taken from that. One that takes its size from its place (no
+width of its own, or a picture with none written) gets the cell's. A kind that says words or takes an
+attribute from content reads what its first use reads (`artContent.ts`). Pictures are fetched even
+when written `loading="lazy"`, and the drawing is measured again once they are read. One that takes no
+room, or is an `svg` with nothing shown in it, is said to draw nothing; each is laid out and painted
+only when near the view (`content-visibility`). Changed marks a drawing whose file, without the
+elements of its other kinds, differs. There is nothing to edit
 on these pages, and no Play. A link to an icon's or an artwork's component, or to a comment on one,
 opens its page. The page's **Approve** stands at the foot of the comments panel (`partApproval.tsx`,
 also `a`; [designs](designs.md#approving-components-and-pages)).
@@ -1625,7 +1637,7 @@ and, on Icons and Artwork, on the elements of their drawings. A token says its n
 often it is used, and a motion its name and `animation` value, from the design's files: the cards
 drawn around them are the viewer's own and are not measured, but for the size shown. An element of a
 drawing says what a screen's part does. An icon says the screens that use that kind, an artwork
-those that use it. A motion does not play while inspecting. **Comment on this** comments as a press
+those that use it, or that kind of it. A motion does not play while inspecting. **Comment on this** comments as a press
 on that place does.
 
 The screens list may have named groups ([designs](designs.md#groups-of-screens),

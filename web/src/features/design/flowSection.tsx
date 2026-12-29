@@ -97,7 +97,6 @@ function stepsOf(flows: Flow[], running: Running | undefined, onPick: (id: strin
     noun: 'flow',
     at,
     total: flows.length,
-    dashed: true,
     previous: previous?.name,
     next: next?.name,
     onStep: (by) => {
@@ -160,7 +159,7 @@ export function flowSection(design: Design, { query, running, broken, onPick, ..
     ),
   };
   const first = found[0];
-  return { section, steps: stepsOf(flows, running, onPick), first: first && (() => onPick(first.id)) };
+  return { section, steps: stepsOf(found, running, onPick), first: first && (() => onPick(first.id)) };
 }
 
 /** Starts Play on a flow: in Play by the play itself, else by going to its start. */

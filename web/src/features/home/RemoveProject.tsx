@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, deletePath } from '../../app/api.js';
+import { checkProjectsResponse } from '@beetle-design/contracts';
+import { ApiError, deletePath, getJson } from '../../app/api.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { isExample, type Project } from './projectGroups.js';
 
@@ -22,11 +23,24 @@ function contentsOf({ kind, latest }: Project): string {
   return 'its revisions, screenshots, designs, comments and decisions.';
 }
 
+/** Removes the project the dialog was opened for, never a later one with its id. Where no answer
+    came, the list says whether it was removed. */
+async function removed({ id, createdAt }: Project): Promise<void> {
+  const query = new URLSearchParams({ createdAt });
+  try {
+    await deletePath(`/projects/${encodeURIComponent(id)}?${query}`);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === 'unreachable')) throw error;
+    const list = await getJson('/projects', checkProjectsResponse).catch(() => undefined);
+    if (!list || list.projects.some((found) => found.id === id && found.createdAt === createdAt)) throw error;
+  }
+}
+
 export function RemoveProject({ removing, onClose }: { removing: Removing; onClose: () => void }) {
   const { project, opener } = removing;
   const client = useQueryClient();
   const remove = useMutation({
-    mutationFn: () => deletePath(`/projects/${encodeURIComponent(project.id)}`),
+    mutationFn: () => removed(project),
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['projects'] }),

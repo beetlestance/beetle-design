@@ -71,15 +71,16 @@ html:has(.mx-main [class*='surround-']:not(.is-kept *)) body {
   background: var(--surround);
   /* The names and column heads that stay while the grid scrolls lie on the surround too. */
   --color-bg: var(--surround);
+  --button-solid-ink: var(--surround);
   --cap: var(--color-cap-dark);
   --cap-strong: var(--color-cap-dark-strong);
 }
 .mx-grid.surround-mid {
-  --cap: var(--color-cap-mid);
-  --cap-strong: var(--color-cap-mid-strong);
+  --cap: var(--stage-cap-mid);
+  --cap-strong: var(--stage-cap-mid-strong);
 }
 .mx-grid.surround-light {
-  --cap: var(--color-cap-light);
+  --cap: var(--stage-cap-light);
   --cap-strong: var(--color-cap-light-strong);
 }
 /* The names and lines on the surround take its caption colours. */
@@ -93,19 +94,19 @@ html:has(.mx-main [class*='surround-']:not(.is-kept *)) body {
   --color-ok: var(--color-cap-dark-strong);
 }
 .mx-grid.surround-mid :is(.mx-head, .mx-section, .mx-row .mx-rowhead, .dz-mxhead, .dz-mxstate, .dz-mxscreen > h2) {
-  --color-ink: var(--color-cap-mid-strong);
-  --color-body: var(--color-cap-mid-strong);
-  --color-mute: var(--color-cap-mid-strong);
-  --color-ring: color-mix(in srgb, var(--color-cap-mid) 40%, transparent);
-  --color-fail: var(--color-cap-mid-strong);
-  --color-warn: var(--color-cap-mid-strong);
-  --color-ok: var(--color-cap-mid-strong);
+  --color-ink: var(--stage-cap-mid-strong);
+  --color-body: var(--stage-cap-mid-strong);
+  --color-mute: var(--stage-cap-mid-strong);
+  --color-ring: color-mix(in srgb, var(--stage-cap-mid) 40%, transparent);
+  --color-fail: var(--stage-cap-mid-strong);
+  --color-warn: var(--stage-cap-mid-strong);
+  --color-ok: var(--stage-cap-mid-strong);
 }
 .mx-grid.surround-light :is(.mx-head, .mx-section, .mx-row .mx-rowhead, .dz-mxhead, .dz-mxstate, .dz-mxscreen > h2) {
   --color-ink: var(--color-cap-light-strong);
   --color-body: var(--color-cap-light-strong);
   --color-mute: var(--color-cap-light-strong);
-  --color-ring: color-mix(in srgb, var(--color-cap-light) 40%, transparent);
+  --color-ring: color-mix(in srgb, var(--stage-cap-light) 40%, transparent);
   --color-fail: var(--color-cap-light-strong);
   --color-warn: var(--color-cap-light-strong);
   --color-ok: var(--color-cap-light-strong);
@@ -373,7 +374,7 @@ html:has(.mx-main [class*='surround-']:not(.is-kept *)) body {
   color: var(--color-fail);
 }
 .mx-grid.surround-dark :is(.mx-row .mx-rowhead, .dz-mxstate) {
-  --color-ok: var(--stage-ok);
+  --color-ok: var(--color-stage-ok);
 }
 .mx-mark.is-unscanned {
   width: 10px;

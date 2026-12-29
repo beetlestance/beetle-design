@@ -77,11 +77,11 @@ button.dz-back {
   display: flex;
 }
 .rv-stage.is-against.surround-mid {
-  --color-cap-dark: var(--color-cap-mid);
-  --color-cap-dark-strong: var(--color-cap-mid-strong);
+  --color-cap-dark: var(--stage-cap-mid);
+  --color-cap-dark-strong: var(--stage-cap-mid-strong);
 }
 .rv-stage.is-against.surround-light {
-  --color-cap-dark: var(--color-cap-light);
+  --color-cap-dark: var(--stage-cap-light);
   --color-cap-dark-strong: var(--color-cap-light-strong);
 }
 /* Larger than the stage: it scrolls, and stays as wide as what it holds. */

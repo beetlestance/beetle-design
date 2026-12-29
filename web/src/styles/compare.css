@@ -1,6 +1,6 @@
 /* Revision comparison (D1): the Compare with picker in the path, the status line, Before and
    After at one scale, Swipe, Diff, changed regions, and Matrix's change marks. Colour is for
-   status only (decision 012): changed amber, added green, ambiguous grey-violet, removed red. */
+   status only (decision 012): changed amber, added green, ambiguous blue, removed red. */
 .cmp-dot {
   flex: none;
   width: 7px;
@@ -18,7 +18,7 @@
 }
 .k-ambiguous .cmp-dot,
 .cmp-dot.k-ambiguous {
-  background: var(--color-cmp-ambiguous);
+  background: var(--color-info);
 }
 .k-removed .cmp-dot,
 .cmp-dot.k-removed,
@@ -408,7 +408,7 @@ button.cmp-region-n:hover {
   background: var(--color-ok);
 }
 .mx-flags .k-ambiguous::before {
-  background: var(--color-cmp-ambiguous);
+  background: var(--color-info);
 }
 .mx-flags .k-removed::before {
   background: var(--color-fail);
@@ -429,7 +429,7 @@ button.cmp-region-n:hover {
   box-shadow: inset 0 0 0 3px var(--color-ok);
 }
 .mx-cell.chg-ambiguous::after {
-  box-shadow: inset 0 0 0 3px var(--color-cmp-ambiguous);
+  box-shadow: inset 0 0 0 3px var(--color-info);
 }
 .mx-cell.chg-removed {
   background: transparent;
@@ -466,7 +466,7 @@ button.cmp-region-n:hover {
   background: var(--color-ok);
 }
 .cmp-flag.k-ambiguous {
-  background: var(--color-cmp-ambiguous);
+  background: var(--color-info);
 }
 .cmp-flag.k-removed {
   background: var(--color-float);

@@ -29,7 +29,15 @@ export function styleHeld(design: Design, { page, name }: NonNullable<DesignComm
 
 /** Which of the page's items a comment is on; -1 for the page. */
 function itemOf(page: Page, { component, variant = '', style }: Commented): number {
-  const name = style ? style.name : page.id === 'icons' ? /\bkind=([\w-]+)/.exec(variant)?.[1] : component;
+  const kind = /\bkind=([\w-]+)/.exec(variant)?.[1];
+  if (page.id === 'artwork' && !style) {
+    const of = (item: Item, wanted?: string) =>
+      item.drawing?.component === component && (wanted === undefined || item.drawing?.kind === wanted);
+    // A comment from before its file had this kind, or any, goes to the file's first drawing.
+    const exact = page.items.findIndex((item) => of(item, kind));
+    return exact < 0 ? page.items.findIndex((item) => of(item)) : exact;
+  }
+  const name = style ? style.name : page.id === 'icons' ? kind : component;
   return page.items.findIndex((item) => item.name === name);
 }
 
@@ -74,16 +82,21 @@ export function choicesOn(page: Page): Anchor[] {
 
 type Said = Pick<DesignCommentRequest, 'element' | 'component' | 'variant' | 'style'>;
 
+/** The component a drawing is of, and which of its kinds. */
+export function drawingOf(page: Page, item: Item): NonNullable<Item['drawing']> {
+  return page.id === 'icons' ? { component: ICON, kind: item.name } : (item.drawing ?? { component: item.name });
+}
+
 /** An icon or an artwork: a comment on the element of its component's file. */
 function onDrawing(design: Design, page: Page, item: Item, hit: Hit): Said {
-  const component = page.id === 'icons' ? ICON : item.name;
+  const { component, kind } = drawingOf(page, item);
   const file = `components/${component}.html`;
   const { inner } = placeOn(hit.id);
   const root = templateRoot(design, component)?.getAttribute('data-id') ?? '';
   const id = inner !== undefined && elementIn(design, { file, id: inner }) ? inner : root;
   return {
     component,
-    ...(page.id === 'icons' && { variant: `kind=${item.name}` }),
+    ...(kind !== undefined && { variant: `kind=${kind}` }),
     element: { file, id, fx: hit.fx, fy: hit.fy },
   };
 }

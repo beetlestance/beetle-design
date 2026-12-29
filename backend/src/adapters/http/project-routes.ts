@@ -19,6 +19,11 @@ export interface ProjectRouteDeps {
   editorOf: (request: FastifyRequest) => Editor;
 }
 
+interface Removing {
+  Params: { project: string };
+  Querystring: { createdAt?: string | string[] };
+}
+
 export function projectRoutes(app: FastifyInstance, deps: ProjectRouteDeps): void {
   app.get<{ Querystring: { summary?: string } }>('/api/v1/projects', async (request, reply) => {
     const { summary } = request.query;
@@ -28,9 +33,12 @@ export function projectRoutes(app: FastifyInstance, deps: ProjectRouteDeps): voi
     return listProjects(deps.list, (project) => roleOn(standing, project) !== null, summary === 'home');
   });
 
-  app.delete<{ Params: { project: string } }>('/api/v1/projects/:project', async (request, reply) => {
+  app.delete<Removing>('/api/v1/projects/:project', async (request, reply) => {
     const { project } = request.params;
+    const { createdAt } = request.query;
     if (!projectPathPattern.test(project)) return reply.code(400).send(error('invalid_request', 'Need a project id.'));
+    if (createdAt !== undefined && typeof createdAt !== 'string')
+      return reply.code(400).send(error('invalid_request', 'Name one createdAt.'));
     const name = (await deps.projects()).find((found) => found.id === project)?.name ?? project;
     const record = auditOf(deps.removal.runtime, deps.editorOf(request), {
       action: 'project_removed',
@@ -38,7 +46,7 @@ export function projectRoutes(app: FastifyInstance, deps: ProjectRouteDeps): voi
       project,
       detail: name,
     });
-    const removed = await removeProject(deps.removal, project, record);
+    const removed = await removeProject(deps.removal, project, record, createdAt);
     if (!removed.ok)
       return reply.code(removed.failure.status).send(error(removed.failure.error, removed.failure.message));
     return reply.code(204).send();

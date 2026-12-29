@@ -18,8 +18,6 @@ export interface Steps {
   noun?: 'state' | 'component' | 'page' | 'place' | 'flow' | undefined;
   /** The arrows alone: there is nothing on view to count from. */
   bare?: boolean | undefined;
-  /** Where nothing on view is one of them, says "– / 3" for the number alone. */
-  dashed?: boolean | undefined;
   /** `j` and `k` do something else here, so the labels do not name them. */
   keyless?: boolean | undefined;
 }
@@ -45,10 +43,10 @@ function Step({ way, to, onStep, noun, keyless }: StepProps) {
 }
 
 /** "3 / 7", with what is walked through said for those who cannot see it. */
-function Position({ at, total, narrowed, noun = 'state', dashed }: Steps) {
+function Position({ at, total, narrowed, noun = 'state' }: Steps) {
   const among = narrowed ? 'in this list' : noun === 'state' ? 'over every screen' : 'in all';
   const words = total === 1 ? noun : `${noun}s`;
-  const said = total === 0 ? '0' : at < 0 ? (dashed ? `– / ${total}` : `${total} ${words}`) : undefined;
+  const said = total === 0 ? '0' : at < 0 ? `${total} ${words}` : undefined;
   return (
     <span className="pos" {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${words} ${among}`))}>
       {said ?? (

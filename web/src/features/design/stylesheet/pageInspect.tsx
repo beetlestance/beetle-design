@@ -11,8 +11,8 @@ import { usePartInspect } from '../usePartInspect.js';
 import type { Reviewing } from '../useReviewing.js';
 import type { ReviewView } from '../useReviewView.js';
 import { BOARD, boardOf } from './board.js';
-import { namedOn } from './comments.js';
-import { ICON, type Item, type Page } from './pages.js';
+import { drawingOf, namedOn } from './comments.js';
+import type { Item, Page } from './pages.js';
 
 /** An item, or an element of its drawing: not the page around them, nor a motion's Play. */
 const HELD = /^bd[as](\d+)(\/|$)/;
@@ -74,10 +74,10 @@ function Uses(props: { design: Design; board: Design; page: Page; detail: PartDe
   const { design, board, page, detail, profile } = props;
   const item = itemOf(page, detail);
   if (!isDrawing(page) || !item) return null;
-  const own = page.id === 'icons' ? ICON : item.name;
+  const { component: own, kind: drawn } = drawingOf(page, item);
   const component = (detail.id.includes('/') && componentAt(board, detail)?.name) || own;
   const shown = component === own;
-  const kind = shown && page.id === 'icons' ? item.name : undefined;
+  const kind = shown ? drawn : undefined;
   return <UsedBy key={`${component} ${kind}`} {...{ design, component, profile, shown, kind }} />;
 }
 

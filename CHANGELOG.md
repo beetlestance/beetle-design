@@ -5,6 +5,21 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.97.1
+
+- Removing a project answers once it is gone from the list, and its files are deleted afterwards; a large project
+  no longer leaves the dialog at "Removing" until it gives up. The dialog removes only the project it was opened
+  for, never a later one with the same id, and closes when the project is gone though no answer came.
+- The app takes its design's current tokens, and its buttons, fields, cards, dialogs, menus and chips use the
+  tokens of those parts. It looks as before, except that "Ambiguous" in Compare and the Matrix is now blue, the
+  design's colour for it, not violet.
+- Stylesheet → Artwork shows every drawing: a file with kinds has one cell for each, a drawing that takes its
+  size from its place gets the cell's, lazy pictures are fetched, and an empty drawing is said to draw nothing.
+- With no flow running, the foot of the panel says how many flows the list shows ("29 flows") instead of "– / 29",
+  and its arrows walk those.
+- The one-line text boxes are the design's one box: the field's ground, and one dark line when focused. The Playwright
+  import and an organisation's name take that ground, and in forced-colours mode every text box keeps an edge.
+
 ## 0.97.0
 
 - **Older designs no longer open.** There is no converter and no reading of the old format. Sending one, or opening

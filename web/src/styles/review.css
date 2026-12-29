@@ -84,12 +84,12 @@
 }
 .rv-stage.surround-mid {
   background: var(--color-stage-mid);
-  --cap: var(--color-cap-mid);
-  --cap-strong: var(--color-cap-mid-strong);
+  --cap: var(--stage-cap-mid);
+  --cap-strong: var(--stage-cap-mid-strong);
 }
 .rv-stage.surround-light {
   background: var(--color-stage-light);
-  --cap: var(--color-cap-light);
+  --cap: var(--stage-cap-light);
   --cap-strong: var(--color-cap-light-strong);
 }
 /* A message on the empty stage stands in the middle of what the bars and panels leave. */

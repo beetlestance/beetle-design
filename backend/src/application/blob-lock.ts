@@ -12,9 +12,11 @@ export const blobLock = keyedLock();
 export async function deleteUnusedBlobs(
   deps: { uploads: Pick<UploadStore, 'knownBlobs'>; blobs: Pick<BlobStore, 'remove'> },
   orphans: readonly string[],
+  stopping: () => boolean = () => false,
 ): Promise<void> {
   await inParallel(orphans, (sha) =>
     blobLock(sha, async () => {
+      if (stopping()) return;
       if (!(await deps.uploads.knownBlobs([sha])).has(sha)) await deps.blobs.remove(sha);
     }),
   );

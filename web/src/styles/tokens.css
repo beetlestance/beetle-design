@@ -12,21 +12,31 @@
   --edge-strong: inset 0 0 0 1px var(--color-ring-strong);
   --edge-field: inset 0 0 0 1px var(--color-field-line);
   --edge-menu: 0 0 0 1px var(--color-ring-strong), var(--shadow-float);
+  /* A field's outline under the pointer, and the ground under a live page laid over another. */
+  --field-edge-hover: #8f8f8f;
+  --live-paper: #3a3a3a;
 }
 /* Light: the reviewer's choice (data-theme, set by public/theme.js and the theme button), else
    the system's. The two blocks hold the same values. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     color-scheme: light;
+    --field-edge-hover: #666666;
+    --live-paper: #ffffff;
   }
 }
 :root[data-theme='light'] {
   color-scheme: light;
+  --field-edge-hover: #666666;
+  --live-paper: #ffffff;
 }
 /* Over a screenshot and the grey around it (decision 012). */
 :root {
   /* Inspect's shading over the page, whatever the theme. */
   --band-margin-solid: rgb(230 140 30);
   --band-pad-solid: rgb(47 158 90);
-  --stage-ok: #82c294;
+  /* The captions on the mid and light surrounds; the design has those of the dark one. */
+  --stage-cap-mid: #e2e2e2;
+  --stage-cap-mid-strong: #ffffff;
+  --stage-cap-light: #555555;
 }

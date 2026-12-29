@@ -14,7 +14,7 @@ const ofProject = 'SELECT id FROM revisions WHERE project_id = $1';
 
 const q = {
   pending: `SELECT id, state, project, product_name AS product FROM uploads WHERE state IN ('open', 'refused')`,
-  exists: 'SELECT 1 FROM projects WHERE id = $1',
+  exists: 'SELECT created_at AS "createdAt" FROM projects WHERE id = $1',
   uploads: 'SELECT upload_id AS id FROM revisions WHERE project_id = $1',
   revisionHashes: `SELECT sha256 FROM revision_files WHERE revision_id IN (${ofProject})
                    UNION SELECT manifest_sha256 FROM revisions WHERE project_id = $1`,
@@ -64,14 +64,19 @@ interface Removing {
   belongs: Belongs;
   record: AuditEvent;
   lost: (state: FullState) => Write[];
+  createdAt: string | undefined;
 }
 
+/** No project has the id, or the one that has it is not the one asked for. */
+const gone = (found: unknown, createdAt: string | undefined) =>
+  found === undefined || (createdAt !== undefined && (found as { createdAt: string }).createdAt !== createdAt);
+
 async function remove(sql: Sql, removing: Removing): Promise<ProjectRemovalResult> {
-  const { projectId, belongs, record, lost } = removing;
+  const { projectId, belongs, record, lost, createdAt } = removing;
   const access = postgresAccessIn(sql);
   const mine = (await rows<PendingUpload>(sql, q.pending)).filter(belongs);
   if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
-  if ((await one(sql, q.exists, [projectId])) === undefined) return { kind: 'missing' };
+  if (gone(await one(sql, q.exists, [projectId]), createdAt)) return { kind: 'missing' };
   const refused = mine.map((upload) => upload.id);
   const revocations = lost(await access.state(record.at));
   const sealed = await column(sql, q.uploads, projectId, 'id');
@@ -104,7 +109,7 @@ async function remove(sql: Sql, removing: Removing): Promise<ProjectRemovalResul
 
 export function postgresProjectRemoval(pool: pg.Pool): ProjectRemoval {
   return {
-    remove: (projectId, belongs, record, lost) =>
-      transaction(pool, (sql) => remove(sql, { projectId, belongs, record, lost })),
+    remove: (projectId, belongs, record, lost, createdAt) =>
+      transaction(pool, (sql) => remove(sql, { projectId, belongs, record, lost, createdAt })),
   };
 }
