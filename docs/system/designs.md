@@ -342,7 +342,7 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
 - `flows.json` may also name who the design can be viewed as, at most 10:
   `"actors": [{ "id", "name", "start", "places": { "<place>": "<place>" } }]`, a place being a screen
   or screen.state (a screen alone is its state with no start condition, else its first). `id` and
-  `name` are as a flow's. `places` is optional, at most 300 entries: where a link or a flow's start
+  `name` are as a flow's. `places` is optional, at most 500 entries: where a link or a flow's start
   leads to the key's place, however either is written, this actor is taken to the value. A key equal
   to its value says the ordinary drawing is this actor's too. Play shows **View as**
   ([web](web.md#comment-inspect-and-play)) from two actors on. The outline lists the actors; the
