@@ -33,7 +33,7 @@ export interface Element {
   spans: readonly (string | number)[];
 }
 
-export const idPattern = /^[A-Za-z0-9_-]{1,32}$/;
+export const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
 
 /* The parser builds a value a character at a time, and V8 keeps every step of that until the string
    is read as a whole. */

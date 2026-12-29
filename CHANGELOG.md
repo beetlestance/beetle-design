@@ -5,6 +5,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A `data-id` may be 64 characters long, up from 32, so longer names are kept as written when a design is saved.
 - A component's page no longer makes kinds of what changes nothing to see, such as `pressed="false"` or a menu
   button's `popup` where no style selects it.
 - A played flow no longer says "Not drawn for" an actor on a place the flow itself leads to.

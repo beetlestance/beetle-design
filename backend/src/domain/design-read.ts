@@ -15,7 +15,7 @@ export function search(files: ReadonlyMap<string, string>, query: string, limit 
         truncated = true;
         break;
       }
-      const id = /data-id="([A-Za-z0-9_-]{1,32})"/.exec(line)?.[1];
+      const id = /data-id="([A-Za-z0-9_-]{1,64})"/.exec(line)?.[1];
       matches.push({ file: path, line: i + 1, ...(id ? { id } : {}), text: line.trim().slice(0, 200) });
     }
   }
