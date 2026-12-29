@@ -152,7 +152,9 @@ function screenProblems(files: Files, reading: Reading, screen: string, say: Say
     paths.filter((p) => p.endsWith('.html')),
     say,
   );
-  const used = new Set([`${folder}index.html`, `${folder}states.json`, `${folder}data/default.json`]);
+  const used = new Set(
+    ['index.html', 'states.json', 'interactions.json', 'data/default.json'].map((file) => folder + file),
+  );
   const at = { files, screen, ids, drawn: reading.parts(screen).ids };
   for (const state of statesOf(files, screen)) for (const path of stateProblems(at, state, say)) used.add(path);
   for (const path of paths) if (!used.has(path)) say(path, undefined, 'is used by no state of the screen');

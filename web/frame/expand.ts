@@ -56,8 +56,8 @@ export function unstamp(root: Element) {
 /** A slot without a name only holds what goes into another one; the runtime takes it away. */
 const isWrapper = (el: Element) => el.localName === 'slot' && !el.hasAttribute('name');
 
-/** The space beside an element, which goes where it goes. */
-const spaceBy = (node: ChildNode | null): Node[] =>
+/** The space between two things given to one slot, which stays between them. */
+const spaceBefore = (node: ChildNode | null): Node[] =>
   node?.nodeType === 3 && !node.textContent?.trim() ? [node.cloneNode()] : [];
 
 /** What the use gives, by the slot each thing says. */
@@ -66,10 +66,10 @@ function givenBy(use: Element): Map<string, Node[]> {
   for (const child of use.children) {
     const name = child.getAttribute('slot');
     if (name === null) continue;
-    let nodes = given.get(name);
-    if (!nodes) given.set(name, (nodes = spaceBy(child.previousSibling)));
+    const before = given.get(name);
+    const nodes = before ? [...before, ...spaceBefore(child.previousSibling)] : [];
     child.removeAttribute('slot');
-    nodes.push(...(isWrapper(child) ? child.childNodes : [child]), ...spaceBy(child.nextSibling));
+    given.set(name, [...nodes, ...(isWrapper(child) ? child.childNodes : [child])]);
   }
   return given;
 }
