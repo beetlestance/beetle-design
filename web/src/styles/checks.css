@@ -139,9 +139,19 @@
   font-size: var(--font-size-12);
 }
 .ck-run .bk-bar,
+.ck-run > .ck-untried,
 .ck-run > .ck-note {
   flex-basis: 100%;
   margin: 0;
+}
+.ck-untried ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-4) var(--space-20);
+  color: var(--color-body);
+  font-size: var(--font-size-13);
+  list-style: none;
 }
 .ck-chips {
   display: flex;

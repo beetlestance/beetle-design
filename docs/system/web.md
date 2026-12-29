@@ -1167,7 +1167,8 @@ them. An old `?try=` link opens the screen as designed.
   one. A finding opened over Worst case stays on Worst case when it shows there. Comment pins and
   unchosen check outlines are not drawn then.
 - **Checks**: at the top of [the list](#the-checks-list), **Break all N screens** (**Stop**, then
-  **Break again**) with what is being broken and a bar. What breaks is listed with the other
+  **Break again**) with what is being broken and a bar; with a screen chosen, **Break this screen**, and only
+  that screen's. Screens that could not be tried are one folded line for each reason. What breaks is listed with the other
   problems, one for each finding. A screen that could not be tried is named. One screen is broken
   from Review's Findings.
 - Results are [kept](#kept-results); what a person says of a break is stored
