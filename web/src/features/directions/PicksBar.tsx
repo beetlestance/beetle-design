@@ -20,7 +20,7 @@ export function PicksBar({ picks, onRemove, onMake }: Props) {
   }));
   return (
     <div className="vr-picks" role="group" aria-label="Picked screens">
-      <MenuButton className="btn ghost" menu={{ heading: 'Picked screens', entries, place: 'above' }}>
+      <MenuButton className="btn ghost" menu={{ label: 'Picked screens', entries, place: 'above' }}>
         {picks.length} <span className="vr-long">picked</span>
         <Icon name="down" />
       </MenuButton>

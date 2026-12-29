@@ -94,7 +94,6 @@ export function AccountButton() {
       <MenuButton
         className="account-btn"
         menu={{
-          heading: '',
           label: `Account: ${account.name}, ${roleLine(account, session.role)}`,
           entries: rowsOf(session, busy, () => void signOut()),
           top: <Who session={session} problem={problem} />,

@@ -18,7 +18,7 @@ export function PanelChoice(props: {
       className="st-pick st-row"
       aria-label={`${label}: ${chosen}`}
       // The row beside it already says the name, so the card opens straight on its choices.
-      menu={{ heading: '', label, entries, place: 'side' }}
+      menu={{ label, entries, place: 'side' }}
     >
       <span className="st-pick-ico">
         <Icon name={icon} />

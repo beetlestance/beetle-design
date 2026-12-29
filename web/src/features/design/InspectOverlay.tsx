@@ -46,8 +46,9 @@ interface Props {
   inspect: Inspecting;
   rects: Record<string, Rect[]>;
   scale: number;
-  /** The page's own width, to keep the name inside it. */
+  /** The page's own size, to keep the name inside it and to outline the whole page. */
   width: number;
+  height?: number;
   /** For a component's part, the component's uses on the page. */
   others?: OtherUses | undefined;
 }
@@ -60,7 +61,7 @@ function Tag({
   scale,
   width,
   said,
-}: Omit<Props, 'inspect' | 'rects' | 'others'> & { part: PartRef; rect: Rect; said?: string | undefined }) {
+}: Omit<Props, 'inspect' | 'rects' | 'others' | 'height'> & { part: PartRef; rect: Rect; said?: string | undefined }) {
   const below = rect.y * scale < 24 ? ' is-below' : '';
   const text = said ?? tagOf(name, part, rect);
   // At the part's left, but at its right where the name would run off the page.
@@ -95,6 +96,16 @@ function Outline({ rect, scale, hover }: { rect: Rect | undefined; scale: number
   return seen && <span className={hover ? 'ins-hl is-hover' : 'ins-hl'} style={styleOf(seen, scale)} />;
 }
 
+/** The page itself, when it is what is chosen. */
+function PageOutline({ inspect, width, height, scale }: Props) {
+  if (!inspect.page || !height) return null;
+  return (
+    <span className="ins-hl is-tag" style={styleOf({ x: 0, y: 0, w: width, h: height }, scale)}>
+      <span className="ins-tag is-below">{`Page · ${width} × ${height}`}</span>
+    </span>
+  );
+}
+
 export function InspectOverlay(props: Props) {
   const { inspect, rects, scale, others } = props;
   const { at, other, tagged } = placesOf(inspect, rects);
@@ -102,6 +113,7 @@ export function InspectOverlay(props: Props) {
   const under = other && rects[anchorKey(other)]?.[other.copy];
   return (
     <div className="dz-overlay" aria-hidden="true">
+      <PageOutline {...props} />
       {at && <InspectBands {...{ at, scale, inspect }} />}
       {at && <Others {...props} />}
       <Outline rect={at} scale={scale} />

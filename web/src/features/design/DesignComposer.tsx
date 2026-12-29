@@ -60,7 +60,7 @@ function ElementPick({ design, reviewing, elements, named }: Picking) {
     <MenuButton
       className="dz-on"
       aria-label={`Element: ${say(hit).name}, ${say(hit).id}`}
-      menu={{ heading: '', label: 'Element', entries, place: 'below' }}
+      menu={{ label: 'Element', entries, place: 'below' }}
     >
       <span className="dz-on-name">{say(hit).name}</span>
       <span className="dz-on-id">{say(hit).id}</span>

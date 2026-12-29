@@ -36,7 +36,7 @@ export function partsShown(screenPath: string): PartRef[] {
   return [...out.values()];
 }
 
-const elementOf = (screenPath: string, part: PartRef) =>
+export const elementOf = (screenPath: string, part: PartRef) =>
   finder(document.body, screenPath)(part).filter(visible)[part.copy];
 
 /** Which token names say what a property is, and the property the token is tried as. */
@@ -209,7 +209,7 @@ const CHANGED = [
 ];
 
 /** Every style rule in force at this width. */
-function rulesOf(list: CSSRuleList): CSSStyleRule[] {
+export function rulesOf(list: CSSRuleList): CSSStyleRule[] {
   return [...list].flatMap((rule) => {
     if (rule instanceof CSSStyleRule) return [rule];
     if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) return [];
@@ -217,7 +217,7 @@ function rulesOf(list: CSSRuleList): CSSStyleRule[] {
   });
 }
 
-function appliesIn(el: Element, selector: string, pseudo: RegExp): boolean {
+export function appliesIn(el: Element, selector: string, pseudo: RegExp): boolean {
   return selector.split(',').some((part) => {
     if (part.search(pseudo) < 0) return false;
     const base = part.replace(pseudo, '').trim();
@@ -261,7 +261,7 @@ function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: 
 
 /** The pointer is over what was pressed, which may draw it in its hover style: a copy beside it,
     there only while it is read, is not under the pointer. */
-function atRest<T>(el: Element, read: (style: CSSStyleDeclaration) => T): T {
+export function atRest<T>(el: Element, read: (style: CSSStyleDeclaration) => T): T {
   if (!el.matches(':hover')) return read(getComputedStyle(el));
   const copy = el.cloneNode(true) as Element;
   el.after(copy);
@@ -299,13 +299,15 @@ function pathOf(el: Element, screenPath: string): PartRef[] {
   return out.slice(-40);
 }
 
+/** Every style rule of the page; a component's own style is attached apart from it (scoped.ts). */
+export const pageRules = () =>
+  [...document.styleSheets, ...document.adoptedStyleSheets].flatMap((sheet) => rulesOf(sheet.cssRules));
+
 export function detailOf(payload: LoadPayload, part: PartRef): PartDetail | null {
   const el = elementOf(payload.screenPath, part);
   if (!el) return null;
   const probe = document.createElement('span');
-  // A component's own style is attached apart from the page's (scoped.ts).
-  const sheets = [...document.styleSheets, ...document.adoptedStyleSheets];
-  const rules = sheets.flatMap((sheet) => rulesOf(sheet.cssRules));
+  const rules = pageRules();
   document.body.append(probe);
   try {
     const named = namer(payload, probe);

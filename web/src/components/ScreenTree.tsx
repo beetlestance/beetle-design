@@ -314,7 +314,11 @@ export function ScreenTree(props: TreeProps) {
   const { list, first, count } = useOwn(props, find.query);
   const own: RailSection = { id: 'screens', name: 'Screens', count, children: list };
   return (
-    <aside ref={rail} className="dz-rail st-tree" aria-label={sections ? 'Screens and components' : 'Screens'}>
+    <aside
+      ref={rail}
+      className="dz-rail st-tree"
+      aria-label={sections ? 'Screens, flows, components and stylesheet' : 'Screens'}
+    >
       <div className="st-selects">{selects}</div>
       <Find line={{ ...props, onChoice }} find={find} first={first} of={sections ? 'the panel' : 'screens'} />
       {sections ? (

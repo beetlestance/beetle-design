@@ -17,14 +17,16 @@ import {
   type ToFrame,
   type Wanted,
 } from './protocol.js';
+import { isMotionCommand, type MotionToFrame } from './motion-protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
 import { closeAll, follow } from './press.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
 import { version, type Templates } from './versions.js';
 import { laps } from './laps.js';
-import { calm, fontsReady, hold, settle, sized, still } from './still.js';
+import { calm, calmly, fontsReady, hold, settle, sized, still } from './still.js';
 import { moveIn } from './transition.js';
+import { motionIn, type Page } from './motion.js';
 
 export let shown: LoadPayload | undefined;
 let templates: Templates | undefined;
@@ -94,18 +96,35 @@ function picked(at: LoadPayload, target: Element, event: MouseEvent) {
 /** The latest page asked for: one that waits to move in is not drawn once another is asked for. */
 let wanted = 0;
 
+/** Play's and Inspect's motion, in the live frame only. */
+let motion: ReturnType<typeof motionIn> | undefined;
+/** The shared content of the page on screen. */
+let sharedId = 0;
+
+const stage = {
+  shown: (): Page | undefined => shown && { payload: shown, shared: sharedId },
+  draw: ({ payload, shared }: Page) => void redrawn(payload, shared),
+  say,
+};
+
 /** Another screen or state than the one shown, asked for with a motion. */
 const movesTo = (next: LoadPayload) =>
   shown && (shown.screenPath !== next.screenPath || shown.open !== next.open || shown.state !== next.state)
     ? next.move
     : undefined;
 
+/** Play and Inspect read a design's motion before anything holds it (motion.ts, `calm`). */
+const readsMotion = ({ run, inspect }: LoadPayload) => run || inspect === true;
+
 function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
   const content = version(shared, templates ? 2 : 1);
   if (!content) return unheld(page.key);
   const payload: LoadPayload = { ...content, ...page };
   wanted = payload.key;
-  moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id), payload.pace);
+  if (motion) calmly(!readsMotion(payload));
+  const moves = motion?.loading({ payload, shared: shared.id });
+  const draw = () => void (wanted === payload.key && show(payload, shared.id));
+  moves?.(moveIn(movesTo(payload), draw, motion !== undefined && payload.run));
 }
 
 function show(payload: LoadPayload, shared: number) {
@@ -115,6 +134,7 @@ function show(payload: LoadPayload, shared: number) {
   timing?.lap(reused ? 'reuse' : 'prepare');
   const reason = reused ? null : redrawn(payload, shared, timing?.lap);
   shown = payload;
+  sharedId = shared;
   const ms = Math.round(performance.now() - began);
   say({
     bd: 1,
@@ -148,13 +168,13 @@ function cursor(payload: LoadPayload) {
 
 function redrawn(payload: LoadPayload, shared: number, lap?: (name: string) => void): string | null {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
-  const motion = still(payload.still === true);
+  const holding = still(payload.still === true, readsMotion(payload));
   clearConditions();
   lap?.('reset');
   const { reason, reads, byState, partial } = draw(payload, templates, lap);
   applyConditions(payload.conditions);
   lap?.('conditions');
-  motion.held(lap);
+  holding.held(lap);
   lap?.('hold');
   drawnAnew();
   // Never reuse a reduced drawing or retain detached nodes through its bindings.
@@ -254,8 +274,11 @@ function inspected(message: Extract<ToFrame, { type: 'parts' | 'details' }>) {
   else say({ bd: 1, type: 'detailed', key, detail: detailOf(shown, message.part) });
 }
 
-/** Questions about where elements are and how the page is drawn. */
-function asked(message: Extract<ToFrame, { type: 'focus' | 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>) {
+/** Questions about where elements are and how the page is drawn; the motion tools' are theirs. */
+function asked(
+  message: MotionToFrame | Extract<ToFrame, { type: 'focus' | 'reveal' | 'rects' | 'elements' | 'measure' | 'see' }>,
+) {
+  if (isMotionCommand(message)) return motion?.heard(message);
   const path = shown?.screenPath ?? '';
   if (message.type === 'measure') void measured(message).catch(() => undefined);
   else if (message.type === 'see') void looking(message);
@@ -346,6 +369,7 @@ export function listen(page?: CheckPage, target = window.location.origin, cache?
   });
   // The check page reads the speeds a design gives, so there nothing overrides them.
   if (!page) calm();
+  if (!page) motion = motionIn(stage);
   pinches();
   tellsActs();
   watchHands();

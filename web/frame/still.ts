@@ -26,10 +26,16 @@ export function hold(lap?: Lap) {
   for (const svg of document.querySelectorAll('svg')) svg.pauseAnimations();
 }
 
+/** While the motion tools play a move, what starts is left to go. */
+let tools = false;
+export function conducting(on: boolean) {
+  tools = on;
+}
+
 /** One pass for however many animations start together. */
 let holding = false;
 function started() {
-  if (holding) return;
+  if (holding || tools) return;
   holding = true;
   setTimeout(() => {
     holding = false;
@@ -51,8 +57,15 @@ const NO_MOTION = `*, *::before, *::after, *::backdrop {
 /** A reader who asks for reduced motion sees none, whatever the design says: `!important` in a layer
     that comes first outranks the design's own. What no sheet outranks (a `style` attribute) is held
     as it starts. */
+let calming: HTMLStyleElement | undefined;
+
+/** Play and Inspect read a design's motion as it is written: there what starts is held by hand. */
+export function calmly(on: boolean) {
+  if (calming) calming.disabled = !on;
+}
+
 export function calm() {
-  const style = document.createElement('style');
+  const style = (calming = document.createElement('style'));
   style.textContent = `@layer bd-calm { @media (prefers-reduced-motion: reduce) { ${NO_MOTION} } }`;
   document.head.prepend(style);
   const moved = () => reduced() && started();
@@ -60,12 +73,13 @@ export function calm() {
 }
 
 /** Stops transitions before a still page is drawn; `held`, called once it is, stops its animations,
-    and those that start later. With reduced motion every page is held. */
-export function still(on: boolean): { held: (lap?: Lap) => void } {
+    and those that start later. With reduced motion every page is held, but for one whose motion is
+    `read` first. */
+export function still(on: boolean, read = false): { held: (lap?: Lap) => void } {
   document.getElementById('bd-still')?.remove();
   document.removeEventListener('animationstart', started, true);
   const none = () => undefined;
-  if (!on) return { held: reduced() ? hold : none };
+  if (!on) return { held: reduced() && !read ? hold : none };
   const style = document.createElement('style');
   style.id = 'bd-still';
   style.textContent = RULE;

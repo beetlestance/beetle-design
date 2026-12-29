@@ -1,6 +1,7 @@
 /* What a live page is given, and what it answers (LiveFrame.tsx). */
 import type { Anchor, Hit, LoadPayload, Measured, Rect, Revealed } from '../../../frame/protocol.js';
 import type { PartDetail, PartRef, Pointed } from '../../../frame/parts-protocol.js';
+import type { MotionLink } from './motionLink.js';
 import type { Replay } from './moves.js';
 import type { FrameGuide } from './usePlayGuide.js';
 
@@ -28,8 +29,7 @@ export interface LiveFrameProps {
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
   /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
-  play?:
-    { go: (to: string, move: string | null) => void; takeMove: () => string | undefined; pace: number } | undefined;
+  play?: { go: (to: string, move: string | null) => void; takeMove: () => string | undefined } | undefined;
   /** Play through a flow's steps: asks what can be pressed, for the rings. */
   guide?: FrameGuide | undefined;
   /** A move to show again: the page it came from, then this one with its motion. */
@@ -50,6 +50,8 @@ export interface LiveFrameProps {
   /** Inspect: the part under the pointer, or pressed. */
   onPointed?: ((part: Pointed | null, press: boolean) => void) | undefined;
   onEscape?: (() => void) | undefined;
+  /** The motion tools of Play and Inspect. */
+  motion?: MotionLink | undefined;
   /** The parts there are, asked for again after each draw. */
   onParts?: ((parts: PartRef[]) => void) | undefined;
   /** The part to say how it is drawn, and where that is said. */

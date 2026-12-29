@@ -91,10 +91,6 @@
 .home-card:is(:hover, :focus-within) .home-meta {
   opacity: 1;
 }
-/* The open menu says it already. */
-.home-card:has(.home-morebtn[aria-expanded='true']) .home-meta {
-  opacity: 0;
-}
 .home-name {
   display: flex;
   grid-area: 2 / 1;
@@ -327,11 +323,8 @@ body:has(.dialog.add-sent) .up-panel {
   .home-morebtn {
     opacity: 1;
   }
-  .home-card.has-menu .home-meta {
-    display: none;
-  }
-  /* No menu to hold it: the line stands under the card's status. */
-  .home-card:not(.has-menu) .home-meta {
+  /* Nothing to hover: the line stands under the card's status. */
+  .home-card .home-meta {
     grid-area: auto;
     margin: 0;
     padding: 0;
@@ -344,11 +337,8 @@ body:has(.dialog.add-sent) .up-panel {
   .home-morebtn {
     opacity: 1;
   }
-  .home-card.has-menu .home-meta {
-    display: none;
-  }
-  /* No menu to hold it: the line stands under the card's status. */
-  .home-card:not(.has-menu) .home-meta {
+  /* Nothing to hover: the line stands under the card's status. */
+  .home-card .home-meta {
     grid-area: auto;
     margin: 0;
     padding: 0;
@@ -372,14 +362,6 @@ body:has(.dialog.add-sent) .up-panel {
   }
   .way .drop {
     flex: none;
-  }
-}
-/* A card's menu repeats the line under the card only where the card does not show it. */
-@media (hover: hover) {
-  @container screen (width >= 1240px) {
-    .home-more .menu-head {
-      display: none;
-    }
   }
 }
 .home-morebtn.home-morebtn[aria-expanded='true'] {

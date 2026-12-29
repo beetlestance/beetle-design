@@ -103,8 +103,8 @@ const heardBy =
 
 /** What the caption and the bar say of the steps; nothing where none are gone through. */
 function saidOf(steps: Stepping['steps'] | undefined, reached: number, flow: Flow | undefined) {
-  if (!steps) return { goal: undefined, count: undefined, advanced: false };
-  return { goal: flow?.goal, count: { at: reached + 1, of: steps.length }, advanced: reached > 0 };
+  if (!steps) return { steps: undefined, goal: undefined, count: undefined, advanced: false };
+  return { steps, goal: flow?.goal, count: { at: reached + 1, of: steps.length }, advanced: reached > 0 };
 }
 
 export function usePlayGuide(playing: Playing, asked: Omit<Asked, 'playing'>) {

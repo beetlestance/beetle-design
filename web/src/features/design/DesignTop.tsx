@@ -95,7 +95,7 @@ function VersionPick({ workspace, onCompare, onHandOff }: VersionPickProps) {
       <MenuButton
         className="dz-pick"
         aria-label={`Version ${label}${older ? ', read only' : ''}`}
-        menu={{ heading: 'Design versions', entries }}
+        menu={{ label: 'Design versions', entries }}
       >
         {label}
         <Icon name="down" />

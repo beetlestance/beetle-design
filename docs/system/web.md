@@ -57,8 +57,8 @@ neither.
   version and check revision. Until then the card omits load status. Home keeps up to 200 such summaries
   and starts no coverage pass. Screenshot cards use a lazy image for the first pictured case.
   The server picks the theme and redirects to the thumbnail blob. Screenshots count
-  states. Its version and date show on hover and focus, and on touch are in the card's menu (under
-  the status where there is no menu). The menu has **Move to another organisation**, for an Admin of its organisation and of
+  states. Its version and date show on hover and focus, and on touch stand under the status.
+  The menu has **Move to another organisation**, for an Admin of its organisation and of
   another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
   another role or lose access; where only the Owner may move it, it says why and Move stays off.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
@@ -95,9 +95,9 @@ Pieces every screen uses, so a screen only arranges them.
   `.rv-end`), side panel frames, the bottom bar and the dialog.
 - `components/Select.tsx`: the one native drop-down (Audit filters, Inspect's Part, a screenshot's variant).
 - `components/Menu.tsx` with `styles/menu.css`: the one menu; a screen only says what its rows are.
-  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading (but for the panel's two rows below) and one-line rows:
+  A button (`MenuButton`) opens a card (`MenuCard.tsx`) of one-line rows:
   action, link, choice (the chosen one filled and ticked) or switch; a grey line or heading divides
-  groups. One menu is open at a time. Status is grey at the right; what else
+  groups. No menu shows a title of its own: what it lists is its accessible name, and only a section inside it (Break UI, in Content) has a heading. One menu is open at a time. Status is grey at the right; what else
   there is to say is its hover label; a row that is off says why in a few words as its status,
   with the whole reason as its label. A consequence is never only a hover label: it is asked about
   or written where it is chosen. A card stands below its button (top
@@ -107,8 +107,7 @@ Pieces every screen uses, so a screen only arranges them.
   closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
   left panel's flat row (Theme, Content), filled from edge to edge; its menu opens as the mouse rests
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
-  That menu has no heading to repeat the row's name, which is its accessible name, so its first choice
-  stands level with the row.
+  Its first choice stands level with the row.
   Only a mouse that moved there opens such a menu, so a button that comes under a resting pointer (the
   bar widening under Play) opens none, and the next press on a live page reaches it.
 - `components/FloatingBar.tsx`: what the chosen tool adds (Play's controls, the slider of
@@ -594,7 +593,7 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
-  button counts the open ones) has the tabs Comments and Findings, and is about the whole screen or the
+  button counts the open ones) has the tabs Comments and Findings, each with its number as a badge, and is about the whole screen or the
   state on view, by its switch **Screen** or **State** (`scope=screen`; `useScope.tsx`). The counts, the
   lists and Approve follow the tab. State lists the comments made on the state on view or answered there by a
   fix, numbered as their pins are; one on a state the screen has no more is on its default state. Screen lists
@@ -736,10 +735,14 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
   pointer shows the distance between them, and the shading is left out while it does. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
   one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
+  Above the values is what the part does in [motion](#motion).
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
   back to Comment. Nothing of it is stored. Inspect goes along to another screen, component or
   Stylesheet page, and the panel keeps its Approve.
-- **Play** (`r`, `?run=1`): the page works like the product. A press on a
+- **Play** (`r`, `?run=1`): interacting only; the page works like the product, and no flow is chosen
+  until one is, in the left panel. The caption adds "Interactive". Following a control changes what is
+  on view, and the caption, the left list, the address and the right panel follow. Approve is off, with
+  "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a
   [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
   state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
   does nothing on the first. Comment and Inspect press as before; Inspect says **Goes to** under
@@ -749,21 +752,20 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
 [FloatingBar](#shared-look)) with:
 
 - **Back** (`u`), to the last place of this play; off when there is none. **Restart** (`o`), to the
-  link's flow's start, else to the actor's, else to where this play started; off when already there.
-- The design's flows, a menu, only when it has any; choosing one starts it.
-- **View as**, a menu like the flows', only when the design names two or more
+  link's flow's start, else to where this play started; off when already there.
+- **View as**, a menu, only when the design names two or more
   [actors](designs.md#prototype) (`features/design/actors.ts`). The button says the chosen one, the
   first without a choice. The address keeps it (`as=<actor id>` beside `run=1`, also a flow's
   address; an unknown id is ignored) until Play is left. Choosing one starts the play again at that
   actor's start, with nothing to go back to. A link, or a flow's start, goes through the actor's
   `places`; Back and `data-go="back"` return to the places really shown. On a place that is neither
   the actor's start nor a value of `places`, the caption adds "Not drawn for <name>" after
-  "Running" (on variants, after the variant's name).
+  "Interactive" (on variants, after the variant's name).
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
-  Back and Leave full screen. It is the app's own, not the browser's full screen.
+  Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
 - For a flow with [steps](designs.md#prototype), how far along it is, such as "2 of 3", and **Show me** (`n`); at the
   last step a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
-  after "Running". The count is the last step reached: arriving at any later step moves it on, leaving the path or going
+  after "Interactive". The count is the last step reached: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
   count has moved). Show me rings the control that leads to the next step, through the actor's `places`, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
@@ -771,11 +773,42 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
   `web/frame/{press,presses,play-protocol}.ts`), and the viewer draws the rings, without motion where reduced motion is
   asked for. A flow's address on a phone has the hint alone.
-- Once a press has moved to another screen or state, **Replay** (`y`) and its speed, 1×, ½× or ¼×,
-  which holds for moves and replays. Both are off, saying why, for a move with no motion, with reduced
-  motion, or where the browser has no view transitions.
-
 Escape leaves full screen, then closes what a press opened, then leaves Play.
+
+#### Motion
+
+In Play the right panel has a **Motion** tab beside Comments and Findings, on view when Play starts
+(`features/design/{MotionPanel,MotionList,useMotion,motionRows,motionHere}.ts*`). It says "Nothing has
+moved yet." until something moves, then lists what the last move moved: **Whole move** first (from,
+to, how many parts, how long), then the page and each part, with property, duration, easing, delay
+and what a reader who asks for reduced motion gets. A value a `motion.` token gives is named by it;
+one no token gives says **No token**. A move with nothing that moves empties the list.
+
+A move between screens may move more than the page: each
+[view transition name](https://developer.mozilla.org/en-US/docs/Web/CSS/view-transition-name) of the design is
+one row, with all of its layers, called by the name in words ("Tool dock"). One that only the page before has is
+leaving. What does not move is left out: keyframes that end where they began (also as `none` and an identity
+transform, or a measured box off by a pixel or two), custom properties alone, and the browser's own cross-fade of
+a part both pages have (`motion-{facts,moving,named}.ts`).
+
+Above the list are Replay (`y` too, with the panel shut or not; Pause while it plays), repeat, the speed (1×, ½×,
+¼×, which the next moves go at too) and a line to drag. The open row is what they play. Values are read only.
+
+In Inspect the same tools and list are a **Motion** section above the chosen part's values: **On
+hover**, **On press**, **On enter** (an `animation` the part has) and **On change** (a transition that
+no `:hover` or `:active` rule sets off), where the design gives one. A press that no rule styles says
+"not seen yet". **Page** in the Part list is the page itself, with the motions that lead to it, one
+**From <screen>** for each link's `data-move` or the design's own (`movesInto.ts`).
+
+The facts come from the frame, which reads them from the Web Animations API
+(`web/frame/motion*.ts`, messages in `motion-protocol.ts`): `motion` after a press or a load that
+moved something, or in answer to `motion-of`; `motion-do` plays, pauses and seeks; `motion-at` says
+where the line is, and the viewer draws it from there without rendering again. A move between
+screens is a view transition, which ends with its motion: playing it again draws the page before and
+moves to the page after once more, and a paused animation keeps it while the line is dragged. Using
+the page lets go of it (that press does nothing else while the move is held). Nothing is polled and
+nothing is done outside Play and Inspect. For a reader who asks for reduced motion nothing plays by
+itself; the facts are the design's, and the tools still play when asked.
 
 With the focus in the page, a plain press of a letter, digit, `?`, `/`, `+`, `=` or `-` is passed to
 the viewer (`pressed`, `web/frame/play-protocol.ts`) and acts as the reader's shortcut would, by
@@ -928,7 +961,8 @@ no transitions (`still.ts`). The check page holds them the same way before it re
 Checks and Break UI judge the end state. Inspect's Behaviour rows name a part's motion. Review and the preview move, except for a reader who asks
 for reduced motion: the live page and the preview then run no animation or transition, whatever the
 design's CSS says (a first-declared layer of `!important` rules, `calm()`; what a `style` attribute
-declares is held as it starts). The check page has no such rules, so that the speeds it reads are
+declares is held as it starts). Play and Inspect turn those rules off and end what starts once its
+[motion](#motion) is read. The check page has no such rules, so that the speeds it reads are
 the design's. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window).
 A `load` carries the screen, its content and what is opened. Styles, components, tokens and schema go
@@ -1487,8 +1521,15 @@ stand at the bottom of the panel above previous and next, those before it at the
 open one's list scrolls. A heading has a chevron, the name and how many rows it lists, and 8 px
 stand under each one above the open section. The open one
 is in the link (`?list=`). A design
-with neither components nor a Stylesheet page, screenshot Review and Compare on variants have no
-sections.
+with no flows, components or Stylesheet page and screenshot Review have no sections; Compare on
+variants has them only while it plays, for the flows.
+
+In a design's Review the sections are Screens, Flows, Components and Stylesheet. **Flows**
+(`features/design/flowSection.tsx`) lists the design's flows by name; choosing one starts
+[Play](#comment-inspect-and-play) on it, from whatever is on the stage. Under the running one are
+its steps, named by their places, done or now; its row says how far it has come ("2 of 3") or
+"done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
+`j`/`k`, go from flow to flow. The search finds a flow by name; the filter does not apply.
 
 ### Stylesheet
 

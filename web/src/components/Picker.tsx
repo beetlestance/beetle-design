@@ -15,8 +15,6 @@ export interface Option<T extends string> {
 interface Props<T extends string> {
   /** What is being chosen, for the button's accessible name. */
   label: string;
-  /** The menu's grey heading, where the label says more than it names. */
-  heading?: string | undefined;
   value: T;
   options: readonly Option<T>[];
   onPick: (value: T, button: HTMLElement) => void;
@@ -24,7 +22,7 @@ interface Props<T extends string> {
 }
 
 export function Picker<T extends string>(props: Props<T>) {
-  const { label, value, options, onPick, className, heading = label } = props;
+  const { label, value, options, onPick, className } = props;
   const current = options.find((option) => option.value === value)?.name ?? value;
   const entries = options.map((option) => ({
     id: option.value,
@@ -42,7 +40,7 @@ export function Picker<T extends string>(props: Props<T>) {
       <MenuButton
         className={`btn ghost ac-drop${className ? ` ${className}` : ''}`}
         aria-label={`${label}: ${current}`}
-        menu={{ heading, label, entries }}
+        menu={{ label, entries }}
       >
         <span>{current}</span>
         <Icon name="down" />

@@ -3,6 +3,23 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.92.0
+
+- **Motion** in Play: a tab of the right panel lists what the last move moved, with each value and its
+  token, and plays it again, slower or by dragging along it. Inspect shows the same for the chosen part, and for
+  the page the motions that lead to it. It replaces the speed and Replay of the Play bar; `y` replays too.
+  Moves a design makes with view transition names are listed part by part, and what does not move is left out.
+- Flows are a section of the left panel, after Screens: choosing one starts Play on it, and the running flow
+  lists its steps, done and now. The Play bar no longer has a Flows menu.
+- Play is for interacting only. Its caption says "Interactive", a flow adds its goal, and Approve is off until
+  Play is left. Restart goes to where Play began, also where the design has actors. The caption of the latest
+  version says "v2" instead of "Live · v2" or "Design · v2".
+- The Play bar holds Back, Restart, a flow's steps, View as where the design has actors, and Full screen.
+  Full screen's bar has Back, Restart and the steps too.
+- The numbers in the right panel's tabs are badges.
+- No menu shows a title of its own; a section inside a menu keeps its heading. On touch, a project's version
+  and date stand under its card's status instead of heading its menu.
+
 ## 0.91.5
 
 - `tokens.css` has the colours that version 32 of the app's own design adds, for its drawn sample page.

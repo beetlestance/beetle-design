@@ -42,7 +42,7 @@ export function ScreenMenu(props: {
         <MenuButton
           className="dz-pick is-screen"
           aria-label={`${one} ${title}`}
-          menu={{ heading: heading ?? 'Screens', entries }}
+          menu={{ label: heading ?? 'Screens', entries }}
         >
           <span>{title}</span>
           <Icon name="down" />

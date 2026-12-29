@@ -132,7 +132,7 @@ export function ProjectCard({ project, kept, onMove, onRemove, position, total }
         {tally && <Bar tally={tally} />}
       </div>
 
-      {menu && <CardMenu name={project.name} meta={meta} onMove={onMove} onRemove={onRemove} />}
+      {menu && <CardMenu name={project.name} onMove={onMove} onRemove={onRemove} />}
     </div>
   );
 }

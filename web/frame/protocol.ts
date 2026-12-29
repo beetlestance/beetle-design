@@ -4,6 +4,7 @@ import { type LoadResult, isLoadTime } from './laps.js';
 import {
   CHECKS,
   FINDINGS_MAX,
+  type CheckWanted,
   isFindings,
   SEVERITIES,
   type CheckFindings,
@@ -13,6 +14,7 @@ import {
 } from './findings-protocol.js';
 import { isStyleReading } from './styles-protocol.js';
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
+import { MOTION_ANSWERS, MOTION_COMMANDS, type MotionFromFrame, type MotionToFrame } from './motion-protocol.js';
 import type { Pinched } from './pinch-protocol.js';
 import { ARRIVING, PLAY_ANSWERS, type Arriving, type PlayFromFrame } from './play-protocol.js';
 import * as shape from './shapes.js';
@@ -53,7 +55,7 @@ export interface LoadPayload extends Arriving {
 /** Text twice as large (the text itself, not the page zoomed), and right to left. */
 export const CONDITIONS = ['text200', 'rtl'] as const;
 export { CHECKS, FINDINGS_MAX, SEVERITIES, TEXT_MAX };
-export type { CheckName, FrameFinding, Severity };
+export type { CheckName, CheckWanted, FrameFinding, Severity };
 
 export type Condition = (typeof CONDITIONS)[number];
 
@@ -68,17 +70,6 @@ export type Page = Omit<LoadPayload, keyof Shared>;
 export interface SharedRef {
   id: number;
   content?: Shared;
-}
-
-/** What a check is asked for. */
-export interface CheckWanted {
-  colourOnly: boolean;
-  /** Also what Break UI finds on the page as designed. */
-  baseline?: boolean;
-  /** The words were read before and have no value left behind. */
-  cleanText?: boolean;
-  /** Also what the drawing uses, for Styles in use. */
-  styles?: boolean;
 }
 
 /** What checking one drawing answers. */
@@ -204,6 +195,7 @@ export const ROWS_MAX = 1000;
 
 export type ToFrame =
   | PartsToFrame
+  | MotionToFrame
   | { bd: 1; type: 'load'; payload: Page; shared: SharedRef }
   | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'elements'; key: number }
@@ -223,6 +215,7 @@ export type ToFrame =
 
 export type FromFrame =
   | PartsFromFrame
+  | MotionFromFrame
   | PlayFromFrame
   | { bd: 1; type: 'ready' }
   /** Someone pressed, scrolled or typed in the page. */
@@ -309,6 +302,7 @@ const PAGE: Shape = {
 
 const COMMANDS: Record<ToFrame['type'], Shape> = {
   ...PART_COMMANDS,
+  ...MOTION_COMMANDS,
   load: { payload: (v) => shape.isRecord(v) && shape.matches(v, PAGE), shared: isSharedRef },
   rects: { key: Number.isInteger, anchors: shape.isAnchors },
   elements: { key: Number.isInteger },
@@ -336,6 +330,7 @@ export function parseToFrame(data: unknown): ToFrame | undefined {
 
 const ANSWERS: Record<FromFrame['type'], Shape> = {
   ...PART_ANSWERS,
+  ...MOTION_ANSWERS,
   ...PLAY_ANSWERS,
   ready: {},
   acted: {},
