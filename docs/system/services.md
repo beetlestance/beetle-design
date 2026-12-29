@@ -288,7 +288,10 @@ A new screen stamp can reuse identical inputs. The worker rebuilds the names for
 the current stamp and validates the results again. A missing or invalid entry
 requires a new measurement. An identical saved drawing can also supply a new
 version's preview address without a redraw. The sweep links narrow views of
-secondary themes even when those combinations need no colour check.
+secondary themes even when those combinations need no colour check. After every check it
+draws each picture Matrix shows that is still missing, one page turn at a time, so a picture
+somebody is waiting for goes first. The five designs worked on last are queued at every
+start: a release that draws differently leaves no saved picture that fits.
 
 Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
 cache holds baseline findings and geometry by renderer setup, input stamp, state,
@@ -359,15 +362,16 @@ marked views can be requested on demand.
 A project reader's session can request `GET /projects/{project}/design/versions/{version}/preview`
 with `skin` and a maximum pixel `width`. Add `screen`, `state`, `profile` and `viewport` for a
 specific view, and `direction` for a variant. The backend resolves the authorized manifest and
-returns a private, no-store PNG. The worker holds one parsed preview version for up to 15 idle
+returns a private picture, which a browser keeps for a week: a version never changes. Up to 640 pixels
+wide it is one WebP, whatever smaller width was asked for; wider it is a PNG. The worker holds one parsed preview version for up to 15 idle
 seconds. A persistent 4 MiB index maps addresses to image IDs and optional rectangles.
 The disposable worker cache uses SQLite WAL with normal synchronization.
-A separate 128 MiB disk cache holds PNGs up to 640 pixels wide. Both limits cover entry
+A separate 128 MiB disk cache holds the WebP pictures. Both limits cover entry
 data and estimated overhead, excluding SQLite storage overhead. A small image can
 survive eviction of its original. Larger requests use the original at the saved
 viewport, with no upscaling. A preview cannot write comparison results.
 
-The backend admits up to 64 cache reads independently of 32 captures. Two reads
+The backend admits up to 128 cache reads independently of 32 captures. Six reads
 and one capture can run at once. Each queue skips disconnected waiters. After a
 miss the backend resolves the manifest again and the worker rechecks the cache.
 The worker can link a matching original or thumbnail by exact frame inputs

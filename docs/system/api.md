@@ -38,7 +38,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
 | `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)). |
-| `GET /api/v1/projects/{p}/design/versions/{v}/preview` | Session | Private PNG. Give `skin` and maximum pixel `width` for the first screen. Add `screen`, `state`, `profile` and `viewport` for a particular drawing. Supports `direction`. Add `file`, `element` and optionally zero-based `row` for `X-Preview-Marks` (`design-preview-marks`). |
+| `GET /api/v1/projects/{p}/design/versions/{v}/preview` | Session | A picture, WebP up to 640 pixels wide and PNG beyond, kept by the browser for a week. Give `skin` and maximum pixel `width` for the first screen. Add `screen`, `state`, `profile` and `viewport` for a particular drawing. Supports `direction`. Add `file`, `element` and optionally zero-based `row` for `X-Preview-Marks` (`design-preview-marks`). |
 | `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, the project's Admin for an existing project, or an organisation's Admin (`organisation` optional) | Creates a design from its files ([designs](designs.md#api)) |
 | `GET /api/v1/projects/{p}/sides` | Token or session | Which sides a project has ([designs](designs.md#design-and-implementation)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
@@ -155,7 +155,7 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 
 ## Rules for every request
 
-- Every response is `no-store`, but a picture by its hash (kept for good), and a design's review
+- Every response is `no-store`, but a picture by its hash (kept for good), a design's preview (a week), and a design's review
   ([asked again](designs.md#asking-again)) and a revision, which are `private, no-cache` and answer
   304 to `If-None-Match`. The GET of `review.json` answers 304 too but stays `no-store`.
 - `GET …/events` alone stays open; its request limits are in [live updates](services.md#live-updates). Unknown routes answer 404 `{ error: "not_found", message }`.

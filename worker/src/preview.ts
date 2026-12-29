@@ -1,4 +1,4 @@
-import { scale, THUMB_WIDTH } from './thumbnails.js';
+import { isSmall, scale, THUMB_WIDTH } from './thumbnails.js';
 import type { Unit, Drawing } from '../../web/renderer.js';
 import { imageId, type Image } from './images.js';
 import {
@@ -157,7 +157,7 @@ async function sendPicture(
   if (marks) await wire.send(marks);
   session.signal.throwIfAborted();
   const bytes =
-    width >= Buffer.from(png.buffer, png.byteOffset, png.byteLength).readUInt32BE(16)
+    isSmall(png) || width >= Buffer.from(png.buffer, png.byteOffset, png.byteLength).readUInt32BE(16)
       ? Buffer.from(png)
       : await scale(png, width);
   if (bytes.length > 20 * 1024 * 1024) throw new Error('Oversize preview');
@@ -270,6 +270,37 @@ export async function preparePreview(session: Session, at: Target, source: Image
   } catch {
     session.signal.throwIfAborted();
     // An optional picture must never discard a verdict or a completed check.
+    count('previewFailures');
+  }
+}
+
+/** Draws a state's picture nobody has asked for yet, so Matrix finds it. One already saved costs nothing;
+    each takes its own turn, so a picture somebody is waiting for goes between two of them. */
+export async function drawPreview(session: Session, at: Target) {
+  if (session.variant) return;
+  const { design, screen, state, profile, skin, viewport } = at;
+  const query = {
+    screen: screen.id,
+    state: state.id,
+    profile,
+    skin,
+    viewport: viewport.id,
+    width: String(THUMB_WIDTH),
+  };
+  const key = address(session, design.versionId, query);
+  try {
+    session.signal.throwIfAborted();
+    if (session.images.saved(key)) return;
+    const page = drawingOf(design, at);
+    if (!page.ok) return;
+    const { id, png } = await session.exclusive(() =>
+      capture(session, { payload: page.payload, viewport }, query, key),
+    );
+    await session.images.thumbnail(id, png);
+    if (onHome(at)) session.images.remember(address(session, design.versionId, { skin }), id);
+    count('previewsPrepared');
+  } catch {
+    session.signal.throwIfAborted();
     count('previewFailures');
   }
 }

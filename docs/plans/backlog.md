@@ -4,5 +4,7 @@ Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behav
 
 ## Work
 
-- Some of the motion in the live app still has faults. Go through each move and fix it, after the design's own files are clean and Drift is built.
+- Motion left to decide: Full screen in Play switches at once; a right panel opened by a pin or a
+  finding, not by its button, appears and the board jumps; what arrives while Home opens a project
+  still loading appears where it is during the slide.
 - A project's own checks: designers add rules of their own to one project, such as "a message alone in a panel is centred". Checks lists them beside the standard ones and marks them as the project's; no other project gets them. The first ready-made ones: controls, rows and blocks written by hand (removed from Checks for everyone in 0.91.0).

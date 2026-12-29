@@ -2,6 +2,7 @@
    in over the old, which stands whole under it. What both have (the bars, the side panels) does not slide: it goes from its box in
    the old one to its box in the new. The views move by `translate` and `opacity` alone, which run on
    while the new view is still busy. */
+import { onView } from './drawn.js';
 import { atOnce, EASE, seconds } from './motion.js';
 import { travel } from './travel.js';
 
@@ -41,7 +42,7 @@ const there = <T>(one: T | undefined): one is T => one !== undefined;
 
 /** The colour behind a view, which the page takes from the stage in it. */
 export function pageColour(view: Element): string {
-  const stage = view.querySelector('.dz-stage, .rv-stage, .mx-grid');
+  const stage = onView(view, '.dz-stage, .rv-stage, .mx-grid')[0];
   const colour = stage ? getComputedStyle(stage).backgroundColor : '';
   return colour && colour !== 'rgba(0, 0, 0, 0)' ? colour : 'var(--color-bg)';
 }

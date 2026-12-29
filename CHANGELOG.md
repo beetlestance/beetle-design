@@ -3,6 +3,22 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.93.2
+
+- Comparing two versions with thousands of changes no longer freezes the page: each screen's placed
+  components are read once, not once per change at every render.
+- A menu that was closed is always taken away; one could stay on the page until a reload.
+- **Matrix pictures are made ahead**, in the background after a save and after an upgrade, instead of one by one as
+  somebody looks. They are small WebP files the browser keeps, and those just outside the view are loaded early.
+- A large `push` no longer fails with a server error when its files fill the web container's temporary folder.
+- Design / Implementation moves the same way in both directions, whatever was visited before: a side
+  that had last shown another view no longer slides to the new one while it comes in.
+- Hiding or showing a panel beside screenshots moves them to their new place instead of jumping.
+- Coming back to a view no longer plays its bar above the bottom bar in again.
+- Pressing a second time during a move no longer leaves the compared stage blank, two copies of the
+  right panel over each other, or a board in the wrong place.
+- With reduced motion, pictures no longer fade in.
+
 ## 0.93.1
 
 - "Changed since. Approve again." is no longer drawn over the next line of the comments panel when its comments are long

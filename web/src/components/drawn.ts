@@ -9,4 +9,8 @@ export const CAP_IN_PLACE = 600;
 /** What says by itself that it is on its way; a picture of a problem on Checks is not waited for. */
 const WAITING = '[data-pending]:not(.ck-shot, .ck-shot *), main[role="status"], main .msg-going';
 
-export const drawn = (view: Element): boolean => view.querySelector('main') !== null && !view.querySelector(WAITING);
+/** What is in `view` and not in a view it keeps, which has no box. */
+export const onView = (view: Element, selector: string) =>
+  [...view.querySelectorAll(selector)].filter((one) => one.getClientRects().length > 0);
+
+export const drawn = (view: Element): boolean => onView(view, 'main').length > 0 && onView(view, WAITING).length === 0;

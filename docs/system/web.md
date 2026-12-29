@@ -141,6 +141,9 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
 - A view left behind is kept, hidden and with its effects stopped (React's `Activity`), so going back
   finds it as it was, scrolled where it was. A live page that missed its frame's word while it was
   hidden is asked again, or started again (`LiveFrame.tsx`).
+- A page still on its way in shows the view its address asks for at once, whatever it showed when it
+  was left (`useViews.ts`), so the Design / Implementation toggle is one move in both directions. A
+  hidden view is not asked whether the page has drawn, nor for its colour.
 - The right panel's tabs slide the same way (`components/panelPages.ts`).
 - A slow part arrives over a quiet fill, with no words, and pictures that come close together come
   together (`components/pictures.ts`). One already seen is there at once.
@@ -154,9 +157,10 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   (`Keep` with `fades`).
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
-- A panel opened or closed by a press comes or goes, and the board glides to the room left, by
-  transform: the live page is not told of it. Menus, dialogs and the comment box come in and go; what
-  goes is an inert copy, so the page never waits.
+- A panel opened or closed by a press comes or goes, and the board or the screenshots glide to the
+  room left, by transform: the live page is not told of it. Menus, dialogs and the comment box come in
+  and go; what goes is an inert copy, so the page never waits. What came once does not come again as a
+  kept view is shown. A second press ends a panel tab's turn or a stage's change under way.
 - A bar that changes its size for a press (`barMove.ts`), such as when Compare's ways open in it or
   Show labels is turned on or off, is laid out at once as it will be. Each control goes there from where
   it stood, by `translate`, what is new comes in as there is room for it, and an element of its own

@@ -85,8 +85,19 @@ export function changeItems(answer: DesignChangesResponse, from: Design, to: Des
 
 const PLACED = /<bd-use[^>]*\sname=["']([^"']+)["']/g;
 
+/** Read once per version and screen: the list asks again for each change it holds, on every drawing. */
+const placed = new WeakMap<Design, Map<string, Set<string>>>();
+
 /** The components a screen places, and those that they place in turn. */
 function placedBy(design: Design, screen: string): Set<string> {
+  const screens = placed.get(design) ?? new Map<string, Set<string>>();
+  placed.set(design, screens);
+  const known = screens.get(screen) ?? readPlaced(design, screen);
+  screens.set(screen, known);
+  return known;
+}
+
+function readPlaced(design: Design, screen: string): Set<string> {
   const found = new Set<string>();
   const read = [design.html[screen] ?? ''];
   for (let text = read.pop(); text !== undefined; text = read.pop())
