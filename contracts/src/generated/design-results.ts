@@ -509,6 +509,9 @@ export const designResultsSchema = {
                             }
                           ]
                         },
+                        "unwritten": {
+                          "type": "boolean"
+                        },
                         "count": {
                           "type": "integer",
                           "minimum": 0,
