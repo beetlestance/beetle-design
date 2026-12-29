@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.97.1
+
 - Removing a project answers once it is gone from the list, and its files are deleted afterwards; a large project
   no longer leaves the dialog at "Removing" until it gives up. The dialog removes only the project it was opened
   for, never a later one with the same id, and closes when the project is gone though no answer came.
