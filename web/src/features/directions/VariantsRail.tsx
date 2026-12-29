@@ -110,7 +110,14 @@ const after = (list: readonly { id: string }[], current: string) =>
 function useSections(playing: Play | undefined, change: VariantsView['change']): Folding | undefined {
   const [params] = useSearchParams();
   const flows =
-    playing && flowSection(playing.design, { query: '', running: runningOf(playing), onPick: playing.pick });
+    playing &&
+    flowSection(playing.design, {
+      screens: [],
+      choice: 'all',
+      query: '',
+      running: runningOf(playing),
+      onPick: playing.pick,
+    });
   if (!flows) return undefined;
   const open = params.get('list') === 'flows' ? 'flows' : 'screens';
   return { others: [flows.section], open, onOpen: (id) => change({ list: id }) };

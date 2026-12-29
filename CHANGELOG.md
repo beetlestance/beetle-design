@@ -15,6 +15,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A save with many operations on large files is applied about a third faster.
 - Saving a design with many new files in bucket storage takes half the requests, more of them at a time, and may
   take up to five minutes instead of one before the connection is given up.
+- The left panel's filter applies to **Flows** too: it lists the flows that go through a state the filter lists.
 
 ## 0.94.0
 

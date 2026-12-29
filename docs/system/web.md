@@ -1570,7 +1570,8 @@ In a design's Review the sections are Screens, Flows, Components and Stylesheet.
 [Play](#comment-inspect-and-play) on it, from whatever is on the stage. Under the running one are
 its steps, named by their places, done or now; its row says how far it has come ("2 of 3") or
 "done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
-`j`/`k`, go from flow to flow. The search finds a flow by name; the filter does not apply.
+`j`/`k`, go from flow to flow. The search finds a flow by name; the filter leaves
+the flows that start at or go through a state it lists, and previous and next go through those.
 
 ### Stylesheet
 
