@@ -376,6 +376,8 @@
   margin: -4px var(--space-4) 0 !important;
   font-size: var(--font-size-13);
   color: var(--color-ink);
+  /* A long list scrolls the panel; it does not squeeze this line under the next. */
+  flex: none;
 }
 
 /* An approval that has ended (EndedApproval): the version, then what to do on a line of its own. */
