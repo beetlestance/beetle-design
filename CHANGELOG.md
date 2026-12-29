@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.98.0
 
 - Play lists every screen's interactions: presses that stay on it, exits and enters. Pick one to see where its
   control is, press it, and approve it. An approval holds until where it leads or how it moves changes, and is
