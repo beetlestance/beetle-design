@@ -322,7 +322,7 @@ const judging: AgentTool[] = [
     name: 'approve_parts',
     operation: 'approveDesignParts',
     description:
-      'Approves components, Stylesheet pages and interactions (screen.press.to, as design ways lists them) at a named version, all named or none. A state that changed only by them, all of them approved, keeps its approval. With alone true it settles no state: each then needs its own. A state never approved stays so. states approves these states in the same action.',
+      'Approves components, Stylesheet pages and interactions (screen.press.to: a screen, a press on it and the screen it takes to, or back) at a named version, all named or none. A state that changed only by them, all of them approved, keeps its approval. With alone true it settles no state: each then needs its own. A state never approved stays so. states approves these states in the same action.',
     body: designApprovalsRequestSchema,
   },
   {

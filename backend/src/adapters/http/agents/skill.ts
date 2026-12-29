@@ -303,9 +303,7 @@ different only because of some of them (\`by\`): once none is left in \`needs\`,
 approved with \`alone\` settles no state, and stays in \`needs\`. A state that changed some other way too needs its own
 (\`mixedChanges\`: those on screens that draw a changed part, with what else changed, \`beside\`; \`approve_parts\` takes
 them in \`states\`), and one never approved stays so. Moving a component's rules out of \`styles/\` is such a change.
-Play's interactions (one press of a screen and where it takes, \`screen.press.to\`, as \`ways\` lists them) are approved
-with \`approve_parts\` too, in \`interactions\`; \`read_review\` has the approved ones in \`interactions\`, \`changed\` once where
-they lead or how they move differs.
+\`approve_parts\` also takes Play's \`interactions\`, \`screen.press.to\`; \`read_review\` has the approved ones, some \`changed\`.
 A comment with \`component\` is on the component, not on a screen: it is about every use of it (\`variant\`, such as
 \`kind=quiet\`, is the kind that was looked at), so fix \`components/<component>.html\` or its styles. Its \`screen\` and
 \`state\` say only where the drawing took its content from, and it changes no screen's status.
