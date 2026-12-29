@@ -1,30 +1,33 @@
-/* PostgreSQL's numbered forward migrations. A released step is never edited; a new step is appended, and recorded in
-   `beetle_design_migrations`. Step 1 is SQLite's schema 10 in one step; each later step mirrors one of SQLite's, so the
-   import (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes as SQLite
-   does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
-import { organisationsStep, type Step } from './organisations-step.js';
-import { verdictsStep } from './verdicts-step.js';
-import { partsStep } from './parts-step.js';
-import { resultsStep } from './results-step.js';
+/* PostgreSQL's schema: the tables of version 16 (SQLite's 25), and the numbered forward steps after it.
+   A released step is never edited; a new one is appended to `laterSteps`, mirroring SQLite's, so the
+   import (`import-sqlite.ts`) copies table for table. `beetle_design_migrations` records each version.
+   Text columns use the "C" collation, ordering bytes as SQLite does, whatever the database's locale;
+   times are ISO 8601 text, as in SQLite. */
+
+/** The version `createSchema` makes, which release 0.95.0 reached; an older database is refused. */
+export const baseVersion = 16;
 
 const t = 'text COLLATE "C"';
 
-export const migrations: readonly Step[] = [
-  `CREATE TABLE projects (
+export const createSchema = `CREATE TABLE organisations (
      id ${t} PRIMARY KEY,
      name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
      created_at ${t} NOT NULL
    );
-   CREATE TABLE push_tokens (
+   -- A project is screenshots (pushed revisions) or a design (HTML and CSS files).
+   CREATE TABLE projects (
      id ${t} PRIMARY KEY,
-     hash ${t} NOT NULL UNIQUE,
-     created_at ${t} NOT NULL
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
+     created_at ${t} NOT NULL,
+     kind ${t} NOT NULL DEFAULT 'screenshots' CHECK (kind IN ('screenshots', 'design')),
+     organisation_id ${t} REFERENCES organisations(id)
    );
    CREATE TABLE blobs (
      sha256 ${t} PRIMARY KEY,
      size bigint NOT NULL CHECK (size > 0),
      created_at ${t} NOT NULL
    );
+   -- 'checking': an open upload's images are being checked, so expiry leaves it alone; cleared at start.
    CREATE TABLE uploads (
      id ${t} PRIMARY KEY,
      state ${t} NOT NULL CHECK (state IN ('open', 'sealed', 'refused')),
@@ -34,8 +37,11 @@ export const migrations: readonly Step[] = [
      revision_id ${t},
      product_name ${t},
      revision_label ${t},
-     checking boolean NOT NULL DEFAULT false
+     checking boolean NOT NULL DEFAULT false,
+     design_version ${t},
+     organisation_id ${t}
    );
+   CREATE INDEX uploads_by_state ON uploads(state, created_at);
    CREATE TABLE upload_files (
      upload_id ${t} NOT NULL REFERENCES uploads(id) ON DELETE CASCADE,
      path ${t} NOT NULL,
@@ -43,6 +49,7 @@ export const migrations: readonly Step[] = [
      sha256 ${t} NOT NULL,
      PRIMARY KEY (upload_id, path)
    );
+   CREATE INDEX upload_files_by_sha256 ON upload_files(sha256);
    CREATE TABLE revisions (
      id ${t} PRIMARY KEY,
      project_id ${t} NOT NULL REFERENCES projects(id),
@@ -50,16 +57,20 @@ export const migrations: readonly Step[] = [
      label ${t} NOT NULL,
      manifest_sha256 ${t} NOT NULL REFERENCES blobs(sha256),
      summary ${t} NOT NULL,
-     created_at ${t} NOT NULL
+     created_at ${t} NOT NULL,
+     design_version ${t},
+     cleared_at ${t}
    );
    ALTER TABLE uploads ADD CONSTRAINT uploads_revision_id_fkey FOREIGN KEY (revision_id) REFERENCES revisions(id);
    CREATE INDEX revisions_by_project ON revisions(project_id, created_at);
+   CREATE INDEX revisions_by_manifest ON revisions(manifest_sha256);
    CREATE TABLE revision_files (
      revision_id ${t} NOT NULL REFERENCES revisions(id),
      path ${t} NOT NULL,
      sha256 ${t} NOT NULL REFERENCES blobs(sha256),
      PRIMARY KEY (revision_id, path)
    );
+   CREATE INDEX revision_files_by_sha256 ON revision_files(sha256);
    CREATE TABLE images (
      sha256 ${t} PRIMARY KEY REFERENCES blobs(sha256),
      width integer NOT NULL CHECK (width > 0),
@@ -69,6 +80,8 @@ export const migrations: readonly Step[] = [
      thumbnail_height integer NOT NULL CHECK (thumbnail_height > 0),
      created_at ${t} NOT NULL
    );
+   CREATE INDEX images_by_thumbnail ON images(thumbnail_sha256);
+   -- Browser sessions and one-time pairing codes; only hashes are stored.
    CREATE TABLE sessions (
      id ${t} PRIMARY KEY,
      token_hash ${t} NOT NULL UNIQUE,
@@ -76,53 +89,22 @@ export const migrations: readonly Step[] = [
      expires_at ${t} NOT NULL,
      account ${t},
      browser ${t},
-     address ${t},
-     role ${t} NOT NULL DEFAULT 'owner' CHECK (role IN ('owner', 'viewer'))
+     address ${t}
    );
    CREATE INDEX sessions_by_expiry ON sessions(expires_at);
    CREATE INDEX sessions_by_account ON sessions(account, expires_at);
-   CREATE INDEX sessions_by_role ON sessions(role, expires_at);
    CREATE TABLE pairing_codes (
      hash ${t} PRIMARY KEY,
      expires_at ${t} NOT NULL
    );
-   CREATE INDEX uploads_by_state ON uploads(state, created_at);
-   CREATE INDEX upload_files_by_sha256 ON upload_files(sha256);
-   CREATE INDEX revision_files_by_sha256 ON revision_files(sha256);
-   CREATE INDEX revisions_by_manifest ON revisions(manifest_sha256);
-   CREATE INDEX images_by_thumbnail ON images(thumbnail_sha256);
+   -- One review per project (review.json), versioned for If-Match.
    CREATE TABLE reviews (
      project_id ${t} PRIMARY KEY REFERENCES projects(id),
      version integer NOT NULL CHECK (version > 0),
      body ${t} NOT NULL,
      updated_at ${t} NOT NULL
    );
-   CREATE TABLE oidc_owner (
-     singleton integer PRIMARY KEY CHECK (singleton = 1),
-     issuer ${t} NOT NULL,
-     subject ${t} NOT NULL,
-     name ${t},
-     email ${t}
-   );
-   CREATE TABLE viewer_entries (
-     id ${t} PRIMARY KEY,
-     kind ${t} NOT NULL CHECK (kind IN ('email', 'domain')),
-     value ${t} NOT NULL CHECK (char_length(value) BETWEEN 1 AND 254),
-     created_at ${t} NOT NULL,
-     created_by ${t} NOT NULL,
-     UNIQUE (kind, value)
-   );
-   CREATE TABLE identities (
-     actor ${t} PRIMARY KEY,
-     issuer ${t} NOT NULL,
-     subject ${t} NOT NULL,
-     name ${t},
-     email ${t},
-     signed_in_at ${t} NOT NULL,
-     UNIQUE (issuer, subject)
-   );`,
-  // 2: designs (D2), as SQLite's step 11.
-  `ALTER TABLE projects ADD COLUMN kind ${t} NOT NULL DEFAULT 'screenshots' CHECK (kind IN ('screenshots', 'design'));
+   -- A design's versions, each the full list of path to blob; a named one has a name and a message.
    CREATE TABLE design_versions (
      id ${t} PRIMARY KEY,
      project_id ${t} NOT NULL REFERENCES projects(id),
@@ -140,14 +122,15 @@ export const migrations: readonly Step[] = [
      sha256 ${t} NOT NULL REFERENCES blobs(sha256),
      PRIMARY KEY (version_id, path)
    );
-   CREATE INDEX design_version_files_by_sha256 ON design_version_files(sha256);`,
-  // 3: comments and decisions on designs, as SQLite's step 12.
-  `CREATE TABLE design_comments (
+   CREATE INDEX design_version_files_by_sha256 ON design_version_files(sha256);
+   -- Comments and decisions on designs, one row per item holding it as JSON; one decision per screen.
+   CREATE TABLE design_comments (
      project_id ${t} NOT NULL REFERENCES projects(id),
      id ${t} NOT NULL,
      screen ${t} NOT NULL,
      created_at ${t} NOT NULL,
      body ${t} NOT NULL,
+     direction ${t},
      PRIMARY KEY (project_id, id)
    );
    CREATE TABLE design_decisions (
@@ -155,157 +138,16 @@ export const migrations: readonly Step[] = [
      screen ${t} NOT NULL,
      body ${t} NOT NULL,
      PRIMARY KEY (project_id, screen)
-   );`,
-  // 4: members and roles, as SQLite's step 13.
-  `CREATE TABLE users (
-     actor ${t} PRIMARY KEY,
-     issuer ${t} NOT NULL,
-     subject ${t} NOT NULL,
-     name ${t},
-     email ${t},
-     role ${t} CHECK (role IN ('owner', 'admin')),
-     own integer NOT NULL DEFAULT 0 CHECK (own IN (0, 1)),
-     blocked integer NOT NULL DEFAULT 0 CHECK (blocked IN (0, 1)),
-     created_at ${t} NOT NULL,
-     signed_in_at ${t},
-     UNIQUE (issuer, subject)
    );
-   CREATE UNIQUE INDEX users_one_owner ON users(role) WHERE role = 'owner';
-   INSERT INTO users (actor, issuer, subject, name, email, role, created_at)
-     SELECT 'user:' || left(encode(sha256(convert_to(issuer || chr(10) || subject, 'UTF8')), 'hex'), 16),
-       issuer, subject, name, email, 'owner', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-     FROM oidc_owner;
-   INSERT INTO users (actor, issuer, subject, name, email, created_at, signed_in_at)
-     SELECT actor, issuer, subject, name, email, signed_in_at, signed_in_at FROM identities
-     ON CONFLICT DO NOTHING;
-   UPDATE users SET signed_in_at = (SELECT signed_in_at FROM identities WHERE identities.actor = users.actor)
-     WHERE role = 'owner';
-   CREATE TABLE access_rules (
-     id ${t} PRIMARY KEY,
-     kind ${t} NOT NULL CHECK (kind IN ('email', 'domain')),
-     value ${t} NOT NULL CHECK (char_length(value) BETWEEN 1 AND 254),
-     role ${t} NOT NULL CHECK (role IN ('reviewer', 'viewer')),
-     created_at ${t} NOT NULL,
-     created_by ${t} NOT NULL,
-     UNIQUE (kind, value)
-   );
-   INSERT INTO access_rules (id, kind, value, role, created_at, created_by)
-     SELECT id, kind, value, 'viewer', created_at, created_by FROM viewer_entries;
-   CREATE TABLE grants (
-     holder ${t} NOT NULL,
-     project ${t} NOT NULL,
-     role ${t} NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer', 'none')),
-     PRIMARY KEY (holder, project)
-   );
-   INSERT INTO grants (holder, project, role) SELECT id, '', 'viewer' FROM viewer_entries;
-   DROP TABLE viewer_entries;
-   DROP TABLE identities;
-   DROP TABLE oidc_owner;
-   DROP INDEX sessions_by_role;
-   ALTER TABLE sessions DROP COLUMN role;
-   CREATE TABLE audit_events (
-     id ${t} PRIMARY KEY,
-     at ${t} NOT NULL,
-     kind ${t} NOT NULL,
-     action ${t} NOT NULL,
-     actor ${t},
-     target ${t},
-     project ${t},
-     address ${t},
-     outcome ${t} NOT NULL CHECK (outcome IN ('ok', 'refused')),
-     detail ${t},
-     repeat_key ${t},
-     count integer NOT NULL CHECK (count > 0)
-   );
-   CREATE INDEX audit_events_by_time ON audit_events(at, id);
-   CREATE INDEX audit_events_by_actor ON audit_events(actor, at);
-   CREATE INDEX audit_events_by_kind ON audit_events(kind, at);
-   CREATE INDEX audit_events_by_repeat ON audit_events(repeat_key, at);`,
-  // 5: personal access tokens, as SQLite's step 14.
-  `CREATE TABLE tokens (
-     id ${t} PRIMARY KEY,
-     owner ${t},
-     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
-     how ${t} NOT NULL CHECK (how IN ('created', 'mcp', 'migrated')),
-     hash ${t} NOT NULL UNIQUE,
-     hint ${t},
-     permissions ${t} NOT NULL,
-     created_at ${t} NOT NULL,
-     expires_at ${t} NOT NULL,
-     last_used_at ${t},
-     revoked_at ${t},
-     expiry_recorded integer NOT NULL DEFAULT 0 CHECK (expiry_recorded IN (0, 1))
-   );
-   INSERT INTO tokens (id, name, how, hash, permissions, created_at, expires_at)
-     SELECT id, 'Push token', 'migrated', hash, 'read,comment,upload,edit_designs', created_at,
-       to_char((now() + interval '365 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-     FROM push_tokens;
-   DROP TABLE push_tokens;
-   CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
-   CREATE INDEX tokens_by_created ON tokens(created_at, id);
-   ALTER TABLE audit_events ADD COLUMN owner ${t};`,
-  // 6: service accounts and seen machines, as SQLite's step 15.
-  `CREATE TABLE service_accounts (
-     id ${t} PRIMARY KEY,
-     issuer ${t} NOT NULL,
-     subject ${t} NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 255),
-     client_id ${t} CHECK (char_length(client_id) BETWEEN 1 AND 200),
-     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
-     permissions ${t} NOT NULL,
-     disabled integer NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
-     created_at ${t} NOT NULL,
-     last_used_at ${t},
-     deleted_at ${t}
-   );
-   CREATE UNIQUE INDEX service_accounts_live ON service_accounts(issuer, subject) WHERE deleted_at IS NULL;
-   CREATE TABLE seen_machines (
-     issuer ${t} NOT NULL,
-     subject ${t} NOT NULL,
-     client_id ${t},
-     refused integer NOT NULL CHECK (refused > 0),
-     first_seen_at ${t} NOT NULL,
-     last_seen_at ${t} NOT NULL,
-     PRIMARY KEY (issuer, subject)
-   );`,
-  // 7: MCP sign-in, as SQLite's step 16.
-  `CREATE TABLE oauth_clients (
-     id ${t} PRIMARY KEY,
-     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
-     redirect_uris ${t} NOT NULL,
-     address ${t} NOT NULL,
-     created_at ${t} NOT NULL,
-     used_until ${t}
-   );
-   CREATE TABLE oauth_authorizations (
-     id ${t} PRIMARY KEY,
-     client_id ${t} NOT NULL REFERENCES oauth_clients(id) ON DELETE CASCADE,
-     redirect_uri ${t} NOT NULL,
-     state ${t},
-     code_challenge ${t} NOT NULL,
-     resource ${t} NOT NULL,
-     address ${t} NOT NULL,
-     created_at ${t} NOT NULL,
-     expires_at ${t} NOT NULL,
-     code_hash ${t} UNIQUE,
-     actor ${t},
-     owner ${t},
-     permissions ${t},
-     token_id ${t}
-   );
-   CREATE INDEX oauth_authorizations_by_client ON oauth_authorizations(client_id);
-   CREATE INDEX oauth_authorizations_by_expiry ON oauth_authorizations(expires_at);`,
-  // 8: the pairs an Admin corrected between a design and its implementation (SQLite 17).
-  `CREATE TABLE pairs (
+   -- The approvals of components and Stylesheet pages, beside those of states.
+   CREATE TABLE design_part_approvals (
      project_id ${t} NOT NULL REFERENCES projects(id),
-     kind ${t} NOT NULL CHECK (kind IN ('case', 'skin', 'viewport')),
-     implementation ${t} NOT NULL,
-     design ${t},
-     paired_by ${t} NOT NULL,
-     paired_at ${t} NOT NULL,
-     PRIMARY KEY (project_id, kind, implementation)
-   );`,
-  // 9: sorted content breaks (SQLite's 18).
-  `CREATE TABLE design_sorted (
+     part ${t} NOT NULL,
+     body ${t} NOT NULL,
+     PRIMARY KEY (project_id, part)
+   );
+   -- Content values that break a screen, sorted once into bug, expected or never.
+   CREATE TABLE design_sorted (
      project_id ${t} NOT NULL REFERENCES projects(id),
      id ${t} NOT NULL,
      screen ${t} NOT NULL,
@@ -314,12 +156,21 @@ export const migrations: readonly Step[] = [
      body ${t} NOT NULL,
      PRIMARY KEY (project_id, id),
      UNIQUE (project_id, screen, field, problem)
-   );`,
-  // 10: the design's named version that screenshots were built from, as their upload says.
-  `ALTER TABLE uploads ADD COLUMN design_version ${t};
-   ALTER TABLE revisions ADD COLUMN design_version ${t};`,
-  // 11: directions, their comments, and the unused pairs table dropped (SQLite's 20).
-  `CREATE TABLE directions (
+   );
+   -- The results kept for a design (ports/result-store.ts).
+   CREATE TABLE design_results (
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     name ${t} NOT NULL,
+     browser ${t} NOT NULL,
+     body ${t} NOT NULL,
+     bytes bigint NOT NULL,
+     used_at ${t} NOT NULL,
+     PRIMARY KEY (project_id, name)
+   );
+   CREATE INDEX design_results_by_use ON design_results(project_id, used_at);
+   -- Directions: named alternatives to a design, as the files each checkpoint of one had changed since
+   -- the design version it started from (a null hash: deleted).
+   CREATE TABLE directions (
      project_id ${t} NOT NULL REFERENCES projects(id),
      id ${t} PRIMARY KEY,
      name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 40),
@@ -351,20 +202,141 @@ export const migrations: readonly Step[] = [
      PRIMARY KEY (version_id, path)
    );
    CREATE INDEX direction_files_by_sha256 ON direction_files(sha256);
-   ALTER TABLE design_comments ADD COLUMN direction ${t};
-   DROP TABLE pairs;`,
-  // 12: organisations, and joining without invites.
-  organisationsStep,
-  // 13: clearing old screenshots (SQLite's 22).
-  `ALTER TABLE revisions ADD COLUMN cleared_at ${t};
+   -- People, their roles on organisations and projects, and the audit list.
+   CREATE TABLE users (
+     actor ${t} PRIMARY KEY,
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL,
+     name ${t},
+     email ${t},
+     role ${t} CHECK (role IN ('owner', 'admin')),
+     blocked integer NOT NULL DEFAULT 0 CHECK (blocked IN (0, 1)),
+     created_at ${t} NOT NULL,
+     signed_in_at ${t},
+     verified integer NOT NULL DEFAULT 1 CHECK (verified IN (0, 1)),
+     UNIQUE (issuer, subject)
+   );
+   CREATE UNIQUE INDEX users_one_owner ON users(role) WHERE role = 'owner';
+   CREATE TABLE grants (
+     holder ${t} NOT NULL,
+     project ${t} NOT NULL,
+     role ${t} NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer', 'none')),
+     PRIMARY KEY (holder, project)
+   );
+   CREATE TABLE organisation_grants (
+     holder ${t} NOT NULL,
+     organisation ${t} NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+     role ${t} NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer')),
+     PRIMARY KEY (holder, organisation)
+   );
+   CREATE TABLE audit_events (
+     id ${t} PRIMARY KEY,
+     at ${t} NOT NULL,
+     kind ${t} NOT NULL,
+     action ${t} NOT NULL,
+     actor ${t},
+     target ${t},
+     project ${t},
+     address ${t},
+     outcome ${t} NOT NULL CHECK (outcome IN ('ok', 'refused')),
+     detail ${t},
+     repeat_key ${t},
+     count integer NOT NULL CHECK (count > 0),
+     owner ${t}
+   );
+   CREATE INDEX audit_events_by_time ON audit_events(at, id);
+   CREATE INDEX audit_events_by_actor ON audit_events(actor, at);
+   CREATE INDEX audit_events_by_kind ON audit_events(kind, at);
+   CREATE INDEX audit_events_by_repeat ON audit_events(repeat_key, at);
+   -- Personal access tokens. 'owner' is NULL for the Owner, who may not have signed in yet.
+   CREATE TABLE tokens (
+     id ${t} PRIMARY KEY,
+     owner ${t},
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
+     how ${t} NOT NULL CHECK (how IN ('created', 'mcp', 'migrated')),
+     hash ${t} NOT NULL UNIQUE,
+     hint ${t},
+     permissions ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     expires_at ${t} NOT NULL,
+     last_used_at ${t},
+     revoked_at ${t},
+     expiry_recorded integer NOT NULL DEFAULT 0 CHECK (expiry_recorded IN (0, 1))
+   );
+   CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
+   CREATE INDEX tokens_by_created ON tokens(created_at, id);
+   -- Service accounts, and the verified but unregistered machines seen. A deleted account stays to
+   -- name what it did; only a live one holds its issuer and subject.
+   CREATE TABLE service_accounts (
+     id ${t} PRIMARY KEY,
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 255),
+     client_id ${t} CHECK (char_length(client_id) BETWEEN 1 AND 200),
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
+     permissions ${t} NOT NULL,
+     disabled integer NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+     created_at ${t} NOT NULL,
+     last_used_at ${t},
+     deleted_at ${t},
+     organisations ${t}
+   );
+   CREATE UNIQUE INDEX service_accounts_live ON service_accounts(issuer, subject) WHERE deleted_at IS NULL;
+   CREATE TABLE seen_machines (
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL,
+     client_id ${t},
+     refused integer NOT NULL CHECK (refused > 0),
+     first_seen_at ${t} NOT NULL,
+     last_seen_at ${t} NOT NULL,
+     PRIMARY KEY (issuer, subject)
+   );
+   -- MCP sign-in: registered clients, and authorizations waiting for a person, holding a one-time
+   -- code (its hash only) or naming the token the code made.
+   CREATE TABLE oauth_clients (
+     id ${t} PRIMARY KEY,
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+     redirect_uris ${t} NOT NULL,
+     address ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     used_until ${t}
+   );
+   CREATE TABLE oauth_authorizations (
+     id ${t} PRIMARY KEY,
+     client_id ${t} NOT NULL REFERENCES oauth_clients(id) ON DELETE CASCADE,
+     redirect_uri ${t} NOT NULL,
+     state ${t},
+     code_challenge ${t} NOT NULL,
+     resource ${t} NOT NULL,
+     address ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     expires_at ${t} NOT NULL,
+     code_hash ${t} UNIQUE,
+     actor ${t},
+     owner ${t},
+     permissions ${t},
+     token_id ${t}
+   );
+   CREATE INDEX oauth_authorizations_by_client ON oauth_authorizations(client_id);
+   CREATE INDEX oauth_authorizations_by_expiry ON oauth_authorizations(expires_at);
+   -- Which screenshots are kept; a new installation clears old ones.
    CREATE TABLE installation_settings (
      id bigint PRIMARY KEY CHECK (id = 1),
      screenshots ${t} NOT NULL CHECK (screenshots IN ('newest', 'all'))
    );
-   INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
-  resultsStep, // 14: what browsers found on a design.
-  partsStep, // 15: the approvals of components and Stylesheet pages (SQLite's 24).
-  verdictsStep, // 16: what comparing screenshots found (SQLite's 25).
-];
+   -- What comparing an approved screenshot with a newer one found, by the two files' hashes.
+   CREATE TABLE shot_verdicts (
+     before_sha256 ${t} NOT NULL,
+     after_sha256 ${t} NOT NULL,
+     verdict ${t} NOT NULL CHECK (verdict IN ('same', 'differs', 'unreadable')),
+     compared_at ${t} NOT NULL,
+     PRIMARY KEY (before_sha256, after_sha256)
+   );
+   INSERT INTO organisations (id, name, created_at)
+     VALUES (md5(random()::text || clock_timestamp()::text), 'My organisation',
+       to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+   INSERT INTO installation_settings (id, screenshots) VALUES (1, 'newest');`;
 
-export const schemaVersion = migrations.length;
+/** The steps after `baseVersion`, one per version, run on old and new databases alike. */
+export const laterSteps: readonly string[] = [];
+
+export const schemaVersion = baseVersion + laterSteps.length;

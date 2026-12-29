@@ -11,6 +11,7 @@ import { migrate } from '../adapters/postgres/database.js';
 import { importSqlite } from '../adapters/postgres/import-sqlite.js';
 import { schemaState } from '../adapters/sqlite/database.js';
 import { loadConfig } from './config.js';
+import { notCurrent } from './not-current.js';
 
 const fail = (line: string, code: number): never => {
   console.error(line);
@@ -25,11 +26,7 @@ const settings =
 if (!existsSync(config.databasePath)) fail(`No database at ${config.databasePath}; nothing to import.`, 2);
 const db = new DatabaseSync(config.databasePath, { readOnly: true });
 const state = schemaState(db);
-if (state.kind !== 'current')
-  fail(
-    `The SQLite database is at schema ${state.found}, not this release's; start this release's backend once first.`,
-    2,
-  );
+if (state.kind !== 'current') fail(notCurrent('SQLite database', state.found), 2);
 
 const pool = await connectPostgres(settings).catch((error: unknown) => fail(message(error), 1));
 console.log(`Importing ${config.databasePath} into ${describePostgres(settings)}.`);

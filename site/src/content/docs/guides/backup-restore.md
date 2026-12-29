@@ -67,12 +67,18 @@ installation instead, set another `BEETLE_DESIGN_INSTANCE` and `BEETLE_DESIGN_PO
 commands: that is a new volume.
 
 Before writing anything, the restore reads `manifest.json` and refuses an archive from a newer
-release. It then writes every file to a folder of its own, checks every SHA-256, the database
+release, or one made before release 0.95.0 (see [Upgrade](#upgrade)). It then writes every file to a folder of its own, checks every SHA-256, the database
 and its counts, and only then moves them into place. Projects, reviews, access tokens, the
 owner and members come back; everyone stays signed in and agents keep their token. A backup from
-an older release is fine: the next start updates the database.
+an older release, 0.95.0 or later, is fine: the next start updates the database.
 
 ## Upgrade
+
+**From a release before 0.95.0, update to 0.95.0 first.** Start it once, then update again.
+A later release refuses an older database (`schema_older`) and changes nothing in it. To do
+this, download 0.95.0's files from its
+[release page](https://github.com/beetlestance/beetle-design/releases/tag/v0.95.0). A backup made
+before 0.95.0 is restored the same way: with 0.95.0, started once, then updated.
 
 1. Back up, as above, with the release you are running. Releases up to 0.10.0 have no
    `backup.js`: copy the data volume with the backend stopped instead.
