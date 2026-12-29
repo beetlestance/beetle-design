@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- **Older designs no longer open.** There is no converter and no reading of the old format.
+- Components are placed as `<ui-name>` elements and filled with `slot="name"` into `<slot name="name">`; `bd-use`,
+  `bd-slot` and `bd-part` are gone, and `data-k` is now `data-text`. Every screen is a folder.
+- A control says only what was pressed (`press`, `data-press`); `interactions.json`, one per screen and one for the
+  design, says where that leads. `data-go`, `data-move` and `data-opens` are gone.
+- Flows list presses and where they end, and are played as an actor; actors list what they see and where they are
+  taken instead.
+- Reviews stored in the first format are no longer upgraded as they are read.
+
 ## 0.95.0
 
 - **An approval now ends only when a person could see a difference**: in the picture or in the words shown. A change

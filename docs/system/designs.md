@@ -18,15 +18,15 @@ image. Only a worker request for missing inputs opens the version's file blobs.
 | --- | --- |
 | `design.json` | Name, entry screen, optionally `screens` (the order of the screens), skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
+| `screens/<id>/states.json` | The profiles the screen claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-screen-states`) |
+| `interactions.json`, `screens/<id>/interactions.json` | Optional: where [presses](#prototype) lead, on every screen and on one (`design-interactions`, `design-screen-interactions`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
 | `styles/motion.css` | The design's [motions](#motions): `@keyframes`, by name |
-| `flows.json` | Optional: the [flows](#prototype), each an id, a name, where it starts and perhaps a goal and steps, and the actors (`design-flows`) |
-| `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
-| `screens/<id>.html` | A screen written as one file |
-| `screens/<id>/…`, `components/<group>/…`, `layouts/`, `locales/`, `assets/` | A screen kept [as a folder](#screens-as-folders), and what such screens use |
+| `flows.json` | Optional: the [flows](#prototype) and the actors (`design-flows`) |
+| `components/<name>.html` | One `<template>`, placed with `<ui-name>`, and optionally its own `<style>` ([components](#components)) |
+| `screens/<id>/…`, `components/<group>/…`, `layouts/`, `locales/`, `assets/` | The screens, each [a folder](#screens-as-folders), and what they use |
 
 Names are lower case, digits and hyphens, up to 40 characters.
 
@@ -42,13 +42,13 @@ record: only what it shows is put on the page. Code: `contracts/src/folder-files
 
 | Path | Holds |
 | --- | --- |
-| `screens/<id>/index.html` | What every state of the screen has, with `<bd-part name="panel"></bd-part>` where a part goes |
-| `screens/<id>/views/<name>.html`, `dialogs/<name>.html` | A part. It may hold `<bd-part>` itself, at most 3 deep |
+| `screens/<id>/index.html` | What every state of the screen has, with `<slot name="panel"></slot>` where a part goes |
+| `screens/<id>/views/<name>.html`, `dialogs/<name>.html` | A part. It may hold `<slot>` places itself, at most 3 deep |
 | `screens/<id>/states.json` | `profiles`, optionally `group`, `show` and `data` for every state, and the states (`design-screen-states`) |
 | `screens/<id>/data/default.json`, `data/<name>.json` | Sample data; a named file holds only what differs |
 | `locales/<lang>/common.json`, `locales/<lang>/<id>.json` | Words, of several screens and of one. English is drawn, else the first language |
 | `components/<group>/<name>.html` | A component; the group is only a folder, and names are unique |
-| `layouts/<name>.html` | A page frame, placed with `<bd-use layout="workbench">`. It is written as a component and not listed as one |
+| `layouts/<name>.html` | A page frame, placed with `<ui-workbench>`. It is written as a component and not listed as one |
 | `assets/<name>.svg`, `.webp`, `.png` | A picture, shown with `<img src="assets/…">`. The last two are base64 in the API's `text`; the command and the handoff's .zip write the picture itself |
 
 ```json
@@ -56,25 +56,22 @@ record: only what it shows is put on the page. Code: `contracts/src/folder-files
 ```
 
 - **`show`** names the part for each place, over the screen's own `show`; `null`, or no part, leaves
-  the place empty. `<bd-part>` itself leaves no element.
+  the place empty. A `<slot>` itself leaves no element.
 - **`data`** is read in order over `default`: objects merge, lists and values replace, `null` takes a
   key away. A state's content is, the later winning: the common words, the screen's words,
   `fixtures/<profile>.json` when there is one, `default`, the state's data; then the schema's defaults.
-- **`open`** opens an element of what the state shows, as `start.open` does in a flat design. In Play,
-  `data-opens` reaches only what is on the page: go to a dialog that another state shows with
-  `data-go="screen.state"`.
+- **`open`** opens an element of what the state shows. Opening a menu or a dialog in Play is going to
+  such a state, by an [interaction](#prototype).
 - **`data-vars="card.size"`** takes an object of names to numbers from the content and sets each as a
   custom property on the element, `{ "width": 320 }` as `--width: 320`, for the styles to use
   (`calc(var(--width) * 1px)`). Numbers only.
 - **Identity.** A `data-id` is unique in the screen's folder. Comments, states and Compare keep
   `screens/<id>.html` and the address, so nothing depends on which file writes an element; edits and
   `read_element` take that name too and find the file. A state is Changed only when what it draws did.
-- **Read as one file.** `flatOf` gives everything that asks about a screen the same view of both
-  kinds: each part once in one page, layouts as components, content in layers. `pageOf` is one state's
-  own page, which the frame, the worker and `preview.html` draw. States that show the same parts share
-  a page, so going between them changes text in place.
-- A design may hold both kinds. Move one screen at a time: a screen is either a file or a folder.
-  `states.json` keeps the flat ones and is not needed without any.
+- **Read as one file.** `flatOf` gives everything that asks about a screen one view of it: each part
+  once in one page, layouts as components, content in layers. `pageOf` is one state's own page, which
+  the frame, the worker and `preview.html` draw. States that show the same parts share a page, so going
+  between them changes text in place.
 
 Saving refuses, with file and line: a part, layout, picture, data file or `open` that is not there; a file nothing
 uses; an id written twice in a screen; two components or layouts of one name; and in screens' folders
@@ -83,12 +80,12 @@ and layouts, text or a read attribute written out, a `style` attribute, a `data:
 
 ### Groups of screens
 
-A screen's entry of `states.json` may say `group`, up to 40 characters: one level, named as written.
+A screen's `states.json` may say `group`, up to 40 characters: one level, named as written.
 The viewer lists the screens of a group together under its name, at the place of the group's first
 screen; screens without one stay where they are. It only says where a screen is listed: setting,
 changing or removing it marks no state Changed and lapses no approval
 (`drawnEntry`, `domain/handoff-parts.ts`). Agents set it with
-`{ "setJson": { "file": "states.json", "pointer": "/screens/<id>/group", "value": "Account" } }`,
+`{ "setJson": { "file": "screens/<id>/states.json", "pointer": "/group", "value": "Account" } }`,
 and the outline gives each screen's.
 
 ## Components
@@ -99,12 +96,14 @@ One home for each thing: values in `tokens.json`, a part's markup and style in i
 and in the viewer `web/src/features/design/drawn.ts`.
 
 ```html
-<bd-use name="menu" data="menus.screens" side="right"></bd-use>
+<ui-menu data="menus.screens" side="right">
+  <span slot="title" data-text="title"></span>
+</ui-menu>
 ```
 
-- `<bd-use name>` is replaced by the element in the component's `<template>`, up to 8 deep and 2000
-  uses. Attributes other than `name` and `data` arrive on it as `data-prop-…`.
-- **`data="a.b"`**: inside the component `data-k`, `data-v`, `data-each`, `data-when` and
+- `<ui-name>` is replaced by the element in the `<template>` of component (or layout) `name`, up to
+  8 deep and 2000 uses. Attributes other than `data` and `slot` arrive on it as `data-prop-…`.
+- **`data="a.b"`**: inside the component `data-text`, `data-v`, `data-each`, `data-when` and
   `data-bind-*` read `a.b.<key>`, from the fixture and else the schema's default, and never the key
   outside it. A component it places reads there too, and its own `data` is a path inside. In a
   list's row, `data` reads from the row's item, else from the fixture, as a row's key does. Without
@@ -116,12 +115,15 @@ and in the viewer `web/src/features/design/drawn.ts`.
   together; a list outside a row keeps its own limit of 1000. `data-when="empty:…"` reads no row,
   here as elsewhere.
 - **The list element** is bound with what is around it: its own `data-when`, `data-attr-*`,
-  `data-mark-*`, `data-bind-*` and `data-v` (a `select`'s value) work. `data-k` on it would replace
+  `data-mark-*`, `data-bind-*` and `data-v` (a `select`'s value) work. `data-text` on it would replace
   the rows and is refused.
-- **`<bd-slot name>`**: in a template, a place; directly inside a `<bd-use>`, what goes into the
-  place of that name. What is given reads and is styled where it is written: the component's `data`
-  and `<style>` do not reach it (in a list of the component with no `data` between, it reads the
-  row, as all of a row does). A slot given nothing shows its own content, which is the component's.
+- **`<slot name>` and `slot="name"`**: in a template, `<slot name="x">` is a place; `slot="x"` on an
+  element directly inside a use puts it into the place of that name, several in their order, with a
+  space between two that have one in the file. What is given reads and is styled where it is written:
+  the component's `data` and `<style>` do not reach it (in a list of the component with no `data`
+  between, it reads the row, as all of a row does). A slot given nothing shows its own content, which
+  is the component's. `<slot name="x" slot="y">` inside a use passes the place on: what is given to
+  `x` further out goes into the inner component's `y`.
 - **`<style>`** beside the template applies to the elements of that component's own file: not those
   of components it places, nor what fills its slots. A selector's last part must match one of them;
   the parts before it may match anything, such as `[data-skin="dark"] .row`. `:root`, `html` and
@@ -150,29 +152,28 @@ security policy holds for it as for every style. Both runtime stamps (`data-bd-f
 
 ### Per use
 
-- `data-attr-<name>="key"` fills an attribute from the content, read as `data-k` reads (under `data`,
+- `data-attr-<name>="key"` fills an attribute from the content, read as `data-text` reads (under `data`,
   in a list's rows, else the schema's default; an unknown key stops the screen).
   `data-attr-<name>="prop:label"` takes the use's `label`; when the use gives none, what the template
-  writes stays. On a `bd-use` in a template `prop:` hands a property on, and a key gives one from the
+  writes stays. On a use in a template `prop:` hands a property on, and a key gives one from the
   content (below).
 - The list is closed (`contracts/src/attributes.ts`): `aria-*`, `role`, `title`, `alt`, `placeholder`,
   `value`, `type`, `name`, `maxlength`, `readonly`, `disabled`, `checked`, `selected`, `open`,
-  `tabindex`, `for`, `href`, `data-go`, `data-move`, `data-opens` and any other `data-<name>` that
+  `tabindex`, `for`, `href`, `data-press` and any other `data-<name>` that
   `data-mark-<name>` could set, but `data-kind`, `data-style`, `data-piece` and `data-sheet`. `class`,
   `style`, `src` and event handlers are not on it: the styles a thumbnail is sent, and whether a
   screen differs, are judged by the classes written.
-- **Values with a grammar** are checked by the frame and on saving (`fillValueProblem`): `data-go`
-  is a screen, `screen.state` or `back`; `data-move` a motion's name; `data-opens` a `data-id`;
-  `maxlength` digits; `href` runs no script. A bad one stops the screen with a message. Given `null`
-  or `""`, the first four are left off. Saving also reads every value the content gives, in every row
-  of every content set a screen is designed for, and refuses a screen, state or motion that is not
-  there (`domain/links.ts`, `row-values.ts`).
-- **On a `bd-use`**, `data-attr-<property>="key"` gives that property from the content, read where
+- **Values with a grammar** are checked by the frame and on saving (`fillValueProblem`):
+  `data-press` is a press's name (`^[a-z0-9][a-z0-9-]{0,39}$`); `maxlength` digits; `href` runs no
+  script. A bad one stops the screen with a message. Given `null` or `""`, the first two are left off.
+  Saving also reads every value the content gives, in every row of every content set a screen is
+  designed for (`domain/links.ts`, `row-values.ts`).
+- **On a use**, `data-attr-<property>="key"` gives that property from the content, read where
   the use is written (so in a list's row it is the row's). Every `prop:<property>` in the component
   reads the key, also what it hands on to a component it places, and the component's element has
   `data-prop-<property>`. The frame marks such a binding `data-bd-from`, a stamp of its own like
-  `data-bd-data`. Not `name`, `data`, `kind` (decided as the component is placed), `data-bd-*`,
-  `data-prop-*`, `data-attr-*`, `data-go`, `data-move` or `data-opens`.
+  `data-bd-data`. Not `name`, `data`, `kind` (decided as the component is placed), `slot`,
+  `data-id`, `data-bd-*`, `data-prop-*`, `data-attr-*` or `data-press`; a use says `press`.
 - `disabled`, `checked`, `selected`, `open` and `readonly` are set or removed: `false`, `0`, `null` and, from the
   content, empty text remove them.
 - What people read (`title`, `alt`, `placeholder`, `value` and the `aria-` texts) is content: Break
@@ -181,7 +182,7 @@ security policy holds for it as for every style. Both runtime stamps (`data-bd-f
 - Ids a component's elements both have and name (`aria-labelledby`, `aria-describedby`,
   `aria-controls`, `for`, `href="#…"` and the like) are the first use's as written; a further use,
   and a further row, gets `<id>-bd2`, `-bd3`, and its references follow (`web/frame/fill.ts`). So a
-  style by `#id` reaches the first only. `data-opens` names a `data-id` and already means its own use.
+  style by `#id` reaches the first only.
 - `data-mark-<name>="state:a b"` sets `data-<name>="true"` in those states, with the rules of
   `data-when` above. The name may not be one the runtime uses (`open`, `tone`, `prop-…`, `bind-…`).
 
@@ -192,7 +193,7 @@ allowed) is put on the page only when the use's `kind` is one of them. The other
 the component is expanded, not hidden, so a component of many shapes costs each use only its own. A
 use without a `kind`, or with one no element names, gets the elements without `data-kind`. The
 template's own element is always drawn, and `data-kind` itself does not reach the page. It reads the
-`kind` attribute as written on the `bd-use`, and applies to what the component writes, slot content
+`kind` attribute as written on the use, and applies to what the component writes, slot content
 it gives to components inside it too; what a screen writes is not touched. A kind that is left out
 has no address on that use. A change to it is no change to a screen that does not draw it: the
 server compares each component as the screen's uses draw it (`handoff-parts.ts`), so no approval of
@@ -205,24 +206,23 @@ An element drawn from a component has, on each screen, an address: the `data-id`
 own, `m1/title`; a use inside a component adds a step, `panel/menu/row`
 (`contracts/src/address.ts`, at most 9 steps). The anchor is then `screens/<id>.html` and the
 address. It is what a comment, a finding, a Break UI answer, Inspect, part names and a state's
-`open` use. Saving gives a `bd-use` without a `data-id` one, as it does elements.
+`open` use. Saving gives a use without a `data-id` one, as it does elements.
 
 - What a screen writes, slot content included, keeps its file and its own id.
 - A component's outermost element also answers to its use's address, `m1`. So when an element `m1`
-  of a screen becomes `<bd-use data-id="m1">`, what was said about it stays on the component's root.
+  of a screen becomes a use with `data-id="m1"`, what was said about it stays on the component's root.
 - A list's rows share one address and are told apart by copy, as rows of a screen's own list are
   ([comments on a row](#list-rows)).
 - An anchor stored as `components/<name>.html` and an id resolves to the first use on the screen it
   was made on. Under a use with no `data-id` (a version saved before this) that stays the anchor.
 - In `open`, an address is taken first, then the screen's own id, then a use's address, then the
-  first element with that `data-id`. `data-opens` looks in its own use first, then outwards, then on
-  the screen.
+  first element with that `data-id`.
 - The reading is `web/frame/address.ts` in the browser and `handoff-parts.ts` on the server.
 
 ### List rows
 
 A comment on a list's row, or on an element in one, keeps `element.row` beside the address: `number`,
-the row's place from 1, and `text`, the first 80 characters of what the row's own `data-k` keys show
+the row's place from 1, and `text`, the first 80 characters of what the row's own `data-text` keys show
 (left out for a row that shows none). It is optional: a comment from before has none, and one sent
 without it is on every row. On a later version the row is the one with that text (the nearest to the
 number when several have it), else the one that still has more than half of its words; the comment
@@ -238,7 +238,7 @@ is kept on the inner list's element in its outer row.
 
 `data-when="state:loading failed"` shows an element only in those states of its screen, in screens,
 slot content and components; a component reads the state of the screen that places it. It takes
-state names only, not `empty:` as well, and not on `bd-use`, `bd-slot` or `template`. A name no
+state names only, not `empty:` as well, and not on a use, `slot` or `template`. A name no
 state has is refused with file and line: a screen's file is judged by that screen's states, a
 component by the states of the screens that place it.
 
@@ -257,7 +257,7 @@ Review lists a design's components and shows one alone ([web](web.md#components-
 [comment on a component](#comments-on-a-component).
 
 Structure is a component's, data is not. A row, cell, card, list or table is a component with named
-places (`<bd-slot name="icon">`, `title`, `description`, `action`), so their order and look are set
+places (`<slot name="icon">`, `title`, `description`, `action`), so their order and look are set
 once; rows come from the fixture with `data-each`; a screen holds layout, uses and data. A slot
 called `content` that takes anything leaves each screen to write the structure itself.
 
@@ -267,7 +267,7 @@ Two kinds of component are pages of the [Stylesheet](web.md#stylesheet) and are 
 or walked in Components.
 
 - **Icons** are one component named `icon`, whose kinds are the icons, chosen by the attribute
-  `kind`: `<bd-use name="icon" kind="back">`. Each icon's shapes are best marked
+  `kind`: `<ui-icon kind="back">`. Each icon's shapes are best marked
   `data-kind="back"` ([Kinds](#kinds)), so that a use carries its own alone. The kinds are read from
   `components/icon.html` alone: every name a `data-kind` of its template gives, then every attribute
   selector of the exact form `[data-prop-kind="name"]`, the quotes double, single or left out, with `=` and no other operator,
@@ -314,52 +314,61 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
 
 ## Prototype
 
-In [Play](web.md#comment-inspect-and-play) a press on an element goes where it says. Code:
-`contracts/src/links.ts`, `backend/src/domain/links.ts` (checks), `web/frame/{listen,transition}.ts`,
-`web/src/features/design/{usePlay,moves}.ts`, `web/src/features/prototype`, `web/preview`.
+In [Play](web.md#comment-inspect-and-play) a control says only what was pressed, and the
+interactions say where that leads. Code: `contracts/src/interactions.ts` (one resolver, for the
+server and the page), `backend/src/domain/links.ts` (checks), `web/frame/{press,transition}.ts`,
+`web/src/features/design/{usePlay,usePlayGuide,moves}.ts`, `web/src/features/prototype`, `web/preview`.
 
-- `data-go="screen"`, `data-go="screen.state"` or `data-go="back"` (the place before, in this play; a
-  screen named `back` is written `back.<state>`).
-- `data-move="<motion>"`, only beside `data-go`: the move between the two screens. `design.json`'s
-  `move` is the default. The new screen runs the motion over the old, which runs `<motion>-out` if
-  there is one, both for `motion.move` (else 240 ms) with `motion.ease`. No name, no move; none with
-  reduced motion or where the browser has no view transitions.
-- A component writes it on its own elements, or takes it from the use with `prop:name` (removed when
-  the use gives none; not passed on through a nested use). It may be written in a slot, not on
-  `bd-use`, `bd-slot` or `template`.
-- `data-attr-data-go` and `data-attr-data-move` take the target from the content, so rows of one list
-  may go to different places ([per use](#per-use)). Unlike a written target, a changed one in the
-  content counts as a change to the screens that bind it.
-- `flows.json`: `{ "flows": [{ "id", "name", "start" }] }`, at most 50; `start` is a screen or
-  screen.state. A flow's address is `<installation>/projects/{p}/design/flows/{id}`; the outline
-  gives it as `link`, with `?version=draft` to show what was last saved, and the handoff lists the
-  flows that start on an included screen. Without `version` it plays the newest named version, the
-  head while none is named. It needs what the project needs: there are no public links.
-- A flow may also give `goal` (1 to 120 characters) and `steps` (2 to 30 places, each a screen or screen.state, the
-  first being `start`), which Play guides through ([web](web.md#comment-inspect-and-play)). Whether each step is reached
-  from the one before is not checked. The outline gives both; the handoff leaves out the steps of a flow that goes
-  through a screen it does not include.
-- `flows.json` may also name who the design can be viewed as, at most 10:
-  `"actors": [{ "id", "name", "start", "places": { "<place>": "<place>" } }]`, a place being a screen
-  or screen.state (a screen alone is its state with no start condition, else its first). `id` and
-  `name` are as a flow's. `places` is optional, at most 500 entries: where a link or a flow's start
-  leads to the key's place, however either is written, this actor is taken to the value. A key equal
-  to its value says the ordinary drawing is this actor's too. Play shows **View as**
-  ([web](web.md#comment-inspect-and-play)) from two actors on. The outline lists the actors; the
-  handoff lists those that start on an included screen, with the places that stay within it, and
-  `preview.html` does not apply them.
-- Refused on saving, with file and line: an unknown screen, state, motion, flow start or place of an
-  actor, an unknown step of a flow or a first step that is not its start, a repeated flow or actor id, one actor's
-  place given twice, `data-move` without `data-go`.
-  Checks have no findings about links.
+- A press is a name, such as `open-project`: `press="add-project"` on a use, `data-press` on a plain
+  element, and `data-press="prop:press"` in a component for the name its use gives (removed when the
+  use gives none; not passed on through a nested use). `data-attr-press` on a use and
+  `data-attr-data-press` on an element take the name from the content, so rows of one list may press
+  different things ([per use](#per-use)). It may be written on what is put into a slot.
+- `interactions.json` at the top holds what is the same on every screen, `screens/<id>/interactions.json`
+  what is one screen's, in all its states or some:
+
+  ```json
+  {
+    "on": { "open-project": { "target": "review.default", "move": "screen-in" } },
+    "states": { "uploads": { "on": {
+      "upload-finished": { "by": "itself", "target": "uploads-done", "or": { "fails": "uploads-failed" } }
+    } } }
+  }
+  ```
+
+  The state's rule wins, then the screen's, then the design's; `null` switches off one that would be
+  inherited. A `target` is a state of this screen or `screen.state` (at the top only the latter), or
+  `back`: the place before, in this play, else the screen's default state. No state may be called
+  `back`. `by` is `itself` or `typing`, for what nobody presses; `or` names other outcomes.
+- `move` is the motion between the two places, `design.json`'s `move` without one. The new screen runs
+  the motion over the old, which runs `<motion>-out` if there is one, both for `motion.move` (else 240
+  ms) with `motion.ease`. None with reduced motion or where the browser has no view transitions.
+- `flows.json`: `flows`, at most 50, each `{ "id", "name", "start" }` and perhaps `goal` (1 to 120
+  characters), `actor`, and `steps` with `ends`. A step is a press's name, or `{ "do", "result" }` for
+  an outcome of the rule's `or`; the places between follow from the interactions, and `ends` is where
+  the last one should arrive. Play guides through them ([web](web.md#comment-inspect-and-play)) and
+  makes a step whose rule says `by` itself, after a moment. A flow is played as its actor. Its
+  address is `<installation>/projects/{p}/design/flows/{id}`; the outline gives it as `link`, with
+  `?version=draft` to show what was last saved. Without `version` it plays the newest named version,
+  the head while none is named. It needs what the project needs: there are no public links.
+- `actors`, at most 10: `{ "id", "name", "start", "sees"?, "instead"? }`. `instead` maps the place an
+  interaction or a flow's start leads to, to the one this actor is taken to; `sees` lists what is
+  drawn for them as it is, whole screens or `screen.state`. A place that is neither, nor their start,
+  is said in Play to be not drawn for them. Play shows **View as** from two actors on.
+- The handoff lists the flows that start and end on an included screen, and the actors that start on
+  one; `preview.html` follows the interactions and applies no actor.
+- Refused on saving, with file and line: an unknown screen, state or motion in an interaction, a
+  flow's `start` or `ends`, or an actor's `start`, `sees` or `instead`; an unknown actor of a flow; a
+  repeated flow or actor id; a press that is not a name. Checks have no findings yet about presses
+  that nothing answers, rules nothing uses, states nothing leads to or flows that cannot be walked.
 
 A design comment may keep a move it was made about: `move` with `from` and `to`, each a screen and
-state, and the `motion`, none when the link moved by none. Saving refuses one whose screens or states
+state, and the `motion`, none when the press moved by none. Saving refuses one whose screens or states
 the comment's version lacks, whose motion `styles/motion.css` lacks, or whose `to` is another screen
 than the comment's. Comments without it are unchanged.
 
-What is typed on one screen is not carried to the next. `flows.json` is not a screen's difference
-between versions.
+What is typed on one screen is not carried to the next. Neither the interactions nor `flows.json` is a
+screen's difference between versions.
 
 ## Checks
 
@@ -376,19 +385,18 @@ meanwhile is refused as any stale save is.
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
 - Only the paths above; at most 2000 files, 256 KiB each, 4 MiB together, UTF-8.
-- `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
+- `design.json`, `tokens.json`, every screen's `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.
 - Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the
   problem names its place in the schema and the kinds there are.
 - References agree: the entry screen has a file, every profile a fixture, every skin token
-  values, every screen an entry in `states.json` and back, claimed profiles exist, state ids
-  are unique per screen.
+  values, every screen a `states.json`, claimed profiles exist, state ids are unique per screen.
 - Styles, a component's `<style>` too, name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …)
   and define no custom property: values live in `tokens.json`.
 - Once everything above passes: a component's `<style>` has no attribute and only the grouping rules
   [above](#components); a slot has a name, once in its component, and is not the template's own
-  element; a use gives only slots its component has, each once, and nothing outside a `<bd-slot>`
-  when that component has slots; a screen offers none; a component's `<template>` holds one
+  element; a use gives only slots its component has, and nothing without `slot` when that
+  component has slots; a component's `<template>` holds one
   element and no text beside it (a stored version that holds more still opens, and draws the first); `data` is a dotted path, and the content
   schema or a fixture has an object there (for every use a screen reaches).
 - Markup has no `script`, `iframe`, `frame`, `object`, `embed`, `link`, `meta`, `base` or
@@ -534,7 +542,7 @@ Operations, each an object with one member (`design-operations-request`):
 | --- | --- |
 | `setToken` | `{ "skin": "dark", "name": "color.accent", "value": "#4f8cff" }`; `skin` `all` for every skin, `value` null removes |
 | `setAttribute` | `{ "file": "screens/inbox.html", "id": "h2", "name": "class", "value": "row gap-2" }`; null removes; `data-id` never changes |
-| `insert` | `{ "file", "target": "nb", "at": "after", "html": "<button class=\"btn\" data-k=\"inbox.new\"></button>" }`; `at` is `before`, `after`, `start` or `end` |
+| `insert` | `{ "file", "target": "nb", "at": "after", "html": "<button class=\"btn\" data-text=\"inbox.new\"></button>" }`; `at` is `before`, `after`, `start` or `end` |
 | `move` | `{ "file", "id": "d4", "target": "d2", "at": "before" }` |
 | `remove` | `{ "file", "id": "t7" }` |
 | `replace` | `{ "file", "old", "new" }`: `old` must occur exactly once |
@@ -551,12 +559,7 @@ Operations, each an object with one member (`design-operations-request`):
   formatting; a JSON file an operation changes is written back with two-space indentation.
 - Every element of a markup file a batch touches gets a `data-id` (three or more hex digits,
   unique in the file) when it has none; `inserted` names the ids given to inserted elements.
-  `<style>`, `<bd-slot>`, `<bd-part>` and `<template>` get none: nobody can point at them. The ids
-  earlier saves gave the first three stay until a file is written without them, and an operation may
-  still name one. Losing one is no change to the [list of changes](#editing-api-agents), a part's
-  approval, a handoff's changed files or the viewer's changed components
-  (`withoutUnpointedIds`, `contracts/src/leads.ts`). A screen's approval is carried as after any
-  other edit that draws the same: once the worker has compared it.
+  `<style>`, `<slot>` and `<template>` get none: nobody can point at them.
 - The result is checked as a whole ([Checks](#checks)) before anything is stored. JSON keys
   `__proto__`, `constructor` and `prototype` are refused, values nest at most 32 deep, and a
   list index is digits (`-` appends). Refusals change nothing and name each problem in `problems`
@@ -618,7 +621,7 @@ names the direction used instead (null when picks used more than one); `version`
 `domain/screen-differs.ts` lists a screen when something it uses changed: its HTML, its entry in
 `states.json`, a component it places (through other components too); a schema or fixture value under
 a content key they bind (inside `data-each`, the list's key, so the whole list with its inner lists
-and the links its rows give); a CSS rule added, removed, changed or
+and the presses its rows give); a CSS rule added, removed, changed or
 reordered whose selector can match the classes, ids, attributes and tags in that markup
 (`css-rules.ts`), with the tokens those rules read. A change to `design.json` lists every screen.
 A selector it cannot judge counts as a match, because a missed difference is worse than an extra
@@ -736,8 +739,7 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
   state is, here or earlier and [carried](#approvals-that-carry); `at` the newest version approved); else `undecided`. Only `approved` ones are included unless asked; the others are in `leftOut`.
   A comment marked fixed with a new place is listed and linked there.
 - Changed means the screen's file, a component it places (also through another), its entry in `states.json`, or
-  any change to `design.json`, the styles, tokens, content schema or fixtures. Markup is compared
-  without [where a press leads](#where-a-press-leads).
+  any change to `design.json`, the styles, tokens, content schema or fixtures.
 - Files: `README.md`, `handoff.json`, `tokens.css` (written by `contracts/src/tokens-css.ts`, which the frame uses
   too) and the version's own under `design/`, only the included screens and the components they place.
 - `preview.html` is every included screen live in one file: each state, skin, viewport and content, with why a screen is
@@ -962,8 +964,7 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
 (not the components it places, which have their own, nor tokens or `styles/`); a page's tokens or
-files. [Where a press leads](#where-a-press-leads) is left out, as for states, and so are the ids of
-tags [nobody can point at](#editing-api-agents). No browser
+files. [Where a press leads](#where-a-press-leads) is in none of them. No browser
 comparison carries it: any other change to what it covers ends it. Components that share
 `<template data-sheet="…">` are stored one by one; the viewer sends them together, and a sheet reads
 approved only when all are.
@@ -1064,24 +1065,9 @@ not decided. Somebody who may approve has to open the design for that comparison
 
 ### Where a press leads
 
-Where a press leads (`data-go`, `data-move`, `flows.json`) draws nothing: a screen that differs only
-in that is not changed and its approval carries. One rule (`contracts/src/leads.ts`) says what is left
-out of a design's markup before two versions are compared, for screens, [part
-approvals](#approving-components-and-pages), the files a [handoff](#handoff) names and the viewer's
-changed components:
-
-- `data-go`, `data-move`, `data-attr-data-go` and `data-attr-data-move` on an element.
-- On a `bd-use`, a property (`go="inbox"`, `data-attr-go="key"`) that the component reads only as a
-  link or motion, also through the components it hands it to. One that anything else reads too, that a
-  style names (`data-prop-go`), or that nothing reads, counts.
-
-What a style can see stays: a selector such as `.row[data-go]` keeps the attribute on the elements it
-could match (those with that class, tag or id), and so does a property that reaches such an element;
-`[data-go]` alone keeps every one. A content key that only links bind is not compared. A key in a
-list's rows is compared with the whole list, so it counts. When a key a link takes is missing from a
-content set, the screen is not drawn and counts as changed.
-
-`listed`, what a direction changes and what using it takes, still counts links.
+Where a press leads (`interactions.json`, `flows.json`) draws nothing and is in no screen's markup,
+so changing it changes no screen and its approvals carry. A press's name is markup like any other: a
+renamed one changes the screens that write it.
 
 `GET /design/versions/{v}/differs?against=` answers the screens made of something else than in
 `against`, each with both hashes: what the worker compares; and under `moved` the states that may have
@@ -1117,9 +1103,8 @@ any version.
 
 At startup, unless `BEETLE_DESIGN_SAMPLE=off`, the backend installs `/app/sample-design`
 (`BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, the repository's `backend/sample-design/`: the Mossy app's
-three screens [as folders](design-structure.md), the example of the layout, and a flow that opens a task) as project `_design`, named version v1, through the same checks. Marker
+three screens [as folders](design-structure.md), the example of the layout, its interactions and a flow) as project `_design`, named version v1, through the same checks. Marker
 `data/backend/sample-design-installed`: a removed sample design is never put back. While its
 newest version is still the installation's own, a release whose sample files differ adds them as
-the next named version; once anyone else adds a version, it is kept as it is, and so is a sample from before 0.91.0, whose
-screens are single files. A refusal warns and
+the next named version; once anyone else adds a version, it is kept as it is, and so is a sample from before 0.91.0. A refusal warns and
 startup goes on.
