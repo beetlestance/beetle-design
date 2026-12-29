@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.97.2
 
 - A workbench page the browser had magnified (by a pinch on another page, or while it loaded) can be pinched
   back to its size; before, every pinch out was cancelled and only a reload helped.
