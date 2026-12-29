@@ -6,6 +6,7 @@ import { useBoardSteps } from './useBoardSteps.js';
 import { notesOf, SheetHeads, useReveal, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
+import { fills, type Filled } from './FilledStage.js';
 import { boardOf, cellOf, EDGE, partsOf, rootOfKind, sectionOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { InspectOverlay } from './InspectOverlay.js';
@@ -38,6 +39,8 @@ export interface ComponentStageProps {
   inspected?: PartInspecting | undefined;
   /** Where the component is compared with itself at another version. */
   compared?: Compared | undefined;
+  /** The room, where FilledStage measures it. */
+  fit?: Filled | undefined;
 }
 
 export interface Fitted {
@@ -116,13 +119,13 @@ function wrapOf(room: Extent, cell: number, viewport: number) {
   return Math.round(Math.min(viewport, Math.max(room.width, cell ? cell + 2 * EDGE : 0)));
 }
 
-/** Everything the board depends on but its own drawing: what is drawn and in which look, the room
-    it has and the zoom asked for. A sheet, which fits its width, takes no account of the room's
-    height. */
-function useSettingOf({ staged, look, viewport, conditions, zoom }: ComponentStageProps, room: Extent) {
+/** Everything the board depends on but its own drawing: what is drawn and in which look, and the
+    room it has; the zoom is not part of it. A sheet, which fits its width, takes no account of the
+    room's height. */
+function useSettingOf({ staged, look, viewport, conditions }: ComponentStageProps, room: Extent) {
   const what = useMemo(() => JSON.stringify([staged.design.versionId, staged.markup, staged.fixture]), [staged]);
   const high = staged.sheet === undefined ? room.height : 0;
-  const how = [look.skin.id, look.profile.id, conditions, viewport.width, viewport.height, zoom.free, zoom.size];
+  const how = [look.skin.id, look.profile.id, conditions, viewport.width, viewport.height];
   return `${what}${JSON.stringify([how, room.width, high])}`;
 }
 
@@ -152,7 +155,9 @@ function useShared(compared: Compared | undefined, own: { fit: number; down: Rea
 /** The page drawn, its scale and its place on the stage. */
 function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const { staged, look, viewport, zoom } = props;
-  const { ref, room, wide } = useFit(viewport.width, viewport.height, props.compared?.across);
+  const own = useFit(viewport.width, viewport.height, props.compared?.across);
+  const { ref } = own;
+  const { room, wide } = props.fit ?? own;
   const setting = useSettingOf(props, room);
   const sections = staged.sheet === undefined ? [] : staged.groups.map((_, n) => sectionOf(n));
   const kinds = staged.kinds.map((_, k) => cellOf(k));
@@ -162,7 +167,7 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const html = boardOf(staged, {
     wrap: wrapOf(room, steps.cell, viewport.width),
     widest: viewport.width - 2 * EDGE,
-    // The scale the page was last drawn at, which its names are sized for.
+    // The scale Fit last came to, which its names are sized for.
     room: steps.small,
     notes: steps.notes,
   });
@@ -174,7 +179,7 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const shared = useShared(props.compared, { fit, down: drawing && downOf(measure) });
   const scale = zoom.scaleOf({ scale: shared.fit, wide });
   const widths = staged.sheet === undefined ? [] : kinds.map((a) => rects[anchorKey(a)]?.[0]?.w ?? 0);
-  steps.take({ of: setting, scale, fits: !zoom.panned, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
+  steps.take({ of: setting, fit: shared.fit, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
   const across = staged.sheet === undefined && drawing ? acrossOf(measure) : undefined;
   const at = centred(placed(staged, room, drawing, viewport.width, scale), across, viewport.width * scale, scale);
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)
@@ -234,6 +239,10 @@ function Outlines(props: {
   return inspect && inspected && <InspectOverlay {...at} inspect={inspect} name={inspected.subject.name} />;
 }
 
+/** `data-unsettled` until the frame has said where its drawings are. */
+const unsettled = (failed: unknown, rects: Record<string, Rect[]>) =>
+  (failed === undefined && Object.keys(rects).length === 0) || undefined;
+
 export function ComponentStage(props: ComponentStageProps) {
   const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale } = props;
   const inspect = whileOn(props.inspected);
@@ -263,6 +272,8 @@ export function ComponentStage(props: ComponentStageProps) {
         <div
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={at.width / scale}
+          {...fills(props.fit)}
+          data-unsettled={unsettled(failed, rects)}
           style={{ width: at.width, height: at.height }}
         >
           <div

@@ -25,8 +25,8 @@ export const clampPin = (pin: Pin, shot: Extent): Pin => ({
 
 /** Where the point starts: the pin already placed, or the middle of the first screen's height
     (a tall page's middle may be far below what is shown). */
-export function startPoint(shot: Extent, pin?: Pin): Pin {
-  return clampPin(pin ?? { x: shot.width / 2, y: Math.min(shot.height, 900) / 2 }, shot);
+export function startPoint(shot: Extent, pin?: Pin, density = 1): Pin {
+  return clampPin(pin ?? { x: shot.width / 2, y: Math.min(shot.height, 900 * density) / 2 }, shot);
 }
 
 const DIRECTIONS: Record<string, [number, number]> = {

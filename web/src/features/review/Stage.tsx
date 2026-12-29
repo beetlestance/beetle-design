@@ -4,7 +4,7 @@ import { Diff } from './compare/Diff.js';
 import { Swipe, type Side } from './compare/Swipe.js';
 import { Figure, shotName } from './Figure.js';
 import { FindingMarks, highlightNote } from './FindingMarks.js';
-import type { Case, ReviewModel, Shot } from './model.js';
+import { cssSize, type Case, type ReviewModel, type Shot } from './model.js';
 import { labelOf, otherSkin } from './selection.js';
 import { EvidenceStage } from './EvidenceStage.js';
 import { ShotImage } from './ShotImage.js';
@@ -38,7 +38,7 @@ function ShotFigure({ model, item, shot, prefs, highlight, pins, caption }: Figu
   const alone = caption === undefined;
   const head = alone ? <ShotCaption model={model} item={item} shot={shot} note={note} /> : undefined;
   return (
-    <Figure box={picture} head={head} caption={caption} aside={note}>
+    <Figure box={cssSize(picture)} head={head} caption={caption} aside={note}>
       <ShotImage
         key={picture.src}
         picture={picture}
@@ -87,7 +87,7 @@ function BesideBoard(props: FigureProps & { board: NonNullable<ReturnType<Review
   return (
     <div className="rv-pair">
       <ShotFigure {...props} caption="Screenshot" />
-      <Figure box={board} caption={item.board ? `Board · ${item.board}` : 'Board'}>
+      <Figure box={cssSize(board)} caption={item.board ? `Board · ${item.board}` : 'Board'}>
         <ShotImage
           key={board.src}
           picture={board}
@@ -106,7 +106,7 @@ function MissingBeside(props: FigureProps & { skin: string }) {
   return (
     <div className="rv-pair">
       <ShotFigure {...props} caption={labelOf(model.skins, shot.skin)} />
-      <Figure box={shot} caption={labelOf(model.skins, skin)}>
+      <Figure box={cssSize(model.picture(shot))} caption={labelOf(model.skins, skin)}>
         <div className="shot-box stage-note">
           <Message small>
             <p>{text}</p>

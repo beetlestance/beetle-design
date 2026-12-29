@@ -84,6 +84,31 @@ const scrolledAway = (node: axe.NodeResult): boolean =>
     return near.length > 0 && !near.some((other) => meet(elementOf(node), other));
   });
 
+/** What opens over a page and closes again, by its role. */
+const POPUP =
+  'dialog, [popover], [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]';
+const CONTROLS = 'a[href], button, input, select, textarea, [tabindex], [role="option"], [role^="menuitem"]';
+
+const outOfFlow = (el: Element) => /^(absolute|fixed)$/.test(styleOf(el).position);
+
+/** Whether `over` lies on `target` as part of a popup: out of the flow, apart from the target, with
+    a popup's role or as a surface that holds several controls. A lone control laid on another is its
+    neighbour. */
+function popup(over: Element, target: Element): boolean {
+  const held = branch(over, commonOf(over, target));
+  const role = held.some(outOfFlow) && held.some((el) => el.matches(POPUP));
+  return role || held.slice(1).some((el) => outOfFlow(el) && el.querySelectorAll(CONTROLS).length > 1);
+}
+
+/** A target large enough by its own box that only a popup makes smaller: it is pressed once that is
+    closed, and WCAG 2.5.8 is about its own size and spacing. */
+function underPopup(node: axe.NodeResult): boolean {
+  const target = elementOf(node);
+  const { width, height } = rectOf(target);
+  const over = node.any.find((check) => check.id === 'target-size')?.relatedNodes?.map(elementOf) ?? [];
+  return width >= ROOM && height >= ROOM && over.length > 0 && over.every((other) => popup(other, target));
+}
+
 /** Resolve target spacing while the audited layout is still in place. */
 async function found(colourOnly: boolean): Promise<Problem[]> {
   const result = await axe.run(document, {
@@ -95,7 +120,7 @@ async function found(colourOnly: boolean): Promise<Problem[]> {
   });
   return result.violations.flatMap((rule) =>
     rule.nodes
-      .filter((node) => rule.id !== 'target-size' || !scrolledAway(node))
+      .filter((node) => rule.id !== 'target-size' || !(scrolledAway(node) || underPopup(node)))
       .map((node) => ({
         check: 'Accessibility' as const,
         rule: rule.id,

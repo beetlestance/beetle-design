@@ -1,6 +1,6 @@
 /* A problem as a check meets it, and how problems become the findings the viewer is told. */
 import { FINDINGS_MAX, SEVERITIES, TEXT_MAX, type CheckName, type FrameFinding, type Severity } from '../protocol.js';
-import { anchorFor, baseId } from '../address.js';
+import { anchorFor, baseId, finder, rowIndex } from '../address.js';
 import { inactive } from '../seen-boxes.js';
 import { kept, rectOf, styleOf } from './measures.js';
 
@@ -49,19 +49,39 @@ export function anchorOf(el: Element, screenPath: string): FrameFinding['anchor'
   return named && baseId(named) ? anchorFor(named, screenPath) : null;
 }
 
+/** Which of its anchor's copies on screen is meant, for an element in a list's row, counted as
+    `rectsOf` counts them (marks.ts). */
+function copyIn(find: ReturnType<typeof finder>, el: Element, anchor: FrameFinding['anchor']): number | undefined {
+  const named = el.closest('[data-id]');
+  if (!anchor || !named || rowIndex(named) === undefined) return undefined;
+  const at = find(anchor).filter((one) => {
+    const { width, height } = rectOf(one);
+    return width > 0 && height > 0;
+  });
+  const copy = at.indexOf(named);
+  return copy < 0 ? undefined : copy;
+}
+
 const rank = (p: Problem) => SEVERITIES.indexOf(p.severity);
 
-/** Equal problems on one element, or on the copies of a list's row, are one finding. Over the
-    limit, the least severe are dropped and counted. */
+/** Equal problems on one element, or on the copies of a list's row, are one finding, which names
+    the copy where only one has it. Over the limit, the least severe are dropped and counted. */
 export function gather(problems: Problem[], screenPath: string): { findings: FrameFinding[]; dropped: number } {
   const out = new Map<string, FrameFinding>();
+  const find = finder(document.body, screenPath);
   for (const { element, message, found, check, rule, severity } of [...problems].sort((a, b) => rank(a) - rank(b))) {
     const rest = { check, rule, severity };
     const anchor = anchorOf(element, screenPath);
     const key = JSON.stringify([rest.rule, anchor, message]);
+    const row = copyIn(find, element, anchor);
     const seen = out.get(key);
-    if (seen) seen.count += 1;
-    else out.set(key, { ...rest, anchor, message: cut(message), found: cut(found), count: 1 });
+    if (seen) {
+      seen.count += 1;
+      if (seen.anchor && seen.anchor.row !== row) delete seen.anchor.row;
+    } else {
+      const at = anchor && row !== undefined ? { ...anchor, row } : anchor;
+      out.set(key, { ...rest, anchor: at, message: cut(message), found: cut(found), count: 1 });
+    }
   }
   const all = [...out.values()];
   return { findings: all.slice(0, FINDINGS_MAX), dropped: Math.max(0, all.length - FINDINGS_MAX) };

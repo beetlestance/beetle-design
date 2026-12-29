@@ -3,7 +3,7 @@
    origin, so the canvas can be read. Both are aligned at the top left; the area only one has
    is hatched and named. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Picture } from '../model.js';
+import { cssSize, type Picture } from '../model.js';
 import { Figure } from '../Figure.js';
 import type { Size } from '../useViewPrefs.js';
 import { diffPixels, workingScale } from './diffPixels.js';
@@ -24,8 +24,9 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 /** One image's pixels on a canvas of the pair's working size, at its top left. */
 function pixelsOf(ctx: CanvasRenderingContext2D, image: HTMLImageElement, p: Picture, scale: number) {
+  const { width, height } = cssSize(p);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.drawImage(image, 0, 0, Math.round(p.width * scale), Math.round(p.height * scale));
+  ctx.drawImage(image, 0, 0, Math.round(width * scale), Math.round(height * scale));
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
 }
 
@@ -36,8 +37,11 @@ function inkOf(canvas: HTMLElement, token: string): [number, number, number] {
 }
 
 function draw(canvas: HTMLCanvasElement, images: HTMLImageElement[], after: Picture, before: Picture): number {
-  const outer = unionOf(after, before);
-  const scale = workingScale(outer.width, outer.height);
+  const outer = unionOf(cssSize(after), cssSize(before));
+  // Both are drawn over the same CSS pixels, at the denser one's resolution.
+  const dense = Math.max(after.density, before.density);
+  const shrink = workingScale(outer.width * dense, outer.height * dense);
+  const scale = dense * shrink;
   canvas.width = Math.max(1, Math.round(outer.width * scale));
   canvas.height = Math.max(1, Math.round(outer.height * scale));
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -46,7 +50,8 @@ function draw(canvas: HTMLCanvasElement, images: HTMLImageElement[], after: Pict
   const b = pixelsOf(ctx, images[1] as HTMLImageElement, before, scale);
   const out = ctx.createImageData(canvas.width, canvas.height);
   // Scaled drawing blends neighbours; at 1:1 any change of more than 3 of 255 counts, as on the installation.
-  const changed = diffPixels(a, b, out.data, scale < 1 ? 16 : 3, {
+  const blended = shrink < 1 || after.density !== before.density;
+  const changed = diffPixels(a, b, out.data, blended ? 16 : 3, {
     lit: inkOf(canvas, '--color-fail'),
     paper: inkOf(canvas, '--color-panel'),
   });
@@ -72,14 +77,14 @@ function useDiff(after: Picture, before: Picture) {
       live = false;
     };
     // A picture is rebuilt on every render; its source and size are what it is.
-  }, [after.src, before.src, after.width, after.height, before.width, before.height]);
+  }, [after.src, before.src, after.width, after.height, before.width, before.height, after.density, before.density]);
   return { canvas, drawn };
 }
 
 /** The rows or columns only one image has, named, below or right of the shared area. */
 function OnlyOne({ after, before }: { after: Side; before: Side }) {
-  const a = after.picture;
-  const b = before.picture;
+  const a = cssSize(after.picture);
+  const b = cssSize(before.picture);
   const outer = unionOf(a, b);
   const notes: { key: string; style: object; text: string }[] = [];
   if (a.height !== b.height) {
@@ -110,7 +115,7 @@ function OnlyOne({ after, before }: { after: Side; before: Side }) {
 export function Diff(props: { after: Side; before: Side; size: Size; caption?: ReactNode }) {
   const { after, before, size, caption } = props;
   const { canvas, drawn } = useDiff(after.picture, before.picture);
-  const outer = unionOf(after.picture, before.picture);
+  const outer = unionOf(cssSize(after.picture), cssSize(before.picture));
   const name = `${after.label} faint, with the pixels that differ from ${before.label} in red`;
   return (
     <Figure box={outer} common={caption ? outer : undefined} caption={caption}>

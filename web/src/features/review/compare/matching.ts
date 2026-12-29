@@ -2,7 +2,7 @@
    (docs/system/comparison.md). Unchanged entries are left out of that answer: an After capture
    with no entry is unchanged, and its Before has the same bytes. */
 import type { ComparisonResponse } from '@beetle-design/contracts';
-import { blobUrl, type Picture, type Shot } from '../model.js';
+import { blobUrl, cssSize, type Picture, type Shot } from '../model.js';
 
 export type ChangeEntry = ComparisonResponse['entries'][number];
 export type ChangeKind = ChangeEntry['kind'];
@@ -120,13 +120,17 @@ export function pairOf(index: CompareIndex, shot: Shot, pick = 0): Pair {
 
 /** A capture of either revision as a picture: its image by hash. Its thumbnail is known only
     from its own revision. */
-export const capturePicture = (capture: Capture, thumbnail?: string): Picture => ({
+export const capturePicture = (capture: Capture, density: number, thumbnail?: string): Picture => ({
   src: blobUrl(capture.sha256),
   width: capture.width,
   height: capture.height,
+  density,
   file: capture.shot,
   thumbnail,
 });
 
 /** "1440 × 900". */
-export const dims = (p: { width: number; height: number }) => `${p.width} × ${p.height}`;
+export function dims(p: { width: number; height: number }, density = 1): string {
+  const { width, height } = cssSize({ ...p, density });
+  return `${width} × ${height}${density > 1 ? ` at ${density}×` : ''}`;
+}

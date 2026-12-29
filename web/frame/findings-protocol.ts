@@ -26,8 +26,9 @@ export interface FrameFinding {
   check: CheckName;
   rule: string;
   severity: Severity;
-  /** Null when no element with an id holds it. */
-  anchor: Anchor | null;
+  /** Null when no element with an id holds it. `row` is the one copy of a list's row that has it,
+      where only one does. */
+  anchor: (Anchor & { row?: number }) | null;
   message: string;
   /** What was measured. */
   found: string;

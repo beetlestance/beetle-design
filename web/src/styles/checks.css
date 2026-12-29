@@ -252,6 +252,19 @@
 .kept > .dz-kept.is-coming {
   inset: 0;
 }
+/* Zoomed, as large as what it holds and never less than the stage: boards smaller than the stage
+   stand in its middle, and larger ones keep the room beside the panels after them. */
+.dz-stage.is-panned > .kept {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+/* A board that fills the stage (features/design/FilledStage): the old drawing stays, held where it
+   was, over the room the next one is drawn in. */
+.kept.is-filled > .dz-kept.is-held {
+  position: absolute;
+  inset: 0;
+}
 .ck-pane {
   display: flex;
   flex-direction: column;

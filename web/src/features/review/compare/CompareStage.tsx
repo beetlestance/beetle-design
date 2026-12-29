@@ -3,7 +3,7 @@
    says is in After's caption; an ambiguous slot's choice of capture is above its picture. After is always the revision under review; comments and pins act on it. */
 import type { ReactNode } from 'react';
 import { FindingMarks } from '../FindingMarks.js';
-import type { Case, ReviewModel, Shot } from '../model.js';
+import { cssSize, type Case, type Picture, type ReviewModel, type Shot } from '../model.js';
 import { labelOf, otherSkin } from '../selection.js';
 import { ShotImage } from '../ShotImage.js';
 import { Figure, shotName } from '../Figure.js';
@@ -42,7 +42,7 @@ function sides({ model, item, cmp, pair }: StageProps): { before?: Side; after: 
   return {
     after: afterSide,
     before: {
-      picture: capturePicture(pair.before),
+      picture: capturePicture(pair.before, model.density(pair.before.width, pair.after.viewport)),
       label: `Before · ${before}`,
       alt: `Before, ${before}: ${item.title}, ${slot}`,
     },
@@ -50,8 +50,8 @@ function sides({ model, item, cmp, pair }: StageProps): { before?: Side; after: 
 }
 
 /** Each panel's size, on both, only when the two differ. */
-function sizeIf(p: { width: number; height: number }, other: { width: number; height: number } | undefined) {
-  return other && dims(p) !== dims(other) ? dims(p) : undefined;
+function sizeIf(p: Picture, other: Picture | undefined) {
+  return other && dims(p) !== dims(other) ? dims(p, p.density) : undefined;
 }
 
 /** A caption with the ambiguous slot's choice of capture after it. */
@@ -76,10 +76,10 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
   const pick = capturePick('After', cmp, pair, props.onShot);
   return (
     <Figure
-      box={side.picture}
+      box={cssSize(side.picture)}
       common={common}
       caption={withPick(beside ? (added ? `${side.label} · Added` : side.label) : undefined, pick)}
-      aside={beside ? sizeIf(pair.after, pair.before) : undefined}
+      aside={beside ? sizeIf(side.picture, sides(props).before?.picture) : undefined}
       // An ambiguous slot says so above both pictures, and an added one in the name itself.
       note={added || (pair.kind === 'ambiguous' && beside) ? undefined : <CompareChip cmp={cmp} />}
     >
@@ -94,12 +94,12 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
 
 /** Before's figure, or where it would be: an added capture has none. */
 function BeforeFigure(props: StageProps & { common: { width: number; height: number } }) {
-  const { cmp, pair, prefs, common } = props;
+  const { model, cmp, pair, prefs, common } = props;
   const { before } = sides(props);
   const caption = withPick(`Before · ${cmp.labels.before}`, capturePick('Before', cmp, pair, props.onShot));
   if (!before)
     return (
-      <Figure box={pair.after} common={common} caption={caption}>
+      <Figure box={cssSize(model.picture(pair.after))} common={common} caption={caption}>
         <div className="shot-box stage-note">
           <Message title="No capture">
             <p>Nothing to compare the After with.</p>
@@ -108,7 +108,12 @@ function BeforeFigure(props: StageProps & { common: { width: number; height: num
       </Figure>
     );
   return (
-    <Figure box={before.picture} common={common} caption={caption} aside={sizeIf(before.picture, pair.after)}>
+    <Figure
+      box={cssSize(before.picture)}
+      common={common}
+      caption={caption}
+      aside={sizeIf(before.picture, sides(props).after.picture)}
+    >
       <ShotImage key={before.picture.src} picture={before.picture} alt={before.alt} size={prefs.size} />
     </Figure>
   );
@@ -117,16 +122,16 @@ function BeforeFigure(props: StageProps & { common: { width: number; height: num
 /** Both skins: the skin is what tells the two panels apart. */
 function BothSkins(props: StageProps & { other: Shot }) {
   const { model, item, pair, prefs, highlight, pins, other } = props;
-  const common = unionOf(pair.after, other);
   const after = sides(props).after;
   const otherPicture = model.picture(other);
+  const common = unionOf(cssSize(after.picture), cssSize(otherPicture));
   return [
     <Figure
       key="a"
-      box={after.picture}
+      box={cssSize(after.picture)}
       common={common}
       caption={withPick(labelOf(model.skins, pair.after.skin), capturePick('After', props.cmp, pair, props.onShot))}
-      aside={sizeIf(pair.after, other)}
+      aside={sizeIf(after.picture, otherPicture)}
       note={<CompareChip cmp={props.cmp} />}
     >
       <ShotImage key={after.picture.src} picture={after.picture} alt={after.alt} size={prefs.size}>
@@ -136,10 +141,10 @@ function BothSkins(props: StageProps & { other: Shot }) {
     </Figure>,
     <Figure
       key="o"
-      box={otherPicture}
+      box={cssSize(otherPicture)}
       common={common}
       caption={labelOf(model.skins, other.skin)}
-      aside={sizeIf(other, pair.after)}
+      aside={sizeIf(otherPicture, after.picture)}
     >
       <ShotImage
         key={otherPicture.src}
@@ -159,10 +164,13 @@ function diffCaption({ cmp, pair, onShot }: StageProps) {
   return withPick(text, capturePick('Before', cmp, pair, onShot));
 }
 
+/** The one size a pair is scaled by, in CSS pixels. */
+const commonOf = (after: Side, before: Side = after) => unionOf(cssSize(after.picture), cssSize(before.picture));
+
 function Shown(props: StageProps) {
   const { model, cmp, pair, prefs, pins } = props;
   const { before, after } = sides(props);
-  const common = unionOf(pair.after, pair.before ?? pair.after);
+  const common = commonOf(after, before);
   if (cmp.mode === 'diff' && before)
     return [
       <Diff key="d" after={after} before={before} size={prefs.size} caption={diffCaption(props)} />,

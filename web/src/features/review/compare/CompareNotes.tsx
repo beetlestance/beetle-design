@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../app/api.js';
 import { useDelayed } from '../../../components/useDelayed.js';
-import type { ReviewModel } from '../model.js';
+import { cssSize, type ReviewModel } from '../model.js';
 import { clearedOn } from '../revisions.js';
 import { ShotImage } from '../ShotImage.js';
 import { Figure } from '../Figure.js';
@@ -133,16 +133,16 @@ export function RemovedStage(props: {
   const { before: B, after: A } = cmp.labels;
   const capture = entry.before;
   if (!capture) return null;
-  const picture = capturePicture(capture);
+  const picture = capturePicture(capture, model.density(capture.width, entry.viewport));
   const slot = slotName(model, entry);
-  const common = { width: capture.width, height: capture.height };
+  const common = cssSize(picture);
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
       <div className="rv-pair">
-        <Figure box={picture} common={common} caption={`Before · ${B} · Removed · no After capture`}>
+        <Figure box={common} common={common} caption={`Before · ${B} · Removed · no After capture`}>
           <ShotImage key={picture.src} picture={picture} alt={`Before, ${B}: ${title}, ${slot}`} size={prefs.size} />
         </Figure>
-        <Figure box={picture} common={common} caption={`After · ${A}`}>
+        <Figure box={common} common={common} caption={`After · ${A}`}>
           <div className="shot-box stage-note">
             <Message
               title="No capture"

@@ -24,9 +24,10 @@ import { RailSections, type RailSection } from './RailSections.js';
 import { ScreenGroups } from './ScreenGroups.js';
 import { FilterButton, ScreensHead, type LineProps } from './ScreensLine.js';
 import { StateSteps, type Steps } from './StateSteps.js';
+import { useShowCurrent } from './useShowCurrent.js';
 
 /** `said` when the row's own words already say it. */
-function Mark({ mark, said }: { mark: TreeMark | undefined; said?: boolean | undefined }) {
+export function Mark({ mark, said }: { mark: TreeMark | undefined; said?: boolean | undefined }) {
   if (!mark || mark === 'none') return null;
   return (
     <>
@@ -58,6 +59,7 @@ export function StateRow({ state }: { state: TreeState }) {
         type="button"
         className="dz-st st-row"
         aria-current={state.current}
+        data-row={state.key}
         onClick={state.onPick}
         {...(state.hint && tip(state.hint))}
       >
@@ -92,12 +94,14 @@ const holdsCurrent = ({ open, folded, states }: Row) =>
 
 function Screen({ screen, onPress }: { screen: Row; onPress: () => void }) {
   return (
-    <li>
+    <li data-screen={screen.id}>
       <button
         type="button"
         className="st-screen st-row"
         aria-expanded={screen.open}
         aria-current={holdsCurrent(screen)}
+        // Folded over the state on view, it is not the place itself (useShowCurrent).
+        data-row={screen.folded ? undefined : ''}
         onClick={onPress}
       >
         <span className="st-chev">
@@ -310,6 +314,7 @@ export function ScreenTree(props: TreeProps) {
   const { selects, steps, sections } = props;
   const rail = useRef<HTMLElement>(null);
   useComeAndGo(rail, 'rail');
+  useShowCurrent(rail);
   const { find, onChoice } = useFind(props);
   const { list, first, count } = useOwn(props, find.query);
   const own: RailSection = { id: 'screens', name: 'Screens', count, children: list };

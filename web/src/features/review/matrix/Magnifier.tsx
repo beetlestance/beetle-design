@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
-import type { ReviewModel, Shot } from '../model.js';
+import { cssSize, type ReviewModel, type Shot } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
 import type { CaseRow, MatrixLayout } from './layout.js';
@@ -54,7 +54,8 @@ export function useCellRect(gridRef: RefObject<HTMLElement | null>, id: string |
 function Loupe(props: { model: ReviewModel; shot: Shot; frame: Frame; rect: Rect; pointer: PointerAt | null }) {
   const { model, shot, frame, rect, pointer } = props;
   const picture = model.picture(shot);
-  const image = { width: picture.width, height: picture.height };
+  // Actual size is the picture's size in CSS pixels.
+  const image = cssSize(picture);
   const win = { width: window.innerWidth, height: window.innerHeight };
   const box = loupeSize(win);
   const at = pointer ? { x: pointer.x - rect.x, y: pointer.y - rect.y } : { x: rect.width / 2, y: 0 };
