@@ -61,14 +61,22 @@ function watcher() {
   };
 }
 
+/** Draws a page again to be seen in the same frame: a picture decoded later would blink. */
+function whole(page: Page, draw: Stage['draw']) {
+  draw(page);
+  for (const image of document.images) image.decoding = 'sync';
+}
+
 /** Draws the page before again, then the one after with its motion; what starts is gathered. */
 function redone({ from, to }: Move, draw: Stage['draw']) {
   if (!from) return undefined;
   conducting(true);
+  whole(from, draw);
+  // As the reader left it: its own entrances, played again, would be caught before they show.
+  settle();
   const found = gathering();
-  draw(from);
   found.names = namesOn(from.payload.screenPath);
-  const transition = moveIn(to.payload.move, () => draw(to), true);
+  const transition = moveIn(to.payload.move, () => whole(to, draw), true);
   return transition && { transition, found };
 }
 
