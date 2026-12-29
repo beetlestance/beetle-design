@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Compare: zoomed out, the two pages stay in the middle of the stage instead of jumping to its top; at 1:1 and
+  larger, they scroll clear of the right panel, which used to cover their right end until it was closed.
 - Zooming a component sheet out no longer cuts it off at the right or lays it out anew: the drawings keep their
   rows and places at every zoom, and the names shrink with them below Fit's size.
 - A screenshot taken at double density (`deviceScaleFactor` 2) keeps its real size: 1:1, the zoom percent and
