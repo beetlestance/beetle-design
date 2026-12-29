@@ -7,20 +7,12 @@ export const designOutlineResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-outline-response.schema.json",
   "title": "DesignOutlineResponse",
-  "description": "A design in outline, for an agent to read instead of whole files: screens with their states and elements, components, classes, tokens and content keys, and who is editing.",
+  "description": "A design in outline, for an agent to read instead of whole files: screens with their states and elements, components, classes, tokens and content keys, and who is editing. Without ?screen= it names what the design holds; with it, that screen’s details alone, and only version, screens, interactions, flows, actors and editing.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "version",
-    "entry",
-    "skins",
-    "viewports",
-    "profiles",
     "screens",
-    "components",
-    "styles",
-    "tokens",
-    "keys",
     "editing"
   ],
   "properties": {
@@ -56,10 +48,8 @@ export const designOutlineResponseSchema = {
         "additionalProperties": false,
         "required": [
           "id",
-          "file",
           "profiles",
-          "states",
-          "elements"
+          "states"
         ],
         "properties": {
           "id": {
@@ -247,8 +237,7 @@ export const designOutlineResponseSchema = {
         "additionalProperties": false,
         "required": [
           "name",
-          "file",
-          "elements"
+          "file"
         ],
         "properties": {
           "name": {
@@ -260,77 +249,10 @@ export const designOutlineResponseSchema = {
             "maxLength": 120,
             "description": "A workspace path, such as screens/inbox.html."
           },
-          "elements": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "id",
-                "tag"
-              ],
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
-                },
-                "tag": {
-                  "type": "string",
-                  "maxLength": 40
-                },
-                "parent": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
-                },
-                "class": {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                "key": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "description": "data-text, data-v or a data-bind key."
-                },
-                "each": {
-                  "type": "string",
-                  "maxLength": 200
-                },
-                "use": {
-                  "type": "string",
-                  "maxLength": 40,
-                  "description": "The component it places."
-                },
-                "data": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "description": "The content object a use reads from."
-                },
-                "slot": {
-                  "type": "string",
-                  "maxLength": 40,
-                  "description": "The slot it goes into, or the one a <slot> offers."
-                },
-                "press": {
-                  "type": "string",
-                  "maxLength": 100,
-                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
-                },
-                "text": {
-                  "type": "string",
-                  "maxLength": 60,
-                  "description": "Literal text, cut to 60 characters."
-                }
-              }
-            }
-          },
-          "classes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The classes its own <style> names."
+          "id": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "The id of its outermost element."
           }
         }
       }
@@ -342,8 +264,7 @@ export const designOutlineResponseSchema = {
         "additionalProperties": false,
         "required": [
           "name",
-          "file",
-          "elements"
+          "file"
         ],
         "properties": {
           "name": {
@@ -355,77 +276,10 @@ export const designOutlineResponseSchema = {
             "maxLength": 120,
             "description": "A workspace path, such as screens/inbox.html."
           },
-          "elements": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "id",
-                "tag"
-              ],
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
-                },
-                "tag": {
-                  "type": "string",
-                  "maxLength": 40
-                },
-                "parent": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
-                },
-                "class": {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                "key": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "description": "data-text, data-v or a data-bind key."
-                },
-                "each": {
-                  "type": "string",
-                  "maxLength": 200
-                },
-                "use": {
-                  "type": "string",
-                  "maxLength": 40,
-                  "description": "The component it places."
-                },
-                "data": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "description": "The content object a use reads from."
-                },
-                "slot": {
-                  "type": "string",
-                  "maxLength": 40,
-                  "description": "The slot it goes into, or the one a <slot> offers."
-                },
-                "press": {
-                  "type": "string",
-                  "maxLength": 100,
-                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
-                },
-                "text": {
-                  "type": "string",
-                  "maxLength": 60,
-                  "description": "Literal text, cut to 60 characters."
-                }
-              }
-            }
-          },
-          "classes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The classes its own <style> names."
+          "id": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "The id of its outermost element."
           }
         }
       },
@@ -438,8 +292,7 @@ export const designOutlineResponseSchema = {
         "additionalProperties": false,
         "required": [
           "name",
-          "file",
-          "elements"
+          "file"
         ],
         "properties": {
           "name": {
@@ -451,77 +304,10 @@ export const designOutlineResponseSchema = {
             "maxLength": 120,
             "description": "A workspace path, such as screens/inbox.html."
           },
-          "elements": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "id",
-                "tag"
-              ],
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
-                },
-                "tag": {
-                  "type": "string",
-                  "maxLength": 40
-                },
-                "parent": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
-                  "description": "An element's data-id within its file."
-                },
-                "class": {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                "key": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "description": "data-text, data-v or a data-bind key."
-                },
-                "each": {
-                  "type": "string",
-                  "maxLength": 200
-                },
-                "use": {
-                  "type": "string",
-                  "maxLength": 40,
-                  "description": "The component it places."
-                },
-                "data": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "description": "The content object a use reads from."
-                },
-                "slot": {
-                  "type": "string",
-                  "maxLength": 40,
-                  "description": "The slot it goes into, or the one a <slot> offers."
-                },
-                "press": {
-                  "type": "string",
-                  "maxLength": 100,
-                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
-                },
-                "text": {
-                  "type": "string",
-                  "maxLength": 60,
-                  "description": "Literal text, cut to 60 characters."
-                }
-              }
-            }
-          },
-          "classes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The classes its own <style> names."
+          "id": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "The id of its outermost element."
           }
         }
       },
@@ -584,8 +370,7 @@ export const designOutlineResponseSchema = {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "name",
-          "used"
+          "name"
         ],
         "properties": {
           "name": {
@@ -635,8 +420,7 @@ export const designOutlineResponseSchema = {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "on",
-        "screens"
+        "on"
       ],
       "description": "Where each press leads: the design's rules, then each screen's interactions.json by screen.",
       "properties": {
@@ -780,8 +564,7 @@ export const designOutlineResponseSchema = {
         "required": [
           "file",
           "components",
-          "repeated",
-          "examples"
+          "repeated"
         ],
         "properties": {
           "file": {

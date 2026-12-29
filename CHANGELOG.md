@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- `read_outline` and `beetle-design design outline` answer a design small: names, ids and state ids. Give a
+  `screen` for one screen's elements, presses and flows, and what each actor sees there.
 - `beetle-design sync` writes the styles of patterns and of screens' own components beside the components', each as
   `components/<name>.css`.
 - A handoff includes the tokens in the Design Tokens format (2025.10), `tokens/<skin>.tokens.json`, with pointers

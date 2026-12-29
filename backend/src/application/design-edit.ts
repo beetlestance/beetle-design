@@ -6,7 +6,8 @@ import { setImmediate } from 'node:timers/promises';
 import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from '@beetle-design/contracts';
 import { operationSteps, screenOf, type DesignOperation } from '../domain/design-edit.js';
 import { ensureIds, markupOf, MarkupError } from '../domain/design-html.js';
-import { changes, outline, search } from '../domain/design-read.js';
+import { outline, screenOutline } from '../domain/design-outline.js';
+import { changes, search } from '../domain/design-read.js';
 import { partsOf, screensPlacing } from '../domain/handoff-parts.js';
 import { describeProblem, type DesignProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -51,12 +52,16 @@ const refused = (status: number, error: string, message: string, problems: Desig
   return failure;
 };
 
-export async function readOutline(deps: EditDeps, at: Place, version: string) {
+/** The design small; with `screen`, that screen's details. */
+export async function readOutline(deps: EditDeps, at: Place, version: string, screen?: string) {
   const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
   const editing = deps.locks.held(lockKey(at.project, at.direction), deps.runtime.now());
   const flowsAt = `${deps.viewer}/projects/${encodeURIComponent(at.project)}/design/flows`;
-  return { ok: true as const, value: outline(read.value.version.id, read.value.files, editing, flowsAt) };
+  const asked = { version: read.value.version.id, files: read.value.files, editing, flowsAt };
+  const value = screen === undefined ? outline(asked) : screenOutline(asked, screen);
+  if (!value) return fail(404, 'screen_not_found', `The design has no screen ${screen}.`);
+  return { ok: true as const, value };
 }
 
 /** Where an address of a screen is written: its component's file and id. */

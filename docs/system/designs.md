@@ -199,7 +199,7 @@ security policy holds for it as for every style. Both runtime stamps (`data-bd-f
 - `disabled`, `checked`, `selected`, `open` and `readonly` are set or removed: `false`, `0`, `null` and, from the
   content, empty text remove them.
 - What people read (`title`, `alt`, `placeholder`, `value` and the `aria-` texts) is content: Break
-  UI fills it, the outline lists its key, builder notes cover it, and Checks judge it for
+  UI fills it, a screen's outline lists its key, builder notes cover it, and Checks judge it for
   unformatted values.
 - Ids a component's elements both have and name (`aria-labelledby`, `aria-describedby`,
   `aria-controls`, `for`, `href="#…"` and the like) are the first use's as written; a further use,
@@ -267,7 +267,7 @@ component by the states of the screens that place it.
 ### Styling a part does not hold
 
 The outline's `unheld` counts, for each file of `styles/`, the rules whose last part matches an
-element of a component, and of a list's rows, with up to five examples
+element of a component, and of a list's rows
 (`backend/src/domain/unheld-styles.ts`). A rule counts when it could match: it reads markup as
 written, by one element's tag, classes, id and attributes. A bare tag (`button {}`), `body` and `*`
 are base styles and are not counted. The viewer does not show it.
@@ -331,8 +331,8 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
   attributes and names in quotes are not judged.
 - With reduced motion, thumbnails, comparisons and checks, the frame shows where a motion ends
   ([web.md](web.md)). A motion should therefore end where the part rests: give `from`, not `to`.
-- The outline and `handoff.json` list each motion of `styles/motion.css` with the rules that use it
-  and their speeds; the handoff's README lists them too. Inspect names a part's motion.
+- `handoff.json` lists each motion of `styles/motion.css` with the rules that use it and their
+  speeds, and the handoff's README lists them too; the outline names them. Inspect names a part's motion.
 
 ## Prototype
 
@@ -575,8 +575,8 @@ edits and `fix` for its Admins; writes with CSRF). Every read takes
 
 | Route | Answer |
 | --- | --- |
-| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, patterns, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `interactions` (the design's `on`, and each screen's `interactions.json` under `screens`), `flows`, `actors`, `editing`. An element is `{ id, tag, parent, class, key, each, use, data, slot, press, text }`, empty fields left out; `press` is a name, `prop:name`, or `{key}` where the content gives it;
-`parent` is the nearest element around it with an id. `version` is the head to send as `base` |
+| `GET /outline` | The design read small (`backend/src/domain/design-outline.ts`): each screen's id, group, claimed profiles and state ids; components, patterns and layouts by name, file and root element id; the classes each stylesheet defines, tokens, motion names, content keys, the design's own `on`, `flows` (id, name, start, actor, link), `actors` (id, name, start), `unheld` counts and `editing`. A whole design is too large to read at once, so elements are read a screen at a time |
+| `GET /outline?screen=<id>` | That screen alone: its `files` and their elements, its own components as `parts`, its `interactions.json`, the flows that start or end on it with their steps, and what each actor sees or is taken to there. An unknown screen is `screen_not_found`. An element is `{ id, tag, parent, class, key, each, use, data, slot, press, text }`, empty fields left out; `press` is a name, `prop:name`, or `{key}` where the content gives it; `parent` is the nearest element around it with an id. `version` is the head to send as `base` |
 | `GET /elements?file=&id=` | One element's markup with its children and its line |
 | `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
 | `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), and `flows` whose path differs (`before`, `after`), against the version before unless named |

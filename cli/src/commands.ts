@@ -115,8 +115,8 @@ export const commands: readonly Command[] = [
   {
     words: 'design outline',
     operation: 'readDesignOutline',
-    query: ['version', 'direction'],
-    about: 'A design read small, with each flow’s address',
+    query: ['screen', 'version', 'direction'],
+    about: 'A design read small, with each flow’s address; --screen <id> for one screen’s elements, presses and flows',
   },
   {
     words: 'design element',

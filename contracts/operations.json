@@ -344,7 +344,7 @@
       "path": "/projects/{project}/design/outline",
       "response": "design-outline-response",
       "status": 200,
-      "auth": "token or session; ?version=<id> (default head); ?direction=<id> for a direction"
+      "auth": "token or session; ?version=<id> (default head); ?direction=<id> for a direction; ?screen=<id> for one screen's details"
     },
     {
       "name": "readDesignElement",

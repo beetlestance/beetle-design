@@ -101,8 +101,12 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description:
-      'A design read small: screens (with the file of each part, for a screen that is a folder), components, patterns and layouts, elements by id (with a use’s component and data, and what it says was pressed), classes, tokens, motions, content keys, interactions (where each press leads), the flows with their addresses and the actors. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
-    query: { version, direction },
+      'A design read small. Without screen: each screen’s state ids; components, patterns and layouts by name, file and root element id; classes, tokens, motion names, content keys, the design’s own interactions, the flows with their addresses and the actors. With screen, that screen alone: the files that write it and their elements by id (with a use’s component and data, and what it says was pressed), its own components among them, its interactions, the flows that start or end on it, with their steps, and what each actor sees or is taken to there. read_element answers a component’s markup from its file and id. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
+    query: {
+      screen: { schema: text('A screen id: that screen’s details instead of the whole design.'), optional: true },
+      version,
+      direction,
+    },
   },
   {
     name: 'read_element',

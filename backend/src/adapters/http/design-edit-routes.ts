@@ -47,9 +47,11 @@ const versionOf = (request: FastifyRequest) => ((request.query ?? {}) as Query).
 type HolderOf = (request: FastifyRequest, agent: string | undefined) => Holder;
 
 function readRoutes(scope: FastifyInstance, deps: EditDeps): void {
-  scope.get(`${design}/outline`, async (request, reply) =>
-    answer(reply, await readOutline(deps, placeOf(request), versionOf(request))),
-  );
+  scope.get(`${design}/outline`, async (request, reply) => {
+    const { screen } = request.query as Query;
+    if (screen !== undefined && !screenPattern.test(screen)) return bad(reply, 'Need screen as a screen id.');
+    return answer(reply, await readOutline(deps, placeOf(request), versionOf(request), screen));
+  });
 
   scope.get(`${design}/elements`, async (request, reply) => {
     const { file, id } = request.query as Query;

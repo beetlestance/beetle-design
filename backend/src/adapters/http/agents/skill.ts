@@ -155,7 +155,7 @@ Write a motion once, in \`styles/motion.css\`, and use it by name in \`styles/\`
 
 Declare \`motion.fast\` and \`motion.ease\` (or your own names) in \`tokens.json\` under \`all\`. End where the part rests
 (give \`from\`, not \`to\`): thumbnails, checks and readers who ask for reduced motion see only the end. \`read_outline\`
-lists the motions and where each is used.
+lists the motions by name.
 `;
 
 const creating = `${foldersGuide}
@@ -228,7 +228,8 @@ Build from the bottom up:
 Edit live:
 
 - The design on the installation is the working copy. Do not build a local copy to publish at the end.
-- \`read_outline\`, \`read_element\` only what you need, a small \`edit_design\`, check it, go on. Save early: every edit
+- \`read_outline\` is small: names and state ids. Ask it for one \`screen\` when you need that screen’s elements,
+  and \`read_element\` only what you need. Make a small \`edit_design\`, check it, go on. Save early: every edit
   is a version of its own; \`name_version\` only when the work is ready for review.
 - To change a part everywhere, edit its component once; in one place only, its use or the content it reads.
 - Pull files to disk only to rewrite many of them. Send each part as you finish it, at most 2000 operations a request.
@@ -353,7 +354,9 @@ ${content}
 ${building(mcpOrigin)}
 ## Editing a design
 
-1. \`read_outline\`: its \`version\` is the head; send it as \`base\`.
+1. \`read_outline\`: its \`version\` is the head; send it as \`base\`. It answers the design small: each screen’s state
+   ids and the names of components, patterns, flows and actors. With \`screen\` it answers that screen’s files,
+   elements and presses, and the flows and actors that touch it.
 2. \`edit_design\` with \`{ "base": "<version>", "message": "…", "operations": [ … ] }\`: applied in
    order, all or none. The answer names the new \`version\` and the ids of inserted elements.
 3. On \`head_moved\`, read the outline again and resend; on \`screen_locked\`, wait; on

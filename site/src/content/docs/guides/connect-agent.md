@@ -141,7 +141,7 @@ A design writes each movement once, as `@keyframes` with a name in `styles/motio
 
 Speeds and easings are tokens in `tokens.json`; one written as a plain value is reported as Token drift. Live pages
 play motions, except for a reader who asks for reduced motion. Thumbnails, comparisons, checks and Break UI show where
-a motion ends, so let it end where the part rests. The outline and the handoff list the motions and where they are used.
+a motion ends, so let it end where the part rests. The outline names the motions; the handoff also lists where each is used.
 
 ## A prototype to click through
 
