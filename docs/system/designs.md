@@ -104,6 +104,9 @@ own markup, or kept as `screens/<id>/components/<name>.html`: it is placed, styl
 component, only by that screen's files, is not listed on the component pages (as `data-piece`), and
 counts as its screen for locks. Its name is unique across the design.
 
+A part that only ever sits inside its own group is named after the group, so the two files stand
+together: `segmented-control` and `segmented-control-item`. Saving does not check this.
+
 ```html
 <ui-menu data="menus.screens" side="right">
   <span slot="title" data-text="title"></span>
