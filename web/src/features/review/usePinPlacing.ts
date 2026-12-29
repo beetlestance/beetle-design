@@ -10,6 +10,7 @@ export function usePinPlacing(
   composer: { shot: string; pin: Pin | undefined } | undefined,
   shot: Shot | undefined,
   setPin: (pin: Pin) => void,
+  density = 1,
 ) {
   const [point, setPoint] = useState<{ shot: string; at: Pin }>();
   const [targets, setTargets] = useState(0);
@@ -31,7 +32,7 @@ export function usePinPlacing(
     open: !closed,
     register,
     start: () => {
-      if (composer && shot && canPlace) setPoint({ shot: composer.shot, at: startPoint(shot, composer.pin) });
+      if (composer && shot && canPlace) setPoint({ shot: composer.shot, at: startPoint(shot, composer.pin, density) });
     },
     move: (to: Pin) => setPoint((p) => p && { ...p, at: to }),
     place: () => {

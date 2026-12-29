@@ -211,7 +211,8 @@ export function useCommenting(
   const actions = useReviewActions(model, project, item, shot);
   const readOnly = useReadOnly();
   const [said, say] = useSaid(actions.saver.note);
-  const placing = usePinPlacing(readOnly ? undefined : actions.composer, shot, actions.setPin);
+  const density = shot && model.density(shot.width, shot.viewport);
+  const placing = usePinPlacing(readOnly ? undefined : actions.composer, shot, actions.setPin, density);
   const refuse = () => say(READ_ONLY_SAID);
   const why = () => say(`${locked}.`);
   const off = locked !== undefined && { compose: why, approve: why };

@@ -96,11 +96,12 @@ export function capturePick(side: 'Before' | 'After', cmp: Comparing, pair: Pair
 /** The changed line: the regions, then sizes that differ (Beside puts each on its own panel). */
 function changedSaid(cmp: Comparing, pair: Pair): ReactNode {
   const { before, after } = pair;
+  const said = (p: { width: number; height: number }) => dims(p, cmp.densityAt(p.width));
   const sized = before && dims(before) !== dims(after) && cmp.mode !== 'beside';
   return (
     <>
       {regionsSaid(cmp.regions)}
-      {sized && ` · ${dims(before)} → ${dims(after)}`}
+      {sized && ` · ${said(before)} → ${said(after)}`}
     </>
   );
 }

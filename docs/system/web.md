@@ -274,6 +274,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
+- **A screenshot's size** is in CSS pixels. Its density is its width over its viewport's width when that
+  is a whole number from 2 to 4 (a `deviceScaleFactor` of 2), else 1 (`features/review/model.ts`, which
+  alone works it out; boards, a failed comparison's images and Before captures the same). 1:1, the zoom
+  percent, Fit's limit, Swipe, Difference and the magnifier go by that size, and the whole image is what
+  stands on the stage, so such a screenshot is sharp at its real size. Findings, pins and changed regions
+  stay in the image's own pixels. Difference draws two densities over the same CSS pixels.
 - **Top** (the same on both sides; `sides/ViewBar.tsx`): the path (home icon, project, version,
   while comparing "vs" and the earlier one, screen) and one pill: the Design / Implementation switch, the views,
   comments and findings, theme and Help. What a view or a side cannot open keeps its place, off,

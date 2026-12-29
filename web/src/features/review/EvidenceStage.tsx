@@ -8,7 +8,7 @@ import { drawnRegions, RegionMarks } from './compare/Regions.js';
 import { Swipe, unionOf, type Side } from './compare/Swipe.js';
 import { Figure, shotName } from './Figure.js';
 import { FindingMarks } from './FindingMarks.js';
-import type { Case, Picture, ReviewModel, Shot } from './model.js';
+import { cssSize, type Case, type Picture, type ReviewModel, type Shot } from './model.js';
 import { ShotImage } from './ShotImage.js';
 import type { CompareMode } from './compare/link.js';
 import type { ViewPrefs } from './useViewPrefs.js';
@@ -42,7 +42,7 @@ function Baseline(props: EvidenceProps & { common: { width: number; height: numb
   const { model, shot, prefs, highlight, pins, common } = props;
   const { baseline } = sidesOf(props);
   return (
-    <Figure box={baseline.picture} common={common} caption={baseline.label}>
+    <Figure box={cssSize(baseline.picture)} common={common} caption={baseline.label}>
       <ShotImage key={baseline.picture.src} picture={baseline.picture} alt={baseline.alt} size={prefs.size}>
         <FindingMarks model={model} shot={shot} highlight={highlight} />
         {pins?.(true)}
@@ -55,7 +55,7 @@ function Actual(props: EvidenceProps & { common?: { width: number; height: numbe
   const { prefs, common, regions, mode } = props;
   const { run } = sidesOf(props);
   return (
-    <Figure box={run.picture} common={common} caption={mode === 'beside' ? run.label : undefined}>
+    <Figure box={cssSize(run.picture)} common={common} caption={mode === 'beside' ? run.label : undefined}>
       <ShotImage key={run.picture.src} picture={run.picture} alt={run.alt} size={prefs.size}>
         {regions}
       </ShotImage>
@@ -69,7 +69,7 @@ function RunDiff(props: EvidenceProps) {
   const { baseline, run } = sidesOf(props);
   if (!diff) return <Diff after={run} before={baseline} size={prefs.size} />;
   return (
-    <Figure box={diff}>
+    <Figure box={cssSize(diff)}>
       <ShotImage key={diff.src} picture={diff} alt={`The diff image from this run: ${run.alt}`} size={prefs.size} />
     </Figure>
   );
@@ -99,7 +99,7 @@ export function EvidenceStage(props: EvidenceProps) {
         <Actual {...props} regions={marks} />
       </div>
     );
-  const common = unionOf(shot, actual);
+  const common = unionOf(cssSize(baseline.picture), cssSize(actual));
   return (
     <div className="rv-pair">
       <Baseline {...props} common={common} />
