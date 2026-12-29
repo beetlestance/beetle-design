@@ -12,6 +12,7 @@ import {
   type HandoffSource,
   type NamedVersion,
 } from '../domain/handoff.js';
+import { designTokensFile } from '../domain/design-tokens-file.js';
 import { previewOf } from '../domain/handoff-preview.js';
 import { readmeOf } from '../domain/handoff-readme.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -129,10 +130,15 @@ export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): P
   if (parts.data.screens.length === 0) return { ok: true, value: { data: { ...parts.data, files: [] }, files: [] } };
   const css = `/* The tokens of ${request.project} ${version.name} as custom properties, one block for each skin. */\n${tokensCss(parsed<DesignTokens>(files, 'tokens.json'))}`;
   const design = designFiles(source.value, parts);
-  const { name } = parsed<DesignFile>(files, 'design.json');
+  const { all, skins } = parsed<DesignTokens>(files, 'tokens.json');
+  const { name, skins: shown } = parsed<DesignFile>(files, 'design.json');
   const rest = [
     { path: 'preview.html', text: previewOf(deps.previewPage, parts.data, name, design) },
     { path: 'tokens.css', text: css },
+    ...shown.map(({ id }) => ({
+      path: `tokens/${id}.tokens.json`,
+      text: designTokensFile({ ...all, ...skins[id] }),
+    })),
     ...[...design].map(([path, text]) => ({ path: `design/${path}`, text })),
   ];
   const paths = ['README.md', 'handoff.json', ...rest.map((f) => f.path)];

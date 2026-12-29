@@ -122,7 +122,8 @@ const filesPart = ({ skins, profiles, files }: HandoffData) => `## What is here
 | --- | --- |
 | \`preview.html\` | See what to build. It is large: open it in a browser instead of reading it |
 | \`tokens.css\` | Colours, spacing, radii and type as custom properties. Set \`data-skin\` to ${skins.map((s) => code(s.id)).join(' or ')} on the root |
-| \`design/tokens.json\` | The same, as data |
+| \`tokens/<skin>.tokens.json\` | The same in the [Design Tokens format](https://www.designtokens.org/tr/2025.10/format/), one file a skin, for tools that read it. What a token points at stays a reference; a value the format has no type for is under \`$extensions\` |
+| \`design/tokens.json\` | The same as the design writes it |
 | \`design/content.schema.json\` | Every text and list the screens show, with its type and longest length. A good start for your API |
 | \`design/fixtures/\` | Content to build and test with: ${codes(profiles.map((p) => p.id))} |
 | \`design/states.json\` | Each screen's states and the content it is designed for |

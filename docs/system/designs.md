@@ -790,7 +790,14 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
 - Changed means the screen's file, a component it places (also through another), its entry in `states.json`, or
   any change to `design.json`, the styles, tokens, content schema or fixtures.
 - Files: `README.md`, `handoff.json`, `tokens.css` (written by `contracts/src/tokens-css.ts`, which the frame uses
-  too) and the version's own under `design/`, only the included screens and the components they place.
+  too), `tokens/<skin>.tokens.json` for each skin of `design.json` and the version's own under `design/`, only the included screens and the components they place.
+- `tokens/<skin>.tokens.json` is in the [Design Tokens format](https://www.designtokens.org/tr/2025.10/format/)
+  2025.10 (`domain/design-tokens-file.ts`), for other tools: every token as that skin has it, `color.bg` as
+  `color` then `bg`, a pointer still a reference (`{radius.pill}`), and a name that is also a group's as its
+  `$root`. Types: `color` (from hex, `rgb()`, `hsl()`, `oklch()`), `dimension` (`px`, `rem`; `0` alone is a
+  `number`, inside a shadow `0px`), `duration`, `number`, `fontWeight`, `cubicBezier`
+  (also the easing keywords), `shadow` and `fontFamily`. A value with no type there, such as `50%`, and what
+  points at it are kept as written under `$extensions`, `io.github.beetlestance.beetle-design`.
 - `preview.html` is every included screen live in one file: each state, skin, viewport and content, with why a screen is
   not approved. It asks for nothing, needs no sign-in and opens from disk. `preview` in `handoff.json` is its address
   pattern: `#screen=&state=&skin=&vp=&profile=`, and `bare=1` for the page alone, where `data-ready` on `<html>` holds the address

@@ -35,6 +35,7 @@ page alone show where a motion ends. `handoff.json` has the same under `motions`
 | Use | For |
 | --- | --- |
 | `tokens.css` | Colours, spacing and type as custom properties, one block for each skin |
+| `tokens/<skin>.tokens.json` | The same in the [Design Tokens format](https://www.designtokens.org/tr/2025.10/format/), one file a skin, for tools that read it |
 | `design/content.schema.json` | Every text and list, with its type and longest length: a start for your API |
 | `design/fixtures/` | Content to build and test with |
 | `design/components/` | Each shared part: its markup and, when it has one, its own style |

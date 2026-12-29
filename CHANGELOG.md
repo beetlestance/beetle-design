@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A handoff includes the tokens in the Design Tokens format (2025.10), `tokens/<skin>.tokens.json`, with pointers
+  kept as references.
 - The sample design uses the common component names (`button`, `text-field`, `switch`, `badge`, `menu`), keeps its
   rows and bar as patterns and shows the three token layers.
 - Inspect shows a control's press name and where it leads, for each actor where they differ.
