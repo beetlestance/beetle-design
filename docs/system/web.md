@@ -762,9 +762,9 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
   pointer shows the distance between them, and the shading is left out while it does. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
   one no token gives says so. A value is called by a token only where the style writes that token for
-  that property: the frame changes the token's variable for a moment and sees whether the property
-  follows (`frame/named-here.ts`), so two equal tokens, or a line height of 1 beside a font-size token,
-  are not mistaken. A press on a line copies it. **Comment on this** pins a comment to it.
+  that property: for a moment the frame gives every token in question a value of its own, and
+  the one read back off the element names it (`frame/named-here.ts`), so two equal tokens, or a line height
+  of 1 beside a font-size token, are not mistaken. All of a page's values are asked in one go. A press on a line copies it. **Comment on this** pins a comment to it.
   Above the values is what the part does in [motion](#motion).
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
   back to Comment. Nothing of it is stored. Inspect goes along to another screen, component or

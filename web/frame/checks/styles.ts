@@ -1,7 +1,6 @@
 /* The styles a drawing uses, as the browser computes them for the elements a reader sees: each
    value once, with how many elements have it and the token that gives it. */
-import { pageRules } from '../inspect.js';
-import { writer, type Writer } from '../named-here.js';
+import { writtenTokens, type Ask } from '../named-here.js';
 import { STYLE_VALUES_MAX, type StyleKind, type StyleReading, type StyleUse } from '../styles-protocol.js';
 import { colourOf } from './colour.js';
 import { idleOffsets } from './idle.js';
@@ -71,20 +70,17 @@ function boxOf(style: CSSStyleDeclaration): Seen[] {
   ];
 }
 
-/** The token that gives the value, as far as this element says. A percentage is measured against its
-    box, so no token gives it. A value some token gives is named only where the style writes that
-    token; `unwritten` where this element's does not. */
-function tokenOf(tokens: StyleTokens, { kind, value, properties }: Had, el: Element, written: Writer) {
+/** The token that gives the value, as far as the tokens say: '' when none does, null when this is
+    not judged, and `unwritten` until a style is found to write one of `names`. A percentage is
+    measured against its box, so no token gives it. */
+function tokenOf(
+  tokens: StyleTokens,
+  { kind, value }: Had,
+): Pick<StyleUse, 'token' | 'unwritten'> & { names: string[] } {
   const given = tokens[kind];
-  if (!given || value.endsWith('%') || value === 'normal') return { token: null };
+  if (!given || value.endsWith('%') || value === 'normal') return { token: null, names: [] };
   const names = given.get(value);
-  if (!names) return { token: '' };
-  const dashedNames = names.map((n) => n.replaceAll('.', '-'));
-  for (const property of properties) {
-    const name = written(el, property, dashedNames);
-    if (name !== undefined) return { token: names[dashedNames.indexOf(name)] as string };
-  }
-  return { token: null, unwritten: true };
+  return names ? { token: null, unwritten: true, names } : { token: '', names: [] };
 }
 
 /** What a theme changes. The drawing that asks colours alone is read for these: the rest is read
@@ -114,39 +110,66 @@ function valuesOf(el: Element, colourOnly: boolean): Had[] {
 /** Elements asked for the name of one value before it is given up as unwritten. */
 const ASKED = 8;
 
-/** The values seen so far, each with its elements counted and the name the first that says one gives
-    it. */
-function tally(tokens: StyleTokens, payload: LoadPayload) {
-  const values = new Map<string, StyleUse>();
-  const asked = new Map<string, number>();
-  const written = writer(payload, pageRules());
+/** A value some token gives, and what is asked of the first elements that have it. */
+interface Named {
+  seen: StyleUse;
+  names: string[];
+  asks: Ask[];
+  elements: number;
+}
 
-  const again = (seen: StyleUse, key: string, had: Had, el: Element) => {
-    seen.count += 1;
-    const times = asked.get(key) ?? 1;
-    if (!seen.unwritten || times >= ASKED) return;
-    asked.set(key, times + 1);
-    const { token } = tokenOf(tokens, had, el, written);
-    if (token !== null) Object.assign(seen, { token, unwritten: undefined });
+/** The values seen so far, each with its elements counted and what is to be asked for its name. */
+function tally(tokens: StyleTokens, screenPath: string) {
+  const values = new Map<string, StyleUse>();
+  const named = new Map<string, Named>();
+
+  const ask = (of: Named | undefined, { properties, value }: Had, el: Element) => {
+    if (!of || of.elements >= ASKED) return;
+    of.elements += 1;
+    const names = of.names.map((n) => n.replaceAll('.', '-'));
+    for (const property of properties) of.asks.push({ el, property, value, names });
   };
 
   const add = (had: Had, el: Element) => {
     const { kind, value } = had;
     const key = `${kind} ${value}`;
-    const seen = values.get(key);
-    if (seen) return again(seen, key, had, el);
-    const found = tokenOf(tokens, had, el, written);
-    const unnamedFont = kind === 'family' && found.token === '';
-    const anchor = unnamedFont ? (anchorOf(el, payload.screenPath) ?? undefined) : undefined;
-    values.set(key, { kind, value: safe(value), ...found, count: 1, ...(anchor ? { anchor } : {}) });
+    let seen = values.get(key);
+    if (seen) seen.count += 1;
+    else {
+      const { names, ...found } = tokenOf(tokens, had);
+      const unnamedFont = kind === 'family' && found.token === '';
+      const anchor = unnamedFont ? (anchorOf(el, screenPath) ?? undefined) : undefined;
+      seen = { kind, value: safe(value), ...found, count: 1, ...(anchor ? { anchor } : {}) };
+      values.set(key, seen);
+      if (names.length > 0) named.set(key, { seen, names, asks: [], elements: 0 });
+    }
+    // The computed value, as the element has it: a colour is kept in another form.
+    ask(named.get(key), had, el);
   };
-  return { add, all: () => [...values.values()].slice(0, STYLE_VALUES_MAX) };
+  return { add, named: () => [...named.values()], all: () => [...values.values()].slice(0, STYLE_VALUES_MAX) };
+}
+
+/** Names each value by the token the first of its elements that writes one writes, asking the page
+    once for them all. */
+function name(payload: LoadPayload, named: readonly Named[]) {
+  const all = named.flatMap((of) => of.asks.map((ask) => ({ of, ask })));
+  const written = writtenTokens(
+    payload,
+    all.map((a) => a.ask),
+  );
+  all.forEach(({ of }, i) => {
+    const found = written[i];
+    if (found === undefined || !of.seen.unwritten) return;
+    of.seen.token = of.names.find((n) => n.replaceAll('.', '-') === found) as string;
+    delete of.seen.unwritten;
+  });
 }
 
 export function readStyles(tokens: StyleTokens, payload: LoadPayload, colourOnly: boolean): StyleReading {
   const elements = shownElements();
-  const found = tally(tokens, payload);
+  const found = tally(tokens, payload.screenPath);
   for (const el of elements) for (const had of valuesOf(el, colourOnly)) found.add(had, el);
+  name(payload, found.named());
   return {
     elements: elements.length,
     values: found.all(),
