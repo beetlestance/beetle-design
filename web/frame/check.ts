@@ -36,7 +36,7 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
     lap('layout');
     const checked: Checked = gather(problems, payload.screenPath);
     lap('gather');
-    if (given) checked.styles = readStyles(given, payload.screenPath, colourOnly);
+    if (given) checked.styles = readStyles(given, payload, colourOnly);
     lap('styles');
     if (baseline) checked.baseline = looked(payload.screenPath).findings;
     lap('baseline');

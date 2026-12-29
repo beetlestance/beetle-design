@@ -462,7 +462,10 @@ Colours and shadows are that theme's; type, spacing and radius are the first the
 | Spacing | Padding, and gaps of a flex, grid or columns. Not margin, whose computed value hides `auto` |
 | Radius, shadow | Any element that has one |
 
-A value is a token's when a token computes to it (`styleTokens.ts`). A length token named for spacing, radius or
+A value is a token's when a token computes to it (`styleTokens.ts`), and it is called by the token
+only where a style writes that one for that property (`named-here.ts`, below), on one of the first
+eight elements asked in a drawing, or in another state. A value a token gives and no style writes is shown as it is,
+without the not-a-token mark, and counts as a token's for near twins. A length token named for spacing, radius or
 font size counts for that alone; one of another name counts for any. A kind the design has no token of (often
 weights and line heights) is not judged.
 
@@ -758,7 +761,10 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
   padding inside it, each side with its length (`InspectBands.tsx`), and with it, another under the
   pointer shows the distance between them, and the shading is left out while it does. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
-  one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
+  one no token gives says so. A value is called by a token only where the style writes that token for
+  that property: the frame changes the token's variable for a moment and sees whether the property
+  follows (`frame/named-here.ts`), so two equal tokens, or a line height of 1 beside a font-size token,
+  are not mistaken. A press on a line copies it. **Comment on this** pins a comment to it.
   Above the values is what the part does in [motion](#motion).
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
   back to Comment. Nothing of it is stored. Inspect goes along to another screen, component or
@@ -807,7 +813,7 @@ In Play the right panel has a **Motion** tab beside Comments and Findings, on vi
 (`features/design/{MotionPanel,MotionList,useMotion,motionRows,motionHere}.ts*`). It says "Nothing has
 moved yet." until something moves, then lists what the last move moved: **Whole move** first (from,
 to, how many parts, how long), then the page and each part, with property, duration, easing, delay
-and what a reader who asks for reduced motion gets. A value a `motion.` token gives is named by it;
+and what a reader who asks for reduced motion gets. A value is named by a `motion.` token the style writes;
 one no token gives says **No token**. A move with nothing that moves empties the list.
 
 A move between screens may move more than the page: each

@@ -28,6 +28,9 @@ export function nearTwins(a: string, b: string): boolean {
   return apart < NEAR && Math.abs((one[3] as number) - (other[3] as number)) <= NEAR;
 }
 
+/** Whether a token gives the value, written or not. */
+const givenBy = ({ token, unwritten }: Value) => Boolean(token) || unwritten === true;
+
 /** Each colour that is no token with the most used colour of its use that looks the same, the more
     used one first. `values` come most used first. */
 export function twinsOf(values: readonly Value[]): [Value, Value][] {
@@ -37,7 +40,9 @@ export function twinsOf(values: readonly Value[]): [Value, Value][] {
     if (paired.has(value)) continue;
     const twin = values
       .slice(at + 1)
-      .find((other) => !paired.has(other) && !(value.token && other.token) && nearTwins(value.value, other.value));
+      .find(
+        (other) => !paired.has(other) && !(givenBy(value) && givenBy(other)) && nearTwins(value.value, other.value),
+      );
     if (!twin) continue;
     paired.add(value).add(twin);
     out.push([value, twin]);

@@ -1,5 +1,5 @@
-/* A motion's times and easing as the reader is told them, each named by the token that gives it:
-   compared as the browser computes them, and where two give one value, the one the style names. */
+/* A motion's times and easing as the reader is told them, each called by a token only where the style
+   names one that gives it: values are compared as the browser computes them. */
 import { addTiming, noTimings } from './checks/motion.js';
 import { resolved } from './checks/tokens.js';
 import type { MotionValue } from './motion-protocol.js';
@@ -33,17 +33,17 @@ export function timingTokens({ tokens, skin }: LoadPayload): Tokens {
 }
 
 const pick = (names: string[] | undefined, written: ReadonlySet<string>) =>
-  names?.find((name) => written.has(name)) ?? names?.[0] ?? null;
+  names?.find((name) => written.has(name)) ?? null;
 
 /** `written` holds the variables the style names, without their dashes. */
 export function timeValue(ms: number, tokens: Tokens, written: ReadonlySet<string>): MotionValue {
   const token = pick(tokens.times.get(`${ms / 1000}s`), written);
-  const loose = token === null && ms > 0 && tokens.times.size > 0;
+  const loose = !tokens.times.has(`${ms / 1000}s`) && ms > 0 && tokens.times.size > 0;
   return { said: `${Math.round(ms)} ms`, token, loose };
 }
 
 export function easingValue(easing: string, tokens: Tokens, written: ReadonlySet<string>): MotionValue {
   const token = pick(tokens.easings.get(easing), written);
-  const loose = token === null && easing !== 'linear' && easing !== 'ease' && tokens.easings.size > 0;
+  const loose = !tokens.easings.has(easing) && easing !== 'linear' && easing !== 'ease' && tokens.easings.size > 0;
   return { said: easing, token, loose };
 }
