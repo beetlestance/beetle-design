@@ -8,6 +8,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Removing a project answers once it is gone from the list, and its files are deleted afterwards; a large project
   no longer leaves the dialog at "Removing" until it gives up. The dialog removes only the project it was opened
   for, never a later one with the same id, and closes when the project is gone though no answer came.
+- The app takes its design's current tokens, and its buttons, fields, cards, dialogs, menus and chips use the
+  tokens of those parts. It looks as before, except that "Ambiguous" in Compare and the Matrix is now blue, the
+  design's colour for it, not violet.
 
 ## 0.97.0
 

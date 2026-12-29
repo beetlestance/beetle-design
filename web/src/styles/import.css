@@ -3,11 +3,11 @@
 .dialog.is-wide.import-dialog {
   width: min(600px, 100%);
   gap: var(--space-12);
-  padding: var(--space-16) var(--space-20);
-  background: var(--color-panel);
+  padding: var(--space-16) var(--dialog-inset);
+  background: var(--dialog-surface);
   box-shadow:
-    inset 0 0 0 1px var(--color-ring),
-    var(--shadow-float);
+    inset 0 0 0 var(--edge-width) var(--dialog-edge),
+    var(--dialog-shadow);
 }
 .im-file {
   display: flex;

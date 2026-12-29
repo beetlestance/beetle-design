@@ -198,13 +198,13 @@
 }
 /* A sheet with a form is the panel's colour, its fields set into it. */
 .dialog.ac-sheet {
-  background: var(--color-panel);
+  background: var(--dialog-surface);
 }
 .dialog.ac-sheet h2 {
   font-weight: var(--weight-strong);
 }
 .dialog.ac-sheet .vw-input {
-  background: var(--color-bg);
+  background: var(--field-surface);
 }
 .ac-form {
   display: grid;
@@ -242,7 +242,7 @@
 /* A move nobody here may make is a short notice. */
 .dialog.ac-sheet.is-blocked {
   width: min(480px, 100%);
-  padding: var(--space-20);
+  padding: var(--dialog-inset);
   font-size: var(--font-size-14);
 }
 .ac-sheet.is-blocked .up-problem {

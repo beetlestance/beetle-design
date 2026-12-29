@@ -10,15 +10,17 @@
   min-width: min(260px, calc(100vw - var(--space-16)));
   max-width: min(360px, calc(100vw - var(--space-16)));
   margin: 0;
-  padding: var(--space-6);
+  padding: var(--menu-inset);
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--color-float);
+  border-radius: var(--menu-corner);
+  background: var(--menu-surface);
   color: var(--color-ink);
-  box-shadow: var(--edge-menu);
-  font: var(--weight-regular) var(--font-size-13)/1.2 var(--font-family-ui);
+  box-shadow:
+    0 0 0 var(--edge-width) var(--menu-edge),
+    var(--menu-shadow);
+  font: var(--weight-regular) var(--type-body)/1.2 var(--font-family-ui);
   text-align: left;
   text-transform: none;
   white-space: nowrap;
@@ -51,15 +53,15 @@
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  min-height: 34px;
+  min-height: var(--size-control-row);
   margin: 0;
   padding: 0 var(--space-10);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--menu-item-corner);
   background: none;
   box-shadow: none;
   color: var(--color-ink);
-  font: var(--weight-regular) var(--font-size-13)/1.2 var(--font-family-ui);
+  font: var(--weight-regular) var(--type-body)/1.2 var(--font-family-ui);
   text-align: left;
   text-decoration: none;
   cursor: pointer;

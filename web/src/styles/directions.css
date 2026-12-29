@@ -336,7 +336,7 @@
   gap: var(--space-4);
 }
 .dialog.dr-dialog {
-  background: var(--color-panel);
+  background: var(--dialog-surface);
 }
 .dr-dialog .dr-ask-line {
   margin-top: var(--space-4);
