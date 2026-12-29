@@ -1080,7 +1080,7 @@ version through the parts' routes: `PUT /approvals` takes `interactions`, and `D
 less approved: Home, Matrix, flows and the handoff count states only.
 
 `GET …/versions/{v}/ways` lists under `interactions` those whose control a state draws, and those with `by`,
-each with the state it starts in. The review answers `interactions`: each approved one as the version on view
+each with the states it can start in. The review answers `interactions`: each approved one as the version on view
 has it, `changed` where the approval no longer holds. A direction has none.
 
 **What an approval covers**: where the interaction leads (its target and each outcome's, as places) and how its

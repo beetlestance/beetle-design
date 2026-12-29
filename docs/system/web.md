@@ -811,24 +811,27 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
 
 While Play is on with no flow, the Screens list is of interactions
 (`features/design/{interactionItems,interactionRows,useInteractionList,useInteractionPlay}.ts`): every screen
-of the design, the one on view (or of the picked row) open, with up to three folds. **Inside** is a press that
+that has an interaction, the one on view (or of the picked row) open, with up to three folds. **Inside** is a press that
 stays on the screen, named by the press in words; **Exits** goes to another screen ("To Task detail", or
 "Back" for a `back` rule); **Enters** is another screen's exit that arrives here ("From Task detail"). A fold
-with nothing is not listed, and two rows of a fold with one name also say their press. The list is made of
+with nothing is not listed, and two rows of a fold with one name also say their press, which is cut before the name is. The list is made of
 what [the installation found](designs.md#approving-interactions) a control for.
 
 - A row has its mark (approved, "changed", open comments with their number, else not decided) and "tried" once
   it was played in this Play. The comments of an interaction are those made on a move of it.
 - The section's count and the foot count each interaction once ("10 interactions", then "2 / 10" with one
   picked); the arrows, `j` and `k` step through them, and the search and filter work on the list.
-- Picking an Inside or Exits row goes to the state the interaction starts in and rings its control, which is
+- Picking an Inside or Exits row goes to a state the interaction starts in, one drawn for the actor viewed as
+  and the screen's default state first, and rings its control, which is
   not pressed for the person. Picking an Enters row, or what happens by itself, is played. The row of what was
   really pressed becomes the picked one.
 - Just after a press left a screen, the caption reads "Inbox → Task detail · <theme> · <size>" and Back reads
   "Back to Inbox".
 - Approve approves the picked interaction and goes on to the next that waits; its open comments are asked
-  about first. With nothing picked it is off: "Pick an interaction to approve." The Motion tab starts empty
-  for each pick, and lists the move once it is made.
+  about first. With nothing picked it is off: "Pick an interaction to approve."
+- Until the picked interaction is made, the Motion tab shows its move as the rules give it: From, To and
+  Duration, with nothing to replay. It keeps that card, with "Nothing moves on the page.", when the move moved
+  nothing.
 
 In a flow the Screens list is of states again, and the flow's steps are what is done ("Choose the task"), each
 marked as its interaction is. Approve is for the interaction of the step just made or about to be made.

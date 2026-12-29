@@ -16,9 +16,10 @@ import { screenSubject, shownId } from './inspectSubject.js';
 import type { Inspecting } from './useInspect.js';
 import { movedFrom } from './movesInto.js';
 import { MotionPanel } from './MotionPanel.js';
+import { aheadSaid } from './moveAhead.js';
 import { inspectRows, type Named } from './motionRows.js';
 import { partName } from './partName.js';
-import type { Motion } from './useMotion.js';
+import type { MotionHere } from './motionHere.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
@@ -104,7 +105,7 @@ type PanelsProps = {
   /** Play's approval, on the screen's own stage. */
   playing?: InteractionApproval | undefined;
   /** The motion tools, on the screen's own stage. */
-  motion?: Motion | undefined;
+  motion?: MotionHere | undefined;
   /** The head of the comments panel: Comments and Findings. */
   tabs: ReactNode;
   /** The Changes tab, while comparing and it is the one on view. */
@@ -128,6 +129,13 @@ function Inspected(props: PanelsProps & { named: Named }) {
   );
 }
 
+/** Play's Motion tab. */
+function Moving(props: PanelsProps & { motion: MotionHere; named: Named }) {
+  const { workspace, view, reviewing, motion, named, tabs } = props;
+  const ahead = motion.ahead && aheadSaid(workspace.design, view.look.skin.id, motion.ahead);
+  return <MotionPanel {...{ motion, named, ahead, tabs }} onHide={() => reviewing.setPanel('none')} />;
+}
+
 export function DesignPanels(props: PanelsProps) {
   const { workspace, view, screen, reviewing, scoped, checked, elements, inspect, motion } = props;
   const { whole, approval } = scoped;
@@ -138,9 +146,7 @@ export function DesignPanels(props: PanelsProps) {
   return (
     <ApprovingContext.Provider value={footOf({ run: view.run, playing: props.playing }, scoped, workspace, reviewing)}>
       {panel === 'inspect' && <Inspected {...props} named={named} />}
-      {panel === 'motion' && motion && (
-        <MotionPanel motion={motion} named={named} tabs={props.tabs} onHide={() => reviewing.setPanel('none')} />
-      )}
+      {panel === 'motion' && motion && <Moving {...props} motion={motion} named={named} />}
       {panel === 'comments' && (
         <DesignComments {...{ workspace, reviewing, whole }} tabs={props.tabs} scope={scoped.tabs} />
       )}

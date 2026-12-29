@@ -273,20 +273,21 @@ function flowsFound(read: Read, { flows, actors }: { flows: Flow[]; actors: Acto
 
 /** As many interactions as the answer lists. */
 const INTERACTIONS = 5000;
+const STATES = 500;
 
-/** The interactions a person can make, and those that happen by themselves, each with the state it
-    starts in: the screen's first, else the first that draws its control. */
+/** The interactions a person can make, and those that happen by themselves, each with the states it
+    can start in: those that draw its control, the screen's first before the others. */
 function made(read: Read): Ways['interactions'] {
-  const found = new Map<string, string>();
+  const found = new Map<string, Set<string>>();
   for (const [screen, { states, first }] of read.model.screens)
     for (const state of [first, ...states]) {
       const spot = { screen, state };
       for (const [press, rule] of rulesIn(read.model, spot)) {
         const name = rule && (rule.by || draws(read, spot, press)) && interactionAt(read.model, spot, press);
-        if (name && !found.has(name)) found.set(name, state);
+        if (name) found.set(name, (found.get(name) ?? new Set()).add(state));
       }
     }
-  return [...found].slice(0, INTERACTIONS).map(([name, state]) => ({ name, state }));
+  return [...found].slice(0, INTERACTIONS).map(([name, states]) => ({ name, states: [...states].slice(0, STATES) }));
 }
 
 /** What can and cannot be walked in a version's files; it pauses after each state. */

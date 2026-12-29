@@ -64,7 +64,8 @@ export function StateRow({ state }: { state: TreeState }) {
         {...(state.hint && tip(state.hint))}
       >
         <Mark mark={state.mark ?? 'none'} said={state.unsaid || state.note?.startsWith(state.mark ?? 'none')} />
-        <Name>{state.title}</Name>
+        {/* A row with its own label has the name in it, so the name has none. */}
+        {state.hint ? <span className="dz-stname">{state.title}</span> : <Name>{state.title}</Name>}
         {state.note && <span className="dz-fails">{state.note}</span>}
         {state.by && <span className="st-by">{state.by}</span>}
         <Count n={state.count} />

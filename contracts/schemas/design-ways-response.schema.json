@@ -49,14 +49,19 @@
     "interactions": {
       "type": "array",
       "maxItems": 5000,
-      "description": "The interactions a person can make: those whose control a state draws, and those that happen by themselves, each with the first state of its screen it starts in.",
+      "description": "The interactions a person can make: those whose control a state draws, and those that happen by themselves, each with the states of its screen it can start in, the first of the screen before the others.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "state"],
+        "required": ["name", "states"],
         "properties": {
           "name": { "type": "string", "maxLength": 122 },
-          "state": { "type": "string", "maxLength": 40 }
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": { "type": "string", "maxLength": 40 }
+          }
         }
       }
     },

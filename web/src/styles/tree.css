@@ -354,6 +354,13 @@
 .st-tree .dz-fails + .st-by {
   margin-left: calc(-1 * var(--space-4));
 }
+/* Two exits that read the same: the press's name gives way, never where it goes. */
+.st-tree .st-kind .dz-stname:has(~ .st-by) {
+  flex-shrink: 0;
+}
+.st-tree .st-kind .st-by {
+  flex-shrink: 1;
+}
 .st-count {
   flex: none;
   min-width: 18px;

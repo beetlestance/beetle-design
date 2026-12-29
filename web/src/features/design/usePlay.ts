@@ -4,7 +4,7 @@
    and full screen. */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { insteadOf, interactionAt, resolve } from '@beetle-design/contracts/interactions';
+import { interactionAt, resolve } from '@beetle-design/contracts/interactions';
 import { isMotionName } from '@beetle-design/contracts/links';
 import { viewing } from './actors.js';
 import { sameSpot, type Move, type Spot } from './moves.js';
@@ -118,7 +118,7 @@ const goWith = (going: Going) => (press: string) => {
   if (!found || !place) return void guide.nowhere();
   const motion = found.move ?? playing.design.file.move;
   const made = interactionAt(view.model, playing.here, press);
-  if (made !== undefined) picks.made(made);
+  if (made !== undefined) picks.made(made, { from: playing.here, to: found.to, motion });
   next.current = motion;
   hold(moveOf(playing.here, found.to, motion));
   if (found.back) back();
@@ -145,13 +145,16 @@ function listPicks({ playing, view, came, hold, picks, push }: Moving, navigate:
   const { design, here, path } = playing;
   return {
     /** The control is pointed at, not pressed; an arrival, and what nobody presses, is played. */
-    pickRow: ({ name, screen, start, press, by }: Item, side: 'out' | 'in') => {
-      const spot = insteadOf(view.model, view.actor, { screen, state: start });
+    pickRow: ({ name, screen, starts, press, by }: Item, side: 'out' | 'in') => {
+      const spot = view.startsAt(screen, starts);
       const place = placeAt(design, spot);
       if (!place) return;
       hold(undefined);
       const auto = side === 'in' || by !== undefined;
-      picks.aimAt({ name, side, press, auto, at: `${spot.screen}.${spot.state}` });
+      const found = resolve(view.model, { ...spot, press, actor: view.actor });
+      const to = found.ok && !found.back ? found.to : undefined;
+      const motion = (found.ok ? found.rule.move : undefined) ?? design.file.move;
+      picks.aimAt({ name, side, press, auto, at: `${spot.screen}.${spot.state}` }, { from: spot, to, motion });
       // The same entry: Back goes to what was there before the pick.
       if (!sameSpot(here, spot)) void navigate(path(place), { replace: true, state: came });
     },
@@ -222,6 +225,7 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
     picked: picks.picked,
     tried: picks.tried,
     turn: picks.turn,
+    ahead: picks.ahead,
     ...listPicks({ playing, view, came, hold, picks, push }, navigate),
     go,
     /** What the next page arrives with, once. */

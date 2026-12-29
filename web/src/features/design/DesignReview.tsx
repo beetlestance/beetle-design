@@ -219,7 +219,7 @@ function Screen({ workspace, screen }: ScreenProps) {
   const scoped = useScoped(workspace, { screen, look }, reviewing);
   const inspect = useModes(view, `${screen.id}/${state.id}`);
   const playing = run && !reviewing.composing;
-  const shownAt = { screen: screen.id, state: state.id, run: playing, turn: view.play.turn };
+  const shownAt = { screen: screen.id, state: state.id, run: playing, turn: view.play.turn, ahead: view.play.ahead };
   const motion = useMotionHere(workspace.design, shownAt, inspect);
   // In Play an interaction is approved, not the state on view.
   const interaction = useInteractionApproval(workspace, view.play, reviewing.people);

@@ -10,8 +10,8 @@ type Stand = DesignReviewResponse['interactions'][number];
 type Comment = DesignReviewResponse['comments'][number];
 
 export interface Item extends Interaction {
-  /** The state of its screen it starts in. */
-  start: string;
+  /** The states of its screen it can start in, the default one first. */
+  starts: string[];
   /** The comments made on a move of it that are not fixed. */
   open: number;
   /** One of them is fixed and waits to be checked. */
@@ -58,7 +58,7 @@ export function itemsOf(
   const all = interactionsOfDesign(design);
   const stands = new Map((review?.interactions ?? []).map((s) => [s.name, s]));
   const said = moved(review?.comments ?? []);
-  return listed.flatMap(({ name, state }) => {
+  return listed.flatMap(({ name, states }) => {
     const found = all.get(name);
     if (!found) return [];
     const comments = (said.get(pairOf(found.screen, found.to)) ?? []).filter((c) => isOf(found, c));
@@ -66,7 +66,7 @@ export function itemsOf(
     const changed = stand?.changed === true;
     return {
       ...found,
-      start: state,
+      starts: states,
       open: comments.filter(isUnfixed).length,
       fixed: comments.some((c) => c.status === 'fixed'),
       approval: stand?.approval,

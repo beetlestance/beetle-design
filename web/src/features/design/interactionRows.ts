@@ -59,6 +59,7 @@ function rowsOf(entries: Entry[], titles: ReadonlyMap<string, string>, asked: Ro
   return named.map(([[kind, item], title]) => {
     const side = kind === 'Enters' ? 'in' : 'out';
     const shown = shownOf(item, asked.tried.has(item.name));
+    const by = (times.get(`${kind} ${title}`) ?? 0) > 1 && kind !== 'Inside' ? titleOf(item.press) : undefined;
     return {
       key: `${side}:${item.name}`,
       as: item.name,
@@ -67,7 +68,8 @@ function rowsOf(entries: Entry[], titles: ReadonlyMap<string, string>, asked: Ro
       current: asked.picked?.name === item.name && asked.picked.side === side,
       ...shown,
       count: item.open,
-      ...((times.get(`${kind} ${title}`) ?? 0) > 1 && kind !== 'Inside' && { by: titleOf(item.press) }),
+      // The press's name is cut before the title; the row's label has both.
+      ...(by !== undefined && { by, hint: `${title} · ${by}` }),
       onPick: () => asked.onRow(item, side),
     };
   });
@@ -84,7 +86,9 @@ export function interactionRows(asked: RowsAsked): TreeScreen[] {
   const titles = new Map(asked.design.screens.map((s) => [s.id, s.title]));
   const under = byScreen(asked.items);
   const open = branchOf(asked);
-  return asked.design.screens.map((screen) => {
+  // While the list is still read every screen stands; then only those that have one.
+  const listed = asked.items.length > 0 ? asked.design.screens.filter((s) => under.has(s.id)) : asked.design.screens;
+  return listed.map((screen) => {
     const entries = under.get(screen.id) ?? [];
     return {
       id: screen.id,

@@ -100,14 +100,24 @@ function Line({ line }: { line: MotionLine }) {
   );
 }
 
-function Part({ row, open, onPick }: { row: MotionRow; open: boolean; onPick: () => void }) {
+/** Without `onPick` the row is only read. */
+function Part({ row, open, onPick }: { row: MotionRow; open: boolean; onPick?: () => void }) {
+  const head = (
+    <>
+      {onPick && <Icon name={open ? 'down' : 'next'} />}
+      <span className="motion-name">{row.name}</span>
+      <span className="motion-what motion-short">{row.what}</span>
+    </>
+  );
   return (
     <li className="motion-part" data-chosen={open}>
-      <button type="button" className="motion-pick" aria-expanded={open} onClick={onPick}>
-        <Icon name={open ? 'down' : 'next'} />
-        <span className="motion-name">{row.name}</span>
-        <span className="motion-what motion-short">{row.what}</span>
-      </button>
+      {onPick ? (
+        <button type="button" className="motion-pick" aria-expanded={open} onClick={onPick}>
+          {head}
+        </button>
+      ) : (
+        <p className="motion-pick">{head}</p>
+      )}
       {open && row.lines.length > 0 && (
         <ul className="motion-values">
           {row.lines.map((line) => (
@@ -116,6 +126,15 @@ function Part({ row, open, onPick }: { row: MotionRow; open: boolean; onPick: ()
         </ul>
       )}
     </li>
+  );
+}
+
+/** A move as the rules give it, with nothing to play. */
+export function MoveCard({ row }: { row: MotionRow }) {
+  return (
+    <ul className="motion-parts">
+      <Part row={row} open />
+    </ul>
   );
 }
 
