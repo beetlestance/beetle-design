@@ -82,17 +82,61 @@ function back(cell: HTMLElement, el: HTMLElement) {
   cell.style.background = `linear-gradient(${ink}, ${ink}) ${where}`;
 }
 
-export function showCells(root: ParentNode) {
-  // A cell is a column, where a `flex` written for a row (`flex: 1`) would flatten the drawing.
-  for (const el of root.querySelectorAll<HTMLElement>('[data-bd-held] > :first-child')) set(el, { flex: 'none' });
-  for (const cell of root.querySelectorAll('[data-bd-cell]')) {
+const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon,text,image,use';
+
+const boxed = (el: Element) => {
+  const { width, height } = el.getBoundingClientRect();
+  return width > 0 || height > 0;
+};
+
+/** An svg that has its size and nothing in it that shows: every shape is left out or hidden. */
+const hollow = (el: Element) => el instanceof SVGSVGElement && ![...el.querySelectorAll(SHAPES)].some(boxed);
+
+/** A picture at the size it is written with, which it has before it is read: the drawing is then
+    measured the same whenever that is. */
+function written(image: HTMLImageElement) {
+  const [width, height] = [image.getAttribute('width'), image.getAttribute('height')];
+  if (width && height) set(image, { width: `${width}px`, height: `${height}px` });
+}
+
+/** An artwork's cell (`data-bd-cell="art"`). Its pictures are fetched though they are written
+    `loading="lazy"`. One that shows nothing takes no room, which the viewer reads as drawing
+    nothing. A drawing that takes its size from its place (no width of its own, or a picture with
+    none written) gets the cell's. */
+function artwork(cell: HTMLElement, el: Element) {
+  const images = [...cell.querySelectorAll('img')];
+  for (const image of images) image.loading = 'eager';
+  if (hollow(el)) (el as SVGSVGElement).style.setProperty('display', 'none', 'important');
+  if (!(el instanceof HTMLElement)) return;
+  // Without a box of its own it could be neither measured nor pinned; it then stands at the size
+  // its pictures are written with.
+  if (getComputedStyle(el).display === 'contents') {
+    set(el, { display: 'block' });
+    images.forEach(written);
+  }
+  if (el.offsetWidth > 0 && images.every((image) => image.hasAttribute('width'))) return;
+  set(cell, { display: 'block', width: '100%', height: '100%' });
+  set(el, { width: '100%' });
+}
+
+/** Each drawing shown in its cell, where it stands. */
+function openCells(root: ParentNode) {
+  for (const cell of root.querySelectorAll<HTMLElement>('[data-bd-cell]')) {
     const el = cell.firstElementChild;
+    // Before anything is opened: what takes its width from the cell then draws as it is.
+    if (el && cell.dataset.bdCell === 'art') artwork(cell, el);
     if (!(el instanceof HTMLElement)) continue;
     open(el);
     if (AWAY.has(getComputedStyle(el).position)) settle(el);
     for (const inner of el.querySelectorAll<HTMLElement>('*'))
       if (getComputedStyle(inner).position === 'fixed') settle(inner);
   }
+}
+
+export function showCells(root: ParentNode) {
+  // A cell is a column, where a `flex` written for a row (`flex: 1`) would flatten the drawing.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-bd-held] > :first-child')) set(el, { flex: 'none' });
+  openCells(root);
   // Once each drawing is where it stays.
   for (const cell of root.querySelectorAll<HTMLElement>('[data-bd-held]'))
     if (cell.firstElementChild instanceof HTMLElement) back(cell, cell.firstElementChild);

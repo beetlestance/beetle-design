@@ -379,6 +379,8 @@ export function listen(page?: CheckPage, target = window.location.origin, cache?
   window.addEventListener('resize', () => checking ?? refreshConditions());
   document.addEventListener('scroll', moved, true);
   document.addEventListener('transitionend', moved);
+  // A picture has no size until it is read, and its event does not bubble.
+  document.addEventListener('load', moved, true);
   document.addEventListener('click', onClick);
   document.addEventListener('auxclick', (event) => event.preventDefault());
   document.addEventListener('submit', (event) => event.preventDefault());

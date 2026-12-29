@@ -9,8 +9,11 @@ import type { Design } from '../model.js';
 export type PageId = StylePage | 'icons' | 'artwork';
 
 export interface Item {
-  /** As the design names it: a token, a motion, an icon's kind or a component. */
+  /** As the design names it: a token, a motion, an icon's kind or a component; a drawing of one of
+      a component's kinds is "component · kind". */
   name: string;
+  /** An artwork's component and, where it has kinds, which this drawing is. */
+  drawing?: { component: string; kind?: string };
   /** What is held against the version before. */
   said: string;
   /** A token's value in the theme asked for. */
@@ -72,11 +75,34 @@ function isArtwork(source: string): boolean {
   return marked.some((el) => el?.getAttribute('data-piece') === 'artwork');
 }
 
+/** What one kind's drawing is made of: the file without the elements of other kinds. */
+function saidOfKind(source: string, kind: string): string {
+  const own = parseComponent(source).cloneNode(true) as HTMLElement;
+  const content = own.querySelector('template')?.content;
+  for (const el of content?.querySelectorAll('[data-kind]') ?? [])
+    if (!el.getAttribute('data-kind')?.split(/\s+/).includes(kind)) el.remove();
+  return own.innerHTML.replace(/\s+/g, ' ').replace(/> </g, '><');
+}
+
+/** A drawing for each kind of an artwork, read as the icons' are; one for a file without kinds. */
+function artworkItems(design: Design, component: string): Item[] {
+  const source = design.components[component] as string;
+  const kinds = iconKinds(source, kindsNamed(source));
+  if (kinds.length === 0) return [{ name: component, drawing: { component }, said: source }];
+  return kinds.map((kind) => ({
+    name: `${component} · ${kind}`,
+    drawing: { component, kind },
+    said: saidOfKind(source, kind),
+  }));
+}
+
 const sorted = new WeakMap<Design, { artwork: string[]; icons: string[] }>();
 
 function piecesOf(design: Design) {
   const found = sorted.get(design) ?? {
-    artwork: Object.keys(design.components).filter((name) => isArtwork(design.components[name] as string)),
+    artwork: Object.keys(design.components)
+      .filter((name) => isArtwork(design.components[name] as string))
+      .sort(),
     icons: iconKinds(iconSource(design), kindsNamed(iconSource(design))),
   };
   sorted.set(design, found);
@@ -176,7 +202,7 @@ function read(design: Design, skin: string): Page[] {
   items.set('icons', iconItems(design, icons));
   items.set(
     'artwork',
-    artwork.map((name) => ({ name, said: design.components[name] as string })),
+    artwork.flatMap((name) => artworkItems(design, name)),
   );
   return PAGES.flatMap(([id, title, one]) => {
     const held = items.get(id) ?? [];

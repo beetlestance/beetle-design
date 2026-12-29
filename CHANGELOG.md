@@ -11,6 +11,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The app takes its design's current tokens, and its buttons, fields, cards, dialogs, menus and chips use the
   tokens of those parts. It looks as before, except that "Ambiguous" in Compare and the Matrix is now blue, the
   design's colour for it, not violet.
+- Stylesheet → Artwork shows every drawing: a file with kinds has one cell for each, a drawing that takes its
+  size from its place gets the cell's, lazy pictures are fetched, and an empty drawing is said to draw nothing.
 
 ## 0.97.0
 

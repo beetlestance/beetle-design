@@ -1611,10 +1611,16 @@ theme and how often the design reads it with `var()`; a dot marks what changed. 
 run from small to large, the rest as the file has them. **Play** runs a motion on a sample: keyframes
 with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
 on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
-of every drawing, one larger than its cell scaled down, what the design's styles hide outside its
-place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a drawing
-with a `viewBox` and no width taken from that, and one that still takes no room said to draw nothing;
-each is laid out and painted only when near the view (`content-visibility`). There is nothing to edit
+of every drawing, one for each kind of a file that has kinds, under the file's and the kind's name,
+and the page counts drawings. One larger than its cell is scaled down, what the design's styles hide
+outside its place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a
+drawing with a `viewBox` and no width taken from that. One that takes its size from its place (no
+width of its own, or a picture with none written) gets the cell's. A kind that says words or takes an
+attribute from content reads what its first use reads (`artContent.ts`). Pictures are fetched even
+when written `loading="lazy"`, and the drawing is measured again once they are read. One that takes no
+room, or is an `svg` with nothing shown in it, is said to draw nothing; each is laid out and painted
+only when near the view (`content-visibility`). Changed marks a drawing whose file, without the
+elements of its other kinds, differs. There is nothing to edit
 on these pages, and no Play. A link to an icon's or an artwork's component, or to a comment on one,
 opens its page. The page's **Approve** stands at the foot of the comments panel (`partApproval.tsx`,
 also `a`; [designs](designs.md#approving-components-and-pages)).
@@ -1631,7 +1637,7 @@ and, on Icons and Artwork, on the elements of their drawings. A token says its n
 often it is used, and a motion its name and `animation` value, from the design's files: the cards
 drawn around them are the viewer's own and are not measured, but for the size shown. An element of a
 drawing says what a screen's part does. An icon says the screens that use that kind, an artwork
-those that use it. A motion does not play while inspecting. **Comment on this** comments as a press
+those that use it, or that kind of it. A motion does not play while inspecting. **Comment on this** comments as a press
 on that place does.
 
 The screens list may have named groups ([designs](designs.md#groups-of-screens),
