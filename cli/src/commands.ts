@@ -139,6 +139,14 @@ export const commands: readonly Command[] = [
     about: 'What a version changed',
   },
   {
+    words: 'design ways',
+    operation: 'readDesignWays',
+    args: ['version'],
+    defaults: version,
+    query: ['direction'],
+    about: 'Whether a version’s presses, interactions, states and flows hold together',
+  },
+  {
     words: 'design edit',
     operation: 'editDesign',
     body: designOperationsRequestSchema,
