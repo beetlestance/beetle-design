@@ -1,0 +1,7 @@
+{
+  "on": {
+    "open-inbox": { "target": "inbox.default" },
+    "open-settings": { "target": "settings.default" },
+    "open-task": { "target": "task-detail.default", "move": "screen-in" }
+  }
+}

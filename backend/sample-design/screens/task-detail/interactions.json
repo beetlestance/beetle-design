@@ -1,0 +1,4 @@
+{
+  "on": { "go-back": { "target": "back", "move": "screen-back" } },
+  "states": { "comment-open": { "on": { "save-comment": { "target": "default" } } } }
+}

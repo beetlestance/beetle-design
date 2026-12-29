@@ -1,20 +1,16 @@
-<bd-use layout="app" data-id="a1">
-  <bd-slot name="nav">
-    <bd-use name="nav" data="nav" active="inbox" data-id="c08"></bd-use>
-  </bd-slot>
-  <bd-slot name="main">
-    <main class="stack gap-4" data-id="m1">
-      <a class="mute" href="#" data-id="d1" data-go="back" data-move="screen-back" data-k="detail.back"></a>
-      <h1 data-id="d2" data-k="detail.title"></h1>
-      <div class="row gap-2" data-id="d3">
-        <span class="chip" data-id="d4" data-k="detail.due"></span>
-      </div>
-      <p class="card pad" data-id="d5" data-k="detail.notes"></p>
-      <div class="row gap-2" data-id="d7">
-        <bd-use name="button" data="detail.done" kind="primary" data-id="d8"></bd-use>
-        <bd-use name="button" data="detail.comment" to="task-detail.comment-open" data-id="d9"></bd-use>
-      </div>
-      <bd-part name="comment"></bd-part>
-    </main>
-  </bd-slot>
-</bd-use>
+<ui-app data-id="a1">
+  <ui-nav data="nav" active="inbox" data-id="c08" slot="nav"></ui-nav>
+  <main class="stack gap-4" data-id="m1" slot="main">
+    <a class="mute" href="#" data-id="d1" data-press="go-back" data-text="detail.back"></a>
+    <h1 data-id="d2" data-text="detail.title"></h1>
+    <div class="row gap-2" data-id="d3">
+      <span class="chip" data-id="d4" data-text="detail.due"></span>
+    </div>
+    <p class="card pad" data-id="d5" data-text="detail.notes"></p>
+    <div class="row gap-2" data-id="d7">
+      <ui-button data="detail.done" kind="primary" data-id="d8"></ui-button>
+      <ui-button data="detail.comment" press="add-comment" data-id="d9"></ui-button>
+    </div>
+    <slot name="comment"></slot>
+  </main>
+</ui-app>

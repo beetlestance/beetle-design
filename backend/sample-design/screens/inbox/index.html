@@ -1,24 +1,20 @@
-<bd-use layout="app" data-id="a1">
-  <bd-slot name="nav">
-    <bd-use name="nav" data="nav" active="inbox" data-id="000"></bd-use>
-  </bd-slot>
-  <bd-slot name="main">
-    <main class="stack gap-4" data-id="m1">
-      <header class="row between" data-id="h1">
-        <h1 class="row gap-3" data-id="h2">
-          <span data-id="ebb" data-k="inbox.title"></span>
-          <span class="mute" data-id="h3" data-k="inbox.count"></span>
-        </h1>
-        <div class="row gap-2" data-id="h4">
-          <bd-use name="button" data="inbox.more" opens="mn" data-id="mb"></bd-use>
-          <bd-use name="button" data="inbox.new" kind="primary" data-id="nb"></bd-use>
-        </div>
-      </header>
-      <bd-use name="menu" data="inbox.menu" data-id="mnu"></bd-use>
-      <ul class="card list pad-rows divided" data-id="7f2" data-each="tasks">
-        <bd-use name="task-row" data-id="4a0"></bd-use>
-      </ul>
-      <p class="card pad-wide mute" data-id="e1" data-when="empty:tasks" data-k="inbox.empty"></p>
-    </main>
-  </bd-slot>
-</bd-use>
+<ui-app data-id="a1">
+  <ui-nav data="nav" active="inbox" data-id="000" slot="nav"></ui-nav>
+  <main class="stack gap-4" data-id="m1" slot="main">
+    <header class="row between" data-id="h1">
+      <h1 class="row gap-3" data-id="h2">
+        <span data-id="ebb" data-text="inbox.title"></span>
+        <span class="mute" data-id="h3" data-text="inbox.count"></span>
+      </h1>
+      <div class="row gap-2" data-id="h4">
+        <ui-button data="inbox.more" press="task-menu" data-id="mb"></ui-button>
+        <ui-button data="inbox.new" kind="primary" data-id="nb"></ui-button>
+      </div>
+    </header>
+    <ui-menu data="inbox.menu" data-id="mnu"></ui-menu>
+    <ul class="card list pad-rows divided" data-id="7f2" data-each="tasks">
+      <ui-task-row data-id="4a0"></ui-task-row>
+    </ul>
+    <p class="card pad-wide mute" data-id="e1" data-when="empty:tasks" data-text="inbox.empty"></p>
+  </main>
+</ui-app>
