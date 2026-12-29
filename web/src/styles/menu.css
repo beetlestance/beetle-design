@@ -1,4 +1,4 @@
-/* The one menu (components/Menu.tsx): a card, its heading, rows and lines. It is in the browser's
+/* The one menu (components/Menu.tsx): a card, its rows, sections and lines. It is in the browser's
    top layer; menuPlace.ts puts it where it goes. */
 .menu {
   position: fixed;
@@ -39,7 +39,7 @@
   font-weight: var(--weight-strong);
   white-space: normal;
 }
-/* A second heading (Break UI, in Content) stands clear of the rows above it. */
+/* A section's heading (Break UI, in Content) stands clear of the rows above it. */
 .menu .menu-head[role='separator'] {
   margin-top: var(--space-12);
 }

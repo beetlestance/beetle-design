@@ -43,7 +43,7 @@ export function FilterButton(props: LineProps) {
     <MenuButton
       className={filtered ? 'st-filter is-on' : 'st-filter'}
       aria-label={`Filter ${of}: ${CHOICE_NAMES[choice]}`}
-      menu={{ heading: 'Show', entries, place: 'side' }}
+      menu={{ label: 'Show', entries, place: 'side' }}
     >
       <Icon name="filter" />
     </MenuButton>

@@ -39,7 +39,7 @@ export function AgainstPick({ workspace, against }: { workspace: Workspace; agai
           className="dz-pick"
           aria-label={`vs ${label}: comparing, change or stop`}
           hover="Compare with: change or stop comparing"
-          menu={{ heading: 'Compare with', entries }}
+          menu={{ label: 'Compare with', entries }}
         >
           {label}
           <Icon name="down" />

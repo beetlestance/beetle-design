@@ -15,10 +15,8 @@ export type { MenuEntry, MenuRow } from './MenuRows.js';
 let closeOpen: (() => void) | undefined;
 
 export interface MenuSpec {
-  /** The grey heading: what the menu lists. */
-  heading: string;
-  /** The menu's accessible name, where it is not the heading. */
-  label?: string | undefined;
+  /** The menu's accessible name: a menu shows no title of its own. */
+  label: string;
   entries: MenuEntry[];
   /** Above the rows. */
   top?: ReactNode;
@@ -94,7 +92,6 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
         <MenuCard
           id={id}
           cardRef={card}
-          heading={menu.heading}
           label={menu.label}
           entries={menu.entries}
           top={menu.top}

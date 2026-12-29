@@ -24,6 +24,8 @@ import { findingLink } from './breakUi/link.js';
 import { useBreakLook, type BreakLook } from './breakUi/useBreakLook.js';
 import { pageOf } from './breaking/store.js';
 import { useInspect, type Inspecting } from './useInspect.js';
+import { useMotionHere } from './motionHere.js';
+import type { Motion } from './useMotion.js';
 import type { Finding } from './breaking/findings.js';
 import { carried, screenPath, showsVariants, useQueryChange } from './view.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
@@ -73,6 +75,7 @@ function Stage(props: {
   onScale: (percent: number) => void;
   onElements: (anchors: Anchor[]) => void;
   inspect: Inspecting;
+  motion: Motion;
 }) {
   const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements, inspect } = props;
   const { full } = view.play;
@@ -112,16 +115,23 @@ function Stage(props: {
         onSelect={select}
         onElements={reviewing.writing.draft ? onElements : undefined}
         inspect={inspect.on ? inspect : undefined}
+        motion={props.motion.link}
       />
     </main>
   );
 }
 
-function useCommentKeys(reviewing: Reviewing, approve: () => void) {
+function useCommentKeys(reviewing: Reviewing, approve: () => void, motion: Motion) {
+  // Over the Motion tab a panel's key opens that panel; it does not close it.
+  const show = (panel: 'comments' | 'checks') => {
+    if (motion.mode !== 'play' || !motion.tab || reviewing.panel === 'none') return reviewing.toggle(panel);
+    motion.setTab(false);
+    reviewing.setPanel(panel);
+  };
   // In full screen nothing of the panel is there to show what a key did.
   const keys = {
-    t: () => reviewing.toggle('comments'),
-    h: () => reviewing.toggle('checks'),
+    t: () => show('comments'),
+    h: () => show('checks'),
     c: reviewing.newComment,
     a: approve,
   };
@@ -138,7 +148,8 @@ function useModes(view: ReviewView, place: string) {
 function useList(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView) {
   const { index: at, total, previous, next, step: onStep, state, pick } = view;
   const steps = { at, total, previous, next, onStep };
-  const list = useDesignList({ workspace, screen: screen.id, current: state.id, onPick: pick, steps });
+  const playing = view.run ? view.play : undefined;
+  const list = useDesignList({ workspace, screen: screen.id, current: state.id, onPick: pick, steps, playing });
   useReviewKeys({ j: () => list.steps?.onStep(1), k: () => list.steps?.onStep(-1) });
   return list;
 }
@@ -160,7 +171,13 @@ type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs' | 'view'> & {
 
 /** Around the stage: the list at the left, the panels at the right and the bar. */
 function Around(props: AroundProps) {
-  const { workspace, view, screen, reviewing, chrome, list, zoom, percent } = props;
+  const { workspace, view, screen, reviewing, chrome, list, zoom, percent, motion } = props;
+  const playing = motion?.mode === 'play';
+  const under = reviewing.panel === 'checks' ? 'findings' : 'comments';
+  const onTab = (tab: string) => {
+    motion?.setTab(false);
+    reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments');
+  };
   return (
     <>
       {chrome.shown && (
@@ -175,10 +192,11 @@ function Around(props: AroundProps) {
         {...props}
         tabs={
           <PanelTabs
-            tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
+            tab={playing && motion.tab ? 'motion' : under}
+            motion={playing ? { count: motion.parts.length, onPick: () => motion.setTab(true) } : undefined}
             comments={props.counts.comments}
             findings={props.counts.tab}
-            onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
+            onTab={onTab}
           />
         }
       />
@@ -199,8 +217,11 @@ function Screen({ workspace, screen }: ScreenProps) {
   const at = { screen, state, run, inspect: inspecting, look, play: view.play };
   const reviewing = useReviewing(workspace, at);
   const scoped = useScoped(workspace, { screen, look }, reviewing);
-  useCommentKeys(reviewing, scoped.approve);
   const inspect = useModes(view, `${screen.id}/${state.id}`);
+  const playing = run && !reviewing.composing;
+  const motion = useMotionHere(workspace.design, { screen: screen.id, state: state.id, run: playing }, inspect);
+  // Play takes no decision.
+  useCommentKeys(reviewing, run ? () => undefined : scoped.approve, motion);
   // Break UI's findings are listed for the whole screen, so they are marked beside that list alone.
   const listed = reviewing.panel === 'checks' && scoped.whole !== undefined;
   const marked = (listed || reviewing.panel === 'none') && !run && !inspecting;
@@ -218,7 +239,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     state,
     profile: look.profile.id,
     skin: look.skin.id,
-    run: run && !reviewing.composing,
+    run: playing,
     inspect: inspecting,
     pin: reviewing.pin,
     fixture: breaks.fixture,
@@ -245,12 +266,13 @@ function Screen({ workspace, screen }: ScreenProps) {
         onScale={setPercent}
         onElements={setElements}
         inspect={inspect}
+        motion={motion}
       />
       {full ? (
         <FullPill play={view.play} />
       ) : (
         <Around
-          {...{ workspace, view, screen, checked, breaks, reviewing, scoped, elements, inspect }}
+          {...{ workspace, view, screen, checked, breaks, reviewing, scoped, elements, inspect, motion }}
           {...{ zoom, percent, chrome, list, counts }}
         />
       )}

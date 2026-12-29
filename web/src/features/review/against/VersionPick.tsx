@@ -63,7 +63,7 @@ export function VersionPick(props: { against: Against; side: DesignSide; inPath?
         className="dz-pick"
         aria-label={inPath ? `vs ${label}: compare with design version` : `Design version ${label}`}
         hover={noteOf(against)}
-        menu={{ heading: 'Compare with design version', entries }}
+        menu={{ label: 'Compare with design version', entries }}
       >
         {!inPath && <span className="dz-dot" aria-hidden="true" />}
         {label}

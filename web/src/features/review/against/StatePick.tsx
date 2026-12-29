@@ -24,11 +24,7 @@ export function StatePick(props: {
   }));
   return (
     <span className="dz-pickwrap sd-pair">
-      <MenuButton
-        className="dz-pick"
-        aria-label={`Design state: ${label}`}
-        menu={{ heading: 'Go to a state', entries }}
-      >
+      <MenuButton className="dz-pick" aria-label={`Design state: ${label}`} menu={{ label: 'Go to a state', entries }}>
         <span>{label}</span>
         <Icon name="down" />
       </MenuButton>

@@ -8,6 +8,7 @@ import type { PartsFromFrame } from '../../../frame/parts-protocol.js';
 import type { PlayToFrame } from '../../../frame/play-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
+import { isMotion, motionDrawn, useMotionWires, type MotionCommand } from './motionLink.js';
 import { acted } from './quiet.js';
 import { sameDrawing, sharing } from './sharing.js';
 import type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
@@ -52,7 +53,7 @@ interface Links {
     (changed/eyes.ts); a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained' | 'seen' | 'focused';
 type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' }>;
-type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | OfChecks }>;
+type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | 'motion' | 'motion-at' | OfChecks }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
 
 /** What Inspect is told. */
@@ -93,6 +94,7 @@ function answered(message: Answer, links: Links) {
     to.current.onResult?.(message);
     reveal();
     measure();
+    motionDrawn(to.current.motion);
   } else if (message.type === 'opened') {
     state.open = message.id;
     to.current.onOpened?.(message.id);
@@ -137,7 +139,9 @@ function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) 
     send();
   } else if (isByHand(message)) handled(message, links, frame);
   else if (message.type === 'unshared') loads.again(message.key);
-  else if (isAnswer(message) && message.key === state.key) answered(message, links);
+  else if (isMotion(message)) {
+    if (message.key === state.key) links.to.current.motion?.heard(message);
+  } else if (isAnswer(message) && message.key === state.key) answered(message, links);
 }
 
 /** Posts to the frame, and keeps what it has been sent (sharing.ts). */
@@ -169,7 +173,7 @@ function postPage(payload: LiveFrameProps['payload'], sent: Sent) {
   const { state, props, loads, still } = sent;
   const load = (page: LiveFrameProps['payload'], move?: string) => {
     state.key += 1;
-    const moved = move === undefined ? {} : { move, pace: props.play?.pace ?? 1 };
+    const moved = move === undefined ? {} : { move };
     loads.load({ ...page, still, key: state.key, ...moved });
   };
   const move = props.play?.takeMove();
@@ -326,6 +330,10 @@ function useFrameLink(props: LiveFrameProps) {
   });
 
   useAnswers({ link, latest, timer, frame, loads }, { post, ask, reveal, measure, send });
+  useMotionWires(props.motion, (command: MotionCommand) => {
+    const { ready, key } = link.current;
+    if (ready && key > 0) post.current({ ...command, bd: 1, key });
+  });
   useDraws(props, frame, { link, send });
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed, props.guide?.ring]);
   useEffect(() => ask.current(), [asked]);

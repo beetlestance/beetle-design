@@ -74,7 +74,7 @@ export function VersionPicker({ model, project }: { model: ReviewModel; project:
         className="cmp-pick"
         aria-label={`Version ${name}`}
         hover={said}
-        menu={{ heading: 'Implementation versions', entries }}
+        menu={{ label: 'Implementation versions', entries }}
       >
         <span className="cmp-vs-label">{name}</span>
         <Icon name="down" />

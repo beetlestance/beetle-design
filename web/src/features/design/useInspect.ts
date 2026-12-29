@@ -11,6 +11,8 @@ export const samePart = (a: PartRef | null | undefined, b: PartRef | null | unde
 interface Held {
   place: string;
   chosen?: PartRef | undefined;
+  /** The page itself is what is chosen. */
+  page?: boolean;
   hover?: Pointed | undefined;
   detail?: PartDetail | undefined;
   parts: PartRef[];
@@ -25,14 +27,15 @@ export function useInspect({ place, on, leave }: { place: string; on: boolean; l
       return { ...from, ...next(from) };
     });
   const choose = (part: PartRef | undefined) =>
-    set(({ chosen }) => (samePart(chosen, part) ? { chosen: part } : { chosen: part, detail: undefined }));
+    set(({ chosen }) => ({ chosen: part, page: false, ...(samePart(chosen, part) ? {} : { detail: undefined }) }));
   // Escape clears what is chosen, then goes back to commenting.
-  const escape = () => (now.chosen ? choose(undefined) : leave());
+  const escape = () => (now.chosen || now.page ? choose(undefined) : leave());
   useReviewKeys({ Escape: on ? escape : undefined });
   return {
     on,
     ...now,
     choose,
+    choosePage: () => set(() => ({ chosen: undefined, detail: undefined, page: true })),
     escape,
     point: (part: Pointed | null, press: boolean) => {
       if (press) choose(part ? { file: part.file, id: part.id, copy: part.copy } : undefined);

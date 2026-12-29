@@ -15,9 +15,11 @@ export interface Steps {
   next?: string | undefined;
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
-  noun?: 'state' | 'component' | 'page' | 'place' | undefined;
+  noun?: 'state' | 'component' | 'page' | 'place' | 'flow' | undefined;
   /** The arrows alone: there is nothing on view to count from. */
   bare?: boolean | undefined;
+  /** Where nothing on view is one of them, says "– / 3" for the number alone. */
+  dashed?: boolean | undefined;
   /** `j` and `k` do something else here, so the labels do not name them. */
   keyless?: boolean | undefined;
 }
@@ -42,29 +44,29 @@ function Step({ way, to, onStep, noun, keyless }: StepProps) {
   );
 }
 
-export function StateSteps(props: Steps) {
-  const { at, total, narrowed, previous, next, onStep, noun = 'state', keyless, bare } = props;
+/** "3 / 7", with what is walked through said for those who cannot see it. */
+function Position({ at, total, narrowed, noun = 'state', dashed }: Steps) {
   const among = narrowed ? 'in this list' : noun === 'state' ? 'over every screen' : 'in all';
+  const words = total === 1 ? noun : `${noun}s`;
+  const said = total === 0 ? '0' : at < 0 ? (dashed ? `– / ${total}` : `${total} ${words}`) : undefined;
+  return (
+    <span className="pos" {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${words} ${among}`))}>
+      {said ?? (
+        <>
+          <span className="sr-only">{`${noun.charAt(0).toUpperCase()}${noun.slice(1)} `}</span>
+          {at + 1} / {total}
+        </>
+      )}
+    </span>
+  );
+}
+
+export function StateSteps(props: Steps) {
+  const { previous, next, onStep, noun = 'state', keyless, bare } = props;
   return (
     <div className="st-steps">
       <Step way="Previous" to={previous} {...{ onStep, noun, keyless }} />
-      {!bare && (
-        <span
-          className="pos"
-          {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
-        >
-          {total === 0 ? (
-            '0'
-          ) : at < 0 ? (
-            `${total} ${total === 1 ? noun : `${noun}s`}`
-          ) : (
-            <>
-              <span className="sr-only">{`${noun.charAt(0).toUpperCase()}${noun.slice(1)} `}</span>
-              {at + 1} / {total}
-            </>
-          )}
-        </span>
-      )}
+      {!bare && <Position {...props} />}
       <Step way="Next" to={next} {...{ onStep, noun, keyless }} />
     </div>
   );

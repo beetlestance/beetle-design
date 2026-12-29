@@ -71,7 +71,8 @@ export const wayOf = (params: URLSearchParams) =>
 /** What a change of mode takes into the link; the panel opens on what the mode shows. */
 export const toMode = (mode: 'comment' | 'inspect' | 'play') => ({
   run: mode === 'play' ? '1' : undefined,
-  // Who Play was viewed as goes with it.
+  // Play starts with no flow, and who it was viewed as goes with it.
+  flow: undefined,
   ...(mode === 'play' ? {} : { as: undefined }),
   inspect: mode === 'inspect' ? '1' : undefined,
   ...(mode === 'inspect' ? { panel: undefined, finding: undefined, break: undefined } : {}),
@@ -96,10 +97,11 @@ export function useQueryChange() {
   const change = useCallback(
     // From the address itself: the router's own copy is a render behind during quick presses.
     (next: Change, replace = true) =>
-      // The entry's own state stays, such as how far Play has come (usePlay.ts).
+      // The entry's own state stays, such as how far Play has come (usePlay.ts), unless the mode
+      // changes: that ends the play.
       setParams(withQuery(new URLSearchParams(window.location.search), next), {
         replace,
-        state: (window.history.state as { usr?: unknown } | null)?.usr,
+        state: 'run' in next ? null : (window.history.state as { usr?: unknown } | null)?.usr,
       }),
     [setParams],
   );

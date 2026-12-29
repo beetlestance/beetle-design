@@ -46,7 +46,7 @@ interface Props {
 function Switch(props: Rows) {
   const entries = useRows(props);
   return (
-    <MenuButton className="org-btn" hover="Change organisation" menu={{ heading: 'Organisations', entries }}>
+    <MenuButton className="org-btn" hover="Change organisation" menu={{ label: 'Organisations', entries }}>
       <span className="sr-only">Organisation: </span>
       <b>{props.open.name}</b>
       <Icon name="down" />

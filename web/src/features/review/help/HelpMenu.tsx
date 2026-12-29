@@ -56,7 +56,7 @@ export function HelpMenu({ onGuide }: { onGuide?: (() => void) | undefined }) {
         aria-label="Help"
         disabled={!onGuide}
         hover="Help: the guide, keyboard shortcuts and Show labels"
-        menu={{ heading: '', label: 'Help', entries }}
+        menu={{ label: 'Help', entries }}
       >
         <Icon name="help" />
         <ShortLabel text="Help" />

@@ -79,8 +79,8 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const view = viewing(design, params.get('as'));
   const push = (place: Place, start: Spot) =>
     void navigate(path(place), { state: { played: played + 1, from: here, start, begun: came.begun } });
-  const own = view.actor?.start ?? (came.start && `${came.start.screen}.${came.start.state}`);
-  // A flow's start goes through the actor's places; an actor's own start is theirs already.
+  const own = came.start && `${came.start.screen}.${came.start.state}`;
+  // A flow's start goes through the actor's places; else it is where Play began.
   const startAt = flow ? view.leadsTo(flow.start) : own === undefined ? undefined : placeOf(design, own);
   const guide = usePlayGuide(playing, { flow, view, came });
   const restartTo = restartsAt(startAt, here, guide.advanced);
@@ -160,11 +160,17 @@ export function usePlay(playing: Playing) {
   const { last, hold } = useHeld(playing);
   const travel = useTravel(playing, hold);
   const replay = useReplay(playing);
-  /** How many times as long a move takes. */
-  const [pace, setPace] = useState(1);
   const [full, setFull] = useState(false);
   if (full && !playing.run) setFull(false);
-  return { ...travel, ...replay, design: playing.design, last, pace, setPace, full: full && playing.run, setFull };
+  return {
+    ...travel,
+    ...replay,
+    running: playing.run,
+    design: playing.design,
+    last,
+    full: full && playing.run,
+    setFull,
+  };
 }
 
 export type Play = ReturnType<typeof usePlay>;

@@ -113,7 +113,7 @@ function Loaded({ project, id, design }: { project: string; id: string; design: 
   if (!named) return <Nothing title="No such flow" said={`This design has no flow “${id}”, or not that screen.`} />;
   const { flow, place } = named;
   if (small) return <Playing {...{ project, design, flow, place }} />;
-  const kept = { run: '1', state: place.state.id, flow: flow.id, as: params.get('as') ?? undefined };
+  const kept = { run: '1', state: place.state.id, flow: flow.id, list: 'flows', as: params.get('as') ?? undefined };
   return <Navigate replace to={screenPath(project, place.screen.id) + carried(params, kept)} />;
 }
 

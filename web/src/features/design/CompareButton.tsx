@@ -109,7 +109,7 @@ function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Co
           className="icon-btn dock-compare"
           aria-label="Compare"
           hover="Compare"
-          menu={{ heading: 'Compare with', entries, place: 'above' }}
+          menu={{ label: 'Compare with', entries, place: 'above' }}
         >
           <Icon name="board" />
           <ShortLabel text="Compare" />

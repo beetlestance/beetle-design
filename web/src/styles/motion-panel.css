@@ -1,0 +1,129 @@
+/* The motion tools and their list, in Play's Motion panel and in Inspect's Motion section. */
+.ins-motion {
+  display: grid;
+  gap: var(--space-8);
+}
+.motion-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+}
+.motion-tools .icon-btn[aria-pressed='true'] {
+  background: var(--color-press);
+}
+.motion-tools .ac-drop {
+  flex: none;
+  gap: var(--space-4);
+  height: var(--space-28);
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-12);
+}
+.motion-tools > .time-line {
+  margin-left: var(--space-8);
+}
+.time-line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.time-at {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--color-ink);
+}
+.time-said {
+  color: var(--color-body);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.motion-parts {
+  display: grid;
+  flex: none;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.motion-part {
+  border-radius: var(--radius-md);
+  background: var(--color-track);
+}
+.motion-part[data-chosen='true'] {
+  background: var(--color-press);
+}
+.motion-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--space-36);
+  padding: 0 var(--space-12) 0 var(--space-8);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+}
+.motion-pick:hover {
+  background: var(--color-hover);
+}
+.motion-pick > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.motion-name {
+  flex: 1 0 auto;
+  max-width: 60%;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+.motion-what {
+  color: var(--color-body);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+}
+.motion-short {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.motion-values {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-2) var(--space-12) var(--space-12) var(--space-32);
+  list-style: none;
+}
+.motion-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  line-height: 1.45;
+}
+.motion-value > :first-child {
+  flex: none;
+  width: 72px;
+}
+.motion-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-8);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.motion-missing {
+  color: var(--color-warn);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}

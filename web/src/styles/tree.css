@@ -543,3 +543,16 @@
 .st-find .st-filter:is(:hover, .is-on, [aria-expanded='true']) {
   color: var(--color-ink);
 }
+/* A flow's step is only said: it is not pressed. */
+.st-tree .st-step {
+  cursor: default;
+}
+.st-tree .st-step:hover:not([aria-current='step']) {
+  background: none;
+  color: var(--color-body);
+}
+.dz-rail .st-row[aria-current='step'] {
+  background: var(--color-press);
+  color: var(--color-ink);
+  font-weight: var(--weight-strong);
+}

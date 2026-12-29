@@ -60,11 +60,8 @@ export const PLAY_ANSWERS: Record<PlayFromFrame['type'], Record<string, (v: unkn
 export interface Arriving {
   /** The motion this page arrives with, where it is another than the one shown. */
   move?: string;
-  /** With `move`: how many times as long it takes, when Play is slowed. */
-  pace?: number;
 }
 
 export const ARRIVING: Record<keyof Arriving, (v: unknown) => boolean> = {
   move: (v) => v === undefined || typeof v === 'string',
-  pace: (v) => v === undefined || v === 1 || v === 2 || v === 4,
 };

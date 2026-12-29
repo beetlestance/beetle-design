@@ -26,6 +26,7 @@ import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { useRail } from './useRail.js';
+import type { Play } from './usePlay.js';
 import { comboKey, useFailures } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -41,6 +42,8 @@ export interface RailProps {
   onGone?: () => void;
   onPick?: ((state: StateDef) => void) | undefined;
   steps?: Steps | undefined;
+  /** Play, while it is on. */
+  playing?: Play | undefined;
 }
 
 /** Theme and content, for what is drawn. */
@@ -243,7 +246,7 @@ export function useDesignList(props: RailProps) {
   const changed = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
   const screens = useRows(props, standings, review);
-  const rail = useRail(props.workspace, screens, railSince(changed, review));
+  const rail = useRail(props.workspace, screens, railSince(changed, review), props.playing);
   const { choice } = rail;
   const { query } = rail.find;
   const whole = choice === 'all' && !query.trim();
