@@ -1321,26 +1321,43 @@ other versions proceed. The browser retries failed reads after 30 seconds. A sta
 not be drawn does not inherit a change from its neighbours. The previous named version also
 supplies component changes.
 
+#### Approvals and what can be seen
+
 **Changed** lists what looks different from the newest named version before the one shown, which its
 hover label names; the filter has no such choice where there is none. The installation says which screens are
 made of something else (`GET /design/versions/{version}/differs`). For states on those
 screens the [worker](services.md#comparison-worker) draws missing sides
-in each profile, theme and size and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
-the words where they stand, what is painted, pictures, what a control is called and the hover and
-focus rules (a rule for the focus only on what can take it). Markup that draws the same is the same:
-in a drawing, a `<g>` that does nothing of its own (no transform, opacity, filter, clip, mask or
-blend, not hidden) is not counted, its shapes standing in its place. What lies before the start of a
-box that scrolls, where no scrolling brings it, is not counted either. A new screen or state is changed without drawing;
+in each profile, theme and size and compares what can be seen of each (`web/frame/seen.ts`): only
+what a person could see counts, in the picture or in the words shown. Each side gives two
+fingerprints:
+
+| Part | Holds |
+| --- | --- |
+| `visible` | All that draws: what paints and where, each word and how it is set, pictures and controls with their values |
+| `guard` (`seen-guard.ts`) | What a screenshot cannot settle, sorted so that the order of the markup does not count: every word shown with its box and cut, and each drawn line the picture does not wholly show |
+
+Equal `visible` parts are the same, without pixels. Otherwise an unequal `guard` is different, and an
+equal one is settled by comparing screenshots ([worker](services.md#comparison-worker)). A line is in
+the guard when its box is not wholly inside the screen and inside every box around it that cuts or
+scrolls, when something placed over scrolling content lies on it, and when it is a generated box or
+marker that can stand away from its element. In doubt a line goes in.
+
+Roles, labels and other accessible names, text for a screen reader alone, rules for hover, focus and
+press, the pointer, wrapper order and markup that draws nothing do not count, so none of them ends an
+approval. Compare's **Changes** still lists such a change under the files, though not under **Looks
+different**. What scrolling brings into a box counts, also where a box around the scrolling one hides
+overflow. What is hidden with nothing to scroll it into view does not, and neither does what lies
+before the start of a box that scrolls. In a drawing, a `<g>` that does nothing of its own (no
+transform, opacity, filter, clip, mask or blend, not hidden) is not counted, its shapes standing in
+its place. The words are those of the page's text: the same glyph moved into CSS `content`, or text
+lying wholly under something that covers it, can still count as a difference. A new screen or state is changed without drawing;
 so is every state where themes, sizes or direction changed. One difference settles a state.
 
 The fingerprint walk shares each box's geometry, visibility and overflow readings across
-clipping, accessible text and scroll checks. SVG groups pass their computed style to the
-shape reader. For interaction selectors with a required subject class, the walk asks the
-browser to match the full selector on candidate elements. Escaped, scope-sensitive and
-ambiguous selectors keep document-wide matching. Neither measurements nor matching
-elements are reused across drawings.
+clipping and scroll checks. SVG groups pass their computed style to the shape reader.
+Measurements are not reused across drawings.
 
-During the same stylesheet pass the worker collects selectors that can generate
+In one stylesheet pass before the walk the worker collects selectors that can generate
 button `::before` or `::after` content. It queries their owners together and reads
 the computed pseudo-element styles on candidate buttons. Imported, scoped, nested,
 ambiguous or oversized selector sets fall back to direct reads. List markers are

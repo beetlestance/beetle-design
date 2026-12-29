@@ -42,16 +42,12 @@ const SHAPE = [
 const outline = (style: CSSStyleDeclaration) =>
   style.outlineStyle === 'none' ? '' : `${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`;
 
-/** What can be pressed also says its pointer. */
-const PRESSED = 'a, button, input, select, textarea, label, summary, [tabindex], [data-opens]';
-
 /** A box's paint; '' for one that paints nothing, which a wrapper is. */
-export function paintOf(el: Element, style: CSSStyleDeclaration): string {
+export function paintOf(style: CSSStyleDeclaration): string {
   const image = style.backgroundImage === 'none' ? '' : said(style, IMAGE);
   const painted = [said(style, FILL), image, borders(style), outline(style)].filter(Boolean);
-  const pointer = el.matches(PRESSED) ? `cursor:${style.cursor}` : '';
-  if (painted.length === 0) return pointer;
-  return [...painted, said(style, SHAPE), pointer].filter(Boolean).join(';');
+  if (painted.length === 0) return '';
+  return [...painted, said(style, SHAPE)].filter(Boolean).join(';');
 }
 
 const TEXT = [

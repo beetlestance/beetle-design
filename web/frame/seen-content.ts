@@ -1,4 +1,4 @@
-/* Pictures and controls, and what a reader who does not see them is told (seen.ts). */
+/* Pictures and controls (seen.ts). */
 
 const short = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -122,51 +122,4 @@ export function pictureOf(el: Element, style: CSSStyleDeclaration): string | und
   const { color, fontFamily, fontSize, fontWeight, accentColor, appearance, textAlign } = style;
   const set = [color, fontFamily, fontSize, fontWeight, accentColor, appearance, textAlign].join(' ');
   return `${control} ${set} ${(el as HTMLInputElement).disabled}`;
-}
-
-/* Attributes whose value is another element's id: what that element says is what counts. */
-const POINTS = [
-  'aria-labelledby',
-  'aria-describedby',
-  'aria-controls',
-  'aria-owns',
-  'aria-activedescendant',
-  'aria-errormessage',
-  'aria-details',
-  'aria-flowto',
-];
-const PLAIN = [
-  'role',
-  'title',
-  'alt',
-  'href',
-  'type',
-  'name',
-  'placeholder',
-  'tabindex',
-  'disabled',
-  'readonly',
-  'required',
-  'data-opens',
-];
-const CONTROLS = new Set(['a', 'button', 'input', 'select', 'textarea', 'label', 'summary', 'dialog']);
-
-const pointed = (ids: string) =>
-  ids
-    .split(/\s+/)
-    .map((id) => short(document.getElementById(id)?.textContent ?? ''))
-    .join('|');
-
-/** Roles, names and states, and what can be operated; undefined for an element with none. */
-export function semanticsOf(el: Element): string | undefined {
-  const told = el
-    .getAttributeNames()
-    .filter((name) => name.startsWith('aria-') || PLAIN.includes(name))
-    .sort()
-    .map((name) => {
-      const value = el.getAttribute(name) ?? '';
-      return `${name}=${POINTS.includes(name) ? pointed(value) : value}`;
-    });
-  if (told.length === 0 && !CONTROLS.has(el.localName)) return undefined;
-  return `${el.localName} ${told.join(' ')}`;
 }

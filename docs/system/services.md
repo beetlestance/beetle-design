@@ -387,8 +387,9 @@ The worker asks for blob contents only on an input miss. A marked preview locate
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
 
-A different fingerprint can still match only for paint geometry differences with identical
-text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most
+A fingerprint has a `visible` and a `guard` part ([what counts](web.md#approvals-and-what-can-be-seen)). Pages
+with equal `visible` parts are the same; with different ones their screenshots are compared only where
+the `guard` parts are equal, else they differ. At most
 256 RGBA channel values may differ, each by at most 2 out of 255. Missing drawings produce
 no verdict. The worker ships Noto and Liberation fonts and draws
 text without hinting, so that lines are as wide as in a reader's browser. Platform-specific system fonts
