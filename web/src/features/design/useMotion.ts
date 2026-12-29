@@ -34,11 +34,20 @@ interface Held {
   /** The Motion tab is the one on view, in Play. */
   tab: boolean;
   playing: boolean;
+  /** The pick in Play's list it was heard after. */
+  turn: number;
   /** Where the last move went from and to; absent where it stayed. */
   move?: { from: string; to: string } | undefined;
 }
 
-const none = (mode: MotionMode): Held => ({ mode, parts: [], chosen: null, tab: true, playing: false });
+const none = (mode: MotionMode, turn = 0): Held => ({
+  mode,
+  turn,
+  parts: [],
+  chosen: null,
+  tab: true,
+  playing: false,
+});
 
 /** The place before this one, until a report takes it. */
 function useCame(place: string, mode: MotionMode) {
@@ -76,15 +85,17 @@ function toolsOf(held: Held, said: Said, send: (command: MotionCommand) => void,
   };
 }
 
-export function useMotion(mode: MotionMode, place: string, of?: MotionAsk) {
-  const [kept, setHeld] = useState<Held>(() => none(mode));
+/** `turn` changes as an interaction is picked: what moved before is then another's. */
+export function useMotion(mode: MotionMode, place: string, of?: MotionAsk, turn = 0) {
+  const [kept, setHeld] = useState<Held>(() => none(mode, turn));
   const [said, setSaid] = useState<Said>({ loop: false, rate: 1 });
   const [clock] = useState(makeClock);
   const post = useRef<(command: MotionCommand) => void>(undefined);
   const taken = useCame(place, mode);
-  const held = kept.mode === mode ? kept : none(mode);
+  const held =
+    kept.mode !== mode ? none(mode, turn) : kept.turn !== turn ? { ...none(mode, turn), tab: kept.tab } : kept;
   if (kept !== held) setHeld(held);
-  const set = (next: Partial<Held>) => setHeld((was) => ({ ...(was.mode === mode ? was : none(mode)), ...next }));
+  const set = (next: Partial<Held>) => setHeld((was) => ({ ...(was.mode === mode ? was : none(mode, turn)), ...next }));
   const send = (command: MotionCommand) => post.current?.(command);
   const heard = (message: MotionFromFrame) => {
     if (message.type === 'motion-at') {

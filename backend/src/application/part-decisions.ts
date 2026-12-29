@@ -1,11 +1,12 @@
-/* Approving components and Stylesheet pages at a named version, several in one go (a sheet of
-   components is one action), and withdrawing it. States approved in the same action are taken back
-   with them: they carry the same time. */
+/* Approving components, Stylesheet pages and Play's interactions at a named version, several in one
+   go (a sheet of components is one action), and withdrawing it. States approved in the same action
+   are taken back with them: they carry the same time. */
 import {
   iconComponent,
   type DesignApprovalsRequest,
   type DesignApprovalsResponse,
   type DesignDecision,
+  type DesignInteractionApproval,
   type DesignPartApproval,
 } from '@beetle-design/contracts';
 import { componentFile, coverOf, hasIcons, pageIds, partKey, pieceOf, type PartRef } from '../domain/design-units.js';
@@ -15,6 +16,7 @@ import { newMemo, type Memo } from '../domain/screen-differs.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import { stateLacking } from './design-decisions.js';
+import { doesAt } from './interaction-approvals.js';
 import { missing, refused, unknownVersion, versionFiles, type DesignReviewDeps } from './design-review.js';
 
 /** The parts a request names, components first. */
@@ -38,7 +40,38 @@ function lacking(files: Files, ref: PartRef, memo: Memo): DesignProblem | undefi
   return coverOf(files, ref, memo).size > 0 ? undefined : say(`this version has nothing on the ${name} page`);
 }
 
-/** Approves every part and every state named, or nothing at all. */
+type Interactions = Pick<DesignApprovalsRequest, 'interactions'>;
+
+const interactionsNamed = ({ interactions = [] }: Interactions) => [...new Set(interactions)];
+
+/** The approvals of the interactions named, and what keeps one from being approved. */
+function interactionsAsked(
+  files: Files,
+  key: string,
+  request: Interactions,
+  made: Omit<DesignInteractionApproval, 'kind' | 'name' | 'does'>,
+) {
+  const names = interactionsNamed(request);
+  const does = names.length > 0 ? doesAt(key, files) : new Map<string, string>();
+  const approvals: DesignInteractionApproval[] = [];
+  const problems: DesignProblem[] = [];
+  for (const name of names) {
+    const found = does.get(name);
+    if (found === undefined)
+      problems.push({ path: '/interactions', message: `this version has no interaction ${name}` });
+    else approvals.push({ kind: 'interaction', name, ...made, does: found });
+  }
+  return { approvals, problems };
+}
+
+/** What the answer says of an approval: not what an interaction did, which only the store keeps. */
+const said = (approval: DesignPartApproval | DesignInteractionApproval) => {
+  if (approval.kind !== 'interaction') return approval;
+  const { kind, name, version, decidedAt, decidedBy } = approval;
+  return { kind, name, version, decidedAt, decidedBy };
+};
+
+/** Approves every part, interaction and state named, or nothing at all. */
 export async function approveDesignParts(
   deps: DesignReviewDeps,
   project: string,
@@ -53,22 +86,23 @@ export async function approveDesignParts(
   const parts = partsNamed(request);
   const memo = newMemo();
   const states = (request.states ?? []).flatMap(({ screen, states }) => states.map((state) => ({ screen, state })));
-  if (parts.length + states.length === 0)
-    return fail(400, 'invalid_request', 'Name the components, pages or states to approve.');
+  if (parts.length + states.length + interactionsNamed(request).length === 0)
+    return fail(400, 'invalid_request', 'Name the components, pages, interactions or states to approve.');
+  const made = { version: request.version, decidedAt: deps.runtime.now().toISOString(), decidedBy: actor.name };
+  const interactions = interactionsAsked(files, `${project}|${request.version}`, request, made);
   const problems = [
     ...parts.flatMap((ref) => lacking(files, ref, memo) ?? []),
     ...states.flatMap(({ screen, state }) => stateLacking(files, screen, state) ?? []),
+    ...interactions.problems,
   ];
   if (problems.length > 0) return refused('decision_refused', problems);
-  const made = { version: request.version, decidedAt: deps.runtime.now().toISOString(), decidedBy: actor.name };
-  const approvals: DesignPartApproval[] = parts.map((ref) => ({
-    ...ref,
-    ...made,
-    ...(request.alone && { alone: true }),
-  }));
+  const approvals: (DesignPartApproval | DesignInteractionApproval)[] = [
+    ...parts.map((ref) => ({ ...ref, ...made, ...(request.alone && { alone: true }) })),
+    ...interactions.approvals,
+  ];
   const decisions: DesignDecision[] = states.map((at) => ({ ...at, ...made, decision: 'approved' }));
   if ((await deps.designReviews.approveParts(project, approvals, decisions)) === 'missing') return missing();
-  return { ok: true, value: { approvals } };
+  return { ok: true, value: { approvals: approvals.map(said) } };
 }
 
 /** The states approved in the same action as one of these parts, and not again since. */
@@ -78,17 +112,20 @@ async function approvedWith(deps: DesignReviewDeps, project: string, keys: reado
   return decisions.filter((d) => d.state !== undefined && actions.has(`${d.decidedAt} ${d.decidedBy}`));
 }
 
-/** Withdraws the approvals of every part named, with the states approved in the same action; one
-    without an approval is left as it is. */
+/** Withdraws the approvals of every part and interaction named, with the states approved in the same
+    action as a part; one without an approval is left as it is. */
 export async function clearDesignApprovals(
   deps: DesignReviewDeps,
   project: string,
-  request: Pick<DesignApprovalsRequest, 'components' | 'pages'>,
+  request: Pick<DesignApprovalsRequest, 'components' | 'pages' | 'interactions'>,
 ): Promise<Outcome<undefined>> {
   if (!(await deps.designs.design(project))) return missing();
   const parts = partsNamed(request);
-  if (parts.length === 0) return fail(400, 'invalid_request', 'Name the components or pages.');
+  const named = interactionsNamed(request).map((name) => ({ kind: 'interaction', name }));
+  if (parts.length + named.length === 0)
+    return fail(400, 'invalid_request', 'Name the components, pages or interactions.');
   const keys = parts.map(partKey);
-  await deps.designReviews.clearParts(project, keys, await approvedWith(deps, project, keys));
+  const states = keys.length > 0 ? await approvedWith(deps, project, keys) : [];
+  await deps.designReviews.clearParts(project, [...keys, ...named.map(partKey)], states);
   return { ok: true, value: undefined };
 }

@@ -2,7 +2,15 @@
    (docs/system/designs.md#approving-components-and-pages). Here: what each covers in a version, and a
    version with some of them put back as another has them. Pure. */
 import { usedBy } from '@beetle-design/contracts/attributes';
-import { iconComponent, iconKinds, stylePageOf, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
+import {
+  iconComponent,
+  iconKinds,
+  stylePageOf,
+  stylesheetPages,
+  type DesignInteractionApproval,
+  type DesignPartApproval,
+  type DesignPartRef,
+} from '@beetle-design/contracts';
 import { KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { rulesOf } from './css-rules.js';
 import type { Element } from './design-html.js';
@@ -13,7 +21,20 @@ export type PartRef = DesignPartRef;
 
 export const pageIds: readonly string[] = stylesheetPages;
 
-export const partKey = ({ kind, name }: PartRef): string => `${kind}/${name}`;
+export const partKey = ({ kind, name }: { kind: string; name: string }): string => `${kind}/${name}`;
+
+/** A row of the approvals' table, which holds interactions' beside those of parts. */
+export type StoredApproval = DesignPartApproval | DesignInteractionApproval;
+
+export function approvalsOf(rows: readonly StoredApproval[]) {
+  const parts: DesignPartApproval[] = [];
+  const interactions: DesignInteractionApproval[] = [];
+  for (const row of rows) {
+    if (row.kind === 'interaction') interactions.push(row);
+    else parts.push(row);
+  }
+  return { parts, interactions };
+}
 
 const componentPath = /^components\/([a-z0-9][a-z0-9-]*)\.html$/;
 export const componentFile = (name: string) => `components/${name}.html`;

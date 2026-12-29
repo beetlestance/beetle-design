@@ -6,13 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree } from '../../components/ScreenTree.js';
-import {
-  REASON_SHOWN,
-  stepsThrough,
-  type Reason,
-  type TreeScreen,
-  type TreeState,
-} from '../../components/screenRows.js';
+import { stepsThrough, type Reason, type TreeScreen, type TreeState } from '../../components/screenRows.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useDirections } from '../directions/data.js';
 import { useSeen } from '../directions/sameVariants.js';
@@ -23,10 +17,13 @@ import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { byParts, changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
-import { standingsOf, type Standing, type Stood } from './standing.js';
+import { standingsOf, type Stood } from './standing.js';
+import { factsOf, shownAs } from './shownAs.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { useRail } from './useRail.js';
 import type { Play } from './usePlay.js';
+import { Message } from '../../components/Message.js';
+import { useInteractionList } from './useInteractionList.js';
 import { comboKey, useFailures } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -69,18 +66,6 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 
 const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
-/** What holds of a state. A lapsed state that did not change itself is to be approved again. */
-function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boolean): Reason[] {
-  const facts: [Reason, boolean][] = [
-    ['comment', open > 0],
-    ['fixed', fixed],
-    ['changed', differs],
-    ['again', lapsed && !differs],
-    ['undecided', status === 'undecided' && !lapsed],
-  ];
-  return facts.filter(([, holds]) => holds).map(([fact]) => fact);
-}
-
 /** Whether a state is found to differ, and whether its approval did not carry. One whose approval
     holds although components or pages changed it (`by`) stays listed under Changed. */
 function heldOf(
@@ -110,15 +95,6 @@ function railSince({ since, approvals }: ReturnType<typeof useChangedHere>, revi
       if (approvals.get(`${screen}/${state}`) === 'comparing') waiting.add(`${screen}/${state}`);
   const settling = since.settling || waiting.size > 0;
   return { ...since, settling, waiting: waiting.size, unread: since.unread.size > 0 };
-}
-
-/** A state's mark and the words at its right: the first that holds, unless it is approved, then what
-    is off about it. */
-function shownAs(status: Standing, facts: Reason[], off: string | undefined) {
-  const [first] = status === 'approved' ? [] : facts;
-  const shown = first && REASON_SHOWN[first];
-  const note = [shown?.word, off].filter(Boolean).join(' · ');
-  return { mark: shown?.mark ?? status, note: note || undefined, facts };
 }
 
 /** What a screen is listed under by itself, where none of its states is: comments on states it no
@@ -238,37 +214,59 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
   );
 }
 
+/** Previous and next through the states' list: the view's own while nothing is filtered. */
+function ownSteps(
+  props: RailProps,
+  screens: TreeScreen[],
+  { choice, query, whole }: { choice: Parameters<typeof stepsThrough>[1]; query: string; whole: boolean },
+) {
+  // Compare picks a state and has no steps of its own, where `j` and `k` walk the changes instead.
+  const walked = !props.steps && props.onPick !== undefined;
+  const through = walked || (!whole && props.steps !== undefined);
+  return through ? { ...stepsThrough(screens, choice, true, query), keyless: walked } : props.steps;
+}
+
 /** The panel's rows, filter and way through them, held by the view so that the keys have them with
     the panel away. Unfiltered, previous and next are the view's own. */
 export function useDesignList(props: RailProps) {
   const review = useDesignReview(props.workspace.project).data;
   const changed = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
-  const screens = useRows(props, standings, review);
-  const rail = useRail(props.workspace, screens, railSince(changed, review), props.playing);
+  const states = useRows(props, standings, review);
+  const interactions = useInteractionList(props.workspace, props.playing);
+  const screens = interactions?.screens ?? states;
+  // Interactions are not held against an earlier version by comparing.
+  const since = interactions ? undefined : railSince(changed, review);
+  const rail = useRail(props.workspace, screens, since, props.playing, states);
   const { choice } = rail;
   const { query } = rail.find;
   const whole = choice === 'all' && !query.trim();
-  // Compare picks a state and has no steps of its own, where `j` and `k` walk the changes instead.
-  const walked = !props.steps && props.onPick !== undefined;
-  const through = walked || (!whole && props.steps !== undefined);
-  const own = through ? { ...stepsThrough(screens, choice, true, query), keyless: walked } : props.steps;
+  const own = interactions ? interactions.steps(choice, query) : ownSteps(props, screens, { choice, query, whole });
   const list = { ...rail, screens, steps: rail.steps ?? own };
   const goneParts = standings.gone.some((p) => !onAScreen(p.comment));
-  return { ...list, gone: standings.gone.length, goneParts };
+  return { ...list, gone: standings.gone.length, goneParts, waiting: interactions?.waiting };
 }
 
 type ListProps = Pick<RailProps, 'workspace' | 'goneOpen' | 'onGone'> & { list: ReturnType<typeof useDesignList> };
 
 export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: ListProps) {
-  const { gone, goneParts, ...tree } = list;
+  const { gone, goneParts, waiting, ...tree } = list;
   return (
     <ScreenTree
       {...tree}
       of={workspace.project}
       choices={CHOICES}
       selects={<Selects workspace={workspace} />}
-      foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} parts={goneParts} />}
+      foot={
+        <>
+          {waiting && (
+            <Message small>
+              <p role="status">{waiting}</p>
+            </Message>
+          )}
+          {gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} parts={goneParts} />}
+        </>
+      }
     />
   );
 }

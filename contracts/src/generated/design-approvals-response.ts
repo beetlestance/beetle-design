@@ -16,7 +16,7 @@ export const designApprovalsResponseSchema = {
   "properties": {
     "approvals": {
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 1100,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -31,12 +31,13 @@ export const designApprovalsResponseSchema = {
           "kind": {
             "enum": [
               "component",
-              "page"
+              "page",
+              "interaction"
             ]
           },
           "name": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,121}$"
           },
           "version": {
             "type": "string",

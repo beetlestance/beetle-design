@@ -1,17 +1,26 @@
 /* The Flows section of a design's Review panel: the design's flows, under the running one its
-   steps, done and now, and the way through the flows. Choosing one starts Play on it. */
+   steps, each marked as its interaction is, and the way through the flows. Choosing one starts Play
+   on it. */
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { walk } from '@beetle-design/contracts/interactions';
+import { interactionAt, walk, type Step as Written } from '@beetle-design/contracts/interactions';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
-import { filtered, rolledUp, type Choice, type TreeScreen, type TreeState } from '../../components/screenRows.js';
+import {
+  filtered,
+  rolledUp,
+  type Choice,
+  type TreeMark,
+  type TreeScreen,
+  type TreeState,
+} from '../../components/screenRows.js';
 import type { RailSection } from '../../components/RailSections.js';
 import { Mark, Name } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { viewing } from './actors.js';
-import type { Design, Flow } from './model.js';
-import { placeSaid, type Spot } from './moves.js';
+import { titleOf, type Design, type Flow } from './model.js';
+import type { Spot } from './moves.js';
+import { stepOf } from './steps.js';
 import { placeOf } from './places-named.js';
 import type { Play } from './usePlay.js';
 import { carried, screenPath } from './view.js';
@@ -21,18 +30,21 @@ import type { ReadyWorkspace } from './workspace.js';
 /** The flow being played, as far as it has come; none outside Play. */
 export interface Running {
   id: string;
-  /** Its steps' places; none where it has no steps. */
-  steps: readonly Spot[] | undefined;
-  /** The last step reached, from 1. */
-  at: number;
+  /** The places it goes through; none where it has no steps. */
+  places: readonly Spot[] | undefined;
+  /** The steps made. */
+  made: number;
 }
 
 export const runningOf = (play: Play | undefined): Running | undefined =>
-  play?.flow && { id: play.flow.id, steps: play.guide.steps, at: play.guide.count?.at ?? 0 };
+  play?.flow && { id: play.flow.id, places: play.guide.steps, made: play.guide.reached };
 
-/** "3 of 3", or done at the last. */
-const reached = ({ steps, at }: Running) =>
-  !steps ? undefined : at >= steps.length ? 'done' : `${at} of ${steps.length}`;
+/** "3 of 3", or done after the last. */
+const reached = (flow: Flow, { places, made }: Running) => {
+  const of = flow.steps?.length ?? 0;
+  if (!places || of === 0) return undefined;
+  return made >= of ? 'done' : `${made + 1} of ${of}`;
+};
 
 /** What the list has of a flow's states. */
 interface Said {
@@ -43,47 +55,87 @@ interface Said {
 }
 
 interface StepProps {
-  design: Design;
-  spot: Spot;
-  way: 'done' | 'now' | undefined;
+  step: Written;
   row: string;
-  said: Said;
+  /** Its interaction's mark; none where it has none. */
+  mark: TreeMark | undefined;
+  now: boolean;
+  /** What is said at its right. */
+  note: string | undefined;
 }
 
-/** Marked as its state is; under a filter that lists it, with its state's word for why. */
-function Step({ design, spot, way, row, said }: StepProps) {
-  const state = said.stateOf(spot);
-  const why = said.listedOf(spot)?.note;
+/** Named by what is done in it. */
+function Step({ step, row, mark, now, note }: StepProps) {
+  const { do: press, result } = stepOf(step);
   return (
     <li>
-      <div className="dz-st st-row st-step" aria-current={way === 'now' ? 'step' : undefined} data-row={row}>
-        {state ? <Mark mark={state.mark} /> : <span className="crumb-mark" aria-hidden="true" />}
-        <Name>{placeSaid(design, spot)}</Name>
-        {why && <span className="dz-fails">{why}</span>}
-        {way && <span className="dz-fails">{way}</span>}
+      <div className="dz-st st-row st-step" aria-current={now ? 'step' : undefined} data-row={row}>
+        {mark ? <Mark mark={mark} /> : <span className="crumb-mark" aria-hidden="true" />}
+        <Name>{result === undefined ? titleOf(press) : `${titleOf(press)}, ${result.replaceAll('-', ' ')}`}</Name>
+        {note && <span className="dz-fails">{note}</span>}
       </div>
     </li>
   );
 }
 
-const wayOf = (i: number, { steps, at }: Running) =>
-  at >= (steps?.length ?? 0) || i < at - 1 ? 'done' : i === at - 1 ? 'now' : undefined;
+/** A step's note: no way there, else why a filter lists it, else that it changed or was made. */
+function noted(at: { stuck: boolean; why: string | undefined; mark: TreeMark | undefined; made: boolean }) {
+  if (at.stuck) return NO_WAY;
+  if (at.why) return at.why;
+  if (at.mark === 'changed') return 'changed';
+  return at.made && at.mark !== 'approved' ? 'tried' : undefined;
+}
+
+interface StepsProps {
+  design: Design;
+  flow: Flow;
+  running: Running;
+  /** The step it stops at, where it cannot be walked. */
+  stuck: number | undefined;
+  said: Said;
+  marks: Marks;
+}
+
+/** By interaction, its mark. */
+export type Marks = ReadonlyMap<string, TreeMark>;
+
+function FlowSteps({ design, flow, running, stuck, said, marks }: StepsProps) {
+  const { places, made } = running;
+  const steps = flow.steps ?? [];
+  const { model } = viewing(design, null);
+  const why = (spot: Spot | undefined) => spot && said.listedOf(spot)?.note;
+  return (
+    <ul className="st-states">
+      {steps.map((step, i) => {
+        const at = places?.[i];
+        const name = at && interactionAt(model, at, stepOf(step).do);
+        const mark = name === undefined ? undefined : marks.get(name);
+        const note = noted({ stuck: i === stuck, why: why(at) ?? why(places?.[i + 1]), mark, made: i < made });
+        const now = i === Math.min(made, steps.length - 1);
+        return <Step key={i} row={`${flow.id}/${i}`} {...{ step, mark, now, note }} />;
+      })}
+    </ul>
+  );
+}
 
 interface RowProps {
   design: Design;
   flow: Flow;
   running: Running | undefined;
-  /** It cannot be walked to its end. */
-  broken: boolean;
+  /** The step it stops at, where it cannot be walked to its end. */
+  stuck: number | undefined;
   said: Said;
+  marks: Marks;
   onPick: (id: string) => void;
 }
 
 /** A press starts it; on the running one it folds its steps. */
-function FlowRow({ design, flow, running, broken, said, onPick }: RowProps) {
+function FlowRow({ design, flow, running, stuck, said, marks, onPick }: RowProps) {
   const [folded, setFolded] = useState(false);
   const open = running !== undefined && !folded;
-  const note = (running && reached(running)) ?? (broken ? NO_WAY : undefined);
+  const broken = stuck !== undefined;
+  // Running, its step says where there is no way.
+  const note = running ? reached(flow, running) : broken ? NO_WAY : undefined;
   const mark = markOf(design, flow, said, broken);
   return (
     <li>
@@ -100,13 +152,7 @@ function FlowRow({ design, flow, running, broken, said, onPick }: RowProps) {
         {note && <span className="dz-fails">{note}</span>}
         <Mark mark={mark} />
       </button>
-      {open && running.steps && (
-        <ul className="st-states">
-          {running.steps.map((spot, i) => (
-            <Step key={i} row={`${flow.id}/${i}`} {...{ design, spot, said }} way={wayOf(i, running)} />
-          ))}
-        </ul>
-      )}
+      {open && <FlowSteps {...{ design, flow, running, stuck, said, marks }} />}
     </li>
   );
 }
@@ -174,13 +220,14 @@ interface Listing {
   choice: Choice;
   query: string;
   running: Running | undefined;
-  /** The flows that cannot be walked. */
-  broken: ReadonlySet<string>;
+  /** The flows that cannot be walked, each with the step it stops at. */
+  broken: ReadonlyMap<string, number>;
+  marks: Marks;
   onPick: (id: string) => void;
 }
 
 /** The section and the way through it; none for a design without flows. */
-export function flowSection(design: Design, { query, running, broken, onPick, screens, choice }: Listing) {
+export function flowSection(design: Design, { query, running, broken, marks, onPick, screens, choice }: Listing) {
   const all = design.flows.filter((f) => placeOf(design, f.start));
   if (all.length === 0) return undefined;
   const said = saidOf(screens, choice);
@@ -197,9 +244,9 @@ export function flowSection(design: Design, { query, running, broken, onPick, sc
           {found.map((flow) => (
             <FlowRow
               key={flow.id}
-              {...{ design, flow, said, onPick }}
+              {...{ design, flow, said, marks, onPick }}
               running={running?.id === flow.id ? running : undefined}
-              broken={broken.has(flow.id)}
+              stuck={broken.get(flow.id)}
             />
           ))}
         </ul>

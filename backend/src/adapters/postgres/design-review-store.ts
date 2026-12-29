@@ -2,10 +2,10 @@
    adapters/sqlite/design-review-store.ts. A write that checks stored state runs in one
    transaction holding the write lock. */
 import type pg from 'pg';
-import type { DesignComment, DesignDecision, DesignPartApproval, DesignSorted } from '@beetle-design/contracts';
+import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
 import { decisionKey } from '../decision-rows.js';
-import { partKey } from '../../domain/design-units.js';
+import { approvalsOf, partKey, type StoredApproval } from '../../domain/design-units.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
 import { one, rows, transaction, type Sql } from './sql.js';
@@ -166,7 +166,7 @@ export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
       comments: await items<DesignComment>(pool, q.comments, [projectId, direction ?? null]),
       decisions: await only<DesignDecision>(direction, q.decisions, [projectId]),
       sorted: await only<DesignSorted>(direction, q.sorted, [projectId]),
-      parts: await only<DesignPartApproval>(direction, q.parts, [projectId]),
+      ...approvalsOf(await only<StoredApproval>(direction, q.parts, [projectId])),
     }),
     ...parts(pool),
     ...decisions(pool),

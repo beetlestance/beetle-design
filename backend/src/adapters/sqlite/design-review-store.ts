@@ -1,10 +1,10 @@
 /* A design's comments, decisions and sorted breaks in SQLite, one row each holding the item as JSON. A write
    that checks stored state does so inside its transaction. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { DesignComment, DesignDecision, DesignPartApproval, DesignSorted } from '@beetle-design/contracts';
+import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
 import { decisionKey } from '../decision-rows.js';
-import { partKey } from '../../domain/design-units.js';
+import { approvalsOf, partKey, type StoredApproval } from '../../domain/design-units.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
 import { transaction } from './transaction.js';
@@ -182,7 +182,7 @@ export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
       comments: q.comments.all(projectId, direction ?? null).map((row) => item<DesignComment>(row)),
       decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId) : [],
       sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId) : [],
-      parts: direction === undefined ? rows<DesignPartApproval>(q.parts, projectId) : [],
+      ...approvalsOf(direction === undefined ? rows<StoredApproval>(q.parts, projectId) : []),
     }),
     ...parts(db, q),
     ...decisions(db, q),

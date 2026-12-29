@@ -116,7 +116,8 @@ function useSections(playing: Play | undefined, change: VariantsView['change']):
       choice: 'all',
       query: '',
       running: runningOf(playing),
-      broken: new Set(),
+      broken: new Map(),
+      marks: new Map(),
       onPick: playing.pick,
     });
   if (!flows) return undefined;

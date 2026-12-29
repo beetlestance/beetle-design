@@ -22,6 +22,7 @@ import type { Play } from './usePlay.js';
 import { openPage, styleSection, useStyleRows } from './stylesheet/section.js';
 import { useQueryChange, type Change } from './view.js';
 import { useBrokenFlows } from './ways.js';
+import { useStepMarks } from './useInteractionList.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /* Kept by project, as the panel is made anew from page to page. */
@@ -87,8 +88,15 @@ function moreOf(
   return [{ key: 'parts', said: `${waiting.length} more changed only by ${partsSaid(by)}`, onPick }];
 }
 
-/** `play` while it is on: the running flow is its. */
-export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since: Since | undefined, play?: Play) {
+/** `play` while it is on: the running flow is its. `states` are the screens' states, which the flows
+    go by; `screens` may list Play's interactions instead. */
+export function useRail(
+  workspace: ReadyWorkspace,
+  screens: TreeScreen[],
+  since: Since | undefined,
+  play: Play | undefined,
+  states: TreeScreen[] = screens,
+) {
   const [params, change] = useQueryChange();
   const [chosen, setChoice] = useHeld<Choice>(choices, workspace.project, 'all');
   const [query, onQuery] = useHeld(searches, workspace.project, '');
@@ -99,7 +107,16 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
   const pickFlow = useFlowPick(workspace, play);
   const broken = useBrokenFlows(workspace.project, workspace.design);
   const running = runningOf(play);
-  const flows = flowSection(workspace.design, { screens, choice, query, running, broken, onPick: pickFlow });
+  const marks = useStepMarks(workspace, running);
+  const flows = flowSection(workspace.design, {
+    screens: states,
+    choice,
+    query,
+    running,
+    broken,
+    marks,
+    onPick: pickFlow,
+  });
   const found = { choice, query, since: held };
   const { others, open, steps, first, next, onPart } = sectionsOf(lists, params, found, flows);
   useNextToApprove((onPart ? next : nextState(screens, choice, query))?.onPick);
@@ -111,6 +128,7 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
     pickChoice(open === 'screens' ? screens : rows, to, setChoice);
   };
   const find: OneFind = { query, onQuery, rows: lists.rows, first };
-  const more = choice === 'changed' ? moreOf(review, lists, params, change) : undefined;
+  // The way to the parts is from the states' list.
+  const more = choice === 'changed' && states === screens ? moreOf(review, lists, params, change) : undefined;
   return { sections, steps, choice, onChoice, since: held, find, more };
 }

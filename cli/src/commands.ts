@@ -201,13 +201,13 @@ export const commands: readonly Command[] = [
     operation: 'approveDesignParts',
     body: designApprovalsRequestSchema,
     about:
-      'Approves components (--components ["button"]) and Stylesheet pages (--pages ["colours"]); --alone true settles no state',
+      'Approves components (--components ["button"]), Stylesheet pages (--pages ["colours"]) and interactions (--interactions ["inbox.open-task.task"]); --alone true settles no state',
   },
   {
     words: 'design unapprove',
     operation: 'clearDesignApprovals',
-    query: ['components', 'pages'],
-    about: 'Withdraws those approvals: --components button,chip --pages colours',
+    query: ['components', 'pages', 'interactions'],
+    about: 'Withdraws those approvals: --components button,chip --pages colours --interactions inbox.open-task.task',
   },
   {
     words: 'design sort',

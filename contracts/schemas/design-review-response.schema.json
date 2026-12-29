@@ -18,7 +18,8 @@
     "lapsedStates",
     "parts",
     "partChanges",
-    "mixedChanges"
+    "mixedChanges",
+    "interactions"
   ],
   "properties": {
     "comments": {
@@ -205,6 +206,37 @@
               "type": "string"
             },
             "description": "The files or tokens that differ from what was approved: the approval then does not hold."
+          }
+        }
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "maxItems": 20000,
+      "description": "The interactions of the version on view that have an approval; one not listed is not approved. A direction has none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "approval"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}\\.[a-z0-9][a-z0-9-]{0,39}\\.[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "approval": {
+            "description": "Its approval, also one that no longer holds.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "decidedAt", "decidedBy"],
+            "properties": {
+              "version": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+              "decidedAt": { "type": "string", "format": "date-time" },
+              "decidedBy": { "type": "string", "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$" }
+            }
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "Where it leads or its motion differs from what was approved: the approval then does not hold."
           }
         }
       }
