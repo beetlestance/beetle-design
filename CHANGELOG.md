@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Pictures and checks made by the renderer set text as wide as browsers on macOS and Windows do. Linux rounded each
+  letter to whole pixels, which made lines wider and could wrap a word that fits. Pictures are drawn again
+  once after the upgrade.
 - `beetle-design sync` also writes each component's style, as `components/<name>.css`; the app marks its elements
   with `data-bd="<name>"`. **With the updated command, a plain `sync --dry-run` fails until those files are
   written, and a file of your own at such a path is written over.** `--only tokens` behaves as before,
