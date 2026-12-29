@@ -114,9 +114,22 @@ export function comparing(start: Files, latest: Files) {
   };
 }
 
+/** `differingScreens` a screen at a time, so that the caller can let other work run between them. */
+export function* differingSteps(start: Files, latest: Files): Generator<void, string[]> {
+  const { screens, judge } = comparing(start, latest);
+  const differ: string[] = [];
+  for (const screen of screens) {
+    if (judge(screen).listed) differ.push(screen);
+    yield;
+  }
+  return differ.sort();
+}
+
 /** The screens that may look different in `latest`: added, removed, or using something that
     changed. A handoff's rule is wider: there any shared file counts. */
 export function differingScreens(start: Files, latest: Files): string[] {
-  const { screens, judge } = comparing(start, latest);
-  return screens.flatMap((screen) => (judge(screen).listed ? [screen] : [])).sort();
+  const steps = differingSteps(start, latest);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
 }

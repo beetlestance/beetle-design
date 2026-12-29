@@ -243,7 +243,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
         return result === null ? '' : field(result);
       }
       const hash = field(result);
-      if (!/^[a-f0-9]{28}:[a-f0-9]{28}:(yes|no)$/.test(hash)) throw new Error('Missing fingerprint');
+      if (!/^[a-f0-9]{28}:[a-f0-9]{28}$/.test(hash)) throw new Error('Missing fingerprint');
       return hash;
     },
     async focus(anchor: { file: string; id: string; row?: number }) {

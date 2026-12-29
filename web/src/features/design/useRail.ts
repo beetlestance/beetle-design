@@ -96,7 +96,7 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
   const held = since && { ...since, settling: since.settling || lists.settling };
   const choice = choiceIn([...screens, ...lists.rows], chosen, held);
   const pickFlow = useFlowPick(workspace, play);
-  const flows = flowSection(workspace.design, { query, running: runningOf(play), onPick: pickFlow });
+  const flows = flowSection(workspace.design, { screens, choice, query, running: runningOf(play), onPick: pickFlow });
   const found = { choice, query, since: held };
   const { others, open, steps, first, next, onPart } = sectionsOf(lists, params, found, flows);
   useNextToApprove((onPart ? next : nextState(screens, choice, query))?.onPick);

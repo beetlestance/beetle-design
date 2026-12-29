@@ -4,7 +4,11 @@ const atOnce = 16;
 
 /** `task` for every item, a few at a time; the results in the items' order. After a failure no
     further item starts, and the first error is thrown once the ones under way have ended. */
-export async function inParallel<T, R>(items: readonly T[], task: (item: T) => Promise<R>): Promise<R[]> {
+export async function inParallel<T, R>(
+  items: readonly T[],
+  task: (item: T) => Promise<R>,
+  most = atOnce,
+): Promise<R[]> {
   const results = new Array<R>(items.length);
   const pending = items.entries();
   let failed: { error: unknown } | undefined;
@@ -18,7 +22,7 @@ export async function inParallel<T, R>(items: readonly T[], task: (item: T) => P
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(most, items.length) }, worker));
   if (failed) throw failed.error;
   return results;
 }

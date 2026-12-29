@@ -11,10 +11,8 @@ export const digest = (data: string | Buffer) => createHash('sha256').update(dat
 export const imageId = (setup: string, key: string) => digest(setup + key);
 export type Image = { fresh: boolean; id: string; hash: string; pixels: () => Promise<Uint8Array> };
 
-// Only paint geometry differences on two fitting pages need a pixel comparison.
-function needsPixels(hash: string, previous: string) {
-  return hash.endsWith(':yes') && previous.endsWith(hash.slice(hash.indexOf(':')));
-}
+// A fingerprint is `<visible>:<guard>` (web/frame/seen.ts).
+const partsOf = ({ hash }: Image) => hash.split(':') as [string, string];
 
 const limit = 256 * 1024 * 1024;
 export function archive(path: string) {
@@ -106,8 +104,10 @@ function near(left: Buffer, right: Buffer) {
   return true;
 }
 export async function equivalent(a: Image, b: Image) {
-  if (a.hash === b.hash) return true;
-  if (!needsPixels(b.hash, a.hash)) return false;
+  const [visible, guard] = partsOf(a);
+  const [other, guarded] = partsOf(b);
+  if (visible === other) return true;
+  if (guard !== guarded) return false;
   const left = await raw(a),
     right = await raw(b);
   if (left.info.width !== right.info.width || left.info.height !== right.info.height) return false;

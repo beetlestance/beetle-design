@@ -149,16 +149,37 @@ export function shapeProblem(elements: readonly Element[]): string | undefined {
   return undefined;
 }
 
-/** The elements of well-shaped markup; refuses any other. */
-export function wellShaped(text: string): Element[] {
-  const elements = elementsOf(text);
+/** `elementsOf` that keeps what it read, so that one text is parsed once: the texts read last, `most`
+    characters of them. The elements are shared, so not to be changed. */
+export function rememberingParse(most = 1024 * 1024): typeof elementsOf {
+  const known = new Map<string, Element[]>();
+  let held = 0;
+  return (text) => {
+    const found = known.get(text);
+    const elements = found ?? elementsOf(text);
+    // Put last again: the first is the one let go.
+    if (found) known.delete(text);
+    else held += text.length;
+    known.set(text, elements);
+    for (const old of known.keys()) {
+      if (held <= most || old === text) break;
+      known.delete(old);
+      held -= old.length;
+    }
+    return elements;
+  };
+}
+
+/** The elements of well-shaped markup; refuses any other. `parse` may answer from what it has read. */
+export function wellShaped(text: string, parse = elementsOf): Element[] {
+  const elements = parse(text);
   const problem = shapeProblem(elements);
   if (problem) throw new MarkupError(problem);
   return elements;
 }
 
-function find(text: string, id: string): Element {
-  const el = wellShaped(text).find((e) => e.id === id);
+function find(text: string, id: string, parse = elementsOf): Element {
+  const el = wellShaped(text, parse).find((e) => e.id === id);
   if (!el) throw new MarkupError(`has no element ${id}`);
   return el;
 }
@@ -176,9 +197,9 @@ function attrInsertAt(text: string, el: Element): number {
 }
 
 /** Sets or removes one attribute. */
-export function setAttribute(text: string, id: string, name: string, value: string | null): string {
+export function setAttribute(text: string, id: string, name: string, value: string | null, parse = elementsOf): string {
   if (name === 'data-id') throw new MarkupError('cannot change data-id');
-  const el = find(text, id);
+  const el = find(text, id, parse);
   const span = attrSpan(el, name);
   if (span) {
     if (value === null) {
@@ -202,15 +223,15 @@ function offsetFor(el: Element, at: Where): number {
 }
 
 /** Inserts markup next to or inside an element. */
-export function insert(text: string, target: string, at: Where, html: string): string {
-  if (!wellShaped(html).length) throw new MarkupError('the markup to insert has no element');
-  const offset = offsetFor(find(text, target), at);
+export function insert(text: string, target: string, at: Where, html: string, parse = elementsOf): string {
+  if (!wellShaped(html, parse).length) throw new MarkupError('the markup to insert has no element');
+  const offset = offsetFor(find(text, target, parse), at);
   return text.slice(0, offset) + html + text.slice(offset);
 }
 
 /** Removes an element and, when it stood alone on its line, the line. */
-export function remove(text: string, id: string): string {
-  const el = find(text, id);
+export function remove(text: string, id: string, parse = elementsOf): string {
+  const el = find(text, id, parse);
   let from = el.start;
   let to = el.end;
   const lineStart = text.lastIndexOf('\n', from - 1) + 1;
@@ -223,12 +244,12 @@ export function remove(text: string, id: string): string {
 }
 
 /** Moves an element with its children next to or inside another. */
-export function move(text: string, id: string, target: string, at: Where): string {
-  const el = find(text, id);
+export function move(text: string, id: string, target: string, at: Where, parse = elementsOf): string {
+  const el = find(text, id, parse);
   const markup = text.slice(el.start, el.end);
-  const other = find(text, target);
+  const other = find(text, target, parse);
   if (other.start >= el.start && other.end <= el.end) throw new MarkupError(`cannot move ${id} into itself`);
-  return insert(remove(text, id), target, at, markup);
+  return insert(remove(text, id, parse), target, at, markup, parse);
 }
 
 /** One element's markup with its children. */
@@ -243,8 +264,9 @@ export function ensureIds(
   text: string,
   random: () => number,
   beside: readonly string[] = [],
+  parse = elementsOf,
 ): { text: string; given: string[] } {
-  const elements = wellShaped(text);
+  const elements = wellShaped(text, parse);
   const taken = new Set([...beside, ...elements.flatMap((e) => (e.id ? [e.id] : []))]);
   // A component's <template> is a wrapper, not an element of the design.
   const missing = elements.filter(

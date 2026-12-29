@@ -366,10 +366,12 @@ between versions.
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal
 names each file, and the line when one is to blame (up to 50):
 
-The check runs a step at a time (`application/check-design.ts`), so the server answers other
-requests while a save is checked. What a file's content alone breaks is kept by its hash (2 MB),
-so an unchanged file is not judged again. A save whose base stopped being the head meanwhile is
-refused as any stale save is.
+A save's [operations](#editing-api-agents) are applied and the files are checked a step at a time
+(`application/in-turns.ts`), and so are the screens a direction's checkpoint changes, so the
+server answers other requests meanwhile. While operations are applied, each text of a markup file
+is parsed once (the texts read last, 1 MiB of them). What a file's content alone breaks is kept by
+its hash (2 MB), so an unchanged file is not judged again. A save whose base stopped being the head
+meanwhile is refused as any stale save is.
 
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
@@ -1029,7 +1031,8 @@ while nothing its screen is made of changed ([which screens differ](#which-scree
 approved version), or while every drawing of that state was compared by the worker and found the same:
 every content profile, theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
-Only the worker's current generation counts. Legacy browser results cannot establish approval.
+Only the worker's current generation counts. Legacy browser results cannot establish approval. The same means
+nothing a person could see differs ([what counts](web.md#approvals-and-what-can-be-seen)).
 It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
 is gone (unless it [moved](#states-that-moved)), when one comparison said they differ, or while one
 is missing. Other states changing, being

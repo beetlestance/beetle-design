@@ -101,7 +101,11 @@ async function decodeOne(deps: UploadDeps, image: Image): Promise<string | undef
     sha256: image.sha256,
     width: decoded.width,
     height: decoded.height,
-    thumbnail: { sha256: await deps.blobs.put(thumbnail.bytes), width: thumbnail.width, height: thumbnail.height },
+    thumbnail: {
+      sha256: (await deps.blobs.put(thumbnail.bytes)).sha256,
+      width: thumbnail.width,
+      height: thumbnail.height,
+    },
   };
   // Checked again and recorded under the thumbnail's lock, so the unused-files sweep cannot delete
   // a file it found without a record between storing and recording.

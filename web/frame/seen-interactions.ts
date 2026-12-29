@@ -115,21 +115,26 @@ function reachOf(list: string): Reach[] {
 }
 
 export const splitSelectors = (list: string) => split(list, ',');
-function read(rules: CSSRuleList, parent: string, out: Answering[], boxes: Boxes) {
+function read(rules: CSSRuleList, parent: string, out: Answering[] | null, boxes: Boxes) {
   for (const rule of rules) {
     if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) continue;
     boxes.rule(rule, Boolean(parent));
     boxes.generated.rule(rule, Boolean(parent), splitSelectors);
     if (rule instanceof CSSStyleRule) {
       const selector = under(rule.selectorText, parent);
-      const reach = reachOf(selector);
+      const reach = out ? reachOf(selector) : [];
       if (reach.length > 0) {
         const written = split(rule.style.cssText, ';').filter((declared) => !declared.startsWith('--'));
-        for (const one of reach) out.push({ ...one, written });
+        for (const one of reach) out?.push({ ...one, written });
       }
       read(rule.cssRules, selector, out, boxes);
     } else if ('cssRules' in rule) read((rule as CSSGroupingRule).cssRules, parent, out, boxes);
   }
+}
+
+/** Only what `boxes` learns from the rules (seen.ts). */
+export function readBoxes(boxes: Boxes) {
+  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) read(sheet.cssRules, '', null, boxes);
 }
 
 /** A declaration's value with the tokens it reads in place. */

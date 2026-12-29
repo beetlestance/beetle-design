@@ -106,7 +106,11 @@ export const withoutFiles = ({ id, seq, name, message, createdAt, by }: DesignVe
   by,
 });
 
-type Stored = DesignFileRef & { size: number; bytes: Uint8Array; named: boolean };
+/** `kept`: the unused-files sweep cannot take it, being named already or too new. */
+type Stored = DesignFileRef & { size: number; bytes: Uint8Array; kept: boolean };
+
+/** A design's files are small and may be a thousand: more at once than elsewhere. */
+const filesAtOnce = 48;
 
 /** The hash the blob store files these bytes under. */
 export const hashOf = async (bytes: Uint8Array<ArrayBuffer>) =>
@@ -123,23 +127,25 @@ export async function storeFiles(
   files: readonly DesignText[],
   named: ReadonlySet<string> = new Set(),
 ): Promise<Stored[]> {
-  const stored = await inParallel(files, async ({ path, text }) => {
+  const store = async ({ path, text }: DesignText) => {
     const bytes = new TextEncoder().encode(text);
     const sha256 = await hashOf(bytes);
-    if (!named.has(sha256)) await deps.blobs.put(bytes);
-    return { path, sha256, size: bytes.length, bytes, named: named.has(sha256) };
-  });
+    const kept = named.has(sha256) || (await deps.blobs.put(bytes)).written;
+    return { path, sha256, size: bytes.length, bytes, kept };
+  };
+  const stored = await inParallel(files, store, filesAtOnce);
   return stored.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
 const refs = (files: readonly Stored[]) => files.map(({ path, sha256, size }) => ({ path, sha256, size }));
 
 /** Once the version names its blobs the unused-files sweep leaves them; one it deleted between
-    the store and the commit is written again, under its hash's lock. */
+    the store and the commit is written again, under its hash's lock. One written just now is newer
+    than anything the sweep takes. */
 export async function ensureStored(deps: DesignDeps, files: readonly Stored[]): Promise<void> {
-  const added = files.filter((file) => !file.named);
+  const added = files.filter((file) => !file.kept);
   // put writes only when the stored bytes are missing.
-  await inParallel(added, (file) => blobLock(file.sha256, () => deps.blobs.put(file.bytes)));
+  await inParallel(added, (file) => blobLock(file.sha256, () => deps.blobs.put(file.bytes)), filesAtOnce);
 }
 
 /** Stores checked files as the version after `base`; answers the new version. */

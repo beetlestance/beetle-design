@@ -95,8 +95,9 @@ async function multipart(target: Target, source: Source, sizes: PartSizes): Prom
   }
 }
 
-/** Stores `source` at the target's key and confirms the stored size; throws if anything fails. */
-export async function uploadObject(target: Target, source: Source, sizes: PartSizes = defaultParts): Promise<void> {
+/** Stores `source` at the target's key, its bytes checked by the provider against their SHA-256; throws
+    if anything fails. */
+export async function writeObject(target: Target, source: Source, sizes: PartSizes = defaultParts): Promise<void> {
   const { client, bucket: Bucket, key: Key } = target;
   if (source.size > sizes.multipartFrom) await multipart(target, source, sizes);
   else {
@@ -106,6 +107,12 @@ export async function uploadObject(target: Target, source: Source, sizes: PartSi
       new PutObjectCommand({ Bucket, Key, Body: body, ContentLength: body.length, ChecksumSHA256: base64Sha(body) }),
     );
   }
+}
+
+/** As `writeObject`, then confirms the stored size. */
+export async function uploadObject(target: Target, source: Source, sizes: PartSizes = defaultParts): Promise<void> {
+  const { client, bucket: Bucket, key: Key } = target;
+  await writeObject(target, source, sizes);
   const stored = await client.send(new HeadObjectCommand({ Bucket, Key }));
   if (stored.ContentLength !== source.size)
     throw new Error(`stored object has ${String(stored.ContentLength)} bytes, expected ${source.size}`);
