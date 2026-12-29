@@ -669,7 +669,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   view: all but other screens' own and components that neither version places on it, directly or
   through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
-  text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
+  text size and weight, shadow and opacity, the words shown (changed, added or removed; not hidden,
+  see-through, cut-away or off-page text, `words-shown.ts`), and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
   step through both lists as they stand) outlines the element in both; one from the files also shows
   its screen and state. While the link names none, the first line that looks different is chosen once
@@ -1019,7 +1020,7 @@ on the sides where the element is, though not by a box that cuts only the margin
 names, sizes and Inspect's distances stay with the whole element. Marks saved without `seen` are
 outlined whole. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
-2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
+2000 drawn elements with their boxes, styles and a fingerprint of their words, which Compare matches by file (a component's too), `data-id` and copy
 (`differences.ts`); an endless animation is measured where it begins.
 
 ### The preview (`web/preview`)

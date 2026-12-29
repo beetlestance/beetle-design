@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Comparing two versions counts changed, added and removed words: their elements are listed under **Looks
+  different**, where it used to say "No visible difference". Text that is not shown does not count.
+
 ## 0.92.0
 
 - **Motion** in Play: a tab of the right panel lists what the last move moved, with each value and its
