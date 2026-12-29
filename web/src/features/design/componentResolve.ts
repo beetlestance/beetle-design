@@ -1,7 +1,7 @@
 /* One use drawn by itself. Where it stands it reads a list's row, the `data` around it and what the
    enclosing component says and gives its slots; here each is resolved as the frame would
    (frame/render.ts): slot content becomes what it says, and a row becomes content of its own. */
-import { drawnForKind, isBooleanAttribute, KIND_ATTR } from '@beetle-design/contracts/attributes';
+import { drawnForKind, isBooleanAttribute, KIND_ATTR, usedBy } from '@beetle-design/contracts/attributes';
 import type { LoadPayload } from '../../../frame/protocol.js';
 import { fillFromUse, setFilled, setVars } from '../../../frame/fill.js';
 import { contentOf, DesignError, reasonOf } from '../../../frame/render.js';
@@ -50,7 +50,7 @@ function dataOf(r: Resolving, chain: string[], { list }: Context): string {
   return [name, ...chain].join('.');
 }
 
-/** What an element reads where it stands, as `data-k` and its like name it. */
+/** What an element reads where it stands, as `data-text` and its like name it. */
 function valueAt(r: Resolving, key: string, { chain, list }: Context): unknown {
   const inRow = list && within(list.chain, chain);
   const own = inRow
@@ -72,7 +72,7 @@ function needed(r: Resolving, key: string, at: Context): unknown {
 /** What one content attribute comes to on the copy; false for any other attribute. */
 function bind(r: Resolving, copy: Element, name: string, at: Context): boolean {
   const key = copy.getAttribute(name) ?? '';
-  if (name === 'data-k') copy.textContent = String(needed(r, key, at));
+  if (name === 'data-text') copy.textContent = String(needed(r, key, at));
   else if (name === 'data-v') copy.setAttribute('value', String(valueAt(r, key, at) ?? ''));
   else if (name.startsWith('data-bind-'))
     copy.setAttribute(`data-${name.slice('data-bind-'.length)}`, String(Boolean(valueAt(r, key, at))));
@@ -116,14 +116,12 @@ function nested(r: Resolving, node: Element, copy: Element, at: Context) {
   const chain = data === null ? at.chain : [...at.chain, data];
   const full = dataOf(r, chain, at);
   if (full) copy.setAttribute('data', full);
-  for (const slot of node.children) if (slot.localName === 'bd-slot') copy.append(shell(r, slot, at));
+  give(r, node, copy, at);
 }
 
-/** An element with its children resolved. */
-function shell(r: Resolving, node: Element, at: Context): Element {
-  const copy = node.cloneNode(false) as Element;
-  copy.append(...childrenOf(r, node, at));
-  return copy;
+/** What a use gives its slots, resolved, on the copy of it. */
+function give(r: Resolving, use: Element, copy: Element, at: Context) {
+  for (const child of use.children) if (child.hasAttribute('slot')) copy.append(...written(r, child, at));
 }
 
 /** A list in a slot's content, written out row by row. */
@@ -142,10 +140,25 @@ function rows(r: Resolving, node: Element, copy: Element, at: Context) {
 const childrenOf = (r: Resolving, el: Element, at: Context): Node[] =>
   [...el.childNodes].flatMap((child) => written(r, child, at));
 
-/** A slot in a slot's content is filled from further out. */
+/** A slot in what a slot is given is filled from further out. One that says `slot` itself, and one
+    without a name, hold what goes into another. */
 function passedOn(r: Resolving, place: Element, at: Context): Node[] {
-  const given = at.given.get(place.getAttribute('name') ?? '');
-  return childrenOf(r, given?.slot ?? place, given?.from ?? at);
+  const name = place.getAttribute('name');
+  const given = name === null ? undefined : at.given.get(name);
+  const nodes = given ? given.nodes.flatMap((node) => unslotted(r, node, given.from)) : childrenOf(r, place, at);
+  const onto = place.getAttribute('slot');
+  if (onto === null) return nodes;
+  const wrapper = place.ownerDocument.createElement('slot');
+  wrapper.setAttribute('slot', onto);
+  wrapper.append(...nodes);
+  return [wrapper];
+}
+
+/** What was given to a slot, no longer saying which. */
+function unslotted(r: Resolving, node: Element, at: Context): Node[] {
+  const nodes = written(r, node, at);
+  for (const one of nodes) if (one.nodeType === 1) (one as Element).removeAttribute('slot');
+  return nodes;
 }
 
 /** An element of a slot's content with what it says in place. */
@@ -155,11 +168,11 @@ function element(r: Resolving, el: Element, at: Context): Element {
   copy.removeAttribute('data-id');
   if (at.depth > 0) copy.removeAttribute(KIND_ATTR);
   if (at.depth > 0) fillFromUse(copy, { getAttribute: (prop: string) => at.props.get(prop) ?? null } as Element);
-  if (copy.localName === 'bd-use') nested(r, el, copy, at);
+  if (usedBy(copy.localName) !== undefined) nested(r, el, copy, at);
   else if (copy.hasAttribute('data-each')) rows(r, el, copy, at);
   else {
     bound(r, copy, at);
-    if (!el.hasAttribute('data-k')) copy.append(...childrenOf(r, el, at));
+    if (!el.hasAttribute('data-text')) copy.append(...childrenOf(r, el, at));
   }
   return copy;
 }
@@ -170,7 +183,7 @@ function written(r: Resolving, node: Node, at: Context): Node[] {
   const el = node as Element;
   // Written in a component's template, so for the kind of the use that placed it.
   if (at.depth > 0 && !drawnForKind(el.getAttribute(KIND_ATTR), at.props.get('kind'))) return [];
-  return el.localName === 'bd-slot' ? passedOn(r, el, at) : [element(r, el, at)];
+  return el.localName === 'slot' ? passedOn(r, el, at) : [element(r, el, at)];
 }
 
 /** Markup is parsed with its styles under other names (markup.ts); the frame reads it as written. */
@@ -179,8 +192,7 @@ const asWritten = (html: string) => html.replace(/\sdata-style=/g, ' style=').re
 /** The use as kind `k` of the page. Throws the reason where something cannot be resolved. */
 function resolve(p: LoadPayload, name: string, sample: Sample, k: number): Resolved {
   const r: Resolving = { p, out: { markup: '', content: {}, schema: {} }, k, rows: 0 };
-  const use = sample.use.ownerDocument.createElement('bd-use');
-  use.setAttribute('name', name);
+  const use = sample.use.ownerDocument.createElement(`ui-${name}`);
   use.setAttribute('data-id', `bdk${k}`);
   const data = dataOf(r, sample.chain, sample.at);
   if (data) use.setAttribute('data', data);
@@ -188,7 +200,7 @@ function resolve(p: LoadPayload, name: string, sample: Sample, k: number): Resol
   for (const { name: attribute, value } of sample.use.attributes)
     if (attribute.startsWith(ATTR_PREFIX) && !value.startsWith(PROP_PREFIX)) use.setAttribute(attribute, value);
   said(r, use, sample.at);
-  for (const slot of sample.use.children) if (slot.localName === 'bd-slot') use.append(shell(r, slot, sample.at));
+  give(r, sample.use, use, sample.at);
   r.out.markup = asWritten(use.outerHTML);
   return r.out;
 }
@@ -213,7 +225,6 @@ export const trialOf = (design: Design, fixture: Record<string, unknown>): LoadP
   open: null,
   run: false,
   pin: false,
-  opens: [],
 });
 
 /** Why this markup would not draw; null when it would. */

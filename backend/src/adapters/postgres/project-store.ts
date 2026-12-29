@@ -6,7 +6,7 @@ import { postgresProjectMove } from './project-move.js';
 import type { ImageRecord } from '../../domain/upload.js';
 import type { ProjectKind, ProjectListing, RevisionInfo } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
-import type { RevisionRef } from '../../domain/review-legacy.js';
+import type { RevisionRef } from '../../domain/review-anchors.js';
 import { one, rows } from './sql.js';
 
 interface Row {

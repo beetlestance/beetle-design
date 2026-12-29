@@ -1,6 +1,7 @@
 /* The styling of shared stylesheets that a component does not hold: rules of styles/ whose last
    part matches an element of a component, or of a list's rows. What would have to move for a part
    to be one file. It reads markup as written; a rule counts when it could match. Pure. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import { canMatch, rulesOf, selectorsOf } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import type { Files } from './handoff-parts.js';
@@ -23,7 +24,7 @@ interface Seen {
   row: boolean;
 }
 
-const notDrawn = new Set(['template', 'style', 'bd-use', 'bd-slot']);
+const notDrawn = new Set(['template', 'style', 'slot']);
 
 const inside = (el: Element, is: (at: Element) => boolean): boolean =>
   el.parent !== undefined && (is(el.parent) || inside(el.parent, is));
@@ -37,7 +38,7 @@ function subjects(files: Files): Seen[] {
     for (const element of elementsOf(text)) {
       const row = inside(element, (at) => at.attrs.has('data-each'));
       const held = component ? inside(element, (at) => at.tag === 'template') : row;
-      if (!held || notDrawn.has(element.tag)) continue;
+      if (!held || notDrawn.has(element.tag) || usedBy(element.tag) !== undefined) continue;
       const page = vocabularyOf([element]);
       const look = [component, row, element.tag, ...page.classes, ...page.ids, ...page.attributes].join(' ');
       if (!found.has(look)) found.set(look, { element, markup, row });

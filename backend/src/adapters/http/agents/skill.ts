@@ -17,11 +17,12 @@ export const operationExamples: { [Name in keyof Required<Operation>]: NonNullab
     file: 'screens/inbox.html',
     target: 'a1f',
     at: 'end',
-    html: '<button class="btn" data-k="inbox.new"></button>',
+    html: '<button class="btn" data-text="inbox.new" data-press="new-task"></button>',
   },
   move: { file: 'screens/inbox.html', id: 'b02', target: 'a1f', at: 'before' },
   remove: { file: 'screens/inbox.html', id: 'b02' },
   replace: { file: 'styles/app.css', old: 'gap: 4px;', new: 'gap: 8px;' },
+  renamePress: { from: 'new-task', to: 'add-task' },
   setJson: { file: 'design.json', pointer: '/name', value: 'Mossy' },
   setFixture: { profile: 'empty', key: 'inbox.title', value: 'Nothing yet' },
   writeFile: { file: 'styles/cards.css', text: '.card { padding: 12px; }\n' },
@@ -59,47 +60,86 @@ function row(tool: AgentTool): string {
 
 const componentsGuide = `## Components
 
-A reusable part, such as a button, bar, icon, menu or field, is a component: screens say where it goes and what it reads.
-A screen is then a few lines, and a change to the part is one file.
+A design is built in four layers, each made of the one before:
+
+| Folder | Holds |
+| --- | --- |
+| \`components/\` | Common controls, the kind every design system has. Nothing about this product |
+| \`patterns/\` | The product’s own pieces that several screens use, made from components (a comment card, a project row) |
+| \`layouts/\` | Page frames with named places |
+| \`screens/\` | Pages of the product: a layout, patterns and components placed, and its states |
+
+Use the common name for a component, so anyone knows it: \`button\`, \`icon-button\`, \`button-group\`, \`menu\`,
+\`menu-button\`, \`text-field\`, \`text-area\`, \`select\`, \`checkbox\`, \`checkbox-group\`, \`radio-group\`, \`switch\`,
+\`slider\`, \`segmented-control\`, \`tabs\`, \`chips\`, \`badge\`, \`avatar\`, \`icon\`, \`dialog\`, \`toast\`, \`progress\`,
+\`empty-state\`, \`divider\`, \`data-list\`, \`tree\`, \`toolbar\`, \`file-upload\`. Do not make \`save-button\` or
+\`finding-filters\`: that is \`button\` and \`chips\` with other words. A part that only sits inside its group is named
+after it: \`segmented-control-item\`. One name for one thing, not \`swatch\` beside \`swatches\`.
+
+How a component differs from use to use is said with the same three words everywhere:
+
+- \`variant\`, how it is drawn: \`solid\`, \`outline\`, \`soft\`, \`ghost\`.
+- \`tone\`, what it means: \`danger\`, \`warning\`, \`success\`, \`info\`.
+- \`size\`: \`xs\`, \`sm\`, \`md\`, \`lg\`, \`xl\`.
+
+States are not looks. Hover, focus, pressed, selected, open and disabled are what a control is doing: style them with
+\`:hover\`, \`:focus-visible\`, \`[aria-pressed]\`, \`[data-open]\`, \`:disabled\`. Never make a variant, a component or a
+second drawing for one.
+
 A picture or sample drawing is no component: write \`<template data-piece>\` and it is not listed as one.
-Structure belongs to a component, data does not: a row, cell or card is a component with named places such as \`icon\`,
-\`title\`, \`description\` and \`action\`, rows come from the content with \`data-each\`, and a screen holds layout, uses and data.
-Checks warns of a component nothing uses and of a component's markup copied into a screen. Small ones (buttons, chips, icons) share a page: \`<template data-sheet="Controls">\`.
+Structure belongs to a component, data does not: a row or card has named places such as \`icon\`, \`title\`,
+\`description\` and \`action\`, rows come from the content with \`data-each\`, and a screen holds layout, uses and data.
+Checks warns of a component nothing uses and of a component’s markup copied into a screen. Small ones (buttons, chips,
+icons) share a page: \`<template data-sheet="Controls">\`.
 
 \`\`\`html
-<bd-use name="menu" data="menus.screens" side="right"></bd-use>
+<ui-menu data="menus.screens" side="right"></ui-menu>
 \`\`\`
 
 \`\`\`html
 <template>
-  <div class="menu"><h2 data-k="title"></h2><ul data-each="items"><li data-k="label"></li></ul><bd-slot name="foot"></bd-slot></div>
+  <div class="menu"><h2 data-text="title"></h2><ul data-each="items"><li data-text="label"></li></ul><slot name="foot"></slot></div>
 </template>
 <style>
   .menu { padding: var(--space-2); background: var(--color-surface); }
 </style>
 \`\`\`
 
-- \`data="a.b"\` on \`bd-use\`: inside the component \`data-k\`, \`data-v\`, \`data-each\`, \`data-when\` and \`data-bind-*\` read from
-  that object of the content, never from outside it, and so do the components it places (their \`data\` is a path inside
-  it). Without \`data\` they read the content's own keys. Declare the object in \`content.schema.json\`.
+- \`data="a.b"\` on a use: inside the component \`data-text\`, \`data-v\`, \`data-each\`, \`data-when\` and \`data-bind-*\`
+  read from that object of the content, never from outside it, and so do the components it places (their \`data\` is a
+  path inside it). Without \`data\` they read the content’s own keys. Declare the object in \`content.schema.json\`.
 - \`<style>\` beside the template styles that component's elements only, not those of components it places or of slot
   content. Tokens only, as in \`styles/\`; \`@media\`, \`@supports\` and \`@container\` work, other at-rules go in \`styles/\`.
   It comes after \`styles/\`, so at equal weight it wins.
-- \`<bd-slot name="body">\` in a component is a place for markup that differs in kind, such as a dialog's body. Fill it
-  inside the use: \`<bd-use name="dialog"><bd-slot name="body">…</bd-slot></bd-use>\`. What fills it reads and is styled
-  as where it is written. Unfilled, the slot shows its own content.
-- Other attributes of \`bd-use\` arrive on the component's element as \`data-prop-…\`, for variants.
+- \`<slot name="body">\` in a component is a place. Fill it with an element that says \`slot="body"\`, directly inside
+  the use: \`<ui-dialog><div slot="body">…</div></ui-dialog>\`. Several may say one slot; they stand in their order.
+  What fills it reads and is styled as where it is written. Unfilled, the slot shows its own content.
+- Other attributes of a use, \`variant\`, \`tone\` and \`size\` among them, arrive on the component’s element as
+  \`data-prop-…\`: style \`.button[data-prop-size='lg']\`.
 ${rowsGuide}- Inside a component, write \`id\` and \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`for\` as usual: each
   further use gets ids of its own. Style by class, not by \`#id\`.
 - \`data-mark-busy="state:loading failed"\` sets \`data-busy="true"\` in those states only; style \`[data-busy]\`.
 - On a screen, a part's element is addressed by its use's \`data-id\` and its own: \`m1/title\` (nested: \`panel/menu/row\`), in
-  \`screens/<id>.html\`. Comments, states' \`open\`, Inspect and \`read_element\` take that address; a \`bd-use\` without a
+  \`screens/<id>.html\`. Comments, states' \`open\`, Inspect and \`read_element\` take that address; a use without a
   \`data-id\` gets one on saving. Markup in the screen, and in a slot, keeps its own id.
-  \`<style>\`, \`<bd-slot>\` and \`<bd-part>\` get none: change them with \`replace\`, or by an element beside them.
+  \`<style>\` and \`<slot>\` get none: change them with \`replace\`, or by an element beside them.
 - Edits change files, not addresses: to change a part for every screen that uses it, edit \`components/menu.html\` by id;
-  for one use only, edit the \`bd-use\` or the content it reads. An edit aimed at an address is refused and says which.
-- \`data-when="state:loading failed"\` shows an element only in those states: in a shared component or a flat screen. In a
-  screen's folder the state's \`show\` says it.
+  for one use only, edit the use or the content it reads. An edit aimed at an address is refused and says which.
+- \`data-when="state:loading failed"\` shows an element only in those states: in a shared component. In a screen’s
+  files the state’s \`show\` says it.
+
+## Tokens
+
+Three layers, each pointing at the one before by name in braces:
+
+1. **Values**, how much: \`"space.4": "16px"\`, \`"radius.pill": "999px"\`, the colours of each skin.
+2. **Roles**, what for: \`"radius.control": "{radius.pill}"\`, \`"space.inset.control": "{space.4}"\`,
+   \`"color.accent"\`, \`"shadow.overlay"\`, \`"motion.feedback"\`.
+3. **A component’s own**, which part of it, where it may differ from the role: \`"button.corner": "{radius.control}"\`.
+
+Styles use roles (and a component’s own tokens), not values: \`var(--radius-control)\`, never \`999px\` and not
+\`var(--radius-pill)\`. Then a new look is a change to \`tokens.json\` alone. A token is written \`var(--name)\` with
+dashes for dots. A name that some skin lacks a value for, and a circle, are refused.
 
 ## Motions
 
@@ -115,7 +155,7 @@ Write a motion once, in \`styles/motion.css\`, and use it by name in \`styles/\`
 
 Declare \`motion.fast\` and \`motion.ease\` (or your own names) in \`tokens.json\` under \`all\`. End where the part rests
 (give \`from\`, not \`to\`): thumbnails, checks and readers who ask for reduced motion see only the end. \`read_outline\`
-lists the motions and where each is used.
+lists the motions by name.
 `;
 
 const creating = `${foldersGuide}
@@ -145,19 +185,19 @@ says the value, the cause and, when one was found, the CSS that fixes it. Fix it
 const building = (mcpOrigin: string) => `## Building what a design shows
 
 A handoff is one named version for whoever builds it: only its approved screens, with the tokens, content schema,
-states, fixtures and markup behind them. It is a specification: build it in the project's own stack, not by copying its HTML.
+states, interactions, fixtures and markup behind them. It is a specification: build it in the project's own stack, not by copying its HTML.
 
 1. Get it. Over HTTP, unzip it outside the project's source:
    \`curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -o handoff.zip ${mcpOrigin}/api/v1/projects/PROJECT/design/versions/v3/handoff.zip\`.
    Over MCP, \`read_handoff\` lists the files and answers one at a time.
 2. Read \`README.md\` first. It says which screens are approved, what cannot happen, what is still open and how to read the
    markup. Do not build a screen it leaves out or marks as not approved unless the person says so.
-3. See it: \`preview.html\` shows every screen, state, skin, viewport and content in a browser, without a sign-in or
+3. See it: \`preview.html\` shows every screen, state, skin, viewport and content in a browser, follows the presses, without a sign-in or
    network. The \`preview\` address in \`handoff.json\` shows one page alone, for a screenshot.
 4. Build with the design's tokens and the content of its fixtures. Where the app's repository can take them as a file,
    run \`beetle-design sync\` there (\`--version v3\` for that version, else the newest named one): it writes
    \`design/tokens.css\`, the first theme on \`:root\` and each under \`[data-theme='<id>']\`, and
-   \`design/components/<name>.css\` for each component with a \`<style>\`. Put \`data-bd="<name>"\` on every element you build
+   \`design/components/<name>.css\` for each component, pattern, layout and screen’s own component with a \`<style>\`. Put \`data-bd="<name>"\` on every element you build
    from that component's template (not on components it places or on slot content), import the design's shared styles
    too, and never edit these files; \`sync --dry-run\` in CI fails when they differ. Hold fields to the schema's longest lengths, and
    compare with the preview in the same browser at the same window size.
@@ -173,24 +213,25 @@ const wayOfWorking = `## Way of working
 
 Build from the bottom up:
 
-1. Tokens first: colours, type, spacing, radii and motion speeds. No raw values.
-2. Then [components](#components): reusable parts (a button, bar, icon, menu or field), never a whole screen, a page
-   frame, a panel used once or a picture. Search the outline before making one. Near copies are kinds of one component
-   (\`kind="quiet"\` on \`bd-use\`), not copies. Icons are one component, each icon a kind;
-   people see them on the Stylesheet's Icons page, not in Components.
+1. [Tokens](#tokens) first: colours, type, spacing, radii and motion speeds, and the roles that point at them.
+2. Then [components](#components): the common controls, never a whole screen, a page frame, a panel used once or a
+   picture. Search the outline before making one. Near copies are one component with a \`variant\`, \`tone\` or \`size\`,
+   not copies. Icons are one component, each icon a kind; people see them on the Stylesheet's Icons page, not in
+   Components. The product’s own shared pieces are patterns.
 3. Small components name a shared sheet, \`<template data-sheet="Controls">\` (Controls, Fields, Menus, Bars, Rows,
    Dialogs), so people review them together, as in a Figma library; pictures are \`data-piece="artwork"\` and show on the
    Stylesheet's Artwork page.
-4. Screens hold layout and \`bd-use\` lines. Give each page of the product one screen: its tabs, dialogs, menus, empty
+4. Screens hold a layout and uses. Give each page of the product one screen: its tabs, dialogs, menus, empty
    and error looks are states of it (at most 200), each [a record](#a-state-is-a-record) of what it shows and reads.
    What can show on any page goes in one Common screen.
 
 Edit live:
 
 - The design on the installation is the working copy. Do not build a local copy to publish at the end.
-- \`read_outline\`, \`read_element\` only what you need, a small \`edit_design\`, check it, go on. Save early: every edit
+- \`read_outline\` is small: names and state ids. Ask it for one \`screen\` when you need that screen’s elements,
+  and \`read_element\` only what you need. Make a small \`edit_design\`, check it, go on. Save early: every edit
   is a version of its own; \`name_version\` only when the work is ready for review.
-- To change a part everywhere, edit its component once; in one place only, its \`bd-use\` or the content it reads.
+- To change a part everywhere, edit its component once; in one place only, its use or the content it reads.
 - Pull files to disk only to rewrite many of them. Send each part as you finish it, at most 2000 operations a request.
 - On \`head_moved\`, read again and redo your edit on what is there now. Never overwrite another person's edit.
 
@@ -200,7 +241,7 @@ Check what changed:
   them, not pictures of the whole design.
 - After fixing a comment, \`mark_fixed\` it at once, with the version.
 
-A design without components: convert one part at a time, commonest first. Screens should look the same after.
+Moving markup into a component: one part at a time, commonest first. Screens should look the same after.
 
 - A component's \`<template>\` holds one element, and its \`<style>\` does not reach slot content. An element wrapped
   around a part breaks \`>\` selectors.
@@ -283,7 +324,7 @@ takes no new comment or approval (409 \`pictures_cleared\`). A screenshot approv
 name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
 person saw it: another browser or system can lay the same page out differently. A comment with \`move\` was made while
 playing, right after a press moved the page: it is about going \`from\` one screen and state \`to\` another by
-\`motion\` (in \`styles/motion.css\`), so look at the link and the motion, not only the element. After fixing an open comment, \`mark_fixed\` it with a
+\`motion\` (in \`styles/motion.css\`), so look at the interaction and the motion, not only the element. After fixing an open comment, \`mark_fixed\` it with a
 note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide
 only when the user asks you to.
 `;
@@ -313,7 +354,9 @@ ${content}
 ${building(mcpOrigin)}
 ## Editing a design
 
-1. \`read_outline\`: its \`version\` is the head; send it as \`base\`.
+1. \`read_outline\`: its \`version\` is the head; send it as \`base\`. It answers the design small: each screen’s state
+   ids and the names of components, patterns, flows and actors. With \`screen\` it answers that screen’s files,
+   elements and presses, and the flows and actors that touch it.
 2. \`edit_design\` with \`{ "base": "<version>", "message": "…", "operations": [ … ] }\`: applied in
    order, all or none. The answer names the new \`version\` and the ids of inserted elements.
 3. On \`head_moved\`, read the outline again and resend; on \`screen_locked\`, wait; on

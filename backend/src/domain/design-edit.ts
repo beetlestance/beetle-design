@@ -2,6 +2,7 @@
    changes only that, in order, on the files of the base version. The caller checks the result
    as a whole (designChecks) and stores it as one checkpoint, or refuses every operation.
    Pure: files in, files out. */
+import { OWN_COMPONENT } from '@beetle-design/contracts/folder-files';
 import { fileHolding, flatPath, idsBeside } from '@beetle-design/contracts/folders';
 import type { DesignOperationsRequest } from '@beetle-design/contracts';
 import { designPathPattern, type DesignProblem } from './design.js';
@@ -15,6 +16,7 @@ import {
   setAttribute,
   type elementsOf,
 } from './design-html.js';
+import { renamePress } from './rename-press.js';
 import { partsOf, screensPlacing } from './handoff-parts.js';
 
 export type DesignOperation = DesignOperationsRequest['operations'][number];
@@ -156,7 +158,7 @@ function refuseAddress(files: Map<string, string>, path: string, ids: readonly s
   const found = { file: fileHolding(files, drawn.file, drawn.id), id: drawn.id };
   const users = screensPlacing(new Map(files), drawn.file);
   // A use inside a component is written there, not in the screen.
-  const own = use.includes('/') ? 'the use it is drawn by' : `the bd-use ${use}`;
+  const own = use.includes('/') ? 'the use it is drawn by' : `the use ${use}`;
   throw new Refusal(
     path,
     `does not hold ${address}: it is element ${found.id} of ${found.file}, used on ${users} ${users === 1 ? 'screen' : 'screens'}. Edit it with file ${found.file} and id ${found.id}, which changes every use; to change only this one, edit ${own} or the content it reads`,
@@ -185,7 +187,24 @@ function markup(files: Map<string, string>, path: string, edit: (text: string) =
 
 type Args = { [K in keyof DesignOperation]-?: NonNullable<DesignOperation[K]> };
 type Parse = typeof elementsOf;
-type Handlers = { [K in keyof Args]: (files: Map<string, string>, arg: Args[K], parse: Parse) => string };
+/** Each answers the file it touched, or the files. */
+type Handlers = { [K in keyof Args]: (files: Map<string, string>, arg: Args[K], parse: Parse) => string | string[] };
+
+function renameOperation(files: Map<string, string>, asked: Args['renamePress'], parse: Parse): string[] {
+  let changed;
+  try {
+    changed = renamePress(files, asked, { parse, write: jsonText });
+  } catch (e) {
+    if (e instanceof SyntaxError || e instanceof MarkupError)
+      throw new Refusal('/', 'cannot rename while a file is not well formed');
+    throw e;
+  }
+  if (changed.found === 0) throw new Refusal('/', `writes no press ${asked.from}`);
+  if (changed.taken > 0)
+    throw new Refusal('/', `writes ${asked.to} already, which the rename would merge with ${asked.from}`);
+  for (const [path, text] of changed.files) files.set(path, text);
+  return [...changed.files.keys()];
+}
 
 function replaceOnce(files: Map<string, string>, { file: asked, old, new: next }: Args['replace']): string {
   const file = fileHolding(files, asked, '');
@@ -197,7 +216,7 @@ function replaceOnce(files: Map<string, string>, { file: asked, old, new: next }
   return file;
 }
 
-/** Each operation: applies it and answers the file it touched. */
+/** Each operation, applied. */
 const handlers: Handlers = {
   setToken: (files, { skin, name, value }) => {
     setJson(files, 'tokens.json', skin === 'all' ? ['all', name] : ['skins', skin, name], value ?? undefined);
@@ -224,6 +243,7 @@ const handlers: Handlers = {
     return file;
   },
   replace: replaceOnce,
+  renamePress: renameOperation,
   setJson: (files, arg) => {
     setJson(files, arg.file, pointerKeys(arg.pointer), 'value' in arg ? arg.value : undefined);
     return arg.file;
@@ -245,9 +265,9 @@ const handlers: Handlers = {
   },
 };
 
-function apply(files: Map<string, string>, op: DesignOperation, parse: Parse): string {
+function apply(files: Map<string, string>, op: DesignOperation, parse: Parse): string[] {
   const [name, arg] = Object.entries(op)[0] as [keyof Handlers, never];
-  return handlers[name](files, arg, parse);
+  return [handlers[name](files, arg, parse)].flat();
 }
 
 /** The new ids of elements an operation put into a file, found by comparing ids before and after. */
@@ -271,15 +291,15 @@ function idsAfterEnsuring({ files, random, parse }: Draft, path: string): Set<st
 }
 
 /** Applies one operation; an insert or a new file gets its ids now, so the answer can name them. */
-function applyOne(draft: Draft, op: DesignOperation): { path: string; ids: string[] } {
+function applyOne(draft: Draft, op: DesignOperation): { paths: string[]; path: string; ids: string[] } {
   const { files, parse } = draft;
   const { insert: into } = op;
   const target = into ? fileHolding(files, into.file, into.target) : op.writeFile?.file;
-  if (target === undefined) return { path: apply(files, op, parse), ids: [] };
+  if (target === undefined) return { paths: apply(files, op, parse), path: '', ids: [] };
   // Elements already there get their ids first, so the answer names only what was inserted.
   const known = idsAfterEnsuring(draft, target);
-  const path = apply(files, op, parse);
-  return { path, ids: [...idsAfterEnsuring(draft, path)].filter((id) => !known.has(id)) };
+  const [path = target] = apply(files, op, parse);
+  return { paths: [path], path, ids: [...idsAfterEnsuring(draft, path)].filter((id) => !known.has(id)) };
 }
 
 /** The problem an operation's refusal names; anything else is not the caller's fault. */
@@ -318,8 +338,8 @@ export function* operationSteps(
   const inserted: Edited['inserted'] = [];
   for (const [index, op] of operations.entries()) {
     try {
-      const { path, ids } = applyOne(draft, op);
-      touched.add(path);
+      const { paths, path, ids } = applyOne(draft, op);
+      for (const changed of paths) touched.add(changed);
       for (const id of ids) inserted.push({ operation: index, file: path, id });
     } catch (e) {
       return { ok: false, problems: [problemOf(e, index, op)] };
@@ -334,4 +354,5 @@ export function* operationSteps(
 }
 
 /** The screen a path belongs to, for locks: `screens/<id>.html`, or a file of its folder or its words. */
-export const screenOf = (path: string): string | undefined => /^screens\/([a-z0-9-]+)\.html$/.exec(flatPath(path))?.[1];
+export const screenOf = (path: string): string | undefined =>
+  (OWN_COMPONENT.exec(path) ?? /^screens\/([a-z0-9-]+)\.html$/.exec(flatPath(path)))?.[1];

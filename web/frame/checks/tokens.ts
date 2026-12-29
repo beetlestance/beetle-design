@@ -1,6 +1,7 @@
 /* Computed styles against the active skin's tokens: colours, sizes, motion speeds and easings no
    token gives, and status marks that do not use their tone. Tokens are compared as the browser
    computes them, so any notation a token uses (hex, oklch, rem) counts. */
+import { tokenCssValue } from '@beetle-design/contracts/tokens-css';
 import type { LoadPayload } from '../protocol.js';
 import { kept, styleOf } from './measures.js';
 import { addTiming, motionDrift, noTimings, type Timings } from './motion.js';
@@ -17,9 +18,10 @@ interface Tokens {
 
 const CLEAR = 'rgba(0, 0, 0, 0)';
 
-/** A token that names another, `var(--color-accent)`, with that one's value. */
+/** A token that names another, `{color.accent}` or `var(--color-accent)`, with that one's value. */
 export function resolved(tokens: Record<string, string>): [string, string][] {
-  const byVariable = new Map(Object.entries(tokens).map(([name, v]) => [`--${name.replaceAll('.', '-')}`, v]));
+  const written = Object.entries(tokens).map(([name, v]) => [name, tokenCssValue(v)] as const);
+  const byVariable = new Map(written.map(([name, v]) => [`--${name.replaceAll('.', '-')}`, v]));
   const follow = (value: string, depth: number): string =>
     depth === 0
       ? value
@@ -27,7 +29,7 @@ export function resolved(tokens: Record<string, string>): [string, string][] {
           const named = byVariable.get(name);
           return named === undefined ? all : follow(named, depth - 1);
         });
-  return Object.entries(tokens).map(([name, value]) => [name, follow(value, 8)]);
+  return written.map(([name, value]) => [name, follow(value, 8)]);
 }
 
 /** Every token of the skin as a colour, a length, a time or an easing, through an element that takes it as a style. */

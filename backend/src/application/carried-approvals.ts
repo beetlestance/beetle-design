@@ -9,7 +9,7 @@ import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import { comparisonsFor } from '../domain/approval-carry.js';
 import { stateKey, type StateDecision } from '../domain/design-review.js';
 import type { Files } from '../domain/handoff-parts.js';
-import { looksOf, newMemo, readVersion, type Memo, type Version as ReadVersion } from '../domain/screen-differs.js';
+import { madeOf, newMemo, readVersion, type Memo, type Version as ReadVersion } from '../domain/screen-differs.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore, DesignVersion } from '../ports/design-store.js';
@@ -78,7 +78,7 @@ export async function hashOf(read: Read, version: string, screen: string): Promi
   return hashes(`${version}|${screen}`, async () => {
     const files = await read(version);
     await setImmediate();
-    return hashOfLooks(looksOf(versionOf(files, read.memo), screen));
+    return hashOfLooks(madeOf(versionOf(files, read.memo), screen));
   });
 }
 

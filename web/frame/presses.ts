@@ -1,12 +1,11 @@
-/* What on a page that runs can be pressed, and where each is drawn: the links and the triggers that
-   open something, as `follow` (press.ts) reads them, those of components among them. */
-import { triggers } from './address.js';
+/* What on a page that runs can be pressed, and where each is drawn: the controls that say a press, as
+   `follow` (press.ts) reads them, those of components among them. */
 import { PRESSES_MAX, type Press } from './play-protocol.js';
-import type { LoadPayload, Rect } from './protocol.js';
+import type { Rect } from './protocol.js';
 import { seenRectsIn } from './visible.js';
 
 /** What `follow` (press.ts) looks for from where the press fell. */
-const PRESSED = '[data-go], [data-opens]';
+const PRESSED = '[data-press]';
 
 /** The elements last told of, in the order told. */
 let listed: Element[] = [];
@@ -47,26 +46,17 @@ function drawnAt(el: Element, rectsOf: ReturnType<typeof seenRectsIn>): { rect: 
   return { rect: { x, y, w, h }, off: seen.length === 0 || outside };
 }
 
-function pressOf(el: Element, opened: ReturnType<typeof triggers>): Omit<Press, 'rect' | 'off'> | undefined {
-  if (el.matches(':disabled')) return undefined;
-  const to = el.getAttribute('data-go');
-  if (to !== null) return { to, opens: null };
-  const found = opened(el);
-  return found && { to: null, opens: found.name };
-}
-
-export function presses(at: LoadPayload): Press[] {
+export function presses(): Press[] {
   const found: Press[] = [];
   listed = [];
-  const opened = triggers(document.body, at.screenPath, at.opens);
   const rectsOf = seenRectsIn();
   for (const el of document.body.querySelectorAll(PRESSED)) {
     if (found.length === PRESSES_MAX) break;
     if (el.getClientRects().length === 0 && !holdsBoxes(el)) continue;
-    const press = pressOf(el, opened);
-    const drawn = press && drawnAt(el, rectsOf);
-    if (!press || !drawn || (!drawn.off && covered(el, drawn.rect))) continue;
-    found.push({ ...press, ...drawn });
+    const press = el.matches(':disabled') ? '' : String(el.getAttribute('data-press'));
+    const drawn = press ? drawnAt(el, rectsOf) : undefined;
+    if (!drawn || (!drawn.off && covered(el, drawn.rect))) continue;
+    found.push({ press, ...drawn });
     listed.push(el);
   }
   return found;

@@ -6,7 +6,7 @@ import { setImmediate } from 'node:timers/promises';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import type { Files } from '../domain/handoff-parts.js';
 import { movedSteps } from '../domain/moved-states.js';
-import { looksOf, readVersion, type Memo } from '../domain/screen-differs.js';
+import { madeOf, readVersion, type Memo } from '../domain/screen-differs.js';
 import { comparing } from '../domain/screen-pair.js';
 import type { Outcome } from '../domain/upload.js';
 import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
@@ -64,7 +64,7 @@ async function addMoved(out: Comparison, { start, latest, memo }: { start: Files
     let found = hashes.get(screen);
     if (found === undefined) {
       await setImmediate();
-      hashes.set(screen, (found = hashOfLooks(looksOf(then, screen))));
+      hashes.set(screen, (found = hashOfLooks(madeOf(then, screen))));
     }
     return found;
   };

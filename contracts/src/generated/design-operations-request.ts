@@ -94,7 +94,7 @@ export const designOperationsRequestSchema = {
               },
               "id": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$",
                 "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "name": {
@@ -114,7 +114,7 @@ export const designOperationsRequestSchema = {
                 "description": "null removes the attribute."
               }
             },
-            "description": "Sets or removes one attribute (class, data-k, data-each, …) of an element. data-id cannot be changed."
+            "description": "Sets or removes one attribute (class, data-text, data-each, …) of an element. data-id cannot be changed."
           },
           "insert": {
             "type": "object",
@@ -134,7 +134,7 @@ export const designOperationsRequestSchema = {
               },
               "target": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$",
                 "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "at": {
@@ -173,12 +173,12 @@ export const designOperationsRequestSchema = {
               },
               "id": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$",
                 "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "target": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$",
                 "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               },
               "at": {
@@ -210,7 +210,7 @@ export const designOperationsRequestSchema = {
               },
               "id": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$",
+                "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$",
                 "description": "An element's data-id within its file. An address such as m1/title is refused, saying which component to edit."
               }
             },
@@ -313,6 +313,25 @@ export const designOperationsRequestSchema = {
               }
             },
             "description": "Creates a file that does not exist yet (a screen, component, stylesheet or fixture)."
+          },
+          "renamePress": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+              }
+            },
+            "description": "Renames a press everywhere it is written: markup, the content that gives it, every interactions.json and the flows' steps. Refused when the new name is written already."
           },
           "deleteFile": {
             "type": "object",

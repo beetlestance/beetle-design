@@ -68,7 +68,10 @@ const meta = (text: string) => `<span class="bd-sm-meta">${escaped(text)}</span>
 const facts = (item: Item, changed: boolean, said: string) =>
   `<span class="bd-sm-facts">${named(item, changed)}${meta(said)}</span>`;
 
-const valued = ({ value = '', used = 0 }: Item) => `${value} · ${times(used)}`;
+/** The token it points at, where it has one, then the value it ends in. */
+const given = ({ value = '', of }: Item) => (of ? `${of} · ${value}` : value);
+
+const valued = (item: Item) => `${given(item)} · ${times(item.used ?? 0)}`;
 
 const reading = (item: Item) => `var(${variableOf(item.name)})`;
 
@@ -131,7 +134,7 @@ function artCell(item: Item, k: number, { zooms, blank }: Art): string {
   const said = blank.has(useId(k)) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
   return (
     `<div class="bd-sm-art"><div data-bd-cell style="zoom:${zooms[useId(k)] ?? 1}">` +
-    `<bd-use data-id="${useId(k)}" name="${escaped(item.name)}"></bd-use></div>${said}</div>`
+    `<ui-${item.name} data-id="${useId(k)}"></ui-${item.name}></div>${said}</div>`
   );
 }
 
@@ -141,14 +144,14 @@ function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] |
     return page.items.map((item, k) =>
       cell(
         `<span class="bd-sm-swatch" style="background:${reading(item)}"></span>${name(item)}` +
-          `${meta(item.value ?? '')}${meta(times(item.used ?? 0))}`,
+          `${meta(given(item))}${meta(times(item.used ?? 0))}`,
         k,
       ),
     );
   if (page.id === 'icons')
     return page.items.map((item, k) =>
       cell(
-        `<span class="bd-sm-icon"><bd-use data-id="${useId(k)}" name="icon" kind="${escaped(item.name)}"></bd-use></span>${name(item)}`,
+        `<span class="bd-sm-icon"><ui-icon data-id="${useId(k)}" kind="${escaped(item.name)}"></ui-icon></span>${name(item)}`,
         k,
       ),
     );

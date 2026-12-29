@@ -10,8 +10,6 @@ import {
   type Anchors,
   type RevisionShots,
 } from '../domain/review-anchors.js';
-import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../domain/review-legacy.js';
-import { upgradeLegacy, upgradeResolutions } from '../domain/review-legacy.js';
 import { mergeReview, type Merged } from '../domain/review-merge.js';
 import type { CaseLapse } from '../domain/look-approvals.js';
 import { caseStatus } from '../domain/review-status.js';
@@ -111,13 +109,6 @@ async function loadShots(deps: ReviewReads, projectId: string, ids: Iterable<str
   return loaded;
 }
 
-/** A review stored before version 2, as version 2 (domain/review-legacy.ts). */
-async function upgraded(deps: ReviewReads, projectId: string, file: ReviewFile): Promise<ReviewFile> {
-  const revisions = await deps.projects.revisionRefs(projectId);
-  const loaded = await loadShots(deps, projectId, legacyDecisionRevisions(file, revisions).values());
-  return upgradeLegacy(file, revisions, (id) => loaded.get(id));
-}
-
 async function load(
   deps: ReviewReads,
   projectId: string,
@@ -126,9 +117,6 @@ async function load(
   const detail = await deps.projects.revision(projectId, revisionId);
   if (!detail) return fail(404, 'revision_not_found', 'No such project or revision.');
   const stored = (await deps.reviews.read(projectId)) ?? { version: 0, file: emptyReview(detail.project.name) };
-  if (isLegacy(stored.file)) stored.file = await upgraded(deps, projectId, stored.file);
-  if (hasLabelledResolutions(stored.file))
-    stored.file = upgradeResolutions(stored.file, await deps.projects.revisionRefs(projectId));
   return { ok: true, value: { detail, stored } };
 }
 

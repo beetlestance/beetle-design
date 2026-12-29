@@ -196,15 +196,20 @@ export interface Motion {
 
 const MOTIONS_MAX = 100;
 
-/** Where a move between screens takes a motion: `data-move`, and design.json's `move`. */
+/** Where a move between screens takes a motion: an interaction's `move`, and design.json's. */
 function movedBy(files: Files): (Motion['used'][number] & { name: string })[] {
   const written = [...files]
-    .filter(([path]) => path.endsWith('.html'))
+    .filter(([path]) => path.endsWith('interactions.json'))
     .flatMap(([file, text]) =>
-      elementsOf(text).flatMap(({ attrs, line }) => {
-        const name = attrs.get('data-move');
-        return name === undefined ? [] : [{ name, file, line, selector: `[data-move="${name}"]`, speeds: [] }];
-      }),
+      text.split('\n').flatMap((said, i) =>
+        [...said.matchAll(/"move"\s*:\s*"([^"]+)"/g)].map(([, name = '']) => ({
+          name,
+          file,
+          line: i + 1,
+          selector: 'move',
+          speeds: [],
+        })),
+      ),
     );
   const fallback = /"move"\s*:\s*"([^"]+)"/.exec(files.get('design.json') ?? '');
   if (!fallback?.[1]) return written;

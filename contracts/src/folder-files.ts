@@ -4,6 +4,9 @@
 
 export type Files = ReadonlyMap<string, string>;
 
+/** A component that only one screen places: the screen, then its name. */
+export const OWN_COMPONENT = /^screens\/([a-z0-9-]+)\/components\/([a-z0-9-]+)\.html$/;
+
 export interface FolderState {
   id: string;
   open: string | null;
@@ -50,10 +53,16 @@ export function statesOf(files: Files, screen: string): FolderState[] {
 }
 
 const inQuotes = `(?:"[^"]*"|'[^']*'|[^'">])*`;
-const PART = new RegExp(`<bd-part\\b(${inQuotes})>\\s*</bd-part\\s*>`, 'g');
-const USE = new RegExp(`<bd-use\\b${inQuotes}>`, 'g');
-const attribute = (tag: string, name: string) =>
+const PART = new RegExp(`<slot\\b(${inQuotes})>\\s*</slot\\s*>`, 'g');
+export const attribute = (tag: string, name: string) =>
   new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag)?.slice(1).find(Boolean);
+
+/** What stands around a part that goes into a slot of the use around it: a slot without a name,
+    which the runtime takes away. */
+const wrapper = (tag: string): [open: string, close: string] => {
+  const slot = attribute(tag, 'slot');
+  return slot ? [`<slot slot="${slot}">`, '</slot>'] : ['', ''];
+};
 
 /** The places a file offers, with the line each is on. */
 export const placesIn = (text: string): { name: string; line: number }[] =>
@@ -74,10 +83,11 @@ export function partsIn(files: Files, screen: string, show: FolderState['show'])
   const filled = (path: string, depth: number): string =>
     (files.get(path) ?? '').trim().replace(PART, (_all, tag: string) => {
       const part = show[attribute(tag, 'name') ?? ''];
-      if (!part || depth >= deepestPart) return '';
+      const [open, close] = wrapper(tag);
+      if (!part || depth >= deepestPart) return open + close;
       const file = partPath(screen, part);
       used.push(file);
-      return filled(file, depth + 1);
+      return open + filled(file, depth + 1) + close;
     });
   return { text: filled(index, 0), files: used };
 }
@@ -107,11 +117,19 @@ export function unionOf(files: Files, screen: string, states: readonly FolderSta
           lines.push({ path, line: first + i });
         });
     };
+    const own = (line: string) => {
+      if (!line) return;
+      out.push(line);
+      lines.push({ path, line: text.slice(0, from).split('\n').length });
+    };
     for (const found of text.matchAll(PART)) {
       put(found.index);
       from = found.index + found[0].length;
+      const [open, close] = wrapper(found[1] ?? '');
+      own(open);
       for (const part of shown.get(attribute(found[1] ?? '', 'name') ?? '') ?? [])
         add(partPath(screen, part), depth + 1);
+      own(close);
     }
     put(text.length);
   };
@@ -122,11 +140,15 @@ export function unionOf(files: Files, screen: string, states: readonly FolderSta
 export const idsIn = (text: string): string[] =>
   [...text.matchAll(/\sdata-id\s*=\s*["']([^"']+)["']/g)].map((m) => m[1] as string);
 
+/** Whether the file is the screen's own markup, which shares one set of ids; its components do not. */
+const isPageFile = (path: string, folder: string) =>
+  path.startsWith(folder) && path.endsWith('.html') && !OWN_COMPONENT.test(path);
+
 /** The ids the other files of the same folder screen write; none for any other file. */
 export function idsBeside(files: Files, path: string): string[] {
   const folder = /^screens\/[a-z0-9-]+\//.exec(path)?.[0];
-  if (folder === undefined) return [];
-  const others = [...files.keys()].filter((p) => p !== path && p.startsWith(folder) && p.endsWith('.html'));
+  if (folder === undefined || OWN_COMPONENT.test(path)) return [];
+  const others = [...files.keys()].filter((p) => p !== path && isPageFile(p, folder));
   return others.flatMap((p) => idsIn(files.get(p) ?? ''));
 }
 
@@ -135,15 +157,19 @@ export function idsBeside(files: Files, path: string): string[] {
 export function fileHolding(files: Files, path: string, id: string): string {
   const screen = /^screens\/([a-z0-9-]+)\.html$/.exec(path)?.[1];
   if (screen === undefined || files.has(path)) return sourceOf(files, path);
-  const own = [...files.keys()].filter((p) => p.startsWith(`screens/${screen}/`) && p.endsWith('.html'));
+  const own = [...files.keys()].filter((p) => isPageFile(p, `screens/${screen}/`));
   return own.find((p) => idsIn(files.get(p) ?? '').includes(id)) ?? path;
 }
 
-/** The file of a component or layout, whichever folder it is in. */
+/** The file of a component or layout, whichever folder it is in, a screen's included. */
 function sourceOf(files: Files, path: string): string {
   const name = /^components\/([a-z0-9-]+\.html)$/.exec(path)?.[1];
   if (name === undefined || files.has(path)) return path;
-  const held = (p: string) => p === `layouts/${name}` || (p.startsWith('components/') && p.endsWith(`/${name}`));
+  const held = (p: string) =>
+    p === `layouts/${name}` ||
+    p === `patterns/${name}` ||
+    (p.startsWith('components/') && p.endsWith(`/${name}`)) ||
+    `${OWN_COMPONENT.exec(p)?.[2]}.html` === name;
   return [...files.keys()].find(held) ?? path;
 }
 
@@ -162,13 +188,10 @@ function pictureOf(files: Files, path: string): string {
     : `data:${TYPES[type]};base64,${text.replace(/\s/g, '')}`;
 }
 
-/** Markup as the runtime reads it: a layout is placed as a component, and pictures are in place. */
+/** Markup as the runtime reads it: pictures are in place. */
 export function readable(files: Files, text: string): string {
-  const placed = text.includes('layout=')
-    ? text.replace(USE, (tag) => (attribute(tag, 'layout') ? tag.replace(/\slayout\s*=/, ' name=') : tag))
-    : text;
-  if (!placed.includes('assets/')) return placed;
-  return placed.replace(
+  if (!text.includes('assets/')) return text;
+  return text.replace(
     /(\ssrc\s*=\s*)(["'])(assets\/[a-z0-9-]+\.(?:svg|webp|png))\2/g,
     (_all, before: string, quote: string, path: string) => `${before}${quote}${pictureOf(files, path)}${quote}`,
   );

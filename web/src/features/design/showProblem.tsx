@@ -21,8 +21,9 @@ import { drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
+import { written, type WayProblem } from './wayProblems.js';
 
-export type DesignProblem = CheckProblem | BreakProblem | ComponentProblem | StyleProblem;
+export type DesignProblem = CheckProblem | BreakProblem | ComponentProblem | StyleProblem | WayProblem;
 export type { At };
 
 function showLoad(at: At, { screen, state, profile, reason }: Unloaded): Shown {
@@ -139,7 +140,7 @@ function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown 
   const profile = design.file.profiles[0]?.id ?? '';
   const state = { id: spot.states?.[0] ?? 'default', open: null };
   const screen = { id: PART_PAGE, title: titleOf(name), profiles: [profile], states: [state] };
-  const markup = `<bd-use data-id="${PART_USE}" name="${name}"></bd-use>`;
+  const markup = `<ui-${name} data-id="${PART_USE}"></ui-${name}>`;
   const alone = { ...design, html: { ...design.html, [PART_PAGE]: markup } };
   const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
   const title = titleOf(name);
@@ -222,7 +223,40 @@ function showStructure(at: At, problem: StructureProblem, place: string): Shown 
   };
 }
 
+/** The state the finding is about, and where it is written. */
+function showWay(at: At, finding: WayProblem['finding']): Shown {
+  const { design } = at.workspace;
+  const screen = design.screens.find((s) => s.id === finding.screen);
+  const state = screen?.states.find((s) => s.id === finding.states?.[0]) ?? (screen && defaultState(screen));
+  const more = (
+    <p className="ck-more">
+      <code>{written(finding)}</code>
+    </p>
+  );
+  if (!screen || !state)
+    return { at: written(finding), picture: <NoPicture>It is on no screen.</NoPicture>, more: undefined };
+  const profile = screen.profiles[0] ?? '';
+  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
+  const title = `${screen.title} · ${stateName(state.id)}`;
+  const skin = design.file.skins[0]?.id ?? '';
+  return {
+    at: title,
+    picture: (
+      <SavedPicture
+        key={`${screen.id}/${state.id}`}
+        preview={screenPreview(design, { screen, state, profile, viewport: widest, skin })}
+        viewport={widest}
+        anchor={undefined}
+        title={title}
+      />
+    ),
+    more,
+    to: reviewAt(at, screen.id, { state: state.id, profile }),
+  };
+}
+
 export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
+  if (problem.source === 'way') return showWay(at, problem.finding);
   if (problem.source === 'unused') return showUnused(at, problem.component);
   if (problem.source === 'structure') return showStructure(at, problem, place);
   if (problem.source === 'copy') return showCopy(at, problem);

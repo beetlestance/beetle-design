@@ -1,1 +1,12 @@
-{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }
+{
+  "flows": [
+    {
+      "id": "comment-on-a-task",
+      "name": "Comment on a task",
+      "start": "inbox",
+      "goal": "add a comment to a task",
+      "steps": ["open-task", "add-comment", "save-comment"],
+      "ends": "task-detail.default"
+    }
+  ]
+}

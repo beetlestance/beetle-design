@@ -94,7 +94,8 @@ design's first theme on `:root`, and each theme under `[data-theme='<id>']`. The
 also follow the system while the root element has no `data-theme`, so set that attribute only for a choice the
 person made.
 
-Each component with its own `<style>` is a file too, `components/<name>.css`, whatever group the design keeps it
+Each component, pattern, layout and screen's own component with its own `<style>` is a file too,
+`components/<name>.css`, whatever folder or group the design keeps it
 in. Its rules apply only to elements you mark, so put `data-bd="<name>"` on every element you build from that
 component's template, and not on the components it places or on what you put in its slots:
 

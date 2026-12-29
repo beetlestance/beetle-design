@@ -12,6 +12,7 @@ import {
   type HandoffSource,
   type NamedVersion,
 } from '../domain/handoff.js';
+import { designTokensFile } from '../domain/design-tokens-file.js';
 import { previewOf } from '../domain/handoff-preview.js';
 import { readmeOf } from '../domain/handoff-readme.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -107,11 +108,9 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
   };
 }
 
-/** The version's own files for the screens in the handoff; states.json without the others. */
+/** The version's own files for the screens in the handoff. */
 function designFiles({ files, written }: Source, { data, components }: HandoffParts): Files {
   const kept = new Set(data.screens.map((s) => s.id));
-  const states = parsed<DesignStates | null>(written, 'states.json');
-  const screens = Object.fromEntries(Object.entries(states?.screens ?? {}).filter(([id]) => kept.has(id)));
   const known = new Set(Object.keys(parsed<DesignStates>(files, 'states.json').screens));
   const isKept = (path: string) => {
     const read = flatPath(path);
@@ -120,12 +119,7 @@ function designFiles({ files, written }: Source, { data, components }: HandoffPa
     if (screen !== undefined) return kept.has(screen) || !known.has(screen);
     return !read.startsWith('components/') || components.has(read);
   };
-  const own = `${JSON.stringify({ screens }, null, 2)}\n`;
-  return new Map(
-    [...written]
-      .filter(([path]) => isKept(path))
-      .map(([path, text]) => [path, path === 'states.json' && data.leftOut.length > 0 ? own : text]),
-  );
+  return new Map([...written].filter(([path]) => isKept(path)));
 }
 
 export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): Promise<Outcome<Handoff>> {
@@ -136,10 +130,15 @@ export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): P
   if (parts.data.screens.length === 0) return { ok: true, value: { data: { ...parts.data, files: [] }, files: [] } };
   const css = `/* The tokens of ${request.project} ${version.name} as custom properties, one block for each skin. */\n${tokensCss(parsed<DesignTokens>(files, 'tokens.json'))}`;
   const design = designFiles(source.value, parts);
-  const { name } = parsed<DesignFile>(files, 'design.json');
+  const { all, skins } = parsed<DesignTokens>(files, 'tokens.json');
+  const { name, skins: shown } = parsed<DesignFile>(files, 'design.json');
   const rest = [
     { path: 'preview.html', text: previewOf(deps.previewPage, parts.data, name, design) },
     { path: 'tokens.css', text: css },
+    ...shown.map(({ id }) => ({
+      path: `tokens/${id}.tokens.json`,
+      text: designTokensFile({ ...all, ...skins[id] }),
+    })),
     ...[...design].map(([path, text]) => ({ path: `design/${path}`, text })),
   ];
   const paths = ['README.md', 'handoff.json', ...rest.map((f) => f.path)];

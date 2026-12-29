@@ -29,7 +29,7 @@ export interface LiveFrameProps {
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
   /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
-  play?: { go: (to: string, move: string | null) => void; takeMove: () => string | undefined } | undefined;
+  play?: { go: (press: string) => void; takeMove: () => string | undefined } | undefined;
   /** Play through a flow's steps: asks what can be pressed, for the rings. */
   guide?: FrameGuide | undefined;
   /** A move to show again: the page it came from, then this one with its motion. */

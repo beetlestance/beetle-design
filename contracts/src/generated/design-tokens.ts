@@ -7,7 +7,7 @@ export const designTokensSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-tokens.schema.json",
   "title": "DesignTokens",
-  "description": "A design's tokens.json: values per skin and values for every skin. A token `color.bg` becomes the CSS custom property `--color-bg`.",
+  "description": "A design's tokens.json: values per skin and values for every skin. A token `color.bg` becomes the CSS custom property `--color-bg`; a value `{color.ink}` points at that token.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -40,7 +40,7 @@ export const designTokensSchema = {
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "pattern": "^[^;{}<>]*$"
+        "pattern": "^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"
       }
     }
   }

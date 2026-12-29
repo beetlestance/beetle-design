@@ -1,7 +1,7 @@
 /* The Stylesheet's pages, read from a design's own files: tokens.json, styles/motion.css, the kinds of
    components/icon.html and the components marked as artwork. Only pages that hold something are
    listed. Pure. */
-import { iconKinds, stylePageOf, type StylePage } from '@beetle-design/contracts';
+import { aliasOf, iconKinds, stylePageOf, tokenValue, type StylePage } from '@beetle-design/contracts';
 import { isPiece, kindsNamed } from '../componentUses.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
@@ -15,6 +15,8 @@ export interface Item {
   said: string;
   /** A token's value in the theme asked for. */
   value?: string;
+  /** The token it points at, where it has no value of its own. */
+  of?: string;
   /** How often the design reads it. */
   used?: number;
   /** A motion written in styles/motion.css, with the `animation` value a rule uses it by. */
@@ -134,9 +136,12 @@ function motionItems(design: Design, motionCss: string): Item[] {
 const size = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
 
 function tokenItem({ tokens: { all, skins } }: Design, name: string, skin: string, reads: Map<string, number>): Item {
-  const value = skins[skin]?.[name] ?? all[name] ?? '';
+  const set = { ...all, ...skins[skin] };
+  const written = set[name] ?? '';
+  const value = tokenValue(set, name) ?? '';
   const said = JSON.stringify([all[name], ...Object.entries(skins).map(([id, set]) => [id, set[name]])]);
-  return { name, said, value, used: reads.get(variableOf(name)) ?? 0 };
+  const of = aliasOf(written);
+  return { name, said, value, ...(of === undefined ? {} : { of }), used: reads.get(variableOf(name)) ?? 0 };
 }
 
 function tokenItems(design: Design, skin: string): Map<PageId, Item[]> {

@@ -5,10 +5,10 @@
 import { otherKind } from '../otherKind.js';
 import { attributesOf } from '../../../../frame/attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
-import { ATTR_PREFIX, PROP_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, PROP_PREFIX, textKeyOf, usedBy } from '@beetle-design/contracts/attributes';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { under } from '../drawn.js';
-import { parseComponent, parseMarkup } from '../markup.js';
+import { parseComponent, parseMarkup, givenTo } from '../markup.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
 import { templateOf } from '../page.js';
 
@@ -33,7 +33,7 @@ interface Writing {
   chain: string[];
   row: { list: string; chain: string[] } | null;
   /** What the use of this component gives its slots. */
-  given: Map<string, { slot: Element; from: Writing }>;
+  given: Map<string, { nodes: Element[]; from: Writing }>;
   /** The `kind` of the use that placed the component written in, null when it gives none; undefined
       in the screen itself. */
   kind?: string | null | undefined;
@@ -88,16 +88,12 @@ function bindingOf({ row, chain }: Place, key: string): Pick<Bound, 'key' | 'ful
 }
 
 const slotsOf = (use: Element, from: Writing) =>
-  new Map(
-    [...use.children]
-      .filter((c) => c.localName === 'bd-slot')
-      .map((slot) => [slot.getAttribute('name') ?? '', { slot, from }]),
-  );
+  new Map([...givenTo(use)].map(([slot, nodes]) => [slot, { nodes, from }]));
 
 /** The content keys an element binds, each where it reads. */
 function keysOf(el: Element, at: Writing): Fed[] {
   return attributesOf(el).flatMap((a): Fed[] => {
-    if (/^data-(k|v|bind-.+)$/.test(a.name)) return [{ key: a.value, from: at }];
+    if (/^data-(text|v|bind-.+)$/.test(a.name)) return [{ key: a.value, from: at }];
     const reads = a.value.startsWith(PROP_PREFIX) ? at.fed?.get(a.value.slice(PROP_PREFIX.length)) : undefined;
     const { key, from } = reads ?? { key: a.value, from: at };
     return textKeyOf(a.name, key) === undefined ? [] : [{ key, from }];
@@ -124,7 +120,7 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
   const shown = design.folders?.shown[screen.id];
   const out: Bound[] = [];
   const place = (use: Element, at: Place) => {
-    const name = use.getAttribute('name') ?? '';
+    const name = usedBy(use.localName) ?? '';
     const html = Object.hasOwn(design.components, name) ? design.components[name] : undefined;
     if (html === undefined || at.depth >= 8) return;
     const data = use.getAttribute('data');
@@ -146,7 +142,7 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     const { file, use, chain, given, kind, fed = new Map<string, Fed>() } = found.from;
     // A list around the slot is around what fills it, unless that is written outside its `data`.
     const row = at.row && within(at.row.chain, chain) ? at.row : found.from.row;
-    return walk(found.slot, { ...at, file, use, chain, given, kind, fed, row });
+    for (const node of found.nodes) enter(node, { ...at, file, use, chain, given, kind, fed, row });
   };
   const note = (el: Element, here: Place) => {
     if (here.inner) return;
@@ -155,8 +151,8 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
   };
   const enter = (el: Element, at: Place): void => {
     if (otherKind(el, at)) return;
-    if (el.localName === 'bd-use') return place(el, at);
-    if (el.localName === 'bd-slot') return slot(el, at);
+    if (usedBy(el.localName) !== undefined) return place(el, at);
+    if (el.localName === 'slot') return slot(el, at);
     const id = el.getAttribute('data-id');
     const anchor = id === null ? undefined : anchorAt(at, screenPath, id);
     const here = {

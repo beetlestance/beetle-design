@@ -6,7 +6,8 @@ import { setImmediate } from 'node:timers/promises';
 import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from '@beetle-design/contracts';
 import { operationSteps, screenOf, type DesignOperation } from '../domain/design-edit.js';
 import { ensureIds, markupOf, MarkupError } from '../domain/design-html.js';
-import { changes, outline, search } from '../domain/design-read.js';
+import { outline, screenOutline } from '../domain/design-outline.js';
+import { changes, search } from '../domain/design-read.js';
 import { partsOf, screensPlacing } from '../domain/handoff-parts.js';
 import { describeProblem, type DesignProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -24,6 +25,7 @@ import {
   type WorkspaceDeps,
 } from './direction-files.js';
 import { checkDesign } from './check-design.js';
+import { waysOf } from './design-ways.js';
 import { inTurns } from './in-turns.js';
 
 export interface EditDeps extends WorkspaceDeps {
@@ -50,12 +52,16 @@ const refused = (status: number, error: string, message: string, problems: Desig
   return failure;
 };
 
-export async function readOutline(deps: EditDeps, at: Place, version: string) {
+/** The design small; with `screen`, that screen's details. */
+export async function readOutline(deps: EditDeps, at: Place, version: string, screen?: string) {
   const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
   const editing = deps.locks.held(lockKey(at.project, at.direction), deps.runtime.now());
   const flowsAt = `${deps.viewer}/projects/${encodeURIComponent(at.project)}/design/flows`;
-  return { ok: true as const, value: outline(read.value.version.id, read.value.files, editing, flowsAt) };
+  const asked = { version: read.value.version.id, files: read.value.files, editing, flowsAt };
+  const value = screen === undefined ? outline(asked) : screenOutline(asked, screen);
+  if (!value) return fail(404, 'screen_not_found', `The design has no screen ${screen}.`);
+  return { ok: true as const, value };
 }
 
 /** Where an address of a screen is written: its component's file and id. */
@@ -95,6 +101,33 @@ export async function searchDesign(deps: EditDeps, at: Place, version: string, q
   return { ok: true as const, value: { version: read.value.version.id, ...search(read.value.files, query) } };
 }
 
+export async function readWays(deps: EditDeps, at: Place, version: string) {
+  const read = await filesOf(deps, at, version);
+  if (!read.ok) return read;
+  const { id } = read.value.version;
+  return { ok: true as const, value: { version: id, ...(await waysOf(id, read.value.files)) } };
+}
+
+type Paths = Awaited<ReturnType<typeof waysOf>>['flows'];
+
+const flowsIn = async ({ version, files }: Files): Promise<Paths> =>
+  files.size === 0 ? [] : (await waysOf(version.id, files)).flows;
+
+/** One flow as it was and as it is; undefined where it goes the same way. */
+function flowChange(id: string, before: Paths, after: Paths) {
+  const [a, b] = [before.find((f) => f.id === id), after.find((f) => f.id === id)];
+  const [was, is] = [a?.path ?? [], b?.path ?? []];
+  if (was.join() === is.join()) return undefined;
+  return { id, name: (b ?? a)?.name ?? id, before: was, after: is };
+}
+
+/** The flows that go another way, or are only in one of the two. */
+async function flowChanges(from: Files, to: Files) {
+  const [before, after] = [await flowsIn(from), await flowsIn(to)];
+  const ids = new Set([...before, ...after].map((f) => f.id));
+  return [...ids].flatMap((id) => flowChange(id, before, after) ?? []);
+}
+
 /** The checkpoint before `version`: a direction's first one is compared with where it started. */
 async function previousOf(deps: EditDeps, at: Place, { seq }: DesignVersion): Promise<Outcome<string | undefined>> {
   if (at.direction !== undefined) {
@@ -130,7 +163,13 @@ export async function readChanges(deps: EditDeps, at: Place, version: string, ag
   if (!from.ok) return from;
   return {
     ok: true as const,
-    value: { from: from.value.version.id, to: to.value.version.id, ...changes(from.value.files, to.value.files) },
+    value: {
+      from: from.value.version.id,
+      to: to.value.version.id,
+      ...changes(from.value.files, to.value.files),
+      // With nothing before there is no path to differ from.
+      flows: previous.value === undefined ? [] : await flowChanges(from.value, to.value),
+    },
   };
 }
 

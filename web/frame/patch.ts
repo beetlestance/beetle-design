@@ -19,7 +19,6 @@ const TEXT_INPUTS = /^(text|search|email|url|tel|password)$/;
 
 const samePage = (a: LoadPayload, b: LoadPayload) =>
   (['screen', 'screenPath', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
-  a.opens.join('\n') === b.opens.join('\n') &&
   String(a.conditions ?? '') === String(b.conditions ?? '');
 
 /** The page does nothing by its state, as one whose states each have a page of their own. */

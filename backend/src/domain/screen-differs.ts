@@ -2,14 +2,13 @@
    changed. It uses its own file, its states, the components it places, the style rules that can
    match them, the tokens those rules read and the content keys they bind. design.json is every
    screen's. A missed difference is worse than an extra one, so what cannot be judged counts. */
-import { contentOf as mergedContent, dataLists, flatOf, isContentFor } from '@beetle-design/contracts/folders';
+import { flatOf, isContentFor } from '@beetle-design/contracts/folders';
 import { statesNamed } from '@beetle-design/contracts/address';
-import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
-import { leadsOf, markupTags, type Leads } from '@beetle-design/contracts/leads';
+import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX, TEXT_ATTR, usedBy } from '@beetle-design/contracts/attributes';
+import { tokenCssValue } from '@beetle-design/contracts/tokens-css';
 import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import { drawnEntry, drawnText, partsOf, type Files, type Parts } from './handoff-parts.js';
-import { valuesOf } from './row-values.js';
 
 type Json = Record<string, unknown>;
 
@@ -47,10 +46,10 @@ function attributesOf(el: Element): string[] {
     if (key.startsWith(MARK_PREFIX)) return [key, `data-${key.slice(MARK_PREFIX.length)}`];
     if (key.startsWith(ATTR_PREFIX)) {
       const name = key.slice(ATTR_PREFIX.length);
-      // On a `bd-use` it fills a property, which arrives as one.
-      return el.tag === 'bd-use' ? [key, name, `data-prop-${name}`] : [key, name];
+      // On a use it fills a property, which arrives as one.
+      return usedBy(el.tag) !== undefined ? [key, name, `data-prop-${name}`] : [key, name];
     }
-    return el.tag === 'bd-use' && key !== 'name' && key !== 'data' ? [key, `data-prop-${key}`] : [key];
+    return usedBy(el.tag) !== undefined && key !== 'data' && key !== 'slot' ? [key, `data-prop-${key}`] : [key];
   });
 }
 
@@ -77,7 +76,7 @@ function keysOf(elements: readonly Element[]): Set<string> {
   const keys = new Set<string>();
   for (const el of elements)
     for (const [name, value] of el.attrs) {
-      if (name === 'data-k' || name === 'data-v' || name === 'data-each' || name.startsWith('data-bind-'))
+      if (name === TEXT_ATTR || name === 'data-v' || name === 'data-each' || name.startsWith('data-bind-'))
         keys.add(value);
       else if (name === 'data-when' && !statesNamed(value)) keys.add(value.replace(/^empty:/, ''));
       else {
@@ -140,9 +139,6 @@ export const newMemo = () => ({
   /** Never changed by who reads it. */
   json: once((text) => ({ value: parsed(text) })),
   sheet: once(sheetOf),
-  tags: once(markupTags),
-  /** The first text seen that reads so: versions that leave out the same hold one copy. */
-  same: once((text) => text),
 });
 
 export type Memo = ReturnType<typeof newMemo>;
@@ -172,7 +168,7 @@ function tokensOf(file: unknown): Map<string, string> {
     if (isObject(set))
       for (const [token, value] of Object.entries(set)) {
         const name = `--${token.replaceAll('.', '-')}`;
-        out.set(name, `${out.get(name) ?? ''}${skin}=${String(value)};`);
+        out.set(name, `${out.get(name) ?? ''}${skin}=${tokenCssValue(String(value))};`);
       }
   return out;
 }
@@ -185,30 +181,11 @@ export interface Version {
   tokens: () => Map<string, string>;
   /** Every fixture, a folder screen's content by layer, and the schema, parsed. */
   content: () => (readonly [string, unknown])[];
-  /** Whether some markup of it may take where a press leads from content. */
-  fedLinks: () => boolean;
-  /** What is left out of its markup as saying only where a press leads (contracts/src/leads.ts). */
-  leads: () => Leads;
-  /** The version as a reader sees it: without that. */
-  seen: () => Version;
-}
-
-const isMarkup = (path: string) => /^(screens|components)\//.test(path);
-
-/* Content says where a press leads only through `data-attr-data-go`, or a link that reads a property
-   (`data-go="$to"`, the `$` perhaps as an entity); likewise for `move`. */
-const FED_LINK = /data-attr-data-(go|move)|data-(go|move)\s*=\s*["']?[$&]/i;
-
-function leadsIn(files: Files, memo: Memo): Leads {
-  const under = (folder: string) => [...files].filter(([path]) => path.startsWith(folder));
-  const components = under('components/').map(([path, text]) => [path.slice(11, -5), text] as const);
-  const screens = under('screens/').map(([, text]) => text);
-  return leadsOf({ components, screens, css: cssOf(files) }, memo.tags);
 }
 
 export function readVersion(written: Files, memo: Memo = newMemo()): Version {
   const files = flatOf(written);
-  const version: Version = {
+  return {
     files,
     memo,
     sheet: lazy(() => memo.sheet(cssOf(files))),
@@ -217,40 +194,7 @@ export function readVersion(written: Files, memo: Memo = newMemo()): Version {
       const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).sort();
       return [...fixtures, 'content.schema.json'].map((p) => [p, jsonOf(memo, files.get(p))] as const);
     }),
-    fedLinks: lazy(() => [...files].some(([path, text]) => isMarkup(path) && FED_LINK.test(text))),
-    leads: lazy(() => leadsIn(files, memo)),
-    seen: lazy(() => {
-      const { strip } = version.leads();
-      let same = true;
-      const seen = new Map(
-        [...files].map(([path, text]): [string, string] => {
-          const left = isMarkup(path) ? memo.same(strip(text)) : text;
-          same &&= left === text;
-          return [path, left];
-        }),
-      );
-      return same ? version : readVersion(seen, memo);
-    }),
   };
-  return version;
-}
-
-/** The content keys a screen takes a link or motion from that some content set does not have: the
-    screen is then not drawn. Those keys are otherwise not compared once links are left out. */
-function lackedLinks(version: Version, screen: string): string[] {
-  // Spares walking the screen a second time, as written, where nothing can be found.
-  if (!version.fedLinks()) return [];
-  const fed = placedBy(version, screen).fed.filter(({ name }) => name === 'data-go' || name === 'data-move');
-  if (fed.length === 0) return [];
-  const entry = stateEntry(version, screen) as { profiles?: string[] } | undefined;
-  const schema = jsonOf(version.memo, version.files.get('content.schema.json'));
-  const read = (path: string) => jsonOf(version.memo, version.files.get(path));
-  const lists = dataLists(version.files, screen);
-  const contents = (entry?.profiles ?? []).flatMap((profile) =>
-    lists.map((data) => ({ fixture: mergedContent(version.files, { screen, profile, data }, read), schema })),
-  );
-  const lacked = fed.filter(({ read }) => contents.some((c) => valuesOf(c, read).includes(undefined)));
-  return [...new Set(lacked.map(({ read }) => [...read.chain, read.key].join('.')))].sort();
 }
 
 /** What each content key the screen binds holds, in every fixture and in the schema. */
@@ -331,12 +275,4 @@ export function madeOf(version: Version, screen: string): string {
     contentOf(version, screen, keys),
     stylesOf(version, sources, elements),
   ]);
-}
-
-/** What a reader sees of `madeOf`: where presses lead is left out, and flows.json is never in it. */
-export function looksOf(version: Version, screen: string): string {
-  const seen = version.seen();
-  const made = madeOf(seen, screen);
-  const lacked = seen === version ? [] : lackedLinks(version, screen);
-  return lacked.length === 0 ? made : JSON.stringify([made, lacked]);
 }

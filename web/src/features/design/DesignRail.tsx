@@ -178,13 +178,12 @@ function useRows(
     const stood = standings.state(at.id, s.id, failed);
     const unread = since?.unread.has(`${at.id}/${s.id}`);
     const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
-    const facts = factsOf(stood, differs, lapsed);
     const fault = failed ? 'fails' : unread ? 'not compared' : undefined;
     const row: TreeState = {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, facts, fault ?? by),
+      ...shownAs(stood.status, factsOf(stood, differs, lapsed), fault ?? by),
       count: stood.open,
       blocked: failed,
       unread,

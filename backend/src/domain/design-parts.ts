@@ -1,11 +1,13 @@
 /* What a version's files must hold for components: a component's own `<style>`, its slots and what
-   fills them, `data` on a `<bd-use>` and the motions used by name (motions.ts). Only markup that uses these is judged, so a design without
+   fills them, `data` on a use and the motions used by name (motions.ts). Only markup that uses these is judged, so a design without
    them is as it was. The files have passed the other checks. Pure. */
 import { isDataPath, type DesignStates } from '@beetle-design/contracts';
 import { statesNamed } from '@beetle-design/contracts/address';
 import {
   ATTR_PREFIX,
   isFedProperty,
+  TEXT_ATTR,
+  usedBy,
   isFillable,
   isMarkName,
   MARK_PREFIX,
@@ -17,6 +19,7 @@ import type { Element } from './design-html.js';
 import type { Reading } from './design-reading.js';
 import type { DesignProblem, DesignText } from './design.js';
 import type { Files, Parts } from './handoff-parts.js';
+import { isUndrawn } from './links.js';
 import { motionProblems, MOTIONS_FILE } from './motions.js';
 import { member, schemaOf, schemaPath, valuesOf } from './row-values.js';
 
@@ -33,8 +36,9 @@ const slotName = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const inTemplate = (el: Element): boolean =>
   el.parent !== undefined && (el.parent.tag === 'template' || inTemplate(el.parent));
 
-/** A `<bd-slot>` that is a component's place for content, not what a use puts into one. */
-const isPlace = (el: Element) => el.tag === 'bd-slot' && el.parent?.tag !== 'bd-use';
+/** A `<slot>` that is a component's place for content; one without a name only holds what goes into
+    another. */
+const isPlace = (el: Element) => el.tag === 'slot' && el.attrs.has('name');
 
 /** Rules that only say when their rules apply. */
 const otherGroup = /@(layer|scope|document)\b/i;
@@ -94,27 +98,24 @@ function componentProblems(source: Source, say: Say): Set<string> {
   const slots = new Set<string>();
   for (const el of elements.filter((e) => isPlace(e) && inTemplate(e))) {
     const name = el.attrs.get('name') ?? '';
-    if (el.parent?.tag === 'template') say(path, el.line, 'has <bd-slot> as its own element; put it inside one');
-    else if (!slotName.test(name)) say(path, el.line, 'has <bd-slot> without a name such as body');
+    if (el.parent?.tag === 'template') say(path, el.line, 'has <slot> as its own element; put it inside one');
+    else if (!slotName.test(name)) say(path, el.line, 'has <slot> without a name such as body');
     else if (slots.has(name)) say(path, el.line, `has slot "${name}" twice`);
     slots.add(name);
   }
   return slots;
 }
 
-/** What one `<bd-use>` puts inside, against the slots its component offers. */
+/** What one use puts inside, against the slots its component offers: each thing says its own. */
 function fillProblems({ path }: Source, use: Element, offered: ReadonlySet<string>, say: Say) {
-  const given = use.children.filter((c) => c.tag === 'bd-slot');
+  const given = use.children.filter((c) => c.attrs.has('slot'));
   if (offered.size === 0 && given.length === 0) return;
-  const component = `components/${use.attrs.get('name') ?? ''}.html`;
+  const component = `components/${usedBy(use.tag)}.html`;
   if (given.length < use.children.length || use.text)
-    say(path, use.line, `has content outside <bd-slot name> in a use of ${component}, which would not be drawn`);
-  const filled = new Set<string>();
-  for (const slot of given) {
-    const name = slot.attrs.get('name') ?? '';
-    if (!offered.has(name)) say(path, slot.line, `fills slot "${name}", which ${component} does not have`);
-    else if (filled.has(name)) say(path, slot.line, `fills slot "${name}" twice`);
-    filled.add(name);
+    say(path, use.line, `has content without slot="…" in a use of ${component}, which would not be drawn`);
+  for (const held of given) {
+    const name = held.attrs.get('slot') ?? '';
+    if (!offered.has(name)) say(path, held.line, `fills slot "${name}", which ${component} does not have`);
   }
 }
 
@@ -122,9 +123,16 @@ function useProblems(source: Source, use: Element, slots: ReadonlyMap<string, Se
   const data = use.attrs.get('data');
   if (data !== undefined && !isDataPath(data))
     say(source.path, use.line, `has data="${data}", which is not a content key such as menus.screens`);
-  // A missing component is the screen's to say when it is drawn, as before.
-  const offered = slots.get(`components/${use.attrs.get('name') ?? ''}.html`);
+  // A missing component is the screen's to say when it is drawn.
+  const offered = slots.get(`components/${usedBy(use.tag)}.html`);
   if (offered) fillProblems(source, use, offered, say);
+}
+
+/** `slot` says where a use puts an element; anywhere else it says nothing. */
+function slotProblem(path: string, el: Element, say: Say) {
+  const { parent } = el;
+  if (!el.attrs.has('slot') || !parent || parent.tag === 'template' || usedBy(parent.tag) !== undefined) return;
+  say(path, el.line, `has slot="${el.attrs.get('slot')}" but is not directly in a component's element`);
 }
 
 const isObject = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -181,9 +189,6 @@ function* dataProblems(files: Files, reading: Reading, say: Say): Generator<void
   }
 }
 
-/** `data-when` on what is not drawn as an element of its own would be silently dropped. */
-const undrawn = new Set(['bd-use', 'bd-slot', 'template']);
-
 /** A state condition names states of its screen; in a component, of a screen that places it (of any
     screen when none does). */
 function* stateProblems(
@@ -224,7 +229,7 @@ function conditionProblems(path: string, el: Element, statesFor: (path: string) 
     const named = namedBy(path, el, entry, say);
     if (!named) continue;
     const [attribute] = entry;
-    if (undrawn.has(el.tag))
+    if (isUndrawn(el.tag))
       say(path, el.line, `has ${attribute}="state:…" on <${el.tag}>, which does not read it; put it on an element`);
     if (named.length === 0) say(path, el.line, `has ${attribute}="state:" without a state`);
     const states = statesFor(path);
@@ -234,16 +239,16 @@ function conditionProblems(path: string, el: Element, statesFor: (path: string) 
 }
 
 const FILLED =
-  'aria-*, data-*, role, title, alt, placeholder, value, type, name, maxlength, readonly, disabled, checked, selected, open, tabindex, for, href, data-go, data-move and data-opens';
+  'aria-*, data-*, role, title, alt, placeholder, value, type, name, maxlength, readonly, disabled, checked, selected, open, tabindex, for, href and data-press';
 
 /** Why this attribute may not be filled on this element; undefined when it may. */
 function nameProblem(el: Element, attribute: string): string | undefined {
   const name = attribute.slice(ATTR_PREFIX.length);
-  // On a `bd-use` it is one of the use's properties, which the component reads as `prop:`.
-  if (el.tag === 'bd-use')
+  // On a use it is one of the use's properties, which the component reads as `prop:`.
+  if (usedBy(el.tag) !== undefined)
     return isFedProperty(name)
       ? undefined
-      : `has ${attribute} on <bd-use>; name, data, kind and data-bd-*, data-prop-* and data-attr-* cannot be filled, and for where a press goes give a property, such as data-attr-to, and write data-go="prop:to" in the component`;
+      : `has ${attribute} on <${el.tag}>; data, slot, kind and data-bd-*, data-prop-* and data-attr-* cannot be filled, and for what was pressed write data-attr-press`;
   return isFillable(name) ? undefined : `has ${attribute}; only ${FILLED} can be filled`;
 }
 
@@ -253,7 +258,7 @@ function fillProblem(path: string, el: Element, attribute: string, value: string
   if (named) return named;
   const fromUse = value.startsWith(PROP_PREFIX);
   if (fromUse && path.startsWith('screens/')) return `has ${attribute}="${value}"; only a component has a use to read`;
-  if (!fromUse && undrawn.has(el.tag) && el.tag !== 'bd-use')
+  if (!fromUse && isUndrawn(el.tag) && usedBy(el.tag) === undefined)
     return `has ${attribute} on <${el.tag}>, which reads no content; write prop:…`;
   if (!isDataPath(fromUse ? value.slice(PROP_PREFIX.length) : value))
     return `has ${attribute}="${value}"; write a content key, or prop: and a property of the use`;
@@ -261,8 +266,12 @@ function fillProblem(path: string, el: Element, attribute: string, value: string
 }
 
 function attributeProblems(path: string, el: Element, say: Say) {
-  if (el.attrs.has('data-each') && el.attrs.has('data-k'))
-    say(path, el.line, 'has data-k on a data-each element, which would replace its rows; put it on an element inside');
+  if (el.attrs.has('data-each') && el.attrs.has(TEXT_ATTR))
+    say(
+      path,
+      el.line,
+      `has ${TEXT_ATTR} on a data-each element, which would replace its rows; put it on an element inside`,
+    );
   for (const [attribute, value] of el.attrs) {
     if (!attribute.startsWith(ATTR_PREFIX)) continue;
     const problem = fillProblem(path, el, attribute, value);
@@ -291,10 +300,9 @@ export function* partProblems(
     }
   for (const source of sources) {
     for (const el of source.elements) {
-      if (el.tag === 'bd-use') useProblems(source, el, slots, say);
+      if (usedBy(el.tag) !== undefined) useProblems(source, el, slots, say);
+      slotProblem(source.path, el, say);
       attributeProblems(source.path, el, say);
-      if (isPlace(el) && source.path.startsWith('screens/'))
-        say(source.path, el.line, 'has <bd-slot> outside a <bd-use>; a screen has no slot to offer');
     }
     yield;
   }

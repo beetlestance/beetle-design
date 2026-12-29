@@ -56,7 +56,7 @@ export const designFixRequestSchema = {
             },
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"
+              "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$"
             }
           }
         }

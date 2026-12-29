@@ -6,6 +6,7 @@ import {
   type Files,
   type FolderState,
   idsIn,
+  OWN_COMPONENT,
   partPath,
   partsIn,
   placesIn,
@@ -25,12 +26,14 @@ const lineOf = (text: string, said: string) => {
 
 const nameOf = (path: string) => /([^/]+)\.html$/.exec(path)?.[1] ?? '';
 
-/** Components and layouts share one set of names, since a use says no folder. */
+const isComponent = (path: string) => /^(components|patterns|layouts)\//.test(path) || OWN_COMPONENT.test(path);
+
+/** Components, patterns and layouts share one set of names, since a use says no folder. */
 function nameProblems(files: Files, say: Say) {
   const held = new Map<string, string>();
-  for (const path of [...files.keys()].filter((p) => /^(components|layouts)\//.test(p)).sort()) {
+  for (const path of [...files.keys()].filter(isComponent).sort()) {
     const other = held.get(nameOf(path));
-    if (other) say(path, undefined, `has the name of ${other}; component and layout names are unique`);
+    if (other) say(path, undefined, `has the name of ${other}; component, pattern and layout names are unique`);
     held.set(nameOf(path), path);
   }
 }
@@ -44,7 +47,11 @@ const byState = (name: string, value: string) =>
 /** Words, looks and pictures written into the structure. */
 function writtenProblems(path: string, el: Element, say: Say) {
   if (el.text)
-    say(path, el.line, `holds the text “${el.text.slice(0, 40)}”; put it in locales/ or data/ and name it with data-k`);
+    say(
+      path,
+      el.line,
+      `holds the text “${el.text.slice(0, 40)}”; put it in locales/ or data/ and name it with data-text`,
+    );
   for (const name of READ)
     if (el.attrs.get(name)?.trim())
       say(path, el.line, `has ${name} written out; put it in locales/ and write data-attr-${name}`);
@@ -55,20 +62,15 @@ function writtenProblems(path: string, el: Element, say: Say) {
       say(path, el.line, `has ${name}="state:…"; let the screen's states.json show another part or read other data`);
 }
 
-function layoutProblem(files: Files, path: string, el: Element, say: Say) {
-  const layout = el.tag === 'bd-use' ? el.attrs.get('layout') : undefined;
-  if (layout === undefined) return;
-  if (el.attrs.has('name')) say(path, el.line, 'has both name and layout on a bd-use; write one');
-  else if (!files.has(`layouts/${layout}.html`)) say(path, el.line, `places layout "${layout}", which has no file`);
-}
+const slotName = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
+/** A place a state's part goes, in a screen's own files. */
 function partProblem(path: string, el: Element, say: Say) {
-  if (el.tag !== 'bd-part') return;
-  if (!/^screens\/[^/]+\//.test(path))
-    say(path, el.line, 'has <bd-part>, which only the files of a screen’s folder fill');
-  else if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(el.attrs.get('name') ?? ''))
-    say(path, el.line, 'has <bd-part> without a name');
-  else if (el.children.length > 0) say(path, el.line, 'has <bd-part> with content, which would not be drawn');
+  const name = el.attrs.get('name');
+  const part = path.startsWith('screens/') && !OWN_COMPONENT.test(path);
+  if (el.tag !== 'slot' || !part || name === undefined) return;
+  if (!slotName.test(name)) say(path, el.line, 'has <slot> without a name such as panel');
+  else if (el.children.length > 0 || el.text) say(path, el.line, 'has <slot> with content, which would not be drawn');
 }
 
 /** What each markup file says by itself; answers the pictures they show. */
@@ -76,10 +78,9 @@ function* markupProblems(files: Files, reading: Reading, say: Say): Generator<vo
   const shown = new Set<string>();
   for (const [path, text] of files) {
     if (!path.endsWith('.html')) continue;
-    const clean = /^(layouts\/|screens\/[^/]+\/)/.test(path);
+    const clean = /^(layouts\/|screens\/[^/]+\/)/.test(path) && !OWN_COMPONENT.test(path);
     for (const el of reading.parse(text)) {
       if (clean && el.tag !== 'style') writtenProblems(path, el, say);
-      layoutProblem(files, path, el, say);
       partProblem(path, el, say);
       const src = el.attrs.get('src') ?? '';
       if (!src.startsWith('assets/')) continue;
@@ -107,6 +108,42 @@ function idProblems(files: Files, paths: readonly string[], say: Say) {
   return held;
 }
 
+/** Which files place each component, by its name. */
+function placedBy(files: Files): Map<string, string[]> {
+  const by = new Map<string, string[]>();
+  for (const [path, text] of files) {
+    if (!path.endsWith('.html')) continue;
+    for (const [, name = ''] of text.matchAll(/<ui-([a-z0-9-]+)(?=[\s/>])/g))
+      by.set(name, [...(by.get(name) ?? []), path]);
+  }
+  return by;
+}
+
+/** A component is what patterns are made of, so it places none. */
+function patternProblems(files: Files, say: Say) {
+  const by = placedBy(files);
+  for (const path of files.keys()) {
+    if (!path.startsWith('patterns/')) continue;
+    for (const user of by.get(nameOf(path)) ?? [])
+      if (user.startsWith('components/'))
+        say(user, undefined, `places <ui-${nameOf(path)}>, a pattern: ${path}; a component may not use a pattern`);
+  }
+}
+
+/** A screen's own component is placed by that screen's files, and by some of them. */
+function ownProblems(files: Files, say: Say) {
+  const by = placedBy(files);
+  for (const path of files.keys()) {
+    const [, screen] = OWN_COMPONENT.exec(path) ?? [];
+    if (screen === undefined) continue;
+    const users = (by.get(nameOf(path)) ?? []).filter((user) => user !== path);
+    if (users.length === 0) say(path, undefined, 'is used by nothing on the screen');
+    for (const user of users)
+      if (!user.startsWith(`screens/${screen}/`))
+        say(user, undefined, `places <ui-${nameOf(path)}>, which is screen ${screen}'s own: ${path}`);
+  }
+}
+
 interface Screen {
   files: Files;
   screen: string;
@@ -118,7 +155,7 @@ interface Screen {
 
 const partSaid = (there: boolean, placed: boolean) => {
   if (!there) return 'which has no file';
-  return placed ? undefined : `and nothing it shows has that <bd-part>, at most ${deepestPart} deep`;
+  return placed ? undefined : `and nothing it shows has that <slot>, at most ${deepestPart} deep`;
 };
 
 /** Whether the element is one the state shows: written in a file it uses, or else a component's. */
@@ -148,18 +185,20 @@ function stateProblems({ files, screen, ids, drawn }: Screen, state: FolderState
 function screenProblems(files: Files, reading: Reading, screen: string, say: Say) {
   const folder = `screens/${screen}/`;
   const paths = [...files.keys()].filter((path) => path.startsWith(folder));
-  if (files.has(`screens/${screen}.html`)) say(folder, undefined, `is beside screens/${screen}.html; keep one of them`);
   for (const file of ['index.html', 'states.json'])
     if (!files.has(folder + file)) say(folder + file, undefined, 'is missing');
   const ids = idProblems(
     files,
-    paths.filter((p) => p.endsWith('.html')),
+    paths.filter((p) => p.endsWith('.html') && !OWN_COMPONENT.test(p)),
     say,
   );
-  const used = new Set([`${folder}index.html`, `${folder}states.json`, `${folder}data/default.json`]);
+  const used = new Set(
+    ['index.html', 'states.json', 'interactions.json', 'data/default.json'].map((file) => folder + file),
+  );
   const at = { files, screen, ids, drawn: reading.parts(screen).ids };
   for (const state of statesOf(files, screen)) for (const path of stateProblems(at, state, say)) used.add(path);
-  for (const path of paths) if (!used.has(path)) say(path, undefined, 'is used by no state of the screen');
+  for (const path of paths)
+    if (!used.has(path) && !OWN_COMPONENT.test(path)) say(path, undefined, 'is used by no state of the screen');
 }
 
 export function* folderProblems(
@@ -170,6 +209,8 @@ export function* folderProblems(
     if (problems.length < 50) problems.push({ path, message, ...(line !== undefined && { line }) });
   };
   nameProblems(files, say);
+  ownProblems(files, say);
+  patternProblems(files, say);
   const shown = yield* markupProblems(files, reading, say);
   const screens = screenFolders(files);
   for (const screen of screens) {

@@ -1,8 +1,8 @@
 <template>
   <div class="menu card" data-id="mn" role="menu">
-    <button type="button" class="menu-item" role="menuitem" data-id="mn1" data-k="rename"></button>
-    <button type="button" class="menu-item" role="menuitem" data-id="mn2" data-k="later"></button>
-    <button type="button" class="menu-item" role="menuitem" data-id="mn3" data-k="delete"></button>
+    <button type="button" class="menu-item" role="menuitem" data-id="mn1" data-text="rename"></button>
+    <button type="button" class="menu-item" role="menuitem" data-id="mn2" data-text="later"></button>
+    <button type="button" class="menu-item" role="menuitem" data-id="mn3" data-text="delete"></button>
   </div>
 </template>
 <style>
@@ -19,13 +19,13 @@
   .menu[data-open] {
     display: flex;
     flex-direction: column;
-    animation: menu-in var(--motion-fast) var(--motion-ease);
+    animation: menu-in var(--motion-feedback) var(--motion-ease);
   }
 
   .menu-item {
     padding: var(--space-2) var(--space-3);
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     background: transparent;
     color: inherit;
     font: inherit;

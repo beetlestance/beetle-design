@@ -1,12 +1,13 @@
-/* What a screen's markup asks of its design: the components it places, through `<bd-use>` and theirs,
+/* What a screen's markup asks of its design: the components it places, through `<ui-name>` and theirs,
    and every class, id and content key on them. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import { attributesOf } from '../../../frame/attrs.js';
 import { under } from './drawn.js';
 import { hashOf } from '../../../frame/hash.js';
 import { parseMarkup } from './markup.js';
 import type { Names } from './styles.js';
 
-const KEYS = /^data-(k|v|each|when|vars|bind-.+|attr-.+)$/;
+const KEYS = /^data-(text|v|each|when|vars|bind-.+|attr-.+)$/;
 
 export interface Page extends Names {
   classes: Set<string>;
@@ -38,7 +39,8 @@ function extract(root: ParentNode): Summary {
     for (const name of el.classList) classes.add(name);
     if (el.id) ids.add(el.id);
     for (const a of attributesOf(el)) if (KEYS.test(a.name)) keys.add(a.value.replace(/^empty:/, ''));
-    if (el.localName === 'bd-use') uses.push({ name: el.getAttribute('name') ?? '', data: el.getAttribute('data') });
+    const name = usedBy(el.localName);
+    if (name !== undefined) uses.push({ name, data: el.getAttribute('data') });
   }
   return { classes: [...classes], ids: [...ids], keys: [...keys], uses };
 }
@@ -80,7 +82,7 @@ interface Reading {
   seen: Set<string>;
 }
 
-/** Reads the component one `<bd-use>` places, unless it was read under this `data` already. */
+/** Reads the component one `<ui-name>` places, unless it was read under this `data` already. */
 function place(reading: Reading, use: Summary['uses'][number], chain: readonly string[], depth: number) {
   const { page, components, seen } = reading;
   const { name, data } = use;

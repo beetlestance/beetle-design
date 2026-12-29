@@ -7,7 +7,7 @@ export const designScreenStatesSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-screen-states.schema.json",
   "title": "DesignScreenStates",
-  "description": "The states.json of a screen kept as a folder. A state names what fills each <bd-part> of the screen (a file of views/ or dialogs/, null for nothing), the files of data/ read over data/default.json, and the element it opens. The screen's own show and data hold for every state, which may say otherwise.",
+  "description": "The states.json of a screen kept as a folder. A state names what fills each <slot> of the screen (a file of views/ or dialogs/, null for nothing), the files of data/ read over data/default.json, and the element it opens. The screen's own show and data hold for every state, which may say otherwise.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -101,7 +101,7 @@ export const designScreenStatesSchema = {
           },
           "open": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"
+            "pattern": "^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,8}$"
           }
         }
       }

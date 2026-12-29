@@ -61,10 +61,6 @@ export function finder(root: ParentNode, screenPath: string): (anchor: Anchor) =
   };
 }
 
-/** Whether an element is the one an id of states.json or `data-opens` means. */
-export const answersTo = (el: Element, screenPath: string, id: string) =>
-  anchorFor(el, screenPath).id === id || usesAt(el).includes(id) || el.getAttribute('data-id') === id;
-
 /** The element a state opens: by address; a plain id is the screen's own element, else a use's
     component, else the first element a component draws with it. */
 export function openTargets(root: ParentNode, screenPath: string): ReadonlySet<string> {
@@ -95,28 +91,3 @@ function openedBy(root: ParentNode, screenPath: string): (id: string) => Element
 }
 
 export const openTarget = (root: ParentNode, screenPath: string, id: string) => openedBy(root, screenPath)(id);
-
-/** Reads the page once, for all of its triggers. */
-export function triggers(root: ParentNode, screenPath: string, opens: readonly string[]) {
-  const find = finder(root, screenPath);
-  const target = openedBy(root, screenPath);
-  return (trigger: Element): { element: Element; name: string } | undefined => {
-    const id = trigger.getAttribute('data-opens') ?? '';
-    const around = trigger.getAttribute(USE)?.split('/') ?? [];
-    const near = around
-      .map((_, i) => around.slice(0, around.length - i).join('/'))
-      .flatMap((use) => find({ file: screenPath, id: `${use}/${id}` }))[0];
-    const element = near ?? target(id);
-    const name = element && [anchorFor(element, screenPath).id, ...usesAt(element)].find((a) => opens.includes(a));
-    if (element && name !== undefined) return { element, name };
-    // A state that lists a plain id opens the first element it means.
-    const first = opens.includes(id) ? target(id) : undefined;
-    return first && { element: first, name: id };
-  };
-}
-
-/** What a trigger's `data-opens` means where it is: an element of its own use first, then of the
-    uses around it, then of the screen. `name` is how the screen's states list it; undefined when
-    none does. */
-export const triggered = (root: ParentNode, screenPath: string, trigger: Element, opens: readonly string[]) =>
-  triggers(root, screenPath, opens)(trigger);

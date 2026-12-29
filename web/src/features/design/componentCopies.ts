@@ -1,6 +1,7 @@
 /* Markup of a screen that copies a component by hand. Said only where it is certain: the same
    elements with the same classes in the same order as the component's template, a template that is
    more than one plain box, and no second component it could be. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import { templateRoot } from './componentUses.js';
 import { listedComponents } from './stylesheet/pages.js';
 import { parseMarkup } from './markup.js';
@@ -27,13 +28,12 @@ const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim(
 
 /** Words the template writes itself have to be there; those it reads from content may be any. */
 function sameWords(el: Element, template: Element): boolean {
-  if (template.hasAttribute('data-k') || template.children.length > 0) return true;
-  return !el.hasAttribute('data-k') && words(el) === words(template);
+  if (template.hasAttribute('data-text') || template.children.length > 0) return true;
+  return !el.hasAttribute('data-text') && words(el) === words(template);
 }
 
 function matches(el: Element, template: Element): boolean {
-  if (template.localName === 'bd-use')
-    return el.localName === 'bd-use' && el.getAttribute('name') === template.getAttribute('name');
+  if (usedBy(template.localName) !== undefined) return el.localName === template.localName;
   return (
     keyOf(el) === keyOf(template) &&
     SHAPING.every((a) => el.getAttribute(a) === template.getAttribute(a)) &&
@@ -50,7 +50,7 @@ function templates(design: Design): Map<string, [string, Element][]> {
   const out = new Map<string, [string, Element][]>();
   for (const name of listedComponents(design)) {
     const root = templateRoot(design, name);
-    if (!root || root.classList.length === 0 || root.querySelector('bd-slot, [data-kind]')) continue;
+    if (!root || root.classList.length === 0 || root.querySelector('slot, [data-kind]')) continue;
     if (root.querySelectorAll('*').length + 1 < ENOUGH && !CONTROLS.includes(root.localName)) continue;
     const list = out.get(keyOf(root));
     if (list) list.push([name, root]);

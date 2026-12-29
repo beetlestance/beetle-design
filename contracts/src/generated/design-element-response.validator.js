@@ -2,9 +2,9 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designElementResponse = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-element-response.schema.json","title":"DesignElementResponse","description":"One element's markup, with its children.","type":"object","additionalProperties":false,"required":["version","file","id","line","markup"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"line":{"type":"integer","minimum":1},"markup":{"type":"string"},"address":{"type":"string","maxLength":300,"description":"The address asked for, such as m1/title, when the element is one a component draws; file and id say where it is written."},"screens":{"type":"integer","minimum":0,"description":"With address: how many screens use that component. An edit to it changes all of them."}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-element-response.schema.json","title":"DesignElementResponse","description":"One element's markup, with its children.","type":"object","additionalProperties":false,"required":["version","file","id","line","markup"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$","description":"An element's data-id within its file."},"line":{"type":"integer","minimum":1},"markup":{"type":"string"},"address":{"type":"string","maxLength":300,"description":"The address asked for, such as m1/title, when the element is one a component draws; file and id say where it is written."},"screens":{"type":"integer","minimum":0,"description":"With address: how many screens use that component. An edit to it changes all of them."}}};
 const pattern4 = new RegExp("^[0-9a-f]{32}$", "u");
-const pattern5 = new RegExp("^[A-Za-z0-9_-]{1,32}$", "u");
+const pattern5 = new RegExp("^[A-Za-z0-9_-]{1,64}$", "u");
 const func1 = __ucs2length;
 
 function validate20(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -145,7 +145,7 @@ if(data.id !== undefined){
 let data2 = data.id;
 if(typeof data2 === "string"){
 if(!pattern5.test(data2)){
-const err11 = {instancePath:instancePath+"/id",schemaPath:"#/properties/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,32}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,32}$"+"\""};
+const err11 = {instancePath:instancePath+"/id",schemaPath:"#/properties/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""};
 if(vErrors === null){
 vErrors = [err11];
 }
