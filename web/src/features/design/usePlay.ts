@@ -151,7 +151,7 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
     flow,
     actors: view.actors,
     actor: view.actor,
-    notDrawn: playing.run ? view.notDrawn(here) : undefined,
+    notDrawn: playing.run ? view.notDrawn(here, flow) : undefined,
     canBack: played > 0,
     canRestart: restartTo !== undefined,
     go,

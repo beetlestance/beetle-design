@@ -792,7 +792,7 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   actor's start, with nothing to go back to. A press, or a flow's start, goes through the actor's
   `instead`; Back and a `back` target return to the places really shown. On a place that is neither
   the actor's start, in their `sees` nor a value of `instead`, the caption adds "Not drawn for <name>" after
-  "Interactive" (on variants, after the variant's name).
+  "Interactive" (on variants, after the variant's name), except on a place the flow being played leads to.
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
 - For a flow with [steps](designs.md#prototype), how far along it is, such as "2 of 3", and **Show me** (`n`); at the

@@ -5,6 +5,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A played flow no longer says "Not drawn for" an actor on a place the flow itself leads to.
 - Inspect, Styles in use and motion name a value after a token only where the style writes that token, not
   because the two values are equal.
 - `read_outline` and `beetle-design design outline` answer a design small: names, ids and state ids. Give a
