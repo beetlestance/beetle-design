@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Checks no longer reports a control as too small to press because an open menu, list, dialog or tooltip lies over
+  part of it, and a finding on one row of a list marks that row alone, not every row's copy. Checks run again once.
 - Stylesheet pages, component pages and sheets no longer flicker: the drawing on view stays until the next one is
   ready at its final size, then changes in one frame. Opening or closing a panel moves them once, without stretching.
 

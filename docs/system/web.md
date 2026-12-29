@@ -1150,7 +1150,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 
 | Check | Finds |
 | --- | --- |
-| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot |
+| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot, and one at least 24 × 24 px that only a popup makes smaller is not reported: a layer out of the flow with a menu's, listbox's, dialog's, tooltip's or popover's role, or a surface out of the flow that holds several controls. A finding on one row of a list marks that row |
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius, spacing, motion speed or easing that no token of the skin gives, judged where it is set; times and easings only on what moves |

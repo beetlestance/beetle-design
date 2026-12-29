@@ -1,7 +1,7 @@
 /* Findings as they are read: one line per rule and element of a screen, with the combinations it
    was seen in; a value no token gives, and a motion that ignores "reduce motion", is one line for
    every element that has it. */
-import { anchorKey, SEVERITIES, type Anchor, type FrameFinding } from '../../../frame/protocol.js';
+import { anchorKey, SEVERITIES, type FrameFinding, type Revealed } from '../../../frame/protocol.js';
 import { resultOf, type CheckJob, type Results } from './checkStore.js';
 import type { Design, ScreenDef } from './model.js';
 import { onPart } from './partName.js';
@@ -11,7 +11,7 @@ export interface Finding extends FrameFinding {
   key: string;
   screen: ScreenDef;
   /** Every element that has it, the first one first. */
-  anchors: Anchor[];
+  anchors: Revealed[];
   seen: CheckJob[];
   /** The first element in words, where the design was read for it. */
   part?: string | undefined;
@@ -23,6 +23,14 @@ function keyOf(f: FrameFinding): string {
   if (f.check === 'Structure') return f.rule;
   const at = `${f.rule}@${f.anchor ? anchorKey(f.anchor) : 'page'}`;
   return f.check === 'Formatting' ? `${at}:${f.message}` : at;
+}
+
+/** One place for each element; seen on two rows of a list, it is marked on every row. */
+function addAnchor(anchors: Revealed[], at: Revealed) {
+  const i = anchors.findIndex((a) => anchorKey(a) === anchorKey(at));
+  const had = anchors[i];
+  if (!had) anchors.push(at);
+  else if (had.row !== at.row) anchors[i] = { file: had.file, id: had.id };
 }
 
 function add(into: Map<string, Finding>, job: CheckJob, f: FrameFinding) {
@@ -40,8 +48,7 @@ function add(into: Map<string, Finding>, job: CheckJob, f: FrameFinding) {
     else seen.seen.push(job);
     return;
   }
-  const at = f.anchor;
-  if (at && !seen.anchors.some((a) => anchorKey(a) === anchorKey(at))) seen.anchors.push(at);
+  if (f.anchor) addAnchor(seen.anchors, f.anchor);
   // How often it repeats is said for the first combination, the one a finding opens.
   if (seen.seen[0] === job) seen.count += f.count;
   if (seen.seen.at(-1) !== job) seen.seen.push(job);
