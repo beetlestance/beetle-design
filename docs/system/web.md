@@ -1509,9 +1509,10 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
 each kind the design's screens use, at most 12, and how many more; where there is more than one,
-each with its name under it. A kind is what a use's properties change of the look: those that a style selects on
+each with its name under it. A kind is what a use's properties change of the look: those that the shared styles or
+the component's own select on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
-such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A use's
+such as `disabled` (an `aria-` one only where a style selects on it; `false` is the plain one); `hidden` only hides, so it is no kind and a kind is drawn without it. A use's
 `data-` attributes (all but `data-id`) reach the drawn component as a screen's do. They tell kinds
 apart only as a state the component's template writes (`data-attr-aria-pressed="prop:data-x"`: a
 `pressed` kind, and `false` is the plain one) or as a value its own `<style>` selects; a selector of

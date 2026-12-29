@@ -104,13 +104,21 @@ function selectedIn(texts: string[]): Selected {
   return out;
 }
 
-/** The properties a component's template writes into attributes that change how it looks. */
-const SHOWN = /data-attr-(?:disabled|checked|selected|open|type|aria-[\w-]+)\s*=\s*["']prop:([\w-]+)["']/g;
-/** Words and references to other elements: a different one looks the same. */
-const LABELS = /data-attr-aria-(?:label|description|roledescription|valuetext|labelledby|describedby)\s*=/;
+/** The properties a component's template writes into attributes that can change how it looks: those a
+    browser draws by itself, and `aria-` ones, which look like anything only where a style says so. */
+const SHOWN = /data-attr-(disabled|checked|selected|open|type|aria-[\w-]+)\s*=\s*["']prop:([\w-]+)["']/g;
+const ARIA_SELECTED = /\[\s*(aria-[\w-]+)/g;
 
-const shownBy = (source: string) =>
-  new Set([...source.matchAll(SHOWN)].flatMap(([whole, name]) => (name && !LABELS.test(whole) ? [name] : [])));
+function shownBy(source: string, styled: ReadonlySet<string>): Set<string> {
+  return new Set(
+    [...source.matchAll(SHOWN)].flatMap(([, attribute = '', prop = '']) =>
+      attribute.startsWith('aria-') && !styled.has(attribute) ? [] : [prop],
+    ),
+  );
+}
+
+const ariaIn = (texts: string[]): Set<string> =>
+  new Set(texts.flatMap((text) => Array.from(text.matchAll(ARIA_SELECTED), ([, name]) => name as string)));
 
 /** The states a template writes from a `data-` property. A design names those as it likes and
     mostly to say where a use is placed, so no other presence of one makes a kind of its own. */
@@ -132,7 +140,8 @@ function saidOfState(state: string, value: string): string | undefined {
 }
 
 interface Rules {
-  selected: Selected;
+  /** By component, what the shared styles and its own select: no other component's reach it. */
+  selected: Map<string, Selected>;
   /** By component, what its own styles select. */
   own: Map<string, Selected>;
   states: Map<string, Map<string, string>>;
@@ -167,20 +176,22 @@ function saidOfData(
 const namesKind = ([prop, value]: [string, string], kinds: ReadonlySet<string> | undefined) =>
   prop === 'kind' && kinds?.has(value) === true;
 
+/** A property that styles select on or a `data-kind` names; nothing where neither does. */
+function saidOfSelected([prop, value]: [string, string], { selected, kinds }: Rules, name: string): string | undefined {
+  const rule = selected.get(name)?.get(prop);
+  // "true" is said as the property alone, as a state is.
+  if (rule?.values.has(value) || namesKind([prop, value], kinds.get(name)))
+    return value === 'true' || value === '' ? prop : `${prop}=${value}`;
+  return rule?.present ? prop : undefined;
+}
+
 /** How one property is said, of what a component's styles select, its template shows and its
     `data-kind`s name; nothing where it changes nothing. */
-function saidOfProp(
-  [prop, value]: [string, string],
-  { selected, own, states, shown, kinds }: Rules,
-  name: string,
-): string | undefined {
-  if (prop.startsWith('data-')) return saidOfData([prop, value], { own, states }, name);
-  const rule = selected.get(prop);
-  const full = `${prop}=${value}`;
-  if (rule?.values.has(value) || namesKind([prop, value], kinds.get(name))) return full;
-  if (rule?.present) return prop;
-  if (!shown.get(name)?.has(prop)) return undefined;
-  return [prop, full][Number(value !== '')];
+function saidOfProp([prop, value]: [string, string], rules: Rules, name: string): string | undefined {
+  if (prop.startsWith('data-')) return saidOfData([prop, value], rules, name);
+  const said = saidOfSelected([prop, value], rules, name);
+  if (said !== undefined) return said;
+  return rules.shown.get(name)?.has(prop) ? saidOfState(prop, value) : undefined;
 }
 
 /** What tells one use's look from another's: only what a style or an attribute of the look reads. */
@@ -318,11 +329,12 @@ function visit(b: Building, el: Element, at: Context): void {
 
 function build(design: Design, profile: string): ComponentIndex {
   const names = Object.keys(design.components);
+  const styled = (name: string) => [design.css, design.components[name] ?? ''];
   const rules = {
-    selected: selectedIn([design.css, ...Object.values(design.components)]),
+    selected: new Map(names.map((name) => [name, selectedIn(styled(name))])),
     own: new Map(names.map((name) => [name, selectedIn([design.components[name] ?? ''])])),
     states: new Map(names.map((name) => [name, statesBy(design.components[name] ?? '')])),
-    shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '')])),
+    shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '', ariaIn(styled(name)))])),
     kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };
   const found: Building['found'] = new Map(names.map((name) => [name, { screens: new Map(), kinds: new Map() }]));

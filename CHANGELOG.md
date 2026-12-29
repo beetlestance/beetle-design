@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A component's page no longer makes kinds of what changes nothing to see, such as `pressed="false"` or a menu
+  button's `popup` where no style selects it.
 - A played flow no longer says "Not drawn for" an actor on a place the flow itself leads to.
 - Inspect, Styles in use and motion name a value after a token only where the style writes that token, not
   because the two values are equal.
