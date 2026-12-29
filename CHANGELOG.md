@@ -23,7 +23,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   `tone` and `size`, the four folders, the three token layers, presses, interactions, actors and flows.
 - Agents: the outline lists patterns and interactions, and the new `renamePress` operation renames a press in
   markup, content, interactions and flows together.
-- **Older designs no longer open.** There is no converter and no reading of the old format.
+- **Older designs no longer open.** There is no converter and no reading of the old format. Sending one, or opening
+  a version stored in it, answers one line that says so and where the new format is described.
 - Components are placed as `<ui-name>` elements and filled with `slot="name"` into `<slot name="name">`; `bd-use`,
   `bd-slot` and `bd-part` are gone, and `data-k` is now `data-text`. Every screen is a folder.
 - A control says only what was pressed (`press`, `data-press`); `interactions.json`, one per screen and one for the

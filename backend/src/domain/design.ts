@@ -13,6 +13,7 @@ import {
 } from '@beetle-design/contracts';
 import { flatOf, writtenAt } from '@beetle-design/contracts/folders';
 import { BACK } from '@beetle-design/contracts/links';
+import { EARLIER_FORMAT, inEarlierFormat } from '@beetle-design/contracts/attributes';
 import pkg from '../../package.json' with { type: 'json' };
 import { styleLineRules } from './css-rules.js';
 import { markupProblems as parsedMarkupProblems, type Element } from './design-html.js';
@@ -219,6 +220,9 @@ export function* designChecks(
   files: readonly DesignText[],
   keep: Keep = (_file, make) => make(),
 ): Generator<void, DesignProblem[]> {
+  // One line, not all that the new rules would say of every file.
+  const earlier = files.find(inEarlierFormat);
+  if (earlier) return [{ path: earlier.path, message: EARLIER_FORMAT }];
   const problems: DesignProblem[] = [];
   const byPath = new Map(files.map((f) => [f.path, f]));
   if (byPath.size !== files.length) problems.push({ path: '/', message: 'a path appears twice' });

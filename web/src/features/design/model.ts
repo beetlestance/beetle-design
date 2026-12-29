@@ -14,6 +14,7 @@ import {
   type DesignTokens,
 } from '@beetle-design/contracts';
 import { flatOf } from '@beetle-design/contracts/folders';
+import { EARLIER_FORMAT, inEarlierFormat } from '@beetle-design/contracts/attributes';
 import {
   ALL_FILE,
   interactionsOf,
@@ -185,6 +186,12 @@ const sources = new WeakMap<Design['components'], Files>();
 export const sourceOf = ({ components }: Design): Files | undefined => sources.get(components);
 
 export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
+  const earlier = answer.files.find(inEarlierFormat);
+  if (earlier) return { ok: false, problems: [{ file: earlier.path, message: EARLIER_FORMAT }] };
+  return parseFiles(answer);
+}
+
+function parseFiles(answer: DesignFilesResponse): ParsedDesign {
   const source: Files = new Map(answer.files.map((f) => [f.path, f.text]));
   const files = flatOf(source);
   const problems: FileProblem[] = [];

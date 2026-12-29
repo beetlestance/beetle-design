@@ -112,3 +112,11 @@ export function varsOf(value: unknown): [property: string, value: string][] | un
 /** Elements that draw nothing of their own, so nobody can point at one. Saving gives them no
     `data-id`. */
 export const UNPOINTED_TAGS: ReadonlySet<string> = new Set(['style', 'slot']);
+
+/** A page or component written for the format before 0.97.0, which placed and filled components with
+    elements of its own. Nothing of it can be drawn or saved. */
+export const inEarlierFormat = ({ path, text }: { path: string; text: string }): boolean =>
+  path.endsWith('.html') && /<bd-(?:use|slot|part)\b/.test(text);
+
+export const EARLIER_FORMAT =
+  'This design is in the format before 0.97.0. The new one is described at https://www.beetlestance.com/design/docs/guides/connect-agent/';

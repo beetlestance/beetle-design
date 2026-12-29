@@ -14,6 +14,10 @@ image. Only a worker request for missing inputs opens the version's file blobs.
 
 ## Workspace files
 
+A page or component with `<bd-use`, `<bd-slot` or `<bd-part` is of the format before 0.97.0. Nothing reads it:
+the files are refused with one line that says so and links to the guide, and the app says the same where it would
+draw a version stored that way.
+
 | Path | Holds |
 | --- | --- |
 | `design.json` | Name, entry screen, optionally `screens` (the order of the screens), skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
