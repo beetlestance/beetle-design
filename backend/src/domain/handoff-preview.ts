@@ -1,6 +1,7 @@
 /* A handoff's preview.html: the page the web build made (`web/preview`), with one version's data written
    into it. Design text cannot end the element it is in, and the page's own policy admits no other script. */
 import { contentFiles, flatOf, folderStates, pageOf } from '@beetle-design/contracts/folders';
+import { interactionsOf } from '@beetle-design/contracts/interactions';
 import {
   previewSlots,
   type DesignFile,
@@ -75,6 +76,7 @@ function dataOf(data: HandoffParts['data'], name: string, written: Files): Previ
     name,
     version: data.version.name,
     ...moveOf(files),
+    interactions: interactionsOf(written),
     skins: data.skins,
     viewports: data.viewports,
     profiles: data.profiles,

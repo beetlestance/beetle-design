@@ -69,8 +69,7 @@ export interface Staged {
 /** A component nothing uses is drawn with no content but the design's own. */
 function unused(design: Design, name: string): Kind {
   const screen = design.screens.find((s) => s.id === design.file.entry) ?? (design.screens[0] as ScreenDef);
-  const use = parseMarkup(`<bd-use></bd-use>`).firstElementChild as Element;
-  use.setAttribute('name', name);
+  const use = parseMarkup(`<ui-${name}></ui-${name}>`).firstElementChild as Element;
   const at = { screen: screen.id, chain: [], list: null, times: 1, address: null, props: new Map(), depth: 0 };
   const sample = { screen: screen.id, address: null, use, at: { ...at, given: new Map() }, props: [], chain: [] };
   return { variant: '', uses: 0, on: new Map(), samples: [sample] };

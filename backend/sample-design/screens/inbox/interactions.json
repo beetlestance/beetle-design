@@ -1,0 +1,4 @@
+{
+  "on": { "toggle-task-menu": { "target": "menu-open" } },
+  "states": { "menu-open": { "on": { "toggle-task-menu": { "target": "default" } } } }
+}

@@ -1,5 +1,6 @@
 /* What a handoff's preview.html draws from: the web build makes the page with a place for this, and the
    backend writes it in for one version. */
+import type { Interactions } from './interactions.js';
 import type { TokenSets } from './tokens-css.js';
 
 interface Named {
@@ -25,7 +26,9 @@ export interface PreviewData {
   viewports: (Named & { width: number; height: number })[];
   profiles: Named[];
   screens: PreviewScreen[];
-  /** The motion a screen arrives with where a link names none. */
+  /** Where each press leads. */
+  interactions: Interactions;
+  /** The motion a screen arrives with where an interaction names none. */
   move?: string;
   /** The version's own files, by name. */
   html: Record<string, string>;

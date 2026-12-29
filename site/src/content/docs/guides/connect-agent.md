@@ -90,29 +90,42 @@ The skill and the MCP server tell your agent to work this way:
 When a component or a token changes, approve it on its own page in Review: the states that changed only by it keep
 their approval.
 
-For an older design without components, ask the agent to convert one part at a time, the commonest first. The screens
-should look the same afterwards.
+## How a design is built
+
+A design has four kinds of part, each made of the one before:
+
+- **Components** (`components/`): common controls under common names, such as `button`, `text-field`, `switch`, `tabs`,
+  `chips`, `dialog`. What differs from use to use is a `variant` (`solid`, `outline`, `soft`, `ghost`), a `tone`
+  (`danger`, `warning`, `success`, `info`) or a `size` (`xs` to `xl`). Hover, focus, selected and disabled are states
+  the styles answer, not kinds of their own.
+- **Patterns** (`patterns/`): your product's own pieces that several screens use, made from components.
+- **Layouts** (`layouts/`): page frames.
+- **Screens** (`screens/<id>/`): one folder for each page of your product.
+
+`tokens.json` has three layers, each pointing at the one before: values (`space.4`), roles that say what a value is for
+(`"radius.control": "{radius.pill}"`) and a component's own (`"button.corner": "{radius.control}"`). Styles use the
+roles, so a new look is a change to `tokens.json` alone.
 
 ## Parts used more than once
 
-A design keeps each part in one file, `components/<name>.html`, and a screen says where it goes and what it reads:
+A design keeps each part in one file, such as `components/menu.html`, and a screen says where it goes and what it reads:
 
 ```html
-<bd-use name="menu" data="menus.screens"></bd-use>
+<ui-menu data="menus.screens"></ui-menu>
 ```
 
 The part's keys are then read from `menus.screens` in the content, so the same part shows other words elsewhere. It may
-carry its own `<style>`, which styles that part and nothing else, and `<bd-slot name="body">` places for markup that
-differs, such as a dialog's body. Ask an agent to build screens this way; a change to a part is then one small edit,
-and every screen that uses it follows.
+carry its own `<style>`, which styles that part and nothing else, and `<slot name="body">` places for markup that
+differs, such as a dialog's body, filled by an element that says `slot="body"`. Ask an agent to build screens this way;
+a change to a part is then one small edit, and every screen that uses it follows.
 
 What differs from one use to the next can be an attribute too: `data-attr-aria-label="close"` reads the content, and
-`data-attr-aria-label="prop:label"` reads `<bd-use label="…">`. One icon button then serves every label. In a list's
-rows each row can carry its own tip, link or variant this way (`data-attr-data-tip`, `data-attr-data-go`, or
-`data-attr-label="editLabel"` on the `bd-use`), and a row can hold one list of its own with `data-each`.
+`data-attr-aria-label="prop:label"` reads `<ui-icon-button label="…">`. One icon button then serves every label. In a
+list's rows each row can carry its own tip, press or variant this way (`data-attr-data-tip`, `data-attr-data-press`, or
+`data-attr-label="editLabel"` on the use), and a row can hold one list of its own with `data-each`.
 
 A comment on a part stays with the one use it was made on: two menus on a screen are told apart, as `m1/title` and
-`m2/title`. An element may also be shown only in some states, with `data-when="state:loading failed"`.
+`m2/title`.
 
 ## Motions
 
@@ -128,25 +141,21 @@ A design writes each movement once, as `@keyframes` with a name in `styles/motio
 
 Speeds and easings are tokens in `tokens.json`; one written as a plain value is reported as Token drift. Live pages
 play motions, except for a reader who asks for reduced motion. Thumbnails, comparisons, checks and Break UI show where
-a motion ends, so let it end where the part rests. The outline and the handoff list the motions and where they are used.
+a motion ends, so let it end where the part rests. The outline names the motions; the handoff also lists where each is used.
 
 ## A prototype to click through
 
-Ask your agent to link the screens. `data-go="task-detail"` on an element goes to that screen in **Play** (`r`),
-`data-go="back"` returns, and `data-move="slide-in"` moves between them by one of the design's motions. The agent
-names where to start in `flows.json`:
+A control says only what the person did: `press="add-project"` on a component, `data-press="add-project"` on a plain
+element. Where that leads is written apart, in `interactions.json` for the whole design and one for each screen:
 
 ```json
-{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }
+{ "on": { "open-task": { "target": "task-detail.default", "move": "slide-in" } } }
 ```
 
-A flow's address is your installation's address followed by `/projects/PROJECT/design/flows/ID`, such as
-`/projects/mossy/design/flows/open-a-task`; it plays the newest named version. With `?version=draft` it plays what was
-last saved, which is how `beetle-design design outline --project PROJECT` prints each. It opens Play
-on a computer. On a phone it shows only the prototype. Whoever opens it signs in and must be able to see the project;
-there are no public links.
+A `target` is a screen and state, a state of the same screen, or `back`, and `move` is one of the design's motions.
+**Play** (`r`) follows them. Ask your agent to link the screens. Inspect shows a control's press name and where it leads.
 
-A flow may also say what it is for and which places it goes through:
+A flow is one journey, the presses it takes and where it ends. It lives in `flows.json`:
 
 ```json
 {
@@ -156,34 +165,49 @@ A flow may also say what it is for and which places it goes through:
       "name": "Finish a task",
       "start": "inbox",
       "goal": "mark the task done",
-      "steps": ["inbox", "task-detail", "task-detail.done"]
+      "steps": ["open-task", "mark-done"],
+      "ends": "task-detail.done"
     }
   ]
 }
 ```
 
-`steps` holds 2 to 30 places in order, the first being the start. Playing such a flow, the line above the page ends in
-the goal, the bar over Play says how far along you are, such as "2 of 3", and **Show me** (`n`) rings the control that
-leads to the next step. A press that leads nowhere briefly rings everything that can be pressed. Nothing is blocked: you
-can leave the path, and the count stays at the last step reached. At the last step it says **Done**.
+A flow's address is your installation's address followed by `/projects/PROJECT/design/flows/ID`, such as
+`/projects/mossy/design/flows/finish-a-task`; it plays the newest named version. With `?version=draft` it plays what was
+last saved, which is how `beetle-design design outline --project PROJECT` prints each. It opens Play on a computer. On a
+phone it shows only the prototype. Whoever opens it signs in and must be able to see the project; there are no public
+links.
 
-Where people see different things, `flows.json` may also name up to 10 actors, and where each is taken:
+Playing a flow with steps, the line above the page ends in the goal, the bar over Play says how far along you are, such
+as "2 of 3", and **Show me** (`n`) rings the control that leads on. A press that leads nowhere briefly rings everything
+that can be pressed. Nothing is blocked: you can leave the path, and the count stays at the last step reached. At the
+last step it says **Done**.
+
+Where people see different things, `flows.json` may also name up to 10 actors. An interaction gives the usual place, and
+`instead` says what this person gets there:
 
 ```json
 {
   "flows": [],
   "actors": [
     { "id": "owner", "name": "Owner", "start": "inbox" },
-    { "id": "viewer", "name": "Viewer", "start": "inbox", "places": { "task-detail": "task-detail.read-only" } }
+    {
+      "id": "viewer",
+      "name": "Viewer",
+      "start": "inbox",
+      "instead": { "task-detail.default": "task-detail.read-only" }
+    }
   ]
 }
 ```
 
-With two or more, **Play** has **View as** beside the flows. Choosing someone starts again at their `start`. A link or a
-flow's start that leads to a key of `places` takes them to its value instead. A place that is neither their start nor a
-value says "Not drawn for Viewer" above the page; give such a place as both key and value when the ordinary drawing is
-theirs too. The first actor is chosen to begin with, and `as=viewer` in the address chooses another, also in a flow's
-address. Changing `flows.json` asks for no approval again.
+With two or more, **Play** has **View as** beside the flows. Choosing someone starts again at their `start`. `sees`
+lists what else is drawn for them as it is; a place that is neither that, their start nor something they are taken to
+says "Not drawn for Viewer" above the page. The first actor is chosen to begin with, and `as=viewer` in the address
+chooses another, also in a flow's address. Changing `flows.json` asks for no approval again.
+
+**Checks** lists what cannot be walked: a press nothing answers, an interaction no control uses, and a flow that stops
+or ends elsewhere.
 
 ## Content that can be broken
 

@@ -1,11 +1,11 @@
 <template data-sheet="Controls">
-  <label class="field" data-id="field">
-    <span class="mute" data-id="label" data-k="label"></span>
+  <label class="text-field" data-id="field">
+    <span class="mute" data-id="label" data-text="label"></span>
     <input class="input" data-id="input" data-v="value">
   </label>
 </template>
 <style>
-  .field {
+  .text-field {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -16,16 +16,16 @@
   .input {
     width: 100%;
     min-width: 0;
-    height: 40px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-sm);
+    height: var(--size-control-lg);
+    padding: 0 var(--space-inset-control);
+    border: var(--edge-width) solid var(--edge-color);
+    border-radius: var(--field-corner);
     background: var(--color-bg);
     color: var(--color-ink);
     font: inherit;
   }
 
   @media (max-width: 480px) {
-    .field { flex-basis: 100%; }
+    .text-field { flex-basis: 100%; }
   }
 </style>

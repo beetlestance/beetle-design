@@ -761,11 +761,46 @@ export const designHandoffResponseSchema = {
           "goal": {
             "type": "string"
           },
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "The id of one of actors."
+          },
           "steps": {
             "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "description": "What happens, in order: each a press's name, or { do, result } for another outcome.",
             "items": {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "do"
+                  ],
+                  "properties": {
+                    "do": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    },
+                    "result": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    }
+                  }
+                }
+              ]
             }
+          },
+          "ends": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
+            "description": "Where the steps arrive: a screen or screen.state."
           }
         }
       },
@@ -792,11 +827,27 @@ export const designHandoffResponseSchema = {
           "start": {
             "type": "string"
           },
-          "places": {
+          "sees": {
+            "type": "array",
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "What is drawn for them as it is: whole screens, or single states."
+          },
+          "instead": {
             "type": "object",
+            "maxProperties": 500,
+            "propertyNames": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
             "additionalProperties": {
-              "type": "string"
-            }
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "Where an interaction or a flow's start leads to the key's place, this actor is taken to the value instead."
           }
         }
       },

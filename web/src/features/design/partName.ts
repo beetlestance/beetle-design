@@ -142,7 +142,7 @@ const tidy = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, '
 
 /** The words in an element, as the fixture fills them in; one entry for each piece. */
 function words(source: Source, el: Element): string[] {
-  const key = el.getAttribute('data-k');
+  const key = el.getAttribute('data-text');
   if (key !== null) return [tidy(shownBy(source, el, key))].filter(Boolean);
   return [...el.childNodes].flatMap((node) => {
     if (node instanceof Element) return words(source, node);
@@ -176,9 +176,9 @@ function labelled(source: Source, el: Element): string {
 
 /** "detail.notes" on the element, or on the one element in it that shows content: "notes". */
 function keyWord(el: Element): string | undefined {
-  const keyed = ['data-k', 'data-v', 'data-each'];
+  const keyed = ['data-text', 'data-v', 'data-each'];
   const own = keyed.map((a) => el.getAttribute(a)).find((k) => k !== null);
-  const inside = [...el.querySelectorAll('[data-k], [data-v], [data-each]')];
+  const inside = [...el.querySelectorAll('[data-text], [data-v], [data-each]')];
   const one = inside.length === 1 ? keyed.map((a) => inside[0]?.getAttribute(a)).find((k) => k != null) : undefined;
   const key = own ?? one;
   const word = key?.split('.').at(-1);
@@ -220,7 +220,7 @@ function drawnOf(design: Design, anchor: Named, el: Element, screen: string | un
   const drawn = drawnAt(design, anchor, screen).map((d) => d.el);
   // A slot, the content read, or an attribute the use fills.
   const filled = attributesOf(el).some((a) => a.name.startsWith(ATTR_PREFIX));
-  const says = filled || el.querySelector('bd-slot') !== null || drawn.some((d) => chainOf(d).length > 0);
+  const says = filled || el.querySelector('slot') !== null || drawn.some((d) => chainOf(d).length > 0);
   if (!says || drawn.length === 0) return [el];
   // Outside lists the copies are these, in the page's order.
   const own = screen !== undefined && !drawn.some(listAround) ? drawn[anchor.copy ?? drawn.length] : undefined;

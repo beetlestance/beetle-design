@@ -58,8 +58,8 @@ function Playing({ project, design, flow, place }: PlayingProps) {
     here: { screen: screen.id, state: state.id },
     run: true,
     flow: flow.id,
-    path: (to) => {
-      const at = { screen: to.screen.id, state: to.state.id, as: params.get('as') ?? undefined };
+    path: (to, named) => {
+      const at = { screen: to.screen.id, state: to.state.id, as: named?.as ?? params.get('as') ?? undefined };
       return flowPath(project, flow.id) + carried(params, at);
     },
   });
@@ -101,7 +101,7 @@ function namedIn(design: Design, id: string, params: URLSearchParams) {
   const screen = params.get('screen');
   const place =
     screen === null
-      ? flow && viewing(design, params.get('as')).leadsTo(flow.start)
+      ? flow && viewing(design, params.get('as') ?? flow.actor ?? null).leadsTo(flow.start)
       : placeOf(design, [screen, params.get('state')].filter(Boolean).join('.'));
   return flow && place && { flow, place };
 }

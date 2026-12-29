@@ -1,6 +1,6 @@
 import type { FileEntry } from '../domain/bundle.js';
 import type { ProjectListing, RevisionInfo } from '../domain/project.js';
-import type { RevisionRef } from '../domain/review-legacy.js';
+import type { RevisionRef } from '../domain/review-anchors.js';
 import type { ImageRecord } from '../domain/upload.js';
 
 /** One published revision with what the viewer needs to open it. */

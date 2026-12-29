@@ -22,8 +22,10 @@ export interface StyleUse {
   kind: StyleKind;
   /** As the browser computes it; a colour as `#rrggbb`, or `#rrggbbaa` when it is see-through. */
   value: string;
-  /** The token that gives it, '' when none does; null when the design has no token of this kind. */
+  /** The token that gives it and is written for it, '' when no token gives it; null when the design
+      has no token of this kind, or one gives it and no style writes that one (`unwritten`). */
   token: string | null;
+  unwritten?: boolean | undefined;
   /** Elements that have it. */
   count: number;
   /** One of them, for a font no token names. */
@@ -59,6 +61,7 @@ const USE: Shape = {
   // It is put into a style: nothing that could end one.
   value: (v) => isShort(v) && !/[;{}<>]/.test(v as string),
   token: (v) => v === null || isShort(v),
+  unwritten: (v) => v === undefined || v === true,
   count: isCount,
   anchor: isAnchorOrNone,
 };

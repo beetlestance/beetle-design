@@ -116,7 +116,7 @@ function Inspected(props: PanelsProps & { named: Named }) {
   const from = (id: string) => movedFrom(workspace.design, id);
   return (
     <InspectPanel
-      subject={screenSubject(workspace.design, screen, view.look.profile.id)}
+      subject={screenSubject(workspace.design, { ...screen, state: view.state.id }, view.look.profile.id)}
       inspect={inspect}
       onHide={() => reviewing.setPanel('none')}
       onComment={reviewing.readOnly ? undefined : reviewing.commentOn}

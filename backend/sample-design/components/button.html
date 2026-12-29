@@ -1,0 +1,24 @@
+<template data-sheet="Controls">
+  <button type="button" class="button" data-id="button" data-press="prop:press" data-text="label"></button>
+</template>
+<style>
+  .button {
+    height: var(--size-control-md);
+    padding: 0 var(--space-inset-control);
+    border: var(--edge-width) solid var(--edge-color);
+    border-radius: var(--button-corner);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  /* variant: outline (the one without a variant), solid. */
+  .button[data-prop-variant="solid"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+</style>

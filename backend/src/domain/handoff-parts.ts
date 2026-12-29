@@ -7,11 +7,13 @@ import {
   drawnForKind,
   emptyRemoves,
   KIND_ATTR,
+  PRESS_ATTR,
   PROP_PREFIX,
   textKeyOf,
+  usedBy,
   VARS_ATTR,
 } from '@beetle-design/contracts/attributes';
-import { flatOf, isContentFor, isFolded } from '@beetle-design/contracts/folders';
+import { flatOf, isContentFor } from '@beetle-design/contracts/folders';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -32,9 +34,9 @@ export interface Parts {
   bound: { list: string | null; key: string; full?: string }[];
   /** The objects `data` and `data-vars` read from, as whole keys, and where each is read. */
   data: { path: string; read: Read; file: string; line: number; vars?: true }[];
-  /** What a use's property says a press does (`data-go` and the like), as it gives it. */
-  links: { file: string; line: number; name: string; value: string }[];
-  /** The content that says what a press does, or `maxlength`: checked against every value it has. */
+  /** What a use's property says was pressed, as it gives it. */
+  presses: { file: string; line: number; value: string }[];
+  /** The content that says what was pressed, or `maxlength`: checked against every value it has. */
   fed: { file: string; line: number; name: string; read: Read }[];
   /** A list inside a list inside a list, which is not drawn. */
   deep?: { file: string; line: number };
@@ -44,7 +46,6 @@ export interface Parts {
 
 /** As web/frame/expand.ts, which draws one level of nesting at a time and counts each by itself. */
 const deepest = 8;
-const mostPlaced = 2000;
 
 /** A list whose rows markup is in: its key as written and the `data` around it. */
 export interface RowsOf {
@@ -61,13 +62,13 @@ export interface Read {
   rows: readonly RowsOf[];
 }
 
-/** What binds content: the runtime's `data-k`, `data-v`, `data-bind-*` and `data-each`, and a
+/** What binds content: the runtime's `data-text`, `data-v`, `data-bind-*` and `data-each`, and a
     `data-attr-*` that people read. */
 const binds = (name: string, value: string) =>
-  /^data-(k|v|each|bind-.+)$/.test(name) || textKeyOf(name, value) !== undefined;
+  /^data-(text|v|each|bind-.+)$/.test(name) || textKeyOf(name, value) !== undefined;
 
 /** Where markup is read, as web/frame/render.ts reads it. */
-interface At {
+export interface At {
   file: string;
   /** The `data` of the uses around it. */
   chain: string[];
@@ -80,7 +81,7 @@ interface At {
   /** The uses whose component's outermost element comes next. */
   stands: string[];
   /** What the use of this component gives its slots. */
-  given: Map<string, { slot: Element; from: At }>;
+  given: Map<string, { elements: Element[]; from: At }>;
   /** The use that placed this component, and the file it is written in. */
   placedBy?: { use: Element; file: string };
   /** The properties that use takes from content, each with where it reads. */
@@ -108,16 +109,14 @@ function dataAt(use: Element, at: At, data: string): Parts['data'][number] {
   return { path, read: { key: data, chain: at.chain, rows: at.rows }, file: at.file, line: use.line };
 }
 
-const LINKS = ['data-go', 'data-move'];
-
 /** An attribute as the frame has it once its component is placed: one that reads a property the use
     takes from content reads that key, where the use is written. */
 function placedAttribute(name: string, value: string, at: At): { name: string; value: string; at: At } {
-  const link = LINKS.includes(name);
-  const reads = (link || name.startsWith(ATTR_PREFIX)) && value.startsWith(PROP_PREFIX);
+  const press = name === PRESS_ATTR;
+  const reads = (press || name.startsWith(ATTR_PREFIX)) && value.startsWith(PROP_PREFIX);
   const fed = reads ? at.fed?.get(value.slice(PROP_PREFIX.length)) : undefined;
   if (!fed) return { name, value, at };
-  return { name: link ? `${ATTR_PREFIX}${name}` : name, value: fed.key, at: fed.from };
+  return { name: press ? `${ATTR_PREFIX}${name}` : name, value: fed.key, at: fed.from };
 }
 
 /** The properties a use takes from content, also those handed on from the use around it. */
@@ -133,33 +132,27 @@ function fedBy(use: Element, at: At): Map<string, Fed> {
   return fed;
 }
 
-/** The press an attribute of a component says by reading a property of its use, and that property;
-    undefined for any other attribute. */
-function pressRead(attribute: string, written: string): { name: string; prop: string; taken: boolean } | undefined {
-  const link = LINKS.includes(attribute);
-  const name = link ? attribute : attribute.slice(ATTR_PREFIX.length);
-  const press = link || (attribute.startsWith(ATTR_PREFIX) && emptyRemoves(name));
-  if (!press || !written.startsWith(PROP_PREFIX)) return undefined;
-  // Given empty, `data-attr-*` takes the attribute off; written as `data-go` it stays and is wrong.
-  return { name, prop: written.slice(PROP_PREFIX.length), taken: !link };
+/** A press of a component that its use says, written there as it is. */
+function pressed(parts: Parts, el: Element, { placedBy, fed }: At) {
+  const written = el.attrs.get(PRESS_ATTR);
+  if (!placedBy || !written?.startsWith(PROP_PREFIX)) return;
+  const prop = written.slice(PROP_PREFIX.length);
+  const value = fed?.has(prop) ? undefined : placedBy.use.attrs.get(prop);
+  if (value !== undefined) parts.presses.push({ file: placedBy.file, line: placedBy.use.line, value });
 }
 
-/** A link of a component that its use fills, written there as it is. */
-function linked(parts: Parts, el: Element, { placedBy, fed }: At) {
-  if (!placedBy) return;
-  for (const [attribute, written] of el.attrs) {
-    const read = pressRead(attribute, written);
-    if (!read || fed?.has(read.prop)) continue;
-    const value = placedBy.use.attrs.get(read.prop);
-    if (value === undefined || (value === '' && read.taken)) continue;
-    parts.links.push({ file: placedBy.file, line: placedBy.use.line, name: read.name, value });
+/** What a use gives, by the slot each thing says. */
+function slotsOf(use: Element, from: At) {
+  const given = new Map<string, { elements: Element[]; from: At }>();
+  for (const child of use.children) {
+    const name = child.attrs.get('slot');
+    if (name === undefined) continue;
+    const found = given.get(name);
+    if (found) found.elements.push(child);
+    else given.set(name, { elements: [child], from });
   }
+  return given;
 }
-
-const slotsOf = (use: Element, from: At) =>
-  new Map(
-    use.children.filter((c) => c.tag === 'bd-slot').map((slot) => [slot.attrs.get('name') ?? '', { slot, from }]),
-  );
 
 /** The addresses an element answers to; a list's copies share theirs. */
 function addressed(parts: Parts, el: Element, { file, use, stands, rows }: At) {
@@ -211,8 +204,8 @@ function noteAttribute(parts: Parts, el: Element, written: [string, string], at:
   if (binds(name, value)) parts.bound.push(bindingOf(from, value));
   if (name === VARS_ATTR) parts.data.push({ ...dataAt(el, at, value), vars: true });
   const target = name.slice(ATTR_PREFIX.length);
-  // On a `bd-use` it is a property, read where the component puts it.
-  if (el.tag === 'bd-use' || !name.startsWith(ATTR_PREFIX) || !emptyRemoves(target)) return;
+  // On a use it is a property, read where the component puts it.
+  if (usedBy(el.tag) !== undefined || !name.startsWith(ATTR_PREFIX) || !emptyRemoves(target)) return;
   if (value.startsWith(PROP_PREFIX)) return;
   const read = { key: value, chain: from.chain, rows: from.rows };
   parts.fed.push({ file: at.file, line: el.line, name: target, read });
@@ -221,7 +214,7 @@ function noteAttribute(parts: Parts, el: Element, written: [string, string], at:
 /** What an element binds; answers where what is inside it is read. */
 function note(parts: Parts, el: Element, at: At): At {
   addressed(parts, el, at);
-  linked(parts, el, at);
+  pressed(parts, el, at);
   for (const written of el.attrs) noteAttribute(parts, el, written, at);
   const inside = { ...at, stands: [] as string[] };
   const each = el.attrs.get('data-each');
@@ -233,8 +226,16 @@ function usedAs(parts: Parts, path: string, use: Element) {
   parts.kinds.set(path, (parts.kinds.get(path) ?? new Set()).add(use.attrs.get('kind') ?? ''));
 }
 
-/** `most` components may be at one depth. */
-function readerOf(files: Files, parse: (text: string) => Element[], most = mostPlaced) {
+/** What one drawing of a screen leaves out, and hears of each element it draws. */
+export interface Walk {
+  /** Whether the element, and what is in it, is drawn. */
+  drawn: (el: Element, at: At) => boolean;
+  element: (el: Element, at: At) => void;
+  /** Whether the list the element is, whose rows `at` is in, has any. */
+  rows: (at: At) => boolean;
+}
+
+function readerOf(files: Files, parse: (text: string) => Element[], walk?: Walk) {
   const parts: Parts = {
     components: new Set(),
     kinds: new Map(),
@@ -242,11 +243,9 @@ function readerOf(files: Files, parse: (text: string) => Element[], most = mostP
     addresses: new Map(),
     bound: [],
     data: [],
-    links: [],
+    presses: [],
     fed: [],
   };
-  /** By depth, the components placed there. */
-  const placed: number[] = [];
   const parsed = new Map<string, Element[]>();
   const elementsIn = (path: string, text: string) => {
     const known = parsed.get(path) ?? parse(text);
@@ -258,15 +257,13 @@ function readerOf(files: Files, parse: (text: string) => Element[], most = mostP
   const rootOf = (name: string, depth: number): Element | undefined => {
     const path = `components/${name}.html`;
     const text = files.get(path);
-    const beside = (placed[depth] ?? 0) + 1;
-    placed[depth] = beside;
     if (text === undefined) {
       parts.problem ??= `component "${name}" not found`;
       return undefined;
     }
     parts.components.add(path);
-    if (depth >= deepest || beside > most) {
-      parts.problem ??= `components nest more than ${deepest} deep, or more than ${mostPlaced} are at one depth`;
+    if (depth >= deepest) {
+      parts.problem ??= `components nest more than ${deepest} deep`;
       return undefined;
     }
     const root = elementsIn(path, text).find((e) => e.tag === 'template')?.children[0];
@@ -274,8 +271,7 @@ function readerOf(files: Files, parse: (text: string) => Element[], most = mostP
     return root;
   };
 
-  const place = (use: Element, at: At): void => {
-    const name = use.attrs.get('name') ?? '';
+  const place = (use: Element, name: string, at: At): void => {
     const root = rootOf(name, at.depth);
     const data = use.attrs.get('data');
     if (data !== undefined) parts.data.push(dataAt(use, at, data));
@@ -292,35 +288,49 @@ function readerOf(files: Files, parse: (text: string) => Element[], most = mostP
     visit(root, { ...at, file, chain, depth: at.depth + 1, use: inside, stands, given, placedBy, fed });
   };
 
-  /** A slot: what the use gives it, else its own content; a list around it stays, within its `data`. */
+  /** A slot: what the use gives it, else its own content; a list around it stays, within its `data`.
+      One without a name only holds what goes into another. */
   const slot = (el: Element, at: At): void => {
-    const found = at.given.get(el.attrs.get('name') ?? '');
+    const found = el.attrs.has('name') ? at.given.get(el.attrs.get('name') ?? '') : undefined;
     if (!found) return el.children.forEach((child) => visit(child, at));
     const row = at.rows.at(-1);
     const rows = row && within(row.chain, found.from.chain) ? at.rows : found.from.rows;
-    return found.slot.children.forEach((child) => visit(child, { ...found.from, stands: [], rows }));
+    return found.elements.forEach((child) => visit(child, { ...found.from, stands: [], rows }));
+  };
+
+  const element = (el: Element, at: At): void => {
+    const inside = note(parts, el, at);
+    walk?.element(el, at);
+    if (walk && el.attrs.has('data-each') && !walk.rows(inside)) return;
+    for (const child of el.children) visit(child, inside);
   };
 
   const visit = (el: Element, at: At): void => {
     if (at.placedBy && !drawnIn(el, at.placedBy.use)) return undefined;
-    if (el.tag === 'bd-use') return place(el, at);
-    if (el.tag === 'bd-slot') return slot(el, at);
-    if (el.tag === 'template') return undefined;
-    const inside = note(parts, el, at);
-    for (const child of el.children) visit(child, inside);
-    return undefined;
+    const name = usedBy(el.tag);
+    if (name !== undefined) return place(el, name, at);
+    if (el.tag === 'slot') return slot(el, at);
+    if (el.tag === 'template' || (walk && !walk.drawn(el, at))) return undefined;
+    return element(el, at);
   };
-
   return { parts, visit };
 }
 
 /** `parse` may answer from what it has read before; its elements are not changed here. */
 export function partsOf(written: Files, screen: string, parse = elementsOf): Parts {
   const files = flatOf(written);
+  return readMarkup(files, screen, { markup: files.get(`screens/${screen}.html`) ?? '', parse });
+}
+
+/** The same of any markup of the screen, such as one state's page, in a design already read as flat. */
+export function readMarkup(
+  files: Files,
+  screen: string,
+  { markup, parse, walk }: { markup: string; parse: (text: string) => Element[]; walk?: Walk },
+): Parts {
   const file = `screens/${screen}.html`;
-  // A folder's parts are read together and drawn a state at a time, which is what the frame counts.
-  const { parts, visit } = readerOf(files, parse, isFolded(files.get(file)) ? Infinity : mostPlaced);
-  for (const el of parse(files.get(file) ?? ''))
+  const { parts, visit } = readerOf(files, parse, walk);
+  for (const el of parse(markup))
     if (!el.parent) visit(el, { file, chain: [], rows: [], depth: 0, use: '', stands: [], given: new Map() });
   return parts;
 }

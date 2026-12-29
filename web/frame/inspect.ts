@@ -1,9 +1,9 @@
 /* Inspect, inside the frame: which part is under the pointer or was pressed, the parts there are,
    and how one of them is drawn, its values named by the tokens that give them. */
 import { anchorFor, finder } from './address.js';
-import { resolved } from './checks/tokens.js';
 import { copyOf } from './marks.js';
 import { colour } from './measure.js';
+import { namedRows, namer, type Kind, type Named } from './inspect-names.js';
 import { PARTS_MAX, type Group, type PartDetail, type PartRef, type PartRow, type Pointed } from './parts-protocol.js';
 import { anchorKey, type LoadPayload } from './protocol.js';
 
@@ -39,46 +39,6 @@ export function partsShown(screenPath: string): PartRef[] {
 export const elementOf = (screenPath: string, part: PartRef) =>
   finder(document.body, screenPath)(part).filter(visible)[part.copy];
 
-/** Which token names say what a property is, and the property the token is tried as. */
-const KINDS = {
-  colour: [/^colou?r/, 'color'],
-  family: [/font/, 'font-family'],
-  size: [/font|text|size/, 'font-size'],
-  weight: [/weight|font/, 'font-weight'],
-  line: [/line|leading/, 'line-height'],
-  space: [/spac|pad|gap/, 'padding-top'],
-  radius: [/radius|round/, 'border-top-left-radius'],
-  border: [/border/, 'border-top-width'],
-  shadow: [/shadow|elevation/, 'box-shadow'],
-} as const;
-type Kind = keyof typeof KINDS;
-
-/** The token that gives a computed value, and whether the design has any for that kind. */
-type Named = (kind: Kind, value: string) => { token: string | null; some: boolean };
-
-/** Tokens as the browser computes them, through an element that takes each as a style. */
-function namer({ tokens, skin }: LoadPayload, probe: HTMLElement): Named {
-  const all = resolved({ ...tokens.all, ...tokens.skins[skin] });
-  const known = new Map<Kind, Map<string, string>>();
-  const computed = (kind: Kind) => {
-    const [names, property] = KINDS[kind];
-    const out = new Map<string, string>();
-    for (const [name, value] of all) {
-      if (!names.test(name) || !CSS.supports(property, value)) continue;
-      probe.style.cssText = 'border-style: solid';
-      probe.style.setProperty(property, value);
-      const said = getComputedStyle(probe).getPropertyValue(property);
-      if (!out.has(said)) out.set(said, name.replaceAll('.', '-'));
-    }
-    return out;
-  };
-  return (kind, value) => {
-    const values = known.get(kind) ?? computed(kind);
-    known.set(kind, values);
-    return { token: values.get(value) ?? null, some: values.size > 0 };
-  };
-}
-
 const spaced = (value: string) => value.replace(/(\d)px/g, '$1 px');
 const cut = (text: string, at = 120) => (text.length > at ? `${text.slice(0, at - 1)}…` : text);
 const row = (group: Group, label: string, value: string, more: Partial<PartRow> = {}): PartRow => ({
@@ -92,15 +52,19 @@ const row = (group: Group, label: string, value: string, more: Partial<PartRow> 
 });
 
 /** A row for one value of one kind; `said` is how it is read. */
-function valued(named: Named, kind: Kind, value: string, at: { group: Group; label: string; said?: string }) {
-  const { token, some } = named(kind, value);
-  return row(at.group, at.label, at.said ?? spaced(value), { token, loose: some && token === null });
+function valued(
+  named: Named,
+  kind: Kind,
+  value: string,
+  at: { group: Group; label: string; said?: string; from: Parameters<Named>[2] },
+) {
+  return row(at.group, at.label, at.said ?? spaced(value), named(kind, value, at.from));
 }
 
-function coloured(named: Named, value: string, group: Group, label: string): PartRow {
+function coloured(named: Named, value: string, group: Group, label: string, from: Parameters<Named>[2]): PartRow {
   const said = colour(value) ?? 'none';
   const swatch = /^#[0-9a-f]{6}/.exec(said)?.[0] ?? null;
-  return { ...valued(named, 'colour', value, { group, label, said }), swatch };
+  return { ...valued(named, group === 'Text' ? 'ink' : 'colour', value, { group, label, said, from }), swatch };
 }
 
 /** The words the element itself holds, not those of the parts in it. */
@@ -116,14 +80,14 @@ const ownText = (el: Element) =>
 function textRows(el: Element, s: CSSStyleDeclaration, named: Named): PartRow[] {
   if (!ownText(el)) return [];
   const family = s.fontFamily.split(',')[0]?.replace(/["']/g, '') ?? s.fontFamily;
-  const line =
-    s.lineHeight === 'normal' ? [] : [valued(named, 'line', s.lineHeight, { group: 'Text', label: 'Line height' })];
+  const at = (label: string, property: string) => ({ group: 'Text' as const, label, from: { el, property } });
+  const line = s.lineHeight === 'normal' ? [] : [valued(named, 'line', s.lineHeight, at('Line height', 'line-height'))];
   return [
-    valued(named, 'family', s.fontFamily, { group: 'Text', label: 'Font', said: family }),
-    valued(named, 'size', s.fontSize, { group: 'Text', label: 'Size' }),
-    valued(named, 'weight', s.fontWeight, { group: 'Text', label: 'Weight' }),
+    valued(named, 'family', s.fontFamily, { ...at('Font', 'font-family'), said: family }),
+    valued(named, 'size', s.fontSize, at('Size', 'font-size')),
+    valued(named, 'weight', s.fontWeight, at('Weight', 'font-weight')),
     ...line,
-    coloured(named, s.color, 'Text', 'Colour'),
+    coloured(named, s.color, 'Text', 'Colour', { el, property: 'color' }),
   ];
 }
 
@@ -135,44 +99,67 @@ function shortest(sides: string[]): string[] {
   return top === right ? [top] : [top, right];
 }
 
-/** Padding or margin: each length named by its token, and loose when one has none. */
-function spacing(named: Named, label: string, sides: string[]): PartRow[] {
-  if (sides.every((v) => v === '0px')) return [];
-  const values = shortest(sides);
-  const found = values.map((v) => (v === '0px' ? { token: '0', some: true } : named('space', v)));
+const EDGES = ['top', 'right', 'bottom', 'left'];
+
+/** Padding, margin or gap: each length named by the token written for it, and loose when one has
+    none. `properties` are the longhands of the sides, in the same order. */
+function spacing(
+  named: Named,
+  label: string,
+  el: Element,
+  sides: (readonly [property: string, value: string])[],
+): PartRow[] {
+  if (sides.every(([, v]) => v === '0px')) return [];
+  const found = sides.map(([property, value]) => ({
+    value,
+    ...(value === '0px' ? { token: '0', loose: false } : named('space', value, { el, property })),
+  }));
+  // Sides are written once where they are equal and written alike.
+  const short = shortest(found.map((f) => `${f.value}|${f.token ?? ''}`)).map((key) => key.split('|'));
   const all = found.every((f) => f.token !== null);
   return [
-    row('Spacing', label, spaced(values.join(' ')), {
-      token: all ? found.map((f) => f.token).join(' ') : null,
-      loose: !all && found.some((f) => f.some),
+    row('Spacing', label, spaced(shortest(found.map((f) => f.value)).join(' ')), {
+      token: all ? short.map(([, token]) => token).join(' ') : null,
+      loose: found.some((f) => f.loose),
     }),
   ];
 }
 
-function spacingRows(s: CSSStyleDeclaration, named: Named): PartRow[] {
-  const gap = /flex|grid/.test(s.display) && s.rowGap !== 'normal' ? [s.rowGap, s.columnGap] : ['0px'];
+function spacingRows(el: Element, s: CSSStyleDeclaration, named: Named): PartRow[] {
+  const box = (name: string) =>
+    EDGES.map((edge) => [`${name}-${edge}`, s.getPropertyValue(`${name}-${edge}`)] as const);
+  const gaps = /flex|grid/.test(s.display) && s.rowGap !== 'normal';
   return [
-    ...spacing(named, 'Padding', [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft]),
-    ...spacing(named, 'Margin', [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft]),
-    ...spacing(named, 'Gap', gap),
+    ...spacing(named, 'Padding', el, box('padding')),
+    ...spacing(named, 'Margin', el, box('margin')),
+    ...(gaps
+      ? spacing(named, 'Gap', el, [
+          ['row-gap', s.rowGap],
+          ['column-gap', s.columnGap],
+        ])
+      : []),
   ];
 }
 
-function borderRows(s: CSSStyleDeclaration, named: Named): PartRow[] {
+function borderRows(el: Element, s: CSSStyleDeclaration, named: Named): PartRow[] {
   if (s.borderTopStyle === 'none' || s.borderTopWidth === '0px') return [];
-  const line = coloured(named, s.borderTopColor, 'Look', 'Border');
-  const width = named('border', s.borderTopWidth);
+  const line = coloured(named, s.borderTopColor, 'Look', 'Border', { el, property: 'border-top-color' });
+  const width = named('border', s.borderTopWidth, { el, property: 'border-top-width' });
   const token = line.token && [width.token, line.token].filter(Boolean).join(' ');
   return [{ ...line, value: `${spaced(s.borderTopWidth)} ${line.value}`, token }];
 }
 
-function lookRows(s: CSSStyleDeclaration, named: Named): PartRow[] {
-  const at = (label: string) => ({ group: 'Look' as const, label });
+function lookRows(el: Element, s: CSSStyleDeclaration, named: Named): PartRow[] {
+  const at = (label: string, property: string) => ({ group: 'Look' as const, label, from: { el, property } });
   return [
-    ...(colour(s.backgroundColor) ? [coloured(named, s.backgroundColor, 'Look', 'Background')] : []),
-    ...borderRows(s, named),
-    ...(s.borderTopLeftRadius === '0px' ? [] : [valued(named, 'radius', s.borderTopLeftRadius, at('Radius'))]),
-    ...(s.boxShadow === 'none' ? [] : [valued(named, 'shadow', s.boxShadow, at('Shadow'))]),
+    ...(colour(s.backgroundColor)
+      ? [coloured(named, s.backgroundColor, 'Look', 'Background', { el, property: 'background-color' })]
+      : []),
+    ...borderRows(el, s, named),
+    ...(s.borderTopLeftRadius === '0px'
+      ? []
+      : [valued(named, 'radius', s.borderTopLeftRadius, at('Radius', 'border-top-left-radius'))]),
+    ...(s.boxShadow === 'none' ? [] : [valued(named, 'shadow', s.boxShadow, at('Shadow', 'box-shadow'))]),
   ];
 }
 
@@ -231,7 +218,6 @@ export function appliesIn(el: Element, selector: string, pseudo: RegExp): boolea
 
 /** What the design's own style says changes in a state, the last rule winning. */
 function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: HTMLElement): PartRow[] {
-  const opens = el.closest('[data-opens]')?.getAttribute('data-opens');
   const states = STATES.flatMap(({ label, pseudo }): PartRow[] => {
     const declared = new Map<string, string>();
     for (const rule of rules) {
@@ -247,13 +233,13 @@ function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: 
     probe.style.cssText = '';
     probe.style.color = value;
     if (probe.style.color === '') return [row('Behaviour', label, `${property} ${value}`)];
-    return [coloured(named, getComputedStyle(probe).color, 'Behaviour', label)];
+    return [coloured(named, getComputedStyle(probe).color, 'Behaviour', label, { said: value })];
   });
   const { animationName } = getComputedStyle(el);
-  const goes = el.closest('[data-go]')?.getAttribute('data-go');
+  // The viewer says where it leads (InspectPanel.tsx).
+  const press = el.closest('[data-press]')?.getAttribute('data-press');
   return [
-    ...(goes ? [row('Behaviour', 'Goes to', goes)] : []),
-    ...(opens ? [row('Behaviour', 'Opens', opens)] : []),
+    ...(press ? [row('Behaviour', 'Press', press)] : []),
     ...(animationName === 'none' ? [] : [row('Behaviour', 'Motion', animationName)]),
     ...states,
   ];
@@ -261,12 +247,12 @@ function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: 
 
 /** The pointer is over what was pressed, which may draw it in its hover style: a copy beside it,
     there only while it is read, is not under the pointer. */
-export function atRest<T>(el: Element, read: (style: CSSStyleDeclaration) => T): T {
-  if (!el.matches(':hover')) return read(getComputedStyle(el));
+export function atRest<T>(el: Element, read: (style: CSSStyleDeclaration, at: Element) => T): T {
+  if (!el.matches(':hover')) return read(getComputedStyle(el), el);
   const copy = el.cloneNode(true) as Element;
   el.after(copy);
   try {
-    return read(getComputedStyle(copy));
+    return read(getComputedStyle(copy), copy);
   } finally {
     copy.remove();
   }
@@ -310,11 +296,17 @@ export function detailOf(payload: LoadPayload, part: PartRef): PartDetail | null
   const rules = pageRules();
   document.body.append(probe);
   try {
-    const named = namer(payload, probe);
-    const { drawn, sides } = atRest(el, (s) => ({
-      drawn: [...textRows(el, s, named), ...spacingRows(s, named), ...lookRows(s, named), ...contentRows(el, s)],
+    const { drawn, sides } = atRest(el, (s, at) => ({
+      drawn: namedRows(payload, probe, (named) => [
+        ...textRows(at, s, named),
+        ...spacingRows(at, s, named),
+        ...lookRows(at, s, named),
+        ...contentRows(el, s),
+      ]),
       sides: sidesOf(s),
     }));
+    // A state's declared value says its own token, so nothing is asked of the page for these.
+    const declared = namer(payload, probe, () => undefined);
     const { width, height } = el.getBoundingClientRect();
     return {
       ...part,
@@ -322,7 +314,7 @@ export function detailOf(payload: LoadPayload, part: PartRef): PartDetail | null
       height: Math.round(height),
       box: { ...sides, zoom: zoomOf(el, width) },
       path: pathOf(el, payload.screenPath),
-      rows: [...drawn, ...behaviourRows(el, rules, named, probe)],
+      rows: [...drawn, ...behaviourRows(el, rules, declared, probe)],
     };
   } finally {
     probe.remove();

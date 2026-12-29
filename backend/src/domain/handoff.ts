@@ -2,7 +2,6 @@
    People approve a screen's states at a version, so each screen says whether those approvals still
    hold here; it is approved only when every state is.
    Pure: the caller reads the version, the versions approved, the decisions and the comments. */
-import { withoutUnpointedIds } from '@beetle-design/contracts/leads';
 import { folderStates, writtenAt } from '@beetle-design/contracts/folders';
 import { targetOf } from '@beetle-design/contracts/links';
 import {
@@ -19,7 +18,6 @@ import { notesOf } from './handoff-notes.js';
 import { actorsOf, flowsOf } from './links.js';
 import { isPerson } from './review-status.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
-import { readVersion } from './screen-differs.js';
 import { motionsOf } from './motions.js';
 import { isOwnProjectId } from './project.js';
 
@@ -63,17 +61,6 @@ function titleOf(id: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/* A version's files never change, and many screens ask for the same ones. */
-const seen = new WeakMap<Files, Files>();
-
-function seenFiles(files: Files): Files {
-  const found =
-    seen.get(files) ??
-    new Map([...readVersion(files).seen().files].map(([path, text]) => [path, withoutUnpointedIds(text)]));
-  seen.set(files, found);
-  return found;
-}
-
 /** A file as the design has it, of one of these versions. */
 function writtenPath(path: string, screen: string, versions: readonly Files[]): string {
   const states = versions.some((files) => folderStates(files, screen) !== undefined);
@@ -100,8 +87,7 @@ function approvalStatus(
   const changed = approvals.find((a) => source.lapsed.has(a.key))?.at;
   if (changed) {
     const before = source.approved.get(changed.id);
-    // Where a press leads is no change here either.
-    const files = before ? changedFor(screen, seenFiles(before), seenFiles(source.files), parts) : [];
+    const files = before ? changedFor(screen, before, source.files, parts) : [];
     const named = [...new Set(files.map((path) => writtenPath(path, screen, [source.files, before ?? source.files])))];
     return { status: 'changed', at: changed.name, changed: named };
   }
@@ -258,22 +244,24 @@ export interface HandoffParts {
   components: Set<string>;
 }
 
-/** The actors that start on an included screen, with the places that stay within the handoff. */
-/** The flows that start on an included screen; steps that leave the handoff are not listed. */
+/** Whether a written place is on an included screen. */
+const within = (ids: ReadonlySet<string>) => (written: string) => ids.has(targetOf(written)?.screen ?? '');
+
+/** The flows that start and end on an included screen. */
 function flowsWithin(files: Parameters<typeof flowsOf>[0], ids: ReadonlySet<string>) {
-  const has = (written: string) => ids.has(targetOf(written)?.screen ?? '');
-  return flowsOf(files)
-    .filter((flow) => has(flow.start))
-    .map(({ steps, ...flow }) => ({ ...flow, ...(steps?.every(has) && { steps }) }));
+  const has = within(ids);
+  return flowsOf(files).filter((flow) => has(flow.start) && (flow.ends === undefined || has(flow.ends)));
 }
 
+/** The actors that start on an included screen, with what stays within the handoff. */
 function actorsWithin(files: Parameters<typeof actorsOf>[0], ids: ReadonlySet<string>) {
-  const has = (written: string) => ids.has(targetOf(written)?.screen ?? '');
+  const has = within(ids);
   return actorsOf(files)
     .filter((actor) => has(actor.start))
-    .map(({ places = {}, ...actor }) => ({
+    .map(({ sees = [], instead = {}, ...actor }) => ({
       ...actor,
-      places: Object.fromEntries(Object.entries(places).filter(([from, to]) => has(from) && has(to))),
+      sees: sees.filter((place) => ids.has(place.split('.')[0] ?? '')),
+      instead: Object.fromEntries(Object.entries(instead).filter(([from, to]) => has(from) && has(to as string))),
     }));
 }
 

@@ -37,11 +37,7 @@ const DEFAULTS: ViewPrefs = {
   dock: 'pinned',
 };
 
-/** The three sizes used before Fit map onto steps. */
-const LEGACY_SCALES: Record<string, Scale> = { small: 96, medium: 150, large: 240 };
-
 function pickScale(value: unknown): Scale {
-  if (typeof value === 'string' && Object.hasOwn(LEGACY_SCALES, value)) return LEGACY_SCALES[value] ?? 'fit';
   return SCALE_STEPS.includes(value as (typeof SCALE_STEPS)[number]) ? (value as Scale) : 'fit';
 }
 

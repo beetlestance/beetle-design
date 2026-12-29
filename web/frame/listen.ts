@@ -1,6 +1,6 @@
 /* Both sandboxed pages draw in place and answer the viewer.
-   In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
-   click outside closes it, and the viewer is told so it can follow the state. */
+   In Run mode a [data-press] control tells the viewer what was pressed; Escape or a click outside
+   what is open closes it, and the viewer is told so it can follow the state. */
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { focusPart, elementsShown, hitAt, rectsOf, reveal } from './marks.js';

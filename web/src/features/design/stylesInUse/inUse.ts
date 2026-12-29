@@ -22,6 +22,8 @@ export interface Value {
   kind: StyleKind;
   value: string;
   token: string | null;
+  /** A token gives the value and no style writes it, so it is not called by one. */
+  unwritten?: boolean | undefined;
   count: number;
   states: InState[];
 }
@@ -47,10 +49,13 @@ interface Adding {
   idle: Map<string, Idle>;
 }
 
-function addValue({ values }: Adding, job: CheckJob, { kind, value, token, count, anchor }: StyleUse) {
+function addValue({ values }: Adding, job: CheckJob, use: StyleUse) {
+  const { kind, value, token, unwritten, count, anchor } = use;
   const key = `${kind}:${value}`;
   let found = values.get(key);
-  if (!found) values.set(key, (found = { key, kind, value, token, count: 0, states: [] }));
+  if (!found) values.set(key, (found = { key, kind, value, token, unwritten, count: 0, states: [] }));
+  // One state that writes the token is enough to name the value.
+  else if (found.unwritten && token) Object.assign(found, { token, unwritten: undefined });
   found.count += count;
   found.states.push({ job, count, anchor });
 }

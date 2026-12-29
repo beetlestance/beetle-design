@@ -2,10 +2,10 @@
 export type FromPreviewFrame =
   | { type: 'ready' }
   | { type: 'drawn'; key: number; problem: string | null }
-  /** The element a press opened; null when it closed what was open. */
-  | { type: 'open'; id: string | null }
-  /** A link was pressed: a screen, screen.state or `back`. */
-  | { type: 'go'; to: string; move: string | null };
+  /** A press outside what is open. */
+  | { type: 'close' }
+  /** A control was pressed. */
+  | { type: 'press'; press: string };
 
 const isTextOrNull = (v: unknown) => v === null || typeof v === 'string';
 
@@ -14,8 +14,8 @@ type Said = Record<string, unknown>;
 const answers: Record<FromPreviewFrame['type'], (said: Said) => boolean> = {
   ready: () => true,
   drawn: ({ key, problem }) => Number.isInteger(key) && isTextOrNull(problem),
-  open: ({ id }) => isTextOrNull(id),
-  go: ({ to, move }) => typeof to === 'string' && isTextOrNull(move),
+  close: () => true,
+  press: ({ press }) => typeof press === 'string',
 };
 
 export function parseFromFrame(data: unknown): FromPreviewFrame | undefined {

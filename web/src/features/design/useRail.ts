@@ -21,6 +21,7 @@ import type { PageId } from './stylesheet/pages.js';
 import type { Play } from './usePlay.js';
 import { openPage, styleSection, useStyleRows } from './stylesheet/section.js';
 import { useQueryChange, type Change } from './view.js';
+import { useBrokenFlows } from './ways.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /* Kept by project, as the panel is made anew from page to page. */
@@ -96,7 +97,9 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
   const held = since && { ...since, settling: since.settling || lists.settling };
   const choice = choiceIn([...screens, ...lists.rows], chosen, held);
   const pickFlow = useFlowPick(workspace, play);
-  const flows = flowSection(workspace.design, { screens, choice, query, running: runningOf(play), onPick: pickFlow });
+  const broken = useBrokenFlows(workspace.project, workspace.design);
+  const running = runningOf(play);
+  const flows = flowSection(workspace.design, { screens, choice, query, running, broken, onPick: pickFlow });
   const found = { choice, query, since: held };
   const { others, open, steps, first, next, onPart } = sectionsOf(lists, params, found, flows);
   useNextToApprove((onPart ? next : nextState(screens, choice, query))?.onPick);

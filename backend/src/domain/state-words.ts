@@ -5,7 +5,7 @@
    drawn the same is the browser's to find (docs/system/designs.md#states-that-moved). */
 import { contentOf, folderStates, pageOf } from '@beetle-design/contracts/folders';
 import { statesNamed } from '@beetle-design/contracts/address';
-import { ATTR_PREFIX, KIND_ATTR, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, usedBy, KIND_ATTR, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import type { Element } from './design-html.js';
 import { drawnIn } from './handoff-parts.js';
 import type { Version } from './screen-differs.js';
@@ -23,7 +23,7 @@ interface At {
   use?: Element | undefined;
   /** The properties that use takes from content, each with where it reads. */
   fed?: ReadonlyMap<string, { key: string; from: At }>;
-  given: ReadonlyMap<string, { slot: Element; from: At }>;
+  given: ReadonlyMap<string, { elements: Element[]; from: At }>;
   depth: number;
 }
 
@@ -99,14 +99,22 @@ function attributes(reading: Reading, el: Element, at: At) {
   }
 }
 
-const slotsOf = (use: Element, from: At) =>
-  new Map(
-    use.children.filter((c) => c.tag === 'bd-slot').map((slot) => [slot.attrs.get('name') ?? '', { slot, from }]),
-  );
+/** What a use gives, by the slot each thing says. */
+function slotsOf(use: Element, from: At) {
+  const given = new Map<string, { elements: Element[]; from: At }>();
+  for (const child of use.children) {
+    const name = child.attrs.get('slot');
+    if (name === undefined) continue;
+    const found = given.get(name);
+    if (found) found.elements.push(child);
+    else given.set(name, { elements: [child], from });
+  }
+  return given;
+}
 
 function place(reading: Reading, use: Element, at: At) {
   const { files, memo } = reading.version;
-  const text = files.get(`components/${use.attrs.get('name') ?? ''}.html`);
+  const text = files.get(`components/${usedBy(use.tag)}.html`);
   if (text === undefined || at.depth >= deepest) return;
   const root = memo.elements(text).find((e) => e.tag === 'template')?.children[0];
   if (!root) return;
@@ -125,20 +133,20 @@ function rows(reading: Reading, list: Element, key: string, at: At) {
 
 /** What the use gives the slot, else the slot's own content. */
 function slot(reading: Reading, el: Element, at: At) {
-  const found = at.given.get(el.attrs.get('name') ?? '');
+  const found = el.attrs.has('name') ? at.given.get(el.attrs.get('name') ?? '') : undefined;
   if (!found) {
+    say(reading, '', el.text);
     for (const child of el.children) visit(reading, child, at);
     return;
   }
-  say(reading, '', found.slot.text);
-  for (const child of found.slot.children) visit(reading, child, found.from);
+  for (const child of found.elements) visit(reading, child, found.from);
 }
 
 /** What the element itself says. */
 function own(reading: Reading, el: Element, at: At) {
   attributes(reading, el, at);
   // A list's own element keeps its rows.
-  const key = el.attrs.has('data-each') ? undefined : el.attrs.get('data-k');
+  const key = el.attrs.has('data-each') ? undefined : el.attrs.get('data-text');
   say(reading, '', key === undefined ? el.text : valueOf(reading, key, at));
   if (CONTROLS.includes(el.tag)) say(reading, 'control:', el.tag);
 }
@@ -148,8 +156,8 @@ const CONTROLS = ['input', 'textarea', 'select'];
 function visit(reading: Reading, el: Element, at: At): void {
   if (reading.said.length >= mostSaid || absent(reading, el, at)) return;
   if (at.use && !drawnIn(el, at.use)) return;
-  if (el.tag === 'bd-use') return place(reading, el, at);
-  if (el.tag === 'bd-slot') return slot(reading, el, at);
+  if (usedBy(el.tag) !== undefined) return place(reading, el, at);
+  if (el.tag === 'slot') return slot(reading, el, at);
   own(reading, el, at);
   if (el.tag === 'svg') return say(reading, 'svg:', drawingIn(el, at.use));
   const each = el.attrs.get('data-each');

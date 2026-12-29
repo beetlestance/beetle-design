@@ -26,6 +26,7 @@ import { StylesInUse } from './stylesInUse/StylesInUse.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
+import { useWayProblems, WAYS_ROW } from './wayProblems.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** While the checks run: the states are opened first, then each combination is checked, and the bar
@@ -143,7 +144,11 @@ const OWN_ROWS = [
 
 /** A row of its own for what is on no screen, only where there is some. */
 const ownRows = (problems: readonly DesignProblem[]): ScreenRef[] =>
-  OWN_ROWS.filter((row) => problems.some((p) => p.screen === row.id));
+  [...OWN_ROWS, WAYS_ROW].filter((row) => problems.some((p) => p.screen === row.id));
+
+/** Whether something that lists problems is still at work. */
+const stillLooking = (waits: boolean[], rows: ReturnType<typeof useRows>) =>
+  waits.includes(true) || rows.some((r) => isGoing(r.result));
 
 const waitsFor = (done: boolean) => (done ? undefined : true);
 
@@ -158,7 +163,9 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   // Styles in use shows the link's theme, else the design's of the reader's own.
   const inUse = useInUse(design, plan, lookOf(design, params, useTheme()).skin.id);
   const ofStyles = useMemo(() => styleProblems(design, inUse), [design, inUse]);
+  const ways = useWayProblems(workspace);
   const problems: DesignProblem[] = [
+    ...ways.problems,
     ...checkProblems(design, plan, plan.coverage),
     ...breakProblems(design, rows),
     ...(ofComponents ?? []),
@@ -186,7 +193,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           components={ofComponents?.filter((p) => p.source === 'unused').length}
           problems={problems}
           states={states}
-          pending={!plan.finished || !inUse.done || !ofComponents || rows.some((r) => isGoing(r.result))}
+          pending={stillLooking([!plan.finished, !inUse.done, !ofComponents, ways.pending], rows)}
           run={<DesignRun workspace={workspace} rows={rows} of={params.get('of')} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={

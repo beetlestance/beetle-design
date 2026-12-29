@@ -462,7 +462,10 @@ Colours and shadows are that theme's; type, spacing and radius are the first the
 | Spacing | Padding, and gaps of a flex, grid or columns. Not margin, whose computed value hides `auto` |
 | Radius, shadow | Any element that has one |
 
-A value is a token's when a token computes to it (`styleTokens.ts`). A length token named for spacing, radius or
+A value is a token's when a token computes to it (`styleTokens.ts`), and it is called by the token
+only where a style writes that one for that property (`named-here.ts`, below), on one of the first
+eight elements asked in a drawing, or in another state. A value a token gives and no style writes is shown as it is,
+without the not-a-token mark, and counts as a token's for near twins. A length token named for spacing, radius or
 font size counts for that alone; one of another name counts for any. A kind the design has no token of (often
 weights and line heights) is not judged.
 
@@ -599,8 +602,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and the three [modes](#comment-inspect-and-play). With nothing to view it stays, dimmed
   and inert. A Viewer's Matrix says "Viewer · read only" at the end of the top bar. In Play, a
-  `data-opens` trigger moves between the states by their start condition; Escape or a press outside
-  goes back to the default state. While an agent holds a screen's lock, the dock ends with a
+  press goes where the [interactions](designs.md#prototype) say; a state that opens an element draws it
+  open, and Escape or a press outside goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
   `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
@@ -679,7 +682,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   **Looks different** stands first, then **Changed in the files**, which lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
   view: all but other screens' own and components that neither version places on it, directly or
-  through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
+  through another. A flow that goes another way than before is listed there too, with both paths, also
+  when it ends in the same place. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, the words shown (changed, added or removed; not hidden,
   see-through, cut-away or off-page text, `words-shown.ts`), and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
@@ -757,7 +761,10 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
   padding inside it, each side with its length (`InspectBands.tsx`), and with it, another under the
   pointer shows the distance between them, and the shading is left out while it does. The right panel shows its text, spacing, look, content, behaviour and,
   for a component, where it is used; values are named by the tokens that give them in the skin, and
-  one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
+  one no token gives says so. A value is called by a token only where the style writes that token for
+  that property: for a moment the frame gives every token in question a value of its own, and
+  the one read back off the element names it (`frame/named-here.ts`), so two equal tokens, or a line height
+  of 1 beside a font-size token, are not mistaken. All of a page's values are asked in one go. A press on a line copies it. **Comment on this** pins a comment to it.
   Above the values is what the part does in [motion](#motion).
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
   back to Comment. Nothing of it is stored. Inspect goes along to another screen, component or
@@ -765,11 +772,13 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
 - **Play** (`r`, `?run=1`): interacting only; the page works like the product, and no flow is chosen
   until one is, in the left panel. The caption adds "Interactive". Following a control changes what is
   on view, and the caption, the left list, the address and the right panel follow. Approve is off, with
-  "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a
-  [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
-  state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
-  does nothing on the first. Comment and Inspect press as before; Inspect says **Goes to** under
-  Behaviour, and that row opens the place.
+  "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a control
+  goes where the [interactions](designs.md#prototype) say, moving by the rule's motion; the address names
+  the screen and state, so the browser's Back returns. A `back` target is the place before in this play,
+  else the screen's default state. Comment and Inspect press as before; under Behaviour, Inspect says a
+  control's **Press** name, then **Goes to** the place that answers it: one row where every
+  [actor](designs.md#prototype) gets to the same place, else a row for each (**Owner goes to**). Such a row
+  opens its place; "Back" and "Nothing answers it" open nothing.
 
 While Play is on, a bar floats above its button (`features/design/{usePlay,PlayControls}.ts*`,
 [FloatingBar](#shared-look)) with:
@@ -780,17 +789,17 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   [actors](designs.md#prototype) (`features/design/actors.ts`). The button says the chosen one, the
   first without a choice. The address keeps it (`as=<actor id>` beside `run=1`, also a flow's
   address; an unknown id is ignored) until Play is left. Choosing one starts the play again at that
-  actor's start, with nothing to go back to. A link, or a flow's start, goes through the actor's
-  `places`; Back and `data-go="back"` return to the places really shown. On a place that is neither
-  the actor's start nor a value of `places`, the caption adds "Not drawn for <name>" after
-  "Interactive" (on variants, after the variant's name).
+  actor's start, with nothing to go back to. A press, or a flow's start, goes through the actor's
+  `instead`; Back and a `back` target return to the places really shown. On a place that is neither
+  the actor's start, in their `sees` nor a value of `instead`, the caption adds "Not drawn for <name>" after
+  "Interactive" (on variants, after the variant's name), except on a place the flow being played leads to.
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
 - For a flow with [steps](designs.md#prototype), how far along it is, such as "2 of 3", and **Show me** (`n`); at the
   last step a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
   after "Interactive". The count is the last step reached: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
-  count has moved). Show me rings the control that leads to the next step, through the actor's `places`, scrolling to
+  count has moved). Show me rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
   everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
@@ -804,7 +813,7 @@ In Play the right panel has a **Motion** tab beside Comments and Findings, on vi
 (`features/design/{MotionPanel,MotionList,useMotion,motionRows,motionHere}.ts*`). It says "Nothing has
 moved yet." until something moves, then lists what the last move moved: **Whole move** first (from,
 to, how many parts, how long), then the page and each part, with property, duration, easing, delay
-and what a reader who asks for reduced motion gets. A value a `motion.` token gives is named by it;
+and what a reader who asks for reduced motion gets. A value is named by a `motion.` token the style writes;
 one no token gives says **No token**. A move with nothing that moves empties the list.
 
 A move between screens may move more than the page: each
@@ -822,7 +831,7 @@ In Inspect the same tools and list are a **Motion** section above the chosen par
 hover**, **On press**, **On enter** (an `animation` the part has) and **On change** (a transition that
 no `:hover` or `:active` rule sets off), where the design gives one. A press that no rule styles says
 "not seen yet". **Page** in the Part list is the page itself, with the motions that lead to it, one
-**From <screen>** for each link's `data-move` or the design's own (`movesInto.ts`).
+**From <screen>** for each motion a press arrives by, the rule's `move` or the design's own (`movesInto.ts`).
 
 The facts come from the frame, which reads them from the Web Animations API
 (`web/frame/motion*.ts`, messages in `motion-protocol.ts`): `motion` after a press or a load that
@@ -1006,7 +1015,7 @@ The runtime adds no class or id to a design. Any such change must also update `f
 Review, Compare, the checks and Break UI get the whole design. A load that draws nothing new is told
 by comparing its parts (`sameDrawing`), not by keeping it as text.
 
-When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
+When a `load` differs from the page on screen only in text a `data-text`, or a text field's `data-v`,
 shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything
 else differs: the screen, skin or version, the state where the page shows by state, a list or its rows, `data-when` (the state is sent
 only to a design that shows by state), `data-bind-*`, a text
@@ -1026,7 +1035,7 @@ what is opened and theme: with the same content, what the drawing did for its st
 anew. It draws the whole page where a `data-bind-*` writes what a mark does, where the page lacks
 what the state opens, or after the page was used or scrolled.
 
-The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
+The runtime writes token custom properties, expands each `<ui-name>` and fills its `<slot>`s (`expand.ts`,
 marking each element with its component file and the `data` it reads under; a component's source is
 parsed once, for every use of it and every drawing, `parsed.ts`, which the viewer's own readers share), attaches each
 component's own style scoped to it (`scoped.ts`, [components](designs.md#components)), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
@@ -1147,8 +1156,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
     elements, their classes and their order are the template's, the template's outermost element has
     a class, it has at least three elements or is a control, it has no slot, and no second component
     fits.
-- The warnings of kind **Structure** are only what web standards or widely used tools advise against, for
-  flat designs and folders alike. Each names its source, and one without a public source is not added: how we like
+- The warnings of kind **Structure** are only what web standards or widely used tools advise against. Each names its source, and one without a public source is not added: how we like
   to lay out files is said as [suggestions](design-structure.md#suggestions), never as a warning. None stops
   an approval or a save.
 
@@ -1402,7 +1410,7 @@ with its own content has too (`lookKey`).
 | `word-broken` | ugly; broken for a label of up to 12 characters left with one letter on a line | A run of 2 to 20 letters or figures on more than one line. Not with `hyphens: auto`, in an address, link or file name, or in Chinese, Japanese, Korean, Thai, Lao, Khmer or Burmese |
 | `touches-neighbour` | ugly | Two elements with ids side by side with less than 1 px between them |
 | `letters-cut` | ugly | As Checks do |
-| `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-opens` around it |
+| `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-press` around it |
 
 "No limit in the schema" is of the content, not the page: `breaking/limits.ts`.
 
@@ -1501,9 +1509,10 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
 each kind the design's screens use, at most 12, and how many more; where there is more than one,
-each with its name under it. A kind is what a use's properties change of the look: those that a style selects on
+each with its name under it. A kind is what a use's properties change of the look: those that the shared styles or
+the component's own select on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
-such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A use's
+such as `disabled` (an `aria-` one only where a style selects on it; `false` is the plain one); `hidden` only hides, so it is no kind and a kind is drawn without it. A use's
 `data-` attributes (all but `data-id`) reach the drawn component as a screen's do. They tell kinds
 apart only as a state the component's template writes (`data-attr-aria-pressed="prop:data-x"`: a
 `pressed` kind, and `false` is the plain one) or as a value its own `<style>` selects; a selector of
@@ -1572,6 +1581,9 @@ its steps, named by their places, done or now; its row says how far it has come 
 "done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
 `j`/`k`, go from flow to flow. The search finds a flow by name; the filter leaves
 the flows that start at or go through a state it lists, and previous and next go through those.
+A flow that cannot be walked to its end says **no way there** on its row ([ways](designs.md#ways)). Checks lists them as warnings under
+**Flows** and **Interactions**, each with its file and line; what is written for the whole design
+stands in a row of its own, **Interactions**.
 
 ### Stylesheet
 

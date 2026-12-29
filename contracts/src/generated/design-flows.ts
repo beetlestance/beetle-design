@@ -7,7 +7,7 @@ export const designFlowsSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-flows.schema.json",
   "title": "DesignFlows",
-  "description": "A design's flows.json: the ways through its screens worth playing. A flow has a name and where it starts, and may name its goal and the places it goes through; the links (data-go) lead between them. Actors are the people the design can be viewed as in Play.",
+  "description": "A design's flows.json: the ways through its screens worth playing, and the people the design can be viewed as in Play. A flow says who goes through it, where it starts, what they press and where it should end; the interactions say what lies between.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -35,27 +35,63 @@ export const designFlowsSchema = {
             "minLength": 1,
             "maxLength": 80
           },
-          "start": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
-            "description": "A screen, or screen.state."
-          },
           "goal": {
             "type": "string",
             "minLength": 1,
             "maxLength": 120,
             "description": "What playing it is for, in a few words."
           },
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "The id of one of actors."
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
+            "description": "A screen, or screen.state."
+          },
           "steps": {
             "type": "array",
-            "minItems": 2,
+            "minItems": 1,
             "maxItems": 30,
+            "description": "What happens, in order: each a press's name, or { do, result } for another outcome.",
             "items": {
-              "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
-            },
-            "description": "The places it goes through, in order, the start first: each a screen or screen.state."
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "do"
+                  ],
+                  "properties": {
+                    "do": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    },
+                    "result": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "ends": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
+            "description": "Where the steps arrive: a screen or screen.state."
           }
+        },
+        "dependentRequired": {
+          "steps": [
+            "ends"
+          ]
         }
       }
     },
@@ -85,7 +121,17 @@ export const designFlowsSchema = {
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
             "description": "A screen, or screen.state."
           },
-          "places": {
+          "sees": {
+            "type": "array",
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "What is drawn for them as it is: whole screens, or single states."
+          },
+          "instead": {
             "type": "object",
             "maxProperties": 500,
             "propertyNames": {
@@ -95,7 +141,7 @@ export const designFlowsSchema = {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
             },
-            "description": "Where a link or a flow's start leads to the key's place, this actor is taken to the value instead."
+            "description": "Where an interaction or a flow's start leads to the key's place, this actor is taken to the value instead."
           }
         }
       }

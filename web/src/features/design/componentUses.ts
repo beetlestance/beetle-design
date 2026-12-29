@@ -2,11 +2,11 @@ import { otherKind } from './otherKind.js';
 /* What a design's own screens use of each component: where, how often, and in which kinds, read from
    the markup as the frame expands it (frame/expand.ts). Worked out once for a version and profile,
    after the page has drawn. */
-import { KIND_ATTR } from '@beetle-design/contracts/attributes';
+import { KIND_ATTR, usedBy } from '@beetle-design/contracts/attributes';
 import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { isProperty } from '../../../frame/expand.js';
-import { parseComponent, parseMarkup } from './markup.js';
+import { givenTo, parseComponent, parseMarkup } from './markup.js';
 import { contentAt } from './folders.js';
 import type { Design } from './model.js';
 
@@ -23,7 +23,7 @@ export interface Context {
   /** What the enclosing use says. */
   props: ReadonlyMap<string, string>;
   /** What the enclosing use gives the slots, and where that is written. */
-  given: Map<string, { slot: Element; from: Context }>;
+  given: Map<string, { nodes: Element[]; from: Context }>;
   depth: number;
   /** The `kind` of the use that placed the component written in, null when it gives none; undefined
       in the screen itself. */
@@ -104,13 +104,21 @@ function selectedIn(texts: string[]): Selected {
   return out;
 }
 
-/** The properties a component's template writes into attributes that change how it looks. */
-const SHOWN = /data-attr-(?:disabled|checked|selected|open|type|aria-[\w-]+)\s*=\s*["']prop:([\w-]+)["']/g;
-/** Words and references to other elements: a different one looks the same. */
-const LABELS = /data-attr-aria-(?:label|description|roledescription|valuetext|labelledby|describedby)\s*=/;
+/** The properties a component's template writes into attributes that can change how it looks: those a
+    browser draws by itself, and `aria-` ones, which look like anything only where a style says so. */
+const SHOWN = /data-attr-(disabled|checked|selected|open|type|aria-[\w-]+)\s*=\s*["']prop:([\w-]+)["']/g;
+const ARIA_SELECTED = /\[\s*(aria-[\w-]+)/g;
 
-const shownBy = (source: string) =>
-  new Set([...source.matchAll(SHOWN)].flatMap(([whole, name]) => (name && !LABELS.test(whole) ? [name] : [])));
+function shownBy(source: string, styled: ReadonlySet<string>): Set<string> {
+  return new Set(
+    [...source.matchAll(SHOWN)].flatMap(([, attribute = '', prop = '']) =>
+      attribute.startsWith('aria-') && !styled.has(attribute) ? [] : [prop],
+    ),
+  );
+}
+
+const ariaIn = (texts: string[]): Set<string> =>
+  new Set(texts.flatMap((text) => Array.from(text.matchAll(ARIA_SELECTED), ([, name]) => name as string)));
 
 /** The states a template writes from a `data-` property. A design names those as it likes and
     mostly to say where a use is placed, so no other presence of one makes a kind of its own. */
@@ -132,7 +140,8 @@ function saidOfState(state: string, value: string): string | undefined {
 }
 
 interface Rules {
-  selected: Selected;
+  /** By component, what the shared styles and its own select: no other component's reach it. */
+  selected: Map<string, Selected>;
   /** By component, what its own styles select. */
   own: Map<string, Selected>;
   states: Map<string, Map<string, string>>;
@@ -167,20 +176,22 @@ function saidOfData(
 const namesKind = ([prop, value]: [string, string], kinds: ReadonlySet<string> | undefined) =>
   prop === 'kind' && kinds?.has(value) === true;
 
+/** A property that styles select on or a `data-kind` names; nothing where neither does. */
+function saidOfSelected([prop, value]: [string, string], { selected, kinds }: Rules, name: string): string | undefined {
+  const rule = selected.get(name)?.get(prop);
+  // "true" is said as the property alone, as a state is.
+  if (rule?.values.has(value) || namesKind([prop, value], kinds.get(name)))
+    return value === 'true' || value === '' ? prop : `${prop}=${value}`;
+  return rule?.present ? prop : undefined;
+}
+
 /** How one property is said, of what a component's styles select, its template shows and its
     `data-kind`s name; nothing where it changes nothing. */
-function saidOfProp(
-  [prop, value]: [string, string],
-  { selected, own, states, shown, kinds }: Rules,
-  name: string,
-): string | undefined {
-  if (prop.startsWith('data-')) return saidOfData([prop, value], { own, states }, name);
-  const rule = selected.get(prop);
-  const full = `${prop}=${value}`;
-  if (rule?.values.has(value) || namesKind([prop, value], kinds.get(name))) return full;
-  if (rule?.present) return prop;
-  if (!shown.get(name)?.has(prop)) return undefined;
-  return [prop, full][Number(value !== '')];
+function saidOfProp([prop, value]: [string, string], rules: Rules, name: string): string | undefined {
+  if (prop.startsWith('data-')) return saidOfData([prop, value], rules, name);
+  const said = saidOfSelected([prop, value], rules, name);
+  if (said !== undefined) return said;
+  return rules.shown.get(name)?.has(prop) ? saidOfState(prop, value) : undefined;
 }
 
 /** What tells one use's look from another's: only what a style or an attribute of the look reads. */
@@ -275,7 +286,7 @@ export function isPiece(design: Design, name: string): boolean {
 }
 
 function place(b: Building, use: Element, at: Context) {
-  const name = use.getAttribute('name') ?? '';
+  const name = usedBy(use.localName) ?? '';
   const placed = (b.placed[at.depth] ?? 0) + 1;
   b.placed[at.depth] = placed;
   const root = templateRoot(b.design, name);
@@ -286,11 +297,7 @@ function place(b: Building, use: Element, at: Context) {
   const id = use.getAttribute('data-id');
   const address = at.address === null || !id ? null : `${at.address}${id}`;
   record(b, name, { use, at, props, chain, address });
-  const given = new Map(
-    [...use.children]
-      .filter((c) => c.localName === 'bd-slot')
-      .map((slot) => [slot.getAttribute('name') ?? '', { slot, from: at }]),
-  );
+  const given = new Map([...givenTo(use)].map(([slot, nodes]) => [slot, { nodes, from: at }]));
   const inside = address === null ? null : `${address}/`;
   const kind = use.getAttribute('kind');
   visit(b, root, { ...at, kind, chain, address: inside, props, given, depth: at.depth + 1 });
@@ -308,13 +315,13 @@ function rowsOf(b: Building, key: string, at: Context): Context {
 /** A slot: what the use gives it, else its own content. */
 function slot(b: Building, el: Element, at: Context) {
   const found = at.given.get(el.getAttribute('name') ?? '');
-  for (const child of (found?.slot ?? el).children) visit(b, child, found?.from ?? at);
+  for (const child of found?.nodes ?? el.children) visit(b, child, found?.from ?? at);
 }
 
 function visit(b: Building, el: Element, at: Context): void {
   if (otherKind(el, at)) return;
-  if (el.localName === 'bd-use') return place(b, el, at);
-  if (el.localName === 'bd-slot') return slot(b, el, at);
+  if (usedBy(el.localName) !== undefined) return place(b, el, at);
+  if (el.localName === 'slot') return slot(b, el, at);
   const key = el.getAttribute('data-each');
   const inside = key === null ? at : rowsOf(b, key, at);
   for (const child of el.children) visit(b, child, inside);
@@ -322,11 +329,12 @@ function visit(b: Building, el: Element, at: Context): void {
 
 function build(design: Design, profile: string): ComponentIndex {
   const names = Object.keys(design.components);
+  const styled = (name: string) => [design.css, design.components[name] ?? ''];
   const rules = {
-    selected: selectedIn([design.css, ...Object.values(design.components)]),
+    selected: new Map(names.map((name) => [name, selectedIn(styled(name))])),
     own: new Map(names.map((name) => [name, selectedIn([design.components[name] ?? ''])])),
     states: new Map(names.map((name) => [name, statesBy(design.components[name] ?? '')])),
-    shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '')])),
+    shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '', ariaIn(styled(name)))])),
     kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };
   const found: Building['found'] = new Map(names.map((name) => [name, { screens: new Map(), kinds: new Map() }]));

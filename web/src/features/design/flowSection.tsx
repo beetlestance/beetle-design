@@ -2,6 +2,7 @@
    steps, done and now, and the way through the flows. Choosing one starts Play on it. */
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { walk } from '@beetle-design/contracts/interactions';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
 import { filtered, type Choice, type TreeScreen } from '../../components/screenRows.js';
@@ -14,6 +15,7 @@ import { placeSaid, type Spot } from './moves.js';
 import { placeOf } from './places-named.js';
 import type { Play } from './usePlay.js';
 import { carried, screenPath } from './view.js';
+import { NO_WAY } from './ways.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** The flow being played, as far as it has come; none outside Play. */
@@ -51,14 +53,16 @@ interface RowProps {
   design: Design;
   flow: Flow;
   running: Running | undefined;
+  /** It cannot be walked to its end. */
+  broken: boolean;
   onPick: (id: string) => void;
 }
 
 /** A press starts it; on the running one it folds its steps. */
-function FlowRow({ design, flow, running, onPick }: RowProps) {
+function FlowRow({ design, flow, running, broken, onPick }: RowProps) {
   const [folded, setFolded] = useState(false);
   const open = running !== undefined && !folded;
-  const note = running && reached(running);
+  const note = (running && reached(running)) ?? (broken ? NO_WAY : undefined);
   return (
     <li>
       <button
@@ -107,11 +111,10 @@ function stepsOf(flows: Flow[], running: Running | undefined, onPick: (id: strin
 function chosenFlows(design: Design, flows: Flow[], { screens, choice }: Pick<Listing, 'screens' | 'choice'>) {
   if (choice === 'all') return flows;
   const listed = new Set(filtered(screens, choice).flatMap(({ id, states }) => states.map((s) => `${id}.${s.key}`)));
-  const holds = (written: string) => {
-    const place = placeOf(design, written);
-    return place !== undefined && listed.has(`${place.screen.id}.${place.state.id}`);
-  };
-  return flows.filter((f) => [f.start, ...(f.steps ?? [])].some(holds));
+  return flows.filter((f) => {
+    const view = viewing(design, f.actor ?? null);
+    return walk(view.model, f, view.actor).places.some((p) => listed.has(`${p.screen}.${p.state}`));
+  });
 }
 
 interface Listing {
@@ -120,11 +123,13 @@ interface Listing {
   choice: Choice;
   query: string;
   running: Running | undefined;
+  /** The flows that cannot be walked. */
+  broken: ReadonlySet<string>;
   onPick: (id: string) => void;
 }
 
 /** The section and the way through it; none for a design without flows. */
-export function flowSection(design: Design, { query, running, onPick, ...listing }: Listing) {
+export function flowSection(design: Design, { query, running, broken, onPick, ...listing }: Listing) {
   const all = design.flows.filter((f) => placeOf(design, f.start));
   if (all.length === 0) return undefined;
   const flows = chosenFlows(design, all, listing);
@@ -142,6 +147,7 @@ export function flowSection(design: Design, { query, running, onPick, ...listing
               key={flow.id}
               {...{ design, flow, onPick }}
               running={running?.id === flow.id ? running : undefined}
+              broken={broken.has(flow.id)}
             />
           ))}
         </ul>
@@ -164,9 +170,17 @@ export function useFlowPick({ design, project }: ReadyWorkspace, play: Play | un
   return (id: string) => {
     if (play) return play.pick(id);
     const flow = design.flows.find((f) => f.id === id);
-    const place = flow && viewing(design, params.get('as')).leadsTo(flow.start);
+    const as = flow?.actor ?? params.get('as') ?? undefined;
+    const place = flow && viewing(design, as ?? null).leadsTo(flow.start);
     if (!place) return;
-    const at = { state: place.state.id, run: '1', flow: id, list: 'flows', panel: params.get('panel') ?? undefined };
+    const at = {
+      state: place.state.id,
+      run: '1',
+      flow: id,
+      as,
+      list: 'flows',
+      panel: params.get('panel') ?? undefined,
+    };
     const start = { screen: place.screen.id, state: place.state.id };
     const state = { played: 0, start, begun: Date.now() };
     void navigate(screenPath(project, place.screen.id) + carried(params, at), { state });

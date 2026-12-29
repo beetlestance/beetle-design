@@ -5,8 +5,8 @@ import type { StyleKind } from '../styles-protocol.js';
 import { colourOf } from './colour.js';
 import { resolved } from './tokens.js';
 
-/** Computed value → the first token that gives it; undefined for a kind not judged. */
-export type StyleTokens = Partial<Record<StyleKind, Map<string, string>>>;
+/** Computed value → the tokens that give it, the first one first; undefined for a kind not judged. */
+export type StyleTokens = Partial<Record<StyleKind, Map<string, string[]>>>;
 
 interface Reader {
   kind: StyleKind;
@@ -40,7 +40,7 @@ function computedAs(probe: HTMLElement, property: string, value: string): string
 
 const put = (out: StyleTokens, kind: StyleKind, value: string, token: string) => {
   const found = (out[kind] ??= new Map());
-  if (!found.has(value)) found.set(value, token);
+  found.set(value, [...(found.get(value) ?? []), token]);
 };
 
 function addOther(out: StyleTokens, probe: HTMLElement, name: string, value: string) {
@@ -74,7 +74,7 @@ export function styleTokens({ tokens, skin }: LoadPayload): StyleTokens {
 }
 
 function probed(tokens: LoadPayload['tokens'], skin: string): StyleTokens {
-  const colours = new Map<string, string>();
+  const colours = new Map<string, string[]>();
   const out: StyleTokens = { text: colours, background: colours, border: colours };
   const probe = document.createElement('span');
   document.body.append(probe);
@@ -83,7 +83,7 @@ function probed(tokens: LoadPayload['tokens'], skin: string): StyleTokens {
     const colour = computedAs(probe, 'color', value);
     if (colour !== undefined) {
       const hex = colourOf(colour);
-      if (hex && !colours.has(hex)) colours.set(hex, name);
+      if (hex) colours.set(hex, [...(colours.get(hex) ?? []), name]);
     } else if (computedAs(probe, 'padding-top', value) !== undefined) addLength(out, probe, name, value);
     else addOther(out, probe, name, value);
   }

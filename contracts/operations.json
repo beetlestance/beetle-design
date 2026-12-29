@@ -344,7 +344,7 @@
       "path": "/projects/{project}/design/outline",
       "response": "design-outline-response",
       "status": 200,
-      "auth": "token or session; ?version=<id> (default head); ?direction=<id> for a direction"
+      "auth": "token or session; ?version=<id> (default head); ?direction=<id> for a direction; ?screen=<id> for one screen's details"
     },
     {
       "name": "readDesignElement",
@@ -369,6 +369,14 @@
       "response": "design-changes-response",
       "status": 200,
       "auth": "token or session; ?against=<id> (default the version before); ?direction=<id> for a direction"
+    },
+    {
+      "name": "readDesignWays",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/ways",
+      "response": "design-ways-response",
+      "status": 200,
+      "auth": "token or session; ?direction=<id> for a direction"
     },
     {
       "name": "readDesignHandoff",

@@ -1,9 +1,11 @@
 <template>
-  <li class="task-row" data-id="r1" data-go="task-detail" data-move="screen-in">
+  <li class="task-row" data-id="r1" data-press="open-task">
     <span class="check" data-id="r2" data-bind-done="done"></span>
-    <span class="task-title" data-id="r3" data-k="title"></span>
-    <span class="chip" data-id="r4" data-k="tag"></span>
-    <span class="task-due mute" data-id="r5" data-k="due"></span>
+    <span class="task-title" data-id="r3" data-text="title"></span>
+    <ui-badge data-id="r4">
+      <span class="tag" data-id="r6" slot="label" data-text="tag"></span>
+    </ui-badge>
+    <span class="task-due mute" data-id="r5" data-text="due"></span>
   </li>
 </template>
 <style>
@@ -19,14 +21,14 @@
     width: 20px;
     height: 20px;
     border: 2px solid var(--color-mute);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-round);
   }
 
   .check[data-done="true"] {
     border-color: var(--color-accent);
     background: var(--color-accent);
-    box-shadow: inset 0 0 0 5px var(--color-accent), inset 0 0 0 10px var(--color-accent-ink);
-    animation: check-done var(--motion-fast) var(--motion-ease);
+    box-shadow: inset 0 0 0 5px var(--color-accent), inset 0 0 0 10px var(--color-on-accent);
+    animation: check-done var(--motion-feedback) var(--motion-ease);
   }
 
   .task-title {
@@ -49,7 +51,7 @@
   }
 
   @media (max-width: 480px) {
-    .chip { display: none; }
+    .tag { display: none; }
     .task-due { width: auto; }
   }
 </style>

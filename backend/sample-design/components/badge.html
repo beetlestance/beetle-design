@@ -1,0 +1,13 @@
+<template>
+  <span class="badge" data-id="badge"><slot name="label"></slot></span>
+</template>
+<style>
+  .badge {
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-round);
+    background: var(--color-chip);
+    color: var(--color-mute);
+    font-size: var(--font-sm);
+    text-transform: uppercase;
+  }
+</style>

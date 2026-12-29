@@ -1,7 +1,6 @@
 /* Where each component and Stylesheet page stands at a version, and which states changed only by
    them (docs/system/designs.md#approving-components-and-pages). Decided here from the versions'
    files; nothing is stored for a state, so withdrawing an approval asks for those states again. */
-import { withoutUnpointedIds } from '@beetle-design/contracts/leads';
 import {
   iconComponent,
   type DesignComment,
@@ -22,7 +21,7 @@ import {
 } from '../domain/design-units.js';
 import type { Files } from '../domain/handoff-parts.js';
 import { reviewStatus, type StatusComment } from '../domain/review-status.js';
-import { looksOf, placedBy, readVersion, stateEntry, type Version } from '../domain/screen-differs.js';
+import { madeOf, placedBy, readVersion, stateEntry, type Version } from '../domain/screen-differs.js';
 import { boundedCache, entryBytes, megabytes, sharedCache } from './bounded-cache.js';
 import { reader, versionOf, type CarryDeps } from './carried-approvals.js';
 import { hashOfLooks } from './screen-comparison.js';
@@ -42,8 +41,7 @@ const covers = sharedCache<Covers>(megabytes(8), coverBytes);
 const dueTo = sharedCache<PartRef[] | null>(megabytes(4), (refs, key) => entryBytes(key) + 60 * (refs?.length ?? 0));
 const entries = boundedCache<string, boolean>(megabytes(8), (_, key) => entryBytes(key));
 
-/** The version as a reader sees it, so that where presses lead ends no approval. */
-export const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo).seen();
+export const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo);
 
 export async function coversAt(read: Read, project: string, id: string): Promise<Covers> {
   return covers(`${project}|${id}`, async () => {
@@ -51,9 +49,7 @@ export async function coversAt(read: Read, project: string, id: string): Promise
     await setImmediate();
     return new Map(
       partsIn(files, memo).map((ref) => {
-        const cover = [...coverOf(files, ref, memo)].map(
-          ([name, text]) => [name, hashOfLooks(withoutUnpointedIds(text))] as const,
-        );
+        const cover = [...coverOf(files, ref, memo)].map(([name, text]) => [name, hashOfLooks(text)] as const);
         return [partKey(ref), { ref, cover: new Map(cover) }];
       }),
     );
@@ -181,7 +177,7 @@ async function partsBehind(judged: Judged): Promise<PartRef[] | null> {
   const { memo } = after;
   const reaching = reachingOf([before, after], screen, changed);
   if (reaching.length === 0) return null;
-  const look = (files: Files) => looksOf(readVersion(withoutStates(files, screen), memo), screen);
+  const look = (files: Files) => madeOf(readVersion(withoutStates(files, screen), memo), screen);
   await setImmediate();
   const target = look(before.files);
   const tried = new Map<string, boolean>();

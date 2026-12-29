@@ -2,12 +2,12 @@
   <nav class="nav" data-id="n1" data-attr-aria-label="label">
     <div class="brand" data-id="n2">
       <span class="logo" data-id="c14"></span>
-      <span class="brand-name" data-id="8af" data-k="brand"></span>
+      <span class="brand-name" data-id="8af" data-text="brand"></span>
     </div>
-    <a class="nav-link" href="#" data-id="n3" data-nav="inbox" data-go="inbox" data-k="inbox"></a>
-    <a class="nav-link" href="#" data-id="n4" data-nav="today" data-k="today"></a>
-    <a class="nav-link" href="#" data-id="n5" data-nav="projects" data-k="projects"></a>
-    <a class="nav-link" href="#" data-id="n6" data-nav="settings" data-go="settings" data-k="settings"></a>
+    <a class="nav-link" href="#" data-id="n3" data-nav="inbox" data-press="open-inbox" data-text="inbox"></a>
+    <a class="nav-link" href="#" data-id="n4" data-nav="today" data-text="today"></a>
+    <a class="nav-link" href="#" data-id="n5" data-nav="projects" data-text="projects"></a>
+    <a class="nav-link" href="#" data-id="n6" data-nav="settings" data-press="open-settings" data-text="settings"></a>
   </nav>
 </template>
 <style>
@@ -16,7 +16,7 @@
     flex-direction: column;
     gap: var(--space-1);
     padding: var(--space-4) var(--space-3);
-    border-right: 1px solid var(--color-line);
+    border-right: var(--edge-width) solid var(--edge-color);
     background: var(--color-surface);
   }
 
@@ -33,13 +33,13 @@
   .logo {
     width: 24px;
     height: 24px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     background: var(--color-accent);
   }
 
   .nav-link {
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     color: var(--color-mute);
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -58,7 +58,7 @@
       padding: var(--space-2) var(--space-3);
       overflow-x: auto;
       border-right: 0;
-      border-bottom: 1px solid var(--color-line);
+      border-bottom: var(--edge-width) solid var(--edge-color);
     }
 
     .brand { padding: var(--space-1) var(--space-3); }

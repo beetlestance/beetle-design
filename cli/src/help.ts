@@ -30,7 +30,7 @@ export const ownHelp: Readonly<Record<string, { use: string; about: string; more
       'folder: given, else "folder" in .beetle-design, else design',
       '--dry-run   write nothing, list what differs and exit 1 when anything does',
       '--only tokens      tokens.css alone',
-      '--only components  components/<name>.css alone, one for each component with a <style>',
+      '--only components  components/<name>.css alone, one for each component, pattern and layout with a <style>',
     ],
   },
   'design create': {

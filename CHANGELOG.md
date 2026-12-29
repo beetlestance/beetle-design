@@ -3,6 +3,47 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+## 0.97.0
+
+- **Older designs no longer open.** There is no converter and no reading of the old format. Sending one, or opening
+  a version stored in it, answers one line that says so and where the new format is described. Keep a
+  copy of what you need first, remove the project after updating, and create it again in the new format.
+- A `data-id` may be 64 characters long, up from 32, so longer names are kept as written when a design is saved.
+- A component's page no longer makes kinds of what changes nothing to see, such as `pressed="false"` or a menu
+  button's `popup` where no style selects it.
+- A played flow no longer says "Not drawn for" an actor on a place the flow itself leads to.
+- Inspect, Styles in use and motion name a value after a token only where the style writes that token, not
+  because the two values are equal.
+- `read_outline` and `beetle-design design outline` answer a design small: names, ids and state ids. Give a
+  `screen` for one screen's elements, presses and flows, and what each actor sees there.
+- `beetle-design sync` writes the styles of patterns and of screens' own components beside the components', each as
+  `components/<name>.css`.
+- A handoff includes the tokens in the Design Tokens format (2025.10), `tokens/<skin>.tokens.json`, with pointers
+  kept as references.
+- The sample design uses the common component names (`button`, `text-field`, `switch`, `badge`, `menu`), keeps its
+  rows and bar as patterns and shows the three token layers.
+- Inspect shows a control's press name and where it leads, for each actor where they differ.
+- The agent skill, the handoff's README and the guides describe this format: common component names, `variant`,
+  `tone` and `size`, the four folders, the three token layers, presses, interactions, actors and flows.
+- Agents: the outline lists patterns and interactions, and the new `renamePress` operation renames a press in
+  markup, content, interactions and flows together.
+- Components are placed as `<ui-name>` elements and filled with `slot="name"` into `<slot name="name">`; `bd-use`,
+  `bd-slot` and `bd-part` are gone, and `data-k` is now `data-text`. Every screen is a folder.
+- A control says only what was pressed (`press`, `data-press`); `interactions.json`, one per screen and one for the
+  design, says where that leads. `data-go`, `data-move` and `data-opens` are gone.
+- Flows list presses and where they end, and are played as an actor; actors list what they see and where they are
+  taken instead.
+- `patterns/<name>.html` holds the product's own shared pieces, beside `components/`; a component may not use one.
+- A component only one screen places may be kept with it, as `screens/<id>/components/<name>.html`.
+- A token may point at another, `{radius.pill}`, and follows it in each skin. Inspect and Styles in use name the
+  token a style writes.
+- Reviews stored in the first format are no longer upgraded as they are read.
+- Checks finds a press no interaction answers, an interaction nothing uses and a flow that cannot be walked, each
+  with its file and line. Such a flow says "no way there" in the panel, and Changes lists the flows whose path
+  differs. `beetle-design design ways` also lists, for information, the states no press leads to.
+
 ## 0.96.0
 
 - **Updating from a release before 0.95.0 needs 0.95.0 first:** update to 0.95.0, start it once, then update
@@ -1389,7 +1430,6 @@ The review rules and the look of design v7. No database migration.
   would be.
 - The screenshot Matrix on a tablet in portrait gives its counts a second row instead of cutting them.
 - Checks no longer fills the browser console with refused inline styles when a design's templates have them.
-
 
 ## 0.31.0
 

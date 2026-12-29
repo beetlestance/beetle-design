@@ -1,6 +1,6 @@
 /* The components' files an app takes (docs/system/designs.md#the-files-an-app-takes): which files of a
    version are components, and what each one's file holds. One name is one component, whichever folder
-   it is in, so `components/<name>.css` is one component's. Pure. */
+   it is in (a screen's own too), so `components/<name>.css` is one component's. Pure. */
 import { appComponentCss, type ComponentCss } from '@beetle-design/contracts';
 import { parseFragment } from 'parse5';
 import { appFormat } from './app-files.js';
@@ -12,9 +12,10 @@ export interface ComponentSource {
   sha256: string;
 }
 
-const COMPONENT = /^(?:components\/(?:[a-z0-9-]+\/)?|layouts\/)([a-z0-9-]+)\.html$/;
+const COMPONENT =
+  /^(?:(?:screens\/[a-z0-9-]+\/)?components\/(?:[a-z0-9-]+\/)?|patterns\/|layouts\/)([a-z0-9-]+)\.html$/;
 
-/** The components and layouts among a version's files, by name in name order, which the frame also
+/** The components, patterns and layouts among a version's files, by name in name order, which the frame also
     attaches their styles in. Saving refuses two of one name. */
 export function componentSources(files: readonly { path: string; sha256: string }[]): ComponentSource[] {
   const found = new Map<string, ComponentSource>();

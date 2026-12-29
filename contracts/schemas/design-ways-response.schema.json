@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-ways-response.schema.json",
+  "title": "DesignWaysResponse",
+  "description": "Whether a version's product can be walked: what cannot, with the file and line, where each flow goes and, for information, the states no press leads to.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "findings", "unreached", "dropped", "flows"],
+  "properties": {
+    "version": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "findings": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path", "message"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["unanswered", "unused", "flow"],
+            "description": "A press no interaction answers, an interaction nothing uses, or a flow that cannot be walked."
+          },
+          "path": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "line": { "type": "integer", "minimum": 1 },
+          "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "screen": { "type": "string", "maxLength": 40 },
+          "states": { "type": "array", "maxItems": 200, "items": { "type": "string", "maxLength": 40 } },
+          "flow": { "type": "string", "maxLength": 40 }
+        }
+      }
+    },
+    "unreached": {
+      "type": "array",
+      "maxItems": 500,
+      "description": "Information, not faults: the states no press leads to and no flow or actor starts at. Loading, error and empty states are usually among them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "screen", "state"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "line": { "type": "integer", "minimum": 1 },
+          "screen": { "type": "string", "maxLength": 40 },
+          "state": { "type": "string", "maxLength": 40 }
+        }
+      }
+    },
+    "dropped": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Findings and unreached states beyond the 500 listed of each."
+    },
+    "flows": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "path", "broken"],
+        "properties": {
+          "id": { "type": "string", "maxLength": 40 },
+          "name": { "type": "string", "maxLength": 200 },
+          "path": {
+            "type": "array",
+            "maxItems": 200,
+            "items": { "type": "string", "maxLength": 81 },
+            "description": "The places it goes through, screen.state, the start first; up to where it stops."
+          },
+          "broken": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

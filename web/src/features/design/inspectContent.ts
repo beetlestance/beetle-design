@@ -1,7 +1,8 @@
-/* What Inspect says of a part from the design's files: the limits its content has, what it opens,
+/* What Inspect says of a part from the design's files: the limits its content has, where it goes,
    and which component draws it. */
-import { BACK } from '@beetle-design/contracts/links';
-import { defaultState, placeOf } from './usePlay.js';
+import { modelOf, resolve, type Ask, type Model } from '@beetle-design/contracts/interactions';
+import { viewing } from './actors.js';
+import { defaultState, placeOf, type Place } from './usePlay.js';
 import { chainOf, FILE, USE } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
@@ -9,7 +10,6 @@ import { isPiece } from './componentUses.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
 import { stateName, type Design } from './model.js';
-import { partName } from './partName.js';
 
 const member = (from: unknown, name: string): unknown =>
   from && typeof from === 'object' && Object.hasOwn(from, name) ? Reflect.get(from, name) : undefined;
@@ -40,7 +40,7 @@ const placed = (design: Design, anchor: Anchor, screen: string) =>
 
 /** What the schema allows the text or field. */
 function textRows(design: Design, el: Element): PartRow[] {
-  const key = el.getAttribute('data-k') ?? el.getAttribute('data-v');
+  const key = el.getAttribute('data-text') ?? el.getAttribute('data-v');
   if (!key) return [];
   const list = listAround(el);
   const schema = (list && schemaOf(design, inRow(el, key), list)) || schemaOf(design, under(chainOf(el), key), null);
@@ -57,29 +57,61 @@ function limitRows(design: Design, anchor: Anchor, screen: string): PartRow[] {
   return [limit('Most rows', member(schemaOf(design, under(chainOf(el), list), undefined), 'maxItems'), '')];
 }
 
-/** "Task detail", "Inbox, menu open", or "Back". */
-function goesTo(design: Design, written: string): string {
-  if (written === BACK) return 'Back';
-  const place = placeOf(design, written);
-  if (!place) return written;
+/** "Task detail", "Inbox, menu open". */
+function placeTitle(place: Place): string {
   const plain = place.state === defaultState(place.screen);
   return plain ? place.screen.title : `${place.screen.title}, ${stateName(place.state.id)}`;
 }
 
-/** The frame's rows with the content's limits added, and what a press opens named. */
-export function inspectRows(design: Design, detail: PartDetail, screen: string, profile: string): PartRow[] {
-  const { rows: drawn } = detail;
-  const named = drawn.map((row) => {
-    if (row.label === 'Goes to') return { ...row, value: goesTo(design, row.value) };
-    if (row.label !== 'Opens') return row;
-    // A trigger in a component means its own use's element first.
-    const file = `screens/${screen}.html`;
-    const use = detail.id.includes('/') ? detail.id.slice(0, detail.id.lastIndexOf('/') + 1) : '';
-    const near = partName(design, { file, id: `${use}${row.value}` }, profile, screen);
-    const name = near ?? partName(design, { file, id: row.value }, profile, screen);
-    return { ...row, value: name ?? `el:${row.value}` };
-  });
-  return [...named, ...limitRows(design, detail, screen)];
+export interface Here {
+  screen: string;
+  state?: string | undefined;
+}
+
+/** A row saying where the part's press leads, and the place it opens. */
+export interface Goes {
+  label: string;
+  title: string;
+  /** Absent for "back" and where nothing answers. */
+  place: Place | undefined;
+}
+
+/** Where a press leads for one actor, or for anyone. */
+function destination(design: Design, model: Model, ask: Ask): Omit<Goes, 'label'> {
+  const found = resolve(model, ask);
+  if (!found.ok) return { title: 'Nothing answers it', place: undefined };
+  if (found.back) return { title: 'Back', place: undefined };
+  const place = placeOf(design, `${found.to.screen}.${found.to.state}`);
+  return { title: place ? placeTitle(place) : 'Nothing answers it', place };
+}
+
+/** Where the part's press leads from here: one row where every actor gets to the same place, else a
+    row for each; none for a part with no press. */
+export function goesFrom(design: Design, { rows }: PartDetail, { screen, state }: Here): Goes[] {
+  const press = rows.find((r) => r.label === 'Press')?.value;
+  if (press === undefined) return [];
+  const model = modelOf(design.interactions, design.screens);
+  const ask = { screen, state: state ?? model.screens.get(screen)?.first ?? '', press };
+  const each = viewing(design, null).actors.map((actor) => ({
+    ...destination(design, model, { ...ask, actor }),
+    label: `${actor.name} goes to`,
+  }));
+  if (new Set(each.map((goes) => goes.title)).size > 1) return each;
+  return [{ ...(each[0] ?? destination(design, model, ask)), label: 'Goes to' }];
+}
+
+/** The frame's rows with where a press leads said under its name, and the content's limits added. */
+export function inspectRows(design: Design, detail: PartDetail, here: Here): PartRow[] {
+  const goes = goesFrom(design, detail, here).map(({ label, title }): PartRow => ({
+    group: 'Behaviour',
+    label,
+    value: title,
+    token: null,
+    swatch: null,
+    loose: false,
+  }));
+  const named = detail.rows.flatMap((row) => (row.label === 'Press' ? [row, ...goes] : [row]));
+  return [...named, ...limitRows(design, detail, here.screen)];
 }
 
 const componentIn = (file: string): string | undefined => /^components\/(.+)\.html$/.exec(file)?.[1];

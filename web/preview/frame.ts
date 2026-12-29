@@ -1,6 +1,6 @@
-/* Inside the preview's sandboxed frame: draws what the page around it asks for, and says which element a
-   press opened. A page opened from disk has no origin to name, so each side knows the other by its window. */
-import { openTarget, triggered } from '../frame/address.js';
+/* Inside the preview's sandboxed frame: draws what the page around it asks for, and says what was
+   pressed. A page opened from disk has no origin to name, so each side knows the other by its window. */
+import { openTarget } from '../frame/address.js';
 import type { LoadPayload } from '../frame/protocol.js';
 import { render } from '../frame/render.js';
 import { calm, still } from '../frame/still.js';
@@ -28,15 +28,11 @@ function draw(page: LoadPayload) {
   say({ type: 'drawn', key: page.key, problem });
 }
 
-/** A trigger opens its element; a press outside what is open closes it. */
-function pressed(target: Element, { open, opens, screenPath }: LoadPayload) {
-  const trigger = target.closest('[data-go], [data-opens]');
-  const to = trigger?.getAttribute('data-go');
-  if (trigger && to != null) return say({ type: 'go', to, move: trigger.getAttribute('data-move') });
-  const found = trigger && triggered(document.body, screenPath, trigger, opens);
-  if (found) say({ type: 'open', id: found.name === open ? null : found.name });
-  else if (open !== null && !openTarget(document.body, screenPath, open)?.contains(target))
-    say({ type: 'open', id: null });
+/** A control says what was pressed; a press on anything else, outside what is open, closes it. */
+function pressed(target: Element, { open, screenPath }: LoadPayload) {
+  const press = target.closest('[data-press]')?.getAttribute('data-press');
+  if (press != null) return say({ type: 'press', press });
+  if (open !== null && !openTarget(document.body, screenPath, open)?.contains(target)) say({ type: 'close' });
 }
 
 document.addEventListener('click', (event) => {
@@ -48,6 +44,6 @@ document.addEventListener('click', (event) => {
 document.addEventListener('auxclick', (event) => event.preventDefault());
 document.addEventListener('submit', (event) => event.preventDefault());
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && shown?.open) say({ type: 'open', id: null });
+  if (event.key === 'Escape' && shown?.open) say({ type: 'close' });
 });
 say({ type: 'ready' });

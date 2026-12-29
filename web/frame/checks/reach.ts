@@ -5,7 +5,7 @@ import type { Found } from './shape.js';
 import { edgesOf, type Box, type Edge } from './visible.js';
 
 const CONTROL =
-  'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="checkbox"], [role="switch"], [data-opens]';
+  'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="checkbox"], [role="switch"], [data-press]';
 
 /** Hidden on purpose, by itself or with what holds it. No box is asked first: reading the styles
     up from each control in a `display: none` part takes seconds on a screen with many. */
