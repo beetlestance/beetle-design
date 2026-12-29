@@ -134,8 +134,10 @@ function fold(files: Files): Files {
 export function flatOf(files: Files): Files {
   const known = flats.get(files);
   if (known) return known;
-  // One without a screen's folder is one already read, or has no screen.
-  const flat = screenFolders(files).length > 0 ? fold(files) : files;
+  // One without a screen's folder is one already read, or has no screen. What is read as written
+  // stays in a screen's folder, and says nothing of that.
+  const unread = [...files.keys()].some((path) => /^screens\/[^/]+\//.test(path) && !AS_WRITTEN.test(path));
+  const flat = unread ? fold(files) : files;
   flats.set(files, flat);
   return flat;
 }
