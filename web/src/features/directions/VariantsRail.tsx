@@ -2,7 +2,8 @@
    screens and states of today's design and of every open variant, each screen saying how many
    variants change it and whether one is picked. Changed lists the states at least one variant
    changes, saying which, and the steps go through them. */
-import { ScreenTree } from '../../components/ScreenTree.js';
+import { useSearchParams } from 'react-router-dom';
+import { ScreenTree, type Folding } from '../../components/ScreenTree.js';
 import {
   choiceIn,
   REASON_SHOWN,
@@ -12,6 +13,8 @@ import {
   type TreeState,
 } from '../../components/screenRows.js';
 import { GoneLine, Selects } from '../design/DesignRail.js';
+import { flowSection, runningOf } from '../design/flowSection.js';
+import type { Play } from '../design/usePlay.js';
 import { stateName, type Design } from '../design/model.js';
 import type { Reviewing } from '../design/useReviewing.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
@@ -30,6 +33,8 @@ interface Props {
   variant: Design | undefined;
   /** The state on view. */
   current: string | undefined;
+  /** Play, while it is on: the flows of the design it plays are listed after Screens. */
+  playing: Play | undefined;
   reviewing: Reviewing;
   /** The screens with a pick. */
   picked: readonly string[];
@@ -100,6 +105,16 @@ function sinceOf({ compared, open }: VariantsView, today: string) {
 const after = (list: readonly { id: string }[], current: string) =>
   list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
 
+/** Screens, then the flows while there is Play and the design has any. */
+function useSections(playing: Play | undefined, change: VariantsView['change']): Folding | undefined {
+  const [params] = useSearchParams();
+  const flows =
+    playing && flowSection(playing.design, { query: '', running: runningOf(playing), onPick: playing.pick });
+  if (!flows) return undefined;
+  const open = params.get('list') === 'flows' ? 'flows' : 'screens';
+  return { others: [flows.section], open, onOpen: (id) => change({ list: id }) };
+}
+
 export function VariantsRail(props: Props) {
   const { workspace, view, directions, reviewing, picked } = props;
   const { file } = workspace.design;
@@ -129,11 +144,13 @@ export function VariantsRail(props: Props) {
     s: () => view.change({ skin: after(file.skins, view.look.skin.id) }),
     v: () => view.change({ vp: after(file.viewports, view.look.viewport.id) }),
   });
+  const sections = useSections(props.playing, view.change);
   const gone = reviewing.gone.length;
   const goneOpen = reviewing.panel === 'gone';
   return (
     <ScreenTree
       screens={screens}
+      sections={sections}
       selects={<Selects workspace={workspace} />}
       foot={
         gone > 0 && (

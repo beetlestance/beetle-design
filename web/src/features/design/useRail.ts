@@ -3,6 +3,7 @@
 import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { useNextToApprove } from '../../components/approveNext.js';
 import type { Folding, More, OneFind } from '../../components/ScreenTree.js';
+import type { Steps } from '../../components/StateSteps.js';
 import {
   choiceIn,
   nextState,
@@ -13,9 +14,11 @@ import {
 } from '../../components/screenRows.js';
 import { componentSection, toComponent, useComponentRows, useHeld } from './componentSection.js';
 import { partKey, partsIn, partsSaid, waitingOnParts } from './partStands.js';
+import { flowSection, runningOf, useFlowPick } from './flowSection.js';
 import { useDesignReview } from './reviewData.js';
 import { asGroup, type Found } from './railRows.js';
 import type { PageId } from './stylesheet/pages.js';
+import type { Play } from './usePlay.js';
 import { openPage, styleSection, useStyleRows } from './stylesheet/section.js';
 import { useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -43,16 +46,22 @@ function openOf(params: URLSearchParams, others: { id: string }[]) {
 }
 
 /** The sections after Screens, what each lists, and which of them is open. */
-function sectionsOf({ components, style }: ReturnType<typeof useOthers>, params: URLSearchParams, found: Found) {
+function sectionsOf(
+  { components, style }: ReturnType<typeof useOthers>,
+  params: URLSearchParams,
+  found: Found,
+  flows: ReturnType<typeof flowSection>,
+) {
   const listed = { components: componentSection(components.rows, found), stylesheet: styleSection(style.rows, found) };
-  const others = [listed.components.section, listed.stylesheet.section].flatMap((s) => s ?? []);
+  const others = [flows?.section, listed.components.section, listed.stylesheet.section].flatMap((s) => s ?? []);
   const open = openOf(params, others);
-  const at = open === 'components' ? listed.components : open === 'stylesheet' ? listed.stylesheet : undefined;
-  const first = listed.components.found[0]?.onPick ?? listed.stylesheet.found[0]?.onPick;
+  const stepped: Record<string, { steps: Steps } | undefined> = { ...listed, flows };
+  const steps = stepped[open]?.steps;
+  const first = [flows?.first, listed.components.found[0]?.onPick, listed.stylesheet.found[0]?.onPick].find(Boolean);
   const on = stagedIn(params);
   // What is approved is on the stage, whichever section is open.
   const next = on === 'screens' ? undefined : listed[on].next;
-  return { others, open, steps: at?.steps, first, next, onPart: on !== 'screens' };
+  return { others, open, steps, first, next, onPart: on !== 'screens' };
 }
 
 /** One way from the end of the screens' list to the states that wait on parts instead: it opens the
@@ -77,7 +86,8 @@ function moreOf(
   return [{ key: 'parts', said: `${waiting.length} more changed only by ${partsSaid(by)}`, onPick }];
 }
 
-export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since: Since | undefined) {
+/** `play` while it is on: the running flow is its. */
+export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since: Since | undefined, play?: Play) {
   const [params, change] = useQueryChange();
   const [chosen, setChoice] = useHeld<Choice>(choices, workspace.project, 'all');
   const [query, onQuery] = useHeld(searches, workspace.project, '');
@@ -85,7 +95,10 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
   const review = useDesignReview(workspace.project).data;
   const held = since && { ...since, settling: since.settling || lists.settling };
   const choice = choiceIn([...screens, ...lists.rows], chosen, held);
-  const { others, open, steps, first, next, onPart } = sectionsOf(lists, params, { choice, query, since: held });
+  const pickFlow = useFlowPick(workspace, play);
+  const flows = flowSection(workspace.design, { query, running: runningOf(play), onPick: pickFlow });
+  const found = { choice, query, since: held };
+  const { others, open, steps, first, next, onPart } = sectionsOf(lists, params, found, flows);
   useNextToApprove((onPart ? next : nextState(screens, choice, query))?.onPick);
   const sections: Folding | undefined =
     others.length > 0 ? { open, others, onOpen: (id) => change({ list: id }) } : undefined;

@@ -14,6 +14,9 @@ import { Message } from '../../components/Message.js';
 import { Select } from '../../components/Select.js';
 import { shownId, type Subject } from './inspectSubject.js';
 import type { Design } from './model.js';
+import { MotionList } from './MotionList.js';
+import type { MotionRow } from './motionRows.js';
+import type { Motion } from './useMotion.js';
 import { placeOf, type Place } from './usePlay.js';
 import type { Inspecting } from './useInspect.js';
 
@@ -24,17 +27,47 @@ interface Context {
 
 const named = ({ subject }: Context, part: PartRef) => subject.name(part) ?? `el:${shownId(part.id)}`;
 
+interface Size {
+  width: number;
+  height: number;
+}
+
+/** No part's key: a part's has its file before the `#`. */
+const PAGE = 'page';
+
+/** The motion tools and their rows for what is chosen. */
+interface Moving {
+  motion: Motion;
+  rows: MotionRow[];
+}
+
+function MotionGroup({ moving }: { moving: Moving | undefined }) {
+  if (!moving || moving.rows.length === 0) return null;
+  return (
+    <div className="ins-group ins-motion">
+      <h3>Motion</h3>
+      <MotionList {...moving} />
+    </div>
+  );
+}
+
 /** The way to choose a part with the keyboard. */
-function Pick({ subject, inspect }: Context) {
+function Pick({ subject, inspect, page }: Context & { page?: Size | undefined }) {
   const { chosen, parts } = inspect;
-  const value = chosen ? anchorKey(chosen) : '';
+  const value = chosen ? anchorKey(chosen) : inspect.page ? PAGE : '';
   return (
     <Select
       label="Part"
       wide
       value={value}
-      options={[['', 'None chosen'], ...parts.map((part) => [anchorKey(part), subject.label(part)] as const)]}
-      onChange={(key) => inspect.choose(parts.find((part) => anchorKey(part) === key))}
+      options={[
+        ['', 'None chosen'],
+        ...(page ? [[PAGE, 'Page'] as const] : []),
+        ...parts.map((part) => [anchorKey(part), subject.label(part)] as const),
+      ]}
+      onChange={(key) =>
+        key === PAGE ? inspect.choosePage() : inspect.choose(parts.find((part) => anchorKey(part) === key))
+      }
     />
   );
 }
@@ -120,6 +153,7 @@ type ChosenProps = Context & {
   detail: PartDetail;
   onComment: (() => void) | undefined;
   onGo: (place: Place) => void;
+  moving?: Moving | undefined;
 };
 
 function Chosen(props: ChosenProps) {
@@ -151,6 +185,7 @@ function Chosen(props: ChosenProps) {
           </button>
         </div>
       )}
+      <MotionGroup moving={props.moving} />
       {subject.uses(detail)}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
       <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(subject.design, detail, onGo)} />
@@ -164,9 +199,12 @@ export function InspectPanel(
     /** Absent for one who writes nothing. */
     onComment: ((part: PartRef) => void) | undefined;
     onGo: (place: Place) => void;
+    /** The page's size, where the page itself can be chosen. */
+    page?: Size | undefined;
+    moving?: Moving | undefined;
   },
 ) {
-  const { inspect, onHide, onComment } = props;
+  const { inspect, onHide, onComment, page } = props;
   const { detail, chosen } = inspect;
   return (
     <SidePanel className="rv-comments dz-comments ins" aria-label="Inspect">
@@ -177,7 +215,18 @@ export function InspectPanel(
         </button>
       </div>
       <Pick {...props} />
-      {!chosen && (
+      {inspect.page && page && (
+        <>
+          <div className="ins-ident">
+            <b>Page</b>
+            <span className="ins-raw">
+              {page.width} × {page.height}
+            </span>
+          </div>
+          <MotionGroup moving={props.moving} />
+        </>
+      )}
+      {!chosen && !inspect.page && (
         <Message small>
           <p className="ins-lead">Press a part to see its details.</p>
           <p>Hover shows its name and size. With one chosen, hover another to see the distance between them.</p>

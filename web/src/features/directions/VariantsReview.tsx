@@ -16,6 +16,7 @@ import { useBoardZoom } from '../design/useBoardZoom.js';
 import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
 import { carried, screenPath, withQuery } from '../design/view.js';
 import { FullPill, usePlayKeys } from '../design/PlayControls.js';
+import { useReplayKey } from './useReplayKey.js';
 import { usePlay, type Play } from '../design/usePlay.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -71,6 +72,7 @@ function useVariantPlay({ workspace, view }: Props, design: ReadyWorkspace['desi
     },
   });
   usePlayKeys(play, view.run);
+  useReplayKey(play, view.run);
   return play;
 }
 
@@ -334,6 +336,7 @@ export function VariantsReview(props: Props) {
               {...{ workspace, view, directions, reviewing }}
               variant={view.focus === TODAY ? undefined : variant.workspace?.design}
               current={at.state}
+              playing={view.run ? play : undefined}
               picked={Object.keys(picking.picks)}
               choice={choice}
               onChoice={setChoice}

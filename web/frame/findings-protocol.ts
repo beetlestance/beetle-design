@@ -54,3 +54,14 @@ const FINDING: Shape = {
 };
 export const isFindings = (v: unknown) =>
   Array.isArray(v) && v.length <= FINDINGS_MAX && v.every((f) => isRecord(f) && matches(f, FINDING));
+
+/** What a check is asked for. */
+export interface CheckWanted {
+  colourOnly: boolean;
+  /** Also what Break UI finds on the page as designed. */
+  baseline?: boolean;
+  /** The words were read before and have no value left behind. */
+  cleanText?: boolean;
+  /** Also what the drawing uses, for Styles in use. */
+  styles?: boolean;
+}

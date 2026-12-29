@@ -81,7 +81,7 @@ export function useCompareSide(workspace: ReadyWorkspace, screen: ScreenDef, cha
     panels: (
       <DesignPanels
         {...{ workspace, screen, checked, breaks, reviewing, scoped, inspect, tabs, elements }}
-        view={{ look, state, change, visit: () => undefined }}
+        view={{ look, state, run: false, change, visit: () => undefined }}
         changes={
           reviewing.panel === 'changes' && (
             <ChangesPanel changes={changes} tabs={tabs} onClose={() => reviewing.setPanel('none')} />

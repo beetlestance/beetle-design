@@ -5,12 +5,12 @@ import { useBoardGlide } from '../../components/motion.js';
 import { useLabels } from '../../components/settings.js';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
-import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { useOtherUses, type OtherUses } from './otherUses.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { InspectOverlay } from './InspectOverlay.js';
+import type { MotionLink } from './motionLink.js';
 import { frameLinks, type Inspecting } from './useInspect.js';
 import { partName } from './partName.js';
 import { PlayRings } from './PlayRings.js';
@@ -29,17 +29,16 @@ type Viewport = Design['file']['viewports'][number];
 interface On {
   said?: string | undefined;
   conditions?: Condition[] | undefined;
-  /** Play, which says while it runs that the place is not drawn for the one viewed as. */
+  /** Play, which says while it is on the goal, and that the place is not drawn for the one viewed as. */
   play?: Play;
 }
 
 const UNDER: Record<Condition, string> = { text200: 'Text at 200 %', rtl: 'Right to left' };
 
-/** What the caption ends in while the page runs: the flow's goal, and that the place is not drawn for
-    the one viewed as. */
-function runningSaid(play: Play | undefined): string {
-  const goal = play?.guide.goal;
-  const words = ['Running', goal && `Goal: ${goal}`, play?.notDrawn];
+/** What the caption ends in during Play: the flow's goal, and that the place is not drawn for the one
+    viewed as. */
+function playingSaid({ guide, notDrawn }: Play): string {
+  const words = ['Interactive', guide.goal && `Goal: ${guide.goal}`, notDrawn];
   return words
     .filter(Boolean)
     .map((word) => ` · ${word}`)
@@ -49,23 +48,22 @@ function runningSaid(play: Play | undefined): string {
 /** With content that is not the design's own, the plain state goes without saying. */
 function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [], play }: On): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
-  const running = look.run ? runningSaid(play) : '';
+  const playing = play?.running ? playingSaid(play) : '';
   const size = sizeSaid(viewport.label, viewport.width);
   const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
   const on = [...(said === undefined ? [] : [said]), ...conditions.map((c) => UNDER[c])];
   const parts = [look.screen.title, ...state, ...on, skin, size];
-  return `${parts.join(' · ')}${running}`;
+  return `${parts.join(' · ')}${playing}`;
 }
 
-/** What the caption says of the version on screen; a project with no screenshots says which side
-    this is here, having none to switch to. */
-function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace, both: boolean): string {
+/** What the caption says of the version on screen. */
+function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace): string {
   if (direction && direction.state !== 'open') return `${direction.state === 'used' ? 'Used' : 'Closed'} · read only`;
   const label = statusLabel(answer.versions, version);
   if (older) return `${label} · read only`;
   if (direction) return updated ? 'Updated just now' : 'Live';
   if (updated) return `Updated just now · ${label}`;
-  return both ? `Live · ${label}` : 'Design · live';
+  return label;
 }
 
 /** In the page's place: why there is none. Only a page that was drawn and failed is worth another
@@ -91,13 +89,12 @@ export function NotLoading({ reason, onRetry }: { reason: string | null; onRetry
   );
 }
 
-/** The same words with the dot of what is live. */
+/** The same words, with a dot while they say that it was just updated. */
 export function LiveSaid({ workspace }: { workspace: ReadyWorkspace }) {
-  const { both } = useSides();
   return (
     <>
-      {!workspace.older && <span className="dz-dot" aria-hidden="true" />}
-      {liveWords(workspace, both)}
+      {workspace.updated && !workspace.older && <span className="dz-dot" aria-hidden="true" />}
+      {liveWords(workspace)}
     </>
   );
 }
@@ -128,8 +125,12 @@ function anchorsIn(
   return [{ file: inspect.chosen.file, id: inspect.chosen.id }, ...(others?.anchors ?? [])];
 }
 
-/** What the frame is given for Play, before Inspect's own. */
-const playLinks = (props: { play: Play; look: Look; onEscape: (() => void) | undefined }, design: Design) => ({
+/** What the frame is given for Play and its motion tools, before Inspect's own. */
+const playLinks = (
+  props: { play: Play; look: Look; onEscape: (() => void) | undefined; motion?: MotionLink | undefined },
+  design: Design,
+) => ({
+  motion: props.motion,
   play: props.play,
   guide: props.play.guide.frame,
   replay: replayOf(design, props.play, props.look),
@@ -199,6 +200,7 @@ export function ReviewStage(props: {
   onElements: ((anchors: Anchor[]) => void) | undefined;
   /** Inspect, while it is on. */
   inspect?: Inspecting | undefined;
+  motion?: MotionLink | undefined;
 }) {
   const { workspace, look, viewport, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
   const { ref, scale } = useScale(viewport, props);
@@ -243,7 +245,7 @@ export function ReviewStage(props: {
             <InspectOverlay
               {...{ inspect, rects, scale, others }}
               name={(part) => partName(workspace.design, part, look.profile, look.screen.id)}
-              width={viewport.width}
+              {...sizeOf(viewport)}
             />
           )}
           {failed !== undefined && <NotLoading reason={failed} onRetry={drawing.ok ? again : undefined} />}

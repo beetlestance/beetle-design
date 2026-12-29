@@ -53,7 +53,7 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
           className={bad ? 'cmp-pick is-bad' : 'cmp-pick'}
           aria-label={`vs ${label ?? ''}: comparing, change or stop`}
           hover="Compare with: change or stop comparing"
-          menu={{ heading: 'Compare with', entries }}
+          menu={{ label: 'Compare with', entries }}
         >
           {bad && <span className="cmp-dot is-bad" aria-hidden="true" />}
           <span className="cmp-vs-label">{label}</span>

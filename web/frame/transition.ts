@@ -4,26 +4,30 @@
    browser has no view transitions, the new page is just drawn. */
 import { isMotionName } from '@beetle-design/contracts/links';
 
-/** `pace` times as long as the design says. */
-const played = (pace: number) => `calc(var(--motion-move, 240ms) * ${pace}) var(--motion-ease, ease) both`;
+const PLAYED = 'var(--motion-move, 240ms) var(--motion-ease, ease) both';
 
-const rules = (name: string, pace: number) => `
+const rules = (name: string) => `
 ::view-transition-group(root) { animation: none }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal }
-::view-transition-old(root) { animation: ${name}-out ${played(pace)} }
-::view-transition-new(root) { animation: ${name} ${played(pace)} }`;
+::view-transition-old(root) { animation: ${name}-out ${PLAYED} }
+::view-transition-new(root) { animation: ${name} ${PLAYED} }`;
 
-/** Draws the next page with `name`'s motion; `draw` runs a moment later when it moves. */
-export function moveIn(name: string | undefined, draw: () => void, pace = 1): void {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (name === undefined || !isMotionName(name) || still || !('startViewTransition' in document)) return draw();
+/** Draws the next page with `name`'s motion; `draw` runs a moment later when it moves. `tools`:
+    the motion tools want the move even where the reader asks for less motion, and end it. */
+export function moveIn(name: string | undefined, draw: () => void, tools = false): ViewTransition | undefined {
+  const still = !tools && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (name === undefined || !isMotionName(name) || still || !('startViewTransition' in document)) {
+    draw();
+    return undefined;
+  }
   document.getElementById('bd-move')?.remove();
   const style = document.createElement('style');
   style.id = 'bd-move';
-  style.textContent = rules(name, pace);
+  style.textContent = rules(name);
   document.head.append(style);
   const transition = document.startViewTransition(draw);
   // A newer move ends this one early, which is not a fault.
   transition.ready.catch(() => undefined);
   void transition.finished.finally(() => style.remove());
+  return transition;
 }

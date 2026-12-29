@@ -6,13 +6,13 @@ import { FloatingBar } from '../../components/FloatingBar.js';
 import { PanelButton } from '../../components/DockParts.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { Modes, type Mode, type Off } from '../../components/Modes.js';
-import { Segment, Sep } from '../../components/Segment.js';
+import { Segment } from '../../components/Segment.js';
 import { choicesOf, FocusAndPin, Surrounds } from '../review/Dock.js';
 import type { LiveWay, ModeOption } from '../review/compare/modes.js';
 import { useSizes } from '../sides/sizes.js';
 import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
-import { MoveGroup, PlayGroup } from './PlayControls.js';
+import { PlayGroup } from './PlayControls.js';
 import { SizeGroup } from './SizeGroup.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import type { StageChrome } from './useStageChrome.js';
@@ -86,12 +86,6 @@ function PlayBar({ play }: { play: Play }) {
   return (
     <FloatingBar anchor='.is-play [aria-pressed="true"]' label="Play controls" buttons>
       <PlayGroup play={play} />
-      {play.last && (
-        <>
-          <Sep />
-          <MoveGroup play={play} />
-        </>
-      )}
     </FloatingBar>
   );
 }

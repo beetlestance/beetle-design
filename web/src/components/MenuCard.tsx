@@ -74,10 +74,8 @@ function useCard(ref: RefObject<HTMLDivElement | null>, place: () => void, start
 
 export interface CardProps {
   id?: string | undefined;
-  /** The grey heading: what the menu lists. */
-  heading: string;
-  /** The menu's accessible name, where it is not the heading. */
-  label?: string | undefined;
+  /** The menu's accessible name: a menu shows no title of its own. */
+  label: string;
   entries: MenuEntry[];
   /** Above the rows: who is signed in. */
   top?: ReactNode;
@@ -121,7 +119,7 @@ function useKeys(onClose: CardProps['onClose'], card: RefObject<HTMLDivElement |
 }
 
 export function MenuCard(props: CardProps) {
-  const { heading, entries, opener, onClose } = props;
+  const { entries, opener, onClose } = props;
   const own = useRef<HTMLDivElement>(null);
   const card = props.cardRef ?? own;
   useCard(card, props.place, props.start);
@@ -142,16 +140,11 @@ export function MenuCard(props: CardProps) {
       className="menu"
       role="menu"
       tabIndex={-1}
-      aria-label={props.label ?? heading}
+      aria-label={props.label}
       onKeyDown={onKeyDown}
       {...props.pointer}
     >
       {props.top}
-      {heading && (
-        <div className="menu-head" aria-hidden="true">
-          {heading}
-        </div>
-      )}
       {entries.map((entry, at) =>
         entry === 'line' ? (
           <div key={`line-${at}`} className="menu-line" role="separator" />

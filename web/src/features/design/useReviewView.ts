@@ -40,7 +40,9 @@ function usePlayOf(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef
     run,
     onState: (id) => change({ state: id }),
     path: (to, named) => {
-      const kept = Object.fromEntries(['run', 'panel', 'flow', 'as'].map((k) => [k, params.get(k) ?? undefined]));
+      const kept = Object.fromEntries(
+        ['run', 'panel', 'flow', 'as', 'list'].map((k) => [k, params.get(k) ?? undefined]),
+      );
       return screenPath(workspace.project, to.screen.id) + carried(params, { ...kept, ...named, state: to.state.id });
     },
   });

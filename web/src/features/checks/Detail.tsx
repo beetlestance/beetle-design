@@ -53,7 +53,7 @@ function Places({ places, at, onPick }: { places: Place[]; at: string; onPick: (
           className="dz-pick"
           aria-label={`Where it happens: ${label}`}
           menu={{
-            heading: 'Where it happens',
+            label: 'Where it happens',
             entries: places.map((p) => ({
               id: p.key,
               name: p.label,
