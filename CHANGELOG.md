@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A workbench page the browser had magnified (by a pinch on another page, or while it loaded) can be pinched
+  back to its size; before, every pinch out was cancelled and only a reload helped.
 - Compare: zoomed out, the two pages stay in the middle of the stage instead of jumping to its top; at 1:1 and
   larger, they scroll clear of the right panel, which used to cover their right end until it was closed.
 - Zooming a component sheet out no longer cuts it off at the right or lays it out anew: the drawings keep their

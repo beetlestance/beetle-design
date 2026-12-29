@@ -912,6 +912,14 @@ On variants every page shares one scale. Fit is the board's own layout; zoomed, 
 wide as its page is drawn (no narrower than 240 px, so that its heading reads) and the stage scrolls
 both ways.
 
+**A magnified page can be pinched back.** The browser can still have magnified the workbench, from
+a pinch on an ordinary page before an in-app move here, or one made while a view was loading. While
+it has (`visualViewport.scale` above 1.01), a pinch out, or Ctrl + wheel out, is the browser's
+wherever the pointer is: it is not cancelled and no board moves, also for what is left of that pinch
+once the page is back at 1. A pinch in still zooms the board. A live frame cannot see the viewport,
+so the viewer tells it (`magnified`, `useMagnified.ts`); thumbnails take no pointer and are not
+told. Safari's gestures follow the same rule by their `scale`, below 1 being out.
+
 A live page that takes the pointer cancels a pinch itself and tells the viewer the delta and the
 point (`wheel`, or Safari's `gesture`, [the frame](#the-frame-webframe)); the viewer hears it only from
 its own frame, bounded, and treats it as its own (`usePinch.ts`).

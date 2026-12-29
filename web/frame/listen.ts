@@ -19,6 +19,7 @@ import {
 } from './protocol.js';
 import { isMotionCommand, type MotionToFrame } from './motion-protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
+import { magnifies, pinches } from './pinches.js';
 import { closeAll, follow } from './press.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
@@ -255,6 +256,8 @@ async function looking({ key, width }: Extract<ToFrame, { type: 'see' }>) {
 let checking: Promise<void> | undefined;
 
 function heard(message: ToFrame, page: CheckPage | undefined): void {
+  // Of the pointer's next move, not of the page: it waits for nothing.
+  if (message.type === 'magnified') return magnifies(message.on);
   if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message);
   if (message.type === 'check' || message.type === 'look' || message.type === 'explain') {
@@ -303,34 +306,6 @@ function moved() {
   });
 }
 
-/** Safari's pinch: not in the DOM typings. */
-type GestureEvent = Event & { scale: number; clientX: number; clientY: number };
-
-/** A pinch over the page must not zoom the browser: it is cancelled here and told to the viewer,
-    which zooms the board. A plain two-finger scroll is left alone. */
-function pinches() {
-  // Not passive, or the event could not be cancelled.
-  const options = { passive: false } as const;
-  window.addEventListener(
-    'wheel',
-    (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      const { deltaY: delta, deltaMode: mode, clientX: x, clientY: y } = event;
-      say({ bd: 1, type: 'wheel', delta, mode, x, y });
-    },
-    options,
-  );
-  const gesture = (event: Event) => {
-    event.preventDefault();
-    const { scale, clientX: x, clientY: y } = event as GestureEvent;
-    say({ bd: 1, type: 'gesture', start: event.type === 'gesturestart', scale, x, y });
-  };
-  document.addEventListener('gesturestart', gesture, options);
-  document.addEventListener('gesturechange', gesture, options);
-  document.addEventListener('gestureend', (event) => event.preventDefault(), options);
-}
-
 /** A press, scroll or key here is not seen by the viewer, which holds its own drawing off while the
     reader is at work: it is told, a few times a second at most. */
 function tellsActs() {
@@ -372,7 +347,7 @@ export function listen(page?: CheckPage, target = window.location.origin, cache?
   // The check page reads the speeds a design gives, so there nothing overrides them.
   if (!page) calm();
   if (!page) motion = motionIn(stage);
-  pinches();
+  pinches(say);
   tellsActs();
   watchHands();
   window.addEventListener('resize', moved);
