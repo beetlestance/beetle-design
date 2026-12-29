@@ -381,8 +381,8 @@ server and the page), `backend/src/domain/links.ts` (checks), `web/frame/{press,
   one; `preview.html` follows the interactions and applies no actor.
 - Refused on saving, with file and line: an unknown screen, state or motion in an interaction, a
   flow's `start` or `ends`, or an actor's `start`, `sees` or `instead`; an unknown actor of a flow; a
-  repeated flow or actor id; a press that is not a name. Checks have no findings yet about presses
-  that nothing answers, rules nothing uses, states nothing leads to or flows that cannot be walked.
+  repeated flow or actor id; a press that is not a name. What a half-finished design may still have
+  is a finding, not a refusal ([ways](#ways)).
 
 A design comment may keep a move it was made about: `move` with `from` and `to`, each a screen and
 state, and the `motion`, none when the press moved by none. Saving refuses one whose screens or states
@@ -391,6 +391,27 @@ than the comment's. Comments without it are unchanged.
 
 What is typed on one screen is not carried to the next. Neither the interactions nor `flows.json` is a
 screen's difference between versions.
+
+## Ways
+
+Whether the product can be walked, read once from a version's files
+(`backend/src/domain/{design-ways,drawn-presses}.ts`, `application/design-ways.ts`) and served by
+`GET …/design/versions/{v}/ways` (`design-ways-response`). Each finding has its file and line. None
+refuses a save or holds back an approval.
+
+| Kind | Finds |
+| --- | --- |
+| `unanswered` | A press that a state draws and no rule answers; `null` counts as an answer. One finding for a place in a file on a screen, with the states |
+| `unused` | A rule without `by` that holds in no state drawing its press |
+| `unreached` | A state that no used rule leads to from another state (`target` or `or`), and that is not the entry screen's first, a flow's or an actor's `start`, or an actor's `instead`. `back` never counts |
+| `flow` | A flow with a step no rule answers or no control of the state makes (none is needed where the rule says `by`), with an outcome the rule lacks, or that arrives elsewhere than `ends`. It is walked as its actor |
+
+A state's controls are read as the frame draws it, without drawing it: its page with the components
+placed, for each content set it is designed for, without what `data-when` or `hidden` keeps out, rows
+only of lists that have some, without disabled controls and without a plain element whose only words
+are empty. What a style hides, and what a dialog covers, counts as drawn.
+
+The answer also gives each flow's path. [Changes](web.md#designs) lists the flows whose path differs.
 
 ## Checks
 

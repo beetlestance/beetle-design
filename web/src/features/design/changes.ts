@@ -6,11 +6,12 @@ import { openTarget } from '../../../frame/address.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { elementIn, tagOf } from './elements.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
+import { placeSaid } from './moves.js';
 import { lineName } from './partName.js';
 
 export interface ChangeItem {
   /** `Looks` is measured on the two pages; the others are read from the files. */
-  kind: 'Element' | 'Tokens' | 'File' | 'Looks';
+  kind: 'Element' | 'Tokens' | 'Flow' | 'File' | 'Looks';
   title: string;
   detail: string;
   file?: string;
@@ -82,17 +83,36 @@ function tokenItems(from: Design, to: Design): ChangeItem[] {
   );
 }
 
+/** "Home to Review, default", the places a flow goes through; "none" where it was not there. */
+const pathSaid = (design: Design, path: readonly string[]) =>
+  path
+    .map((place) => {
+      const [screen = '', state = ''] = place.split('.');
+      return placeSaid(design, { screen, state });
+    })
+    .join(' → ') || 'none';
+
+function flowItems(answer: DesignChangesResponse, from: Design, to: Design): ChangeItem[] {
+  return (answer.flows ?? []).map((flow) => ({
+    kind: 'Flow',
+    title: flow.name,
+    detail: `${pathSaid(from, flow.before)} became ${pathSaid(to, flow.after)}`,
+    file: 'flows.json',
+  }));
+}
+
 export function changeItems(answer: DesignChangesResponse, from: Design, to: Design, profile: string): ChangeItem[] {
   const elements = answer.elements.map((change) => elementItem(from, to, change, profile));
   const tokens = tokenItems(from, to);
   // A file whose changes are already listed by element or token is not listed again.
   const listed = new Set([...elements, ...tokens].map((i) => i.file));
+  const flows = flowItems(answer, from, to);
   const files = (['added', 'removed', 'changed'] as const).flatMap((how) =>
     answer.files[how]
       .filter((path) => !listed.has(path))
       .map((path) => ({ kind: 'File' as const, title: path, detail: `file ${how}`, file: path })),
   );
-  return [...elements, ...tokens, ...files];
+  return [...elements, ...tokens, ...flows, ...files];
 }
 
 const PLACED = /<ui-([a-z0-9-]+)/g;

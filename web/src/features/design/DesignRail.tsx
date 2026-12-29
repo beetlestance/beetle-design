@@ -26,6 +26,7 @@ import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { useRail } from './useRail.js';
+import { NO_WAY, useNoWay } from './ways.js';
 import type { Play } from './usePlay.js';
 import { comboKey, useFailures } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
@@ -143,6 +144,10 @@ function keptOf(params: URLSearchParams) {
   return { panel, inspect: params.get('inspect') ?? undefined };
 }
 
+/** What is off about a state, the worst first. */
+const faultOf = (failed: boolean, unread: boolean | undefined, unled: boolean) =>
+  failed ? 'fails' : unread ? 'not compared' : unled ? NO_WAY : undefined;
+
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(
   props: RailProps,
@@ -173,18 +178,18 @@ function useRows(
       note: 'not in the design',
       onPick: () => go(group?.id ?? screen, { case: u.key }),
     }));
+  const noWay = useNoWay(workspace.project, workspace.design);
   const state = (at: ScreenDef, s: StateDef): TreeState => {
     const failed = fails(at, s);
     const stood = standings.state(at.id, s.id, failed);
     const unread = since?.unread.has(`${at.id}/${s.id}`);
     const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
-    const facts = factsOf(stood, differs, lapsed);
-    const fault = failed ? 'fails' : unread ? 'not compared' : undefined;
+    const fault = faultOf(failed, unread, noWay.states.has(`${at.id}/${s.id}`));
     const row: TreeState = {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, facts, fault ?? by),
+      ...shownAs(stood.status, factsOf(stood, differs, lapsed), fault ?? by),
       count: stood.open,
       blocked: failed,
       unread,

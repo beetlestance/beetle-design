@@ -371,6 +371,14 @@
       "auth": "token or session; ?against=<id> (default the version before); ?direction=<id> for a direction"
     },
     {
+      "name": "readDesignWays",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/ways",
+      "response": "design-ways-response",
+      "status": 200,
+      "auth": "token or session; ?direction=<id> for a direction"
+    },
+    {
       "name": "readDesignHandoff",
       "method": "GET",
       "path": "/projects/{project}/design/versions/{version}/handoff",

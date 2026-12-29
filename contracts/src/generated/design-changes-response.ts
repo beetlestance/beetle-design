@@ -96,6 +96,47 @@ export const designChangesResponseSchema = {
           }
         }
       }
+    },
+    "flows": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "The flows whose path differs, also one that still ends in the same place. Each path is its places, screen.state, up to where it stops.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "before": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 81
+            }
+          },
+          "after": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 81
+            }
+          }
+        }
+      }
     }
   }
 } as const;

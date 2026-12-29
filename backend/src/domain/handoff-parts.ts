@@ -68,7 +68,7 @@ const binds = (name: string, value: string) =>
   /^data-(text|v|each|bind-.+)$/.test(name) || textKeyOf(name, value) !== undefined;
 
 /** Where markup is read, as web/frame/render.ts reads it. */
-interface At {
+export interface At {
   file: string;
   /** The `data` of the uses around it. */
   chain: string[];
@@ -226,7 +226,16 @@ function usedAs(parts: Parts, path: string, use: Element) {
   parts.kinds.set(path, (parts.kinds.get(path) ?? new Set()).add(use.attrs.get('kind') ?? ''));
 }
 
-function readerOf(files: Files, parse: (text: string) => Element[]) {
+/** What one drawing of a screen leaves out, and hears of each element it draws. */
+export interface Walk {
+  /** Whether the element, and what is in it, is drawn. */
+  drawn: (el: Element, at: At) => boolean;
+  element: (el: Element, at: At) => void;
+  /** Whether the list the element is, whose rows `at` is in, has any. */
+  rows: (at: At) => boolean;
+}
+
+function readerOf(files: Files, parse: (text: string) => Element[], walk?: Walk) {
   const parts: Parts = {
     components: new Set(),
     kinds: new Map(),
@@ -289,26 +298,39 @@ function readerOf(files: Files, parse: (text: string) => Element[]) {
     return found.elements.forEach((child) => visit(child, { ...found.from, stands: [], rows }));
   };
 
+  const element = (el: Element, at: At): void => {
+    const inside = note(parts, el, at);
+    walk?.element(el, at);
+    if (walk && el.attrs.has('data-each') && !walk.rows(inside)) return;
+    for (const child of el.children) visit(child, inside);
+  };
+
   const visit = (el: Element, at: At): void => {
     if (at.placedBy && !drawnIn(el, at.placedBy.use)) return undefined;
     const name = usedBy(el.tag);
     if (name !== undefined) return place(el, name, at);
     if (el.tag === 'slot') return slot(el, at);
-    if (el.tag === 'template') return undefined;
-    const inside = note(parts, el, at);
-    for (const child of el.children) visit(child, inside);
-    return undefined;
+    if (el.tag === 'template' || (walk && !walk.drawn(el, at))) return undefined;
+    return element(el, at);
   };
-
   return { parts, visit };
 }
 
 /** `parse` may answer from what it has read before; its elements are not changed here. */
 export function partsOf(written: Files, screen: string, parse = elementsOf): Parts {
   const files = flatOf(written);
+  return readMarkup(files, screen, { markup: files.get(`screens/${screen}.html`) ?? '', parse });
+}
+
+/** The same of any markup of the screen, such as one state's page, in a design already read as flat. */
+export function readMarkup(
+  files: Files,
+  screen: string,
+  { markup, parse, walk }: { markup: string; parse: (text: string) => Element[]; walk?: Walk },
+): Parts {
   const file = `screens/${screen}.html`;
-  const { parts, visit } = readerOf(files, parse);
-  for (const el of parse(files.get(file) ?? ''))
+  const { parts, visit } = readerOf(files, parse, walk);
+  for (const el of parse(markup))
     if (!el.parent) visit(el, { file, chain: [], rows: [], depth: 0, use: '', stands: [], given: new Map() });
   return parts;
 }

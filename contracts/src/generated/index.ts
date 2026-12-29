@@ -64,6 +64,7 @@ export * from './design-sort-request.js';
 export * from './design-sorted.js';
 export * from './design-states.js';
 export * from './design-tokens.js';
+export * from './design-ways-response.js';
 export * from './error-response.js';
 export * from './health-response.js';
 export * from './import-response.js';

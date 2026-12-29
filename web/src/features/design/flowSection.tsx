@@ -15,6 +15,7 @@ import { placeSaid, type Spot } from './moves.js';
 import { placeOf } from './places-named.js';
 import type { Play } from './usePlay.js';
 import { carried, screenPath } from './view.js';
+import { NO_WAY } from './ways.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** The flow being played, as far as it has come; none outside Play. */
@@ -52,14 +53,16 @@ interface RowProps {
   design: Design;
   flow: Flow;
   running: Running | undefined;
+  /** It cannot be walked to its end. */
+  broken: boolean;
   onPick: (id: string) => void;
 }
 
 /** A press starts it; on the running one it folds its steps. */
-function FlowRow({ design, flow, running, onPick }: RowProps) {
+function FlowRow({ design, flow, running, broken, onPick }: RowProps) {
   const [folded, setFolded] = useState(false);
   const open = running !== undefined && !folded;
-  const note = running && reached(running);
+  const note = (running && reached(running)) ?? (broken ? NO_WAY : undefined);
   return (
     <li>
       <button
@@ -120,11 +123,13 @@ interface Listing {
   choice: Choice;
   query: string;
   running: Running | undefined;
+  /** The flows that cannot be walked. */
+  broken: ReadonlySet<string>;
   onPick: (id: string) => void;
 }
 
 /** The section and the way through it; none for a design without flows. */
-export function flowSection(design: Design, { query, running, onPick, ...listing }: Listing) {
+export function flowSection(design: Design, { query, running, broken, onPick, ...listing }: Listing) {
   const all = design.flows.filter((f) => placeOf(design, f.start));
   if (all.length === 0) return undefined;
   const flows = chosenFlows(design, all, listing);
@@ -142,6 +147,7 @@ export function flowSection(design: Design, { query, running, onPick, ...listing
               key={flow.id}
               {...{ design, flow, onPick }}
               running={running?.id === flow.id ? running : undefined}
+              broken={broken.has(flow.id)}
             />
           ))}
         </ul>

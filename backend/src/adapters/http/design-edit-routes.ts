@@ -18,6 +18,7 @@ import {
   readChanges,
   readElement,
   readOutline,
+  readWays,
   searchDesign,
   type EditDeps,
 } from '../../application/design-edit.js';
@@ -62,6 +63,14 @@ function readRoutes(scope: FastifyInstance, deps: EditDeps): void {
     if (!q || q.length > 200) return bad(reply, 'Need q, up to 200 characters.');
     return answer(reply, await searchDesign(deps, placeOf(request), versionOf(request), q));
   });
+
+  scope.get<{ Params: { project: string; version: string } }>(
+    `${design}/versions/:version/ways`,
+    async (request, reply) => {
+      if (!versionPattern.test(request.params.version)) return bad(reply, 'Need a version id or head.');
+      return answer(reply, await readWays(deps, placeOf(request), request.params.version));
+    },
+  );
 
   scope.get<{ Params: { project: string; version: string } }>(
     `${design}/versions/:version/changes`,

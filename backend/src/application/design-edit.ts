@@ -24,6 +24,7 @@ import {
   type WorkspaceDeps,
 } from './direction-files.js';
 import { checkDesign } from './check-design.js';
+import { waysOf } from './design-ways.js';
 import { inTurns } from './in-turns.js';
 
 export interface EditDeps extends WorkspaceDeps {
@@ -95,6 +96,33 @@ export async function searchDesign(deps: EditDeps, at: Place, version: string, q
   return { ok: true as const, value: { version: read.value.version.id, ...search(read.value.files, query) } };
 }
 
+export async function readWays(deps: EditDeps, at: Place, version: string) {
+  const read = await filesOf(deps, at, version);
+  if (!read.ok) return read;
+  const { id } = read.value.version;
+  return { ok: true as const, value: { version: id, ...(await waysOf(id, read.value.files)) } };
+}
+
+type Paths = Awaited<ReturnType<typeof waysOf>>['flows'];
+
+const flowsIn = async ({ version, files }: Files): Promise<Paths> =>
+  files.size === 0 ? [] : (await waysOf(version.id, files)).flows;
+
+/** One flow as it was and as it is; undefined where it goes the same way. */
+function flowChange(id: string, before: Paths, after: Paths) {
+  const [a, b] = [before.find((f) => f.id === id), after.find((f) => f.id === id)];
+  const [was, is] = [a?.path ?? [], b?.path ?? []];
+  if (was.join() === is.join()) return undefined;
+  return { id, name: (b ?? a)?.name ?? id, before: was, after: is };
+}
+
+/** The flows that go another way, or are only in one of the two. */
+async function flowChanges(from: Files, to: Files) {
+  const [before, after] = [await flowsIn(from), await flowsIn(to)];
+  const ids = new Set([...before, ...after].map((f) => f.id));
+  return [...ids].flatMap((id) => flowChange(id, before, after) ?? []);
+}
+
 /** The checkpoint before `version`: a direction's first one is compared with where it started. */
 async function previousOf(deps: EditDeps, at: Place, { seq }: DesignVersion): Promise<Outcome<string | undefined>> {
   if (at.direction !== undefined) {
@@ -130,7 +158,13 @@ export async function readChanges(deps: EditDeps, at: Place, version: string, ag
   if (!from.ok) return from;
   return {
     ok: true as const,
-    value: { from: from.value.version.id, to: to.value.version.id, ...changes(from.value.files, to.value.files) },
+    value: {
+      from: from.value.version.id,
+      to: to.value.version.id,
+      ...changes(from.value.files, to.value.files),
+      // With nothing before there is no path to differ from.
+      flows: previous.value === undefined ? [] : await flowChanges(from.value, to.value),
+    },
   };
 }
 

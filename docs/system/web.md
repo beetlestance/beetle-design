@@ -679,7 +679,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   **Looks different** stands first, then **Changed in the files**, which lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
   view: all but other screens' own and components that neither version places on it, directly or
-  through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
+  through another. A flow that goes another way than before is listed there too, with both paths, also
+  when it ends in the same place. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, the words shown (changed, added or removed; not hidden,
   see-through, cut-away or off-page text, `words-shown.ts`), and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
@@ -1572,6 +1573,10 @@ its steps, named by their places, done or now; its row says how far it has come 
 "done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
 `j`/`k`, go from flow to flow. The search finds a flow by name; the filter leaves
 the flows that start at or go through a state it lists, and previous and next go through those.
+A flow that cannot be walked to its end says **no way there** on its row, and so does a state that
+nothing leads to, among the screens ([ways](designs.md#ways)). Checks lists them as warnings under
+**Flows** and **Interactions**, each with its file and line; what is written for the whole design
+stands in a row of its own, **Interactions**.
 
 ### Stylesheet
 
