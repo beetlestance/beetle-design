@@ -301,7 +301,7 @@ function useMatrixView(workspace: ReadyWorkspace) {
   return { params, change, ...shown, profile: lookOf(design, params, theme).profile.id };
 }
 
-const MATRIX_BOARDS = { stage: '.dz-mx', boxes: '.dz-cell[data-w]' };
+const MATRIX_BOARDS = { stage: '.dz-mx', boxes: '.dz-cell[data-w]', middle: false };
 
 /** A zoom is a share of the tallest viewport's own pixels. */
 function useMatrixZoom(design: Design) {

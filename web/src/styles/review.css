@@ -112,11 +112,13 @@
   gap: var(--space-24);
   min-width: min-content;
 }
-/* Two pictures stand in the middle of the stage; from its top once they are taller. */
+/* One picture or two stand in the middle of the stage; from its top once they are taller. */
+.rv-stage:has(> .rv-single),
 .rv-stage:has(> .rv-pair) {
   display: flex;
   flex-direction: column;
 }
+.rv-stage > .rv-single,
 .rv-stage > .rv-pair {
   flex: none;
   margin-block: auto;

@@ -797,7 +797,17 @@ zoom: Home, Installation and the other pages outside the guard, sign-in wherever
 
 On Review, Compare, Compare with design, Compare on variants and the design's Matrix the rules are
 Review's over screenshots: 10 to 800 % of the page's own size, around the pointer, not stored, with
-`+`/`=`/`-`, `0` (Fit) and Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround
+`+`/`=`/`-`, `0` (Fit) and Shift+`0` (1:1).
+
+**Boards stand in the middle** of the stage in the design's Review and the implementation's, whatever
+their size. One smaller than the stage is centred both ways. One larger opens with its middle in the
+stage's middle and scrolls to every edge; a chosen size, the buttons and the keys keep it so and grow
+it evenly from there (`features/review/useMiddle.ts`). Once the reader scrolls, pinches (which keeps
+the point under the pointer) or follows a link to an element, the stage stays where that left it until
+a size is chosen again or another screen is opened. A long sheet of components at Fit is read from its
+top. The Matrix is a list and is not centred.
+
+Fit, Width and 1:1 scale the pages alone: the surround
 and the bars stay as they are. A zoomed stage scrolls; over a live page a two-finger scroll moves the
 page first and then the stage. The docks have Fit, Width, 1:1 and the percentage, which is the scale
 drawn; the Matrix has Fit, − and +, its cells 150 px high at Fit. The screenshots' Matrix steps

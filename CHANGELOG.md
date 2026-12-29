@@ -11,6 +11,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   the state's own data no longer replaces it. Saved results of folder screens are worked out again.
 - A **Structure** warning (too many elements, a picture loaded unseen) is said once for its screen. It no longer
   adds 1 to the number of every state and picture in Matrix and Review; Review's **Screen** side lists it.
+- Every board in Review, the design's and the implementation's, stands in the middle of the stage. One larger
+  than the stage opens at its middle and still scrolls to every edge. A long sheet of components opens at its top.
 - An actor of a design's flows may name 500 places it is taken to instead, from 300.
 
 ## 0.91.2
