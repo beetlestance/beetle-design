@@ -115,10 +115,10 @@ export const designOutlineResponseSchema = {
                   "type": "string",
                   "maxLength": 300
                 },
-                "k": {
+                "key": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "data-k, data-v or a data-bind key."
+                  "description": "data-text, data-v or a data-bind key."
                 },
                 "each": {
                   "type": "string",
@@ -127,31 +127,22 @@ export const designOutlineResponseSchema = {
                 "use": {
                   "type": "string",
                   "maxLength": 40,
-                  "description": "The component a bd-use places."
+                  "description": "The component it places."
                 },
                 "data": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "The content object a bd-use reads from."
+                  "description": "The content object a use reads from."
                 },
                 "slot": {
                   "type": "string",
                   "maxLength": 40,
-                  "description": "The slot a bd-slot names."
+                  "description": "The slot it goes into, or the one a <slot> offers."
                 },
-                "go": {
+                "press": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
-                },
-                "move": {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                "opens": {
-                  "type": "string",
-                  "maxLength": 300,
-                  "description": "What it opens: a data-id, or an address such as m1/mn."
+                  "description": "What was pressed: a press name, or prop:name."
                 },
                 "text": {
                   "type": "string",
@@ -206,10 +197,10 @@ export const designOutlineResponseSchema = {
                         "type": "string",
                         "maxLength": 300
                       },
-                      "k": {
+                      "key": {
                         "type": "string",
                         "maxLength": 200,
-                        "description": "data-k, data-v or a data-bind key."
+                        "description": "data-text, data-v or a data-bind key."
                       },
                       "each": {
                         "type": "string",
@@ -218,31 +209,22 @@ export const designOutlineResponseSchema = {
                       "use": {
                         "type": "string",
                         "maxLength": 40,
-                        "description": "The component a bd-use places."
+                        "description": "The component it places."
                       },
                       "data": {
                         "type": "string",
                         "maxLength": 200,
-                        "description": "The content object a bd-use reads from."
+                        "description": "The content object a use reads from."
                       },
                       "slot": {
                         "type": "string",
                         "maxLength": 40,
-                        "description": "The slot a bd-slot names."
+                        "description": "The slot it goes into, or the one a <slot> offers."
                       },
-                      "go": {
+                      "press": {
                         "type": "string",
                         "maxLength": 100,
-                        "description": "Where a press goes: a screen, screen.state, back, or prop:name."
-                      },
-                      "move": {
-                        "type": "string",
-                        "maxLength": 100
-                      },
-                      "opens": {
-                        "type": "string",
-                        "maxLength": 300,
-                        "description": "What it opens: a data-id, or an address such as m1/mn."
+                        "description": "What was pressed: a press name, or prop:name."
                       },
                       "text": {
                         "type": "string",
@@ -306,10 +288,10 @@ export const designOutlineResponseSchema = {
                   "type": "string",
                   "maxLength": 300
                 },
-                "k": {
+                "key": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "data-k, data-v or a data-bind key."
+                  "description": "data-text, data-v or a data-bind key."
                 },
                 "each": {
                   "type": "string",
@@ -318,31 +300,22 @@ export const designOutlineResponseSchema = {
                 "use": {
                   "type": "string",
                   "maxLength": 40,
-                  "description": "The component a bd-use places."
+                  "description": "The component it places."
                 },
                 "data": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "The content object a bd-use reads from."
+                  "description": "The content object a use reads from."
                 },
                 "slot": {
                   "type": "string",
                   "maxLength": 40,
-                  "description": "The slot a bd-slot names."
+                  "description": "The slot it goes into, or the one a <slot> offers."
                 },
-                "go": {
+                "press": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
-                },
-                "move": {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                "opens": {
-                  "type": "string",
-                  "maxLength": 300,
-                  "description": "What it opens: a data-id, or an address such as m1/mn."
+                  "description": "What was pressed: a press name, or prop:name."
                 },
                 "text": {
                   "type": "string",
@@ -410,10 +383,10 @@ export const designOutlineResponseSchema = {
                   "type": "string",
                   "maxLength": 300
                 },
-                "k": {
+                "key": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "data-k, data-v or a data-bind key."
+                  "description": "data-text, data-v or a data-bind key."
                 },
                 "each": {
                   "type": "string",
@@ -422,31 +395,22 @@ export const designOutlineResponseSchema = {
                 "use": {
                   "type": "string",
                   "maxLength": 40,
-                  "description": "The component a bd-use places."
+                  "description": "The component it places."
                 },
                 "data": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "The content object a bd-use reads from."
+                  "description": "The content object a use reads from."
                 },
                 "slot": {
                   "type": "string",
                   "maxLength": 40,
-                  "description": "The slot a bd-slot names."
+                  "description": "The slot it goes into, or the one a <slot> offers."
                 },
-                "go": {
+                "press": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
-                },
-                "move": {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                "opens": {
-                  "type": "string",
-                  "maxLength": 300,
-                  "description": "What it opens: a data-id, or an address such as m1/mn."
+                  "description": "What was pressed: a press name, or prop:name."
                 },
                 "text": {
                   "type": "string",
@@ -465,7 +429,7 @@ export const designOutlineResponseSchema = {
           }
         }
       },
-      "description": "The page frames screens place with <bd-use layout>."
+      "description": "The page frames screens place with <ui-name>."
     },
     "styles": {
       "type": "array",
@@ -597,15 +561,50 @@ export const designOutlineResponseSchema = {
           "goal": {
             "type": "string"
           },
-          "steps": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "link": {
             "type": "string",
             "description": "The address that plays it, also on a phone; signing in is needed."
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "The id of one of actors."
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "description": "What happens, in order: each a press's name, or { do, result } for another outcome.",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "do"
+                  ],
+                  "properties": {
+                    "do": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    },
+                    "result": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "ends": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$",
+            "description": "Where the steps arrive: a screen or screen.state."
           }
         }
       },
@@ -633,11 +632,27 @@ export const designOutlineResponseSchema = {
             "type": "string",
             "description": "A screen, or screen.state."
           },
-          "places": {
+          "sees": {
+            "type": "array",
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "What is drawn for them as it is: whole screens, or single states."
+          },
+          "instead": {
             "type": "object",
+            "maxProperties": 500,
+            "propertyNames": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
             "additionalProperties": {
-              "type": "string"
-            }
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
+            },
+            "description": "Where an interaction or a flow's start leads to the key's place, this actor is taken to the value instead."
           }
         }
       },

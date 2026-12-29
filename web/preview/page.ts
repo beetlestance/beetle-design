@@ -1,6 +1,6 @@
 /* preview.html: every screen of one handed off version, live, in one file that asks for nothing. The
    web build makes the page and the backend writes a version's data into it (docs/system/designs.md). */
-import { BACK, targetOf } from '@beetle-design/contracts/links';
+import { modelOf, resolve } from '@beetle-design/contracts/interactions';
 import type { PreviewData } from '@beetle-design/contracts/preview';
 import { addressOf, payloadOf, readAddress, stateAddress } from './address.js';
 import { drawBare, startBare } from './bare.js';
@@ -51,34 +51,29 @@ function draw() {
   frame.contentWindow?.postMessage({ ...payloadOf(data, shown, key), ...(move !== undefined && { move }) }, '*');
 }
 
-/** The state that opens this element, or the one that opens nothing. */
-function follow(id: string | null) {
+/** The state that opens nothing. */
+function close() {
   const shown = here();
-  const next = shown.screen.states.find((s) => s.open === id);
+  const next = shown.screen.states.find((s) => s.open === null);
   if (next && next !== shown.state) window.location.hash = addressOf(shown, { state: next.id });
 }
 
 /** How many places lie behind this entry, which "back" goes to. */
 const played = () => (window.history.state as { played?: number } | null)?.played ?? 0;
 
-/** The screen a link names and the id of its state, the plain one where it names none. */
-function placeOf(to: string) {
-  const target = targetOf(to);
-  const screen = data.screens.find((s) => s.id === target?.screen);
-  if (!screen) return undefined;
-  const plain = screen.states.find((s) => s.open === null) ?? screen.states[0];
-  const state = target?.state === undefined ? plain : screen.states.find((s) => s.id === target.state);
-  return state && { screen, state: state.id };
-}
+const model = modelOf(data.interactions, data.screens);
 
-/** A link: its screen in its state, or the last place. A place this handoff lacks is not gone to. */
-function go(to: string, named: string | null) {
+/** A press: where the interactions say it leads, `back` to the last place. */
+function go(press: string) {
   const behind = played();
-  const place = to === BACK ? undefined : placeOf(to);
-  if (place === undefined && (to !== BACK || behind === 0)) return;
-  arriving = named ?? data.move;
-  if (!place) return window.history.back();
-  window.location.hash = stateAddress(here(), place.screen, place.state);
+  const { screen, state } = here();
+  const found = resolve(model, { screen: screen.id, state: state.id, press });
+  if (!found.ok) return;
+  const place = data.screens.find((s) => s.id === found.to.screen);
+  if (!place) return;
+  arriving = found.rule.move ?? data.move;
+  if (found.back && behind > 0) return window.history.back();
+  window.location.hash = stateAddress(here(), place, found.to.state);
   window.history.replaceState({ played: behind + 1 }, '');
 }
 
@@ -94,8 +89,8 @@ function heard(event: MessageEvent) {
     ready = true;
     draw();
   } else if (message?.type === 'drawn') drawn(message);
-  else if (message?.type === 'open') follow(message.id);
-  else if (message?.type === 'go') go(message.to, message.move);
+  else if (message?.type === 'close') close();
+  else if (message?.type === 'press') go(message.press);
 }
 
 function start() {

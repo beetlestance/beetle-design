@@ -69,6 +69,5 @@ export function payloadOf(data: PreviewData, { screen, state, skin, profile }: S
     open: state.open,
     state: state.id,
     run: true,
-    opens: screen.states.flatMap((s) => (s.open === null ? [] : [s.open])),
   };
 }

@@ -85,11 +85,12 @@ ${view}
 /** The ways through the screens worth playing, with the address preview.html shows their start at. */
 function flowsPart({ flows = [] }: HandoffData): string {
   if (flows.length === 0) return '';
-  const rows = flows.map(({ name, start, goal, steps }) => {
+  const rows = flows.map(({ name, start, goal, steps, ends }) => {
     const [screen = '', state] = start.split('.');
     const at = `preview.html#screen=${screen}${state === undefined ? '' : `&state=${state}`}`;
     const towards = goal === undefined ? '' : `; goal: ${cell(goal)}`;
-    const through = steps === undefined ? '' : `; goes through ${steps.map(code).join(', ')}`;
+    const pressed = steps?.map((step) => code(typeof step === 'string' ? step : `${step.do} (${step.result ?? ''})`));
+    const through = pressed === undefined ? '' : `; presses ${pressed.join(', ')} and ends at ${code(ends ?? '')}`;
     return `- ${cell(name)}: starts at ${code(start)}, \`${at}\`${towards}${through}`;
   });
   return `## Flows\n\nPresses lead from screen to screen; \`preview.html\` follows them. These are the ways through:\n\n${rows.join('\n')}\n`;
@@ -98,10 +99,8 @@ function flowsPart({ flows = [] }: HandoffData): string {
 /** Who the design can be viewed as, and where each is taken instead. */
 function actorsPart({ actors = [] }: HandoffData): string {
   if (actors.length === 0) return '';
-  const rows = actors.map(({ name, start, places = {} }) => {
-    const taken = Object.entries(places)
-      .filter(([from, to]) => from !== to)
-      .map(([from, to]) => `${code(from)} is ${code(to)}`);
+  const rows = actors.map(({ name, start, instead = {} }) => {
+    const taken = Object.entries(instead).map(([from, to]) => `${code(from)} is ${code(to as string)}`);
     return `- ${cell(name)}: starts at ${code(start)}${taken.length ? `; for them ${taken.join(', ')}` : ''}`;
   });
   return `## Who views it\n\nSome places differ by who is looking; \`preview.html\` does not apply this.\n\n${rows.join('\n')}\n`;

@@ -98,7 +98,7 @@ function answered(message: Answer, links: Links) {
   } else if (message.type === 'opened') {
     state.open = message.id;
     to.current.onOpened?.(message.id);
-  } else if (message.type === 'went') return to.current.play?.go(message.to, message.move);
+  } else if (message.type === 'went') return to.current.play?.go(message.press);
   else if (message.type === 'nowhere' || message.type === 'presses') return guided(message, links);
   else return isInspected(message) ? inspected(message, to.current) : placed(message, links);
   ask();

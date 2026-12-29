@@ -13,11 +13,11 @@ import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
 import { Select } from '../../components/Select.js';
 import { shownId, type Subject } from './inspectSubject.js';
-import type { Design } from './model.js';
+import { goesFrom } from './inspectContent.js';
 import { MotionList } from './MotionList.js';
 import type { MotionRow } from './motionRows.js';
 import type { Motion } from './useMotion.js';
-import { placeOf, type Place } from './usePlay.js';
+import type { Place } from './usePlay.js';
 import type { Inspecting } from './useInspect.js';
 
 interface Context {
@@ -72,7 +72,7 @@ function Pick({ subject, inspect, page }: Context & { page?: Size | undefined })
   );
 }
 
-/** Where the part's link goes, opened by its row. */
+/** Where the part's press goes, opened by its row. */
 interface Goes {
   title: string;
   open: () => void;
@@ -142,10 +142,9 @@ function Rows({ rows, goes }: { rows: PartRow[]; goes: Goes | undefined }) {
   );
 }
 
-/** The place the part's link names; "back" names none. */
-function goesOf(design: Design, detail: PartDetail, onGo: (place: Place) => void): Goes | undefined {
-  const written = detail.rows.find((r) => r.label === 'Goes to')?.value;
-  const place = written === undefined ? undefined : placeOf(design, written);
+/** The place the part's press leads to; "back" names none. */
+function goesOf(subject: Subject, detail: PartDetail, onGo: (place: Place) => void): Goes | undefined {
+  const place = goesFrom(subject.design, detail, subject.here)?.place;
   return place && { title: place.screen.title, open: () => onGo(place) };
 }
 
@@ -188,7 +187,7 @@ function Chosen(props: ChosenProps) {
       <MotionGroup moving={props.moving} />
       {subject.uses(detail)}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
-      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(subject.design, detail, onGo)} />
+      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(subject, detail, onGo)} />
     </>
   );
 }

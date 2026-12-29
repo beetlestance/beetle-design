@@ -3,7 +3,7 @@
    source text at the positions the parser reports, so the rest of a file keeps its formatting.
    Pure: text in, text out. */
 import { isScriptUrl } from '@beetle-design/contracts/attributes';
-import { UNPOINTED_TAGS } from '@beetle-design/contracts/leads';
+import { UNPOINTED_TAGS } from '@beetle-design/contracts/attributes';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { isEventHandler } from './event-handlers.js';
 

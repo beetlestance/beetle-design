@@ -1,9 +1,16 @@
-/* A screen's markup with its components in place: `<bd-use>` expanded, `<bd-slot>` filled, and each
-   element saying which component file it came from and which content object it reads. Plain DOM,
+/* A screen's markup with its components in place: each `<ui-name>` expanded, its `<slot>`s filled with
+   what says `slot="…"`, and each element saying which component file it came from and which content object it reads. Plain DOM,
    shared by the runtime (render.ts) and the viewer, which reads a design the same way
    (features/design/drawn.ts). */
 import { attributesOf } from './attrs.js';
-import { ATTR_PREFIX, drawnForKind, isFedProperty, KIND_ATTR, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import {
+  ATTR_PREFIX,
+  drawnForKind,
+  isFedProperty,
+  KIND_ATTR,
+  PROP_PREFIX,
+  usedBy,
+} from '@beetle-design/contracts/attributes';
 import { isDataPath } from '@beetle-design/contracts/data-path';
 import { DesignError } from './error.js';
 import { feed, fillFromUse, FROM, fromOf, ownIds, type Fed } from './fill.js';
@@ -46,19 +53,42 @@ export function unstamp(root: Element) {
     for (const stamp of STAMPS) el.removeAttribute(stamp);
 }
 
-/** A `<bd-slot>` directly in a `<bd-use>` is what goes into the slot; any other is the place. */
-const fills = (el: Element) => el.localName === 'bd-slot' && el.parentElement?.localName === 'bd-use';
+/** A slot without a name only holds what goes into another one; the runtime takes it away. */
+const isWrapper = (el: Element) => el.localName === 'slot' && !el.hasAttribute('name');
+
+/** The space beside an element, which goes where it goes. */
+const spaceBy = (node: ChildNode | null): Node[] =>
+  node?.nodeType === 3 && !node.textContent?.trim() ? [node.cloneNode()] : [];
+
+/** What the use gives, by the slot each thing says. */
+function givenBy(use: Element): Map<string, Node[]> {
+  const given = new Map<string, Node[]>();
+  for (const child of use.children) {
+    const name = child.getAttribute('slot');
+    if (name === null) continue;
+    let nodes = given.get(name);
+    if (!nodes) given.set(name, (nodes = spaceBy(child.previousSibling)));
+    child.removeAttribute('slot');
+    nodes.push(...(isWrapper(child) ? child.childNodes : [child]), ...spaceBy(child.nextSibling));
+  }
+  return given;
+}
 
 /** Puts what the use gives into the component's slots; a slot given nothing keeps its own content.
-    What is moved keeps its stamps, so it reads what it would read where it is written. */
+    What is moved keeps its stamps, so it reads what it would read where it is written. A slot that
+    itself says `slot` passes what it holds on to the component around it. */
 function fill(node: Element, use: Element) {
-  const given = new Map(
-    [...use.children].filter((c) => c.localName === 'bd-slot').map((c) => [c.getAttribute('name') ?? '', c]),
-  );
-  for (const place of node.querySelectorAll('bd-slot')) {
-    if (fills(place)) continue;
-    const from = given.get(place.getAttribute('name') ?? '') ?? place;
-    place.replaceWith(...from.childNodes);
+  const given = givenBy(use);
+  for (const place of node.querySelectorAll('slot[name]')) {
+    const held = given.get(place.getAttribute('name') ?? '') ?? [...place.childNodes];
+    const onto = place.getAttribute('slot');
+    if (onto === null) place.replaceWith(...held);
+    else {
+      const wrapper = place.ownerDocument.createElement('slot');
+      wrapper.setAttribute('slot', onto);
+      wrapper.append(...held);
+      place.replaceWith(wrapper);
+    }
   }
 }
 
@@ -69,7 +99,7 @@ function templateRoot({ components, screenPath, parse }: Source, name: string): 
       `component "${name}" not found: components/${name}.html does not exist (used in ${screenPath})`,
     );
   const first = parse(source).querySelector('template')?.content.firstElementChild;
-  if (!first || first.localName === 'bd-slot')
+  if (!first || first.localName === 'slot')
     throw new DesignError(`components/${name}.html has no <template> with an element`);
   return first;
 }
@@ -105,7 +135,11 @@ function stamp(node: Element, use: Element, file: string) {
 
 /** What a use says to the component, not to the runtime. */
 export const isProperty = (name: string) =>
-  !['name', 'data', ...STAMPS].includes(name) && !name.startsWith(ATTR_PREFIX);
+  !['data', 'slot', ...STAMPS].includes(name) && !name.startsWith(ATTR_PREFIX);
+
+/** Every element under `root` that places a component. */
+export const usesIn = (root: ParentNode): Element[] =>
+  [...root.querySelectorAll('*')].filter((el) => usedBy(el.localName) !== undefined);
 
 /** Takes out what is for another kind than the use's (`data-kind`), and the attribute itself. */
 function ofKind(node: Element, use: Element) {
@@ -132,7 +166,7 @@ function fedBy(use: Element): Map<string, Fed> {
   for (const { name, value } of attributesOf(use)) {
     if (!name.startsWith(ATTR_PREFIX) || value.startsWith(PROP_PREFIX)) continue;
     const prop = name.slice(ATTR_PREFIX.length);
-    if (!isFedProperty(prop)) throw new DesignError(`${name} on a bd-use cannot be filled from content`);
+    if (!isFedProperty(prop)) throw new DesignError(`${name} on <${use.localName}> cannot be filled from content`);
     const handed = from[prop];
     const where = handed
       ? { chain: handed[0].split(' ').filter(Boolean), rows: handed[1] }
@@ -146,14 +180,14 @@ function fedBy(use: Element): Map<string, Fed> {
 function arrive(node: Element, use: Element, fed: ReadonlyMap<string, Fed>) {
   for (const a of attributesOf(use))
     if (isProperty(a.name) && !fed.has(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
-  // On a `bd-use` it would be read as a property of that use, which only the component itself is.
-  if (node.localName !== 'bd-use') for (const [prop, from] of fed) feed(node, `data-prop-${prop}`, from);
+  // On a use it would be read as a property of that use, which only the component itself is.
+  if (usedBy(node.localName) === undefined) for (const [prop, from] of fed) feed(node, `data-prop-${prop}`, from);
 }
 
 /** The element a component's template holds, with the use's attributes as `data-prop-*`, its own
     ids, and what its `data-attr-*` take from the use. */
 function component(source: Source, use: Element, ids: Set<string>): Element {
-  const name = use.getAttribute('name') ?? '';
+  const name = usedBy(use.localName) ?? '';
   const node = templateRoot(source, name).cloneNode(true) as Element;
   unstamp(node);
   ofKind(node, use);
@@ -177,11 +211,17 @@ function place(source: Source, use: Element, ids: Set<string>) {
   }
 }
 
+/** Puts every component of the markup in place, and takes the slots that only held things away. */
 export function expand(source: Source, root: Element) {
+  placeAll(source, root);
+  for (const slot of root.querySelectorAll('slot')) slot.replaceWith(...slot.childNodes);
+}
+
+function placeAll(source: Source, root: Element) {
   const { most = MOST } = source;
   const ids = new Set([...root.querySelectorAll('[id]')].map((el) => el.id));
   for (let pass = 0; pass < DEEPEST; pass += 1) {
-    const uses = root.querySelectorAll('bd-use');
+    const uses = usesIn(root);
     if (uses.length === 0) return;
     if (uses.length > most) {
       if (source.lenient) return;

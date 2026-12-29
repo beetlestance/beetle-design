@@ -114,7 +114,7 @@ export const designOperationsRequestSchema = {
                 "description": "null removes the attribute."
               }
             },
-            "description": "Sets or removes one attribute (class, data-k, data-each, …) of an element. data-id cannot be changed."
+            "description": "Sets or removes one attribute (class, data-text, data-each, …) of an element. data-id cannot be changed."
           },
           "insert": {
             "type": "object",

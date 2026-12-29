@@ -50,10 +50,16 @@ export function statesOf(files: Files, screen: string): FolderState[] {
 }
 
 const inQuotes = `(?:"[^"]*"|'[^']*'|[^'">])*`;
-const PART = new RegExp(`<bd-part\\b(${inQuotes})>\\s*</bd-part\\s*>`, 'g');
-const USE = new RegExp(`<bd-use\\b${inQuotes}>`, 'g');
-const attribute = (tag: string, name: string) =>
+const PART = new RegExp(`<slot\\b(${inQuotes})>\\s*</slot\\s*>`, 'g');
+export const attribute = (tag: string, name: string) =>
   new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag)?.slice(1).find(Boolean);
+
+/** What stands around a part that goes into a slot of the use around it: a slot without a name,
+    which the runtime takes away. */
+const wrapper = (tag: string): [open: string, close: string] => {
+  const slot = attribute(tag, 'slot');
+  return slot ? [`<slot slot="${slot}">`, '</slot>'] : ['', ''];
+};
 
 /** The places a file offers, with the line each is on. */
 export const placesIn = (text: string): { name: string; line: number }[] =>
@@ -74,10 +80,11 @@ export function partsIn(files: Files, screen: string, show: FolderState['show'])
   const filled = (path: string, depth: number): string =>
     (files.get(path) ?? '').trim().replace(PART, (_all, tag: string) => {
       const part = show[attribute(tag, 'name') ?? ''];
-      if (!part || depth >= deepestPart) return '';
+      const [open, close] = wrapper(tag);
+      if (!part || depth >= deepestPart) return open + close;
       const file = partPath(screen, part);
       used.push(file);
-      return filled(file, depth + 1);
+      return open + filled(file, depth + 1) + close;
     });
   return { text: filled(index, 0), files: used };
 }
@@ -107,11 +114,19 @@ export function unionOf(files: Files, screen: string, states: readonly FolderSta
           lines.push({ path, line: first + i });
         });
     };
+    const own = (line: string) => {
+      if (!line) return;
+      out.push(line);
+      lines.push({ path, line: text.slice(0, from).split('\n').length });
+    };
     for (const found of text.matchAll(PART)) {
       put(found.index);
       from = found.index + found[0].length;
+      const [open, close] = wrapper(found[1] ?? '');
+      own(open);
       for (const part of shown.get(attribute(found[1] ?? '', 'name') ?? '') ?? [])
         add(partPath(screen, part), depth + 1);
+      own(close);
     }
     put(text.length);
   };
@@ -162,13 +177,10 @@ function pictureOf(files: Files, path: string): string {
     : `data:${TYPES[type]};base64,${text.replace(/\s/g, '')}`;
 }
 
-/** Markup as the runtime reads it: a layout is placed as a component, and pictures are in place. */
+/** Markup as the runtime reads it: pictures are in place. */
 export function readable(files: Files, text: string): string {
-  const placed = text.includes('layout=')
-    ? text.replace(USE, (tag) => (attribute(tag, 'layout') ? tag.replace(/\slayout\s*=/, ' name=') : tag))
-    : text;
-  if (!placed.includes('assets/')) return placed;
-  return placed.replace(
+  if (!text.includes('assets/')) return text;
+  return text.replace(
     /(\ssrc\s*=\s*)(["'])(assets\/[a-z0-9-]+\.(?:svg|webp|png))\2/g,
     (_all, before: string, quote: string, path: string) => `${before}${quote}${pictureOf(files, path)}${quote}`,
   );

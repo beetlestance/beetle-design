@@ -36,10 +36,8 @@ export interface LoadPayload extends Arriving {
   /** What the state opens (address.ts), or null; `state`, its id, where `data-when` asks. */
   open: string | null;
   state?: string;
-  /** Run mode: `data-opens` and `data-go` work. */
+  /** Run mode: `data-press` works. */
   run: boolean;
-  /** The data-ids this screen's states open: the only ones a trigger may open. */
-  opens: string[];
   /** A press reports the element under it, for a comment's pin. */
   pin?: boolean;
   /** Inspect: the page tells the part pointed at or pressed, and does nothing else. */
@@ -297,7 +295,6 @@ const PAGE: Shape = {
   state: (v) => v === undefined || typeof v === 'string',
   run: (v) => typeof v === 'boolean',
   ...ARRIVING,
-  opens: shape.isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',

@@ -1,6 +1,7 @@
 /* What is approved beside states: a component, and each page of the Stylesheet section
    (docs/system/designs.md#approving-components-and-pages). Here: what each covers in a version, and a
    version with some of them put back as another has them. Pure. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import { iconComponent, iconKinds, stylePageOf, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
 import { KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { rulesOf } from './css-rules.js';
@@ -80,7 +81,7 @@ const motionsIn = (files: Files): [string, string][] =>
     A component it places is approved by itself. */
 function piecesIn(files: Files, path: string, memo: Memo, found: Set<string>): Set<string> {
   for (const el of memo.elements(files.get(path) ?? '')) {
-    const name = el.tag === 'bd-use' ? el.attrs.get('name') : undefined;
+    const name = usedBy(el.tag);
     if (name === undefined) continue;
     const used = componentFile(name);
     if (found.has(used) || pieceOf(files, used, memo) !== 'piece') continue;

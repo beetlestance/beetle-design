@@ -1,10 +1,23 @@
 /* The attributes a component may fill per use, from the content or from a property of its use
    (`data-attr-<name>`), and the marks a state sets (`data-mark-<name>`). Both are closed: no event
    handler, `style`, `class`, `src` or anything else is reachable through them. */
-import { BACK, isMotionName, targetOf } from './links.js';
+import { isPressName } from './links.js';
 
 export const ATTR_PREFIX = 'data-attr-';
 export const MARK_PREFIX = 'data-mark-';
+
+/** A component is placed by its own element, `<ui-card>`. */
+export const USE_PREFIX = 'ui-';
+
+/** The component an element places; undefined for one that places none. */
+export const usedBy = (tag: string): string | undefined =>
+  tag.startsWith(USE_PREFIX) ? tag.slice(USE_PREFIX.length) : undefined;
+
+/** A content key an element shows as its text. */
+export const TEXT_ATTR = 'data-text';
+
+/** What was pressed, on a plain element; a use says it with `press`. */
+export const PRESS_ATTR = 'data-press';
 
 /** Inside a component's template, `data-kind="back edit"` puts an element on the page only for a
     use whose `kind` is one of them. */
@@ -18,42 +31,37 @@ export const drawnForKind = (only: string | null | undefined, kind: string | nul
 /** `data-attr-title="prop:label"` reads the use's `label`; without it, a content key. */
 export const PROP_PREFIX = 'prop:';
 
-/** Where a press goes, how it moves and what it opens: filled by name, each with its own grammar. */
-const PRESSES = ['data-go', 'data-move', 'data-opens'];
-
 const NAMED = [
   ...'role title alt placeholder value type disabled checked selected open tabindex for href'.split(' '),
   ...'name readonly maxlength'.split(' '),
-  ...PRESSES,
+  PRESS_ATTR,
 ];
 
-/** `data-` names that are not free to fill: what a press does is filled by name (`PRESSES`), and the
-    rest the runtime or the viewer reads from a design's markup as written. */
-const KEPT_DATA = /^data-(go|move|opens|kind|style|piece|sheet)$/;
+/** `data-` names that are not free to fill: what was pressed is filled by name, and the rest the
+    runtime or the viewer reads from a design's markup as written. */
+const KEPT_DATA = /^data-(press|text|kind|style|piece|sheet)$/;
 
 const isDataFill = (name: string) => name.startsWith('data-') && !KEPT_DATA.test(name) && isMarkName(name.slice(5));
 
 export const isFillable = (name: string) => /^aria-[a-z]+$/.test(name) || NAMED.includes(name) || isDataFill(name);
 
-/** A property of a `bd-use` that `data-attr-<name>` on it may fill: any but what decides which
-    component is placed, what it reads, and where a press goes. */
+/** A property of a use that `data-attr-<name>` on it may fill: any but what reads content, what
+    decides which elements are drawn and which slot it goes into. */
 export const isFedProperty = (name: string) =>
-  !['name', 'data', 'kind', 'data-id', ...PRESSES].includes(name) && !/^data-(attr|bd|prop)(-|$)/.test(name);
+  !['name', 'data', 'kind', 'slot', 'data-id', PRESS_ATTR].includes(name) && !/^data-(attr|bd|prop)(-|$)/.test(name);
 
 /** Attributes that are on by being there. */
 export const isBooleanAttribute = (name: string) =>
   ['disabled', 'checked', 'selected', 'open', 'readonly'].includes(name);
 
 /** Attributes that say nothing when given no value, so an empty one takes them off. */
-export const emptyRemoves = (name: string) => name === 'maxlength' || PRESSES.includes(name);
+export const emptyRemoves = (name: string) => name === 'maxlength' || name === PRESS_ATTR;
 
 /** Attributes whose value has a grammar of its own. */
 export const isCheckedFill = (name: string) => emptyRemoves(name) || name === 'href';
 
 const GRAMMAR: Record<string, [ok: (value: string) => boolean, wanted: string]> = {
-  'data-go': [(v) => v === BACK || targetOf(v) !== undefined, 'a screen, screen.state or back'],
-  'data-move': [isMotionName, "a motion's name"],
-  'data-opens': [(v) => /^[A-Za-z0-9_-]{1,32}$/.test(v), 'a data-id'],
+  'data-press': [isPressName, "a press's name such as open-project"],
   maxlength: [(v) => /^\d{1,9}$/.test(v), 'a whole number'],
 };
 
@@ -78,7 +86,7 @@ export const fillKeyOf = (attribute: string, value: string) =>
   attribute.startsWith(ATTR_PREFIX) && !value.startsWith(PROP_PREFIX) ? value : undefined;
 
 /** Names the runtime already gives a meaning to as `data-<name>`. */
-const TAKEN = /^(id|k|v|each|when|opens|open|tone|bd|bd-.*|prop-.*|bind-.*|attr-.*|mark-.*)$/;
+const TAKEN = /^(id|text|v|each|when|press|open|tone|bd|bd-.*|prop-.*|bind-.*|attr-.*|mark-.*)$/;
 
 export const isMarkName = (name: string) => /^[a-z][a-z0-9-]{0,39}$/.test(name) && !TAKEN.test(name);
 
@@ -100,3 +108,7 @@ export function varsOf(value: unknown): [property: string, value: string][] | un
   if (!entries.every(([name, n]) => VAR_NAME.test(name) && Number.isFinite(n))) return undefined;
   return entries.map(([name, n]) => [`--${name}`, String(n)]);
 }
+
+/** Elements that draw nothing of their own, so nobody can point at one. Saving gives them no
+    `data-id`. */
+export const UNPOINTED_TAGS: ReadonlySet<string> = new Set(['style', 'slot']);

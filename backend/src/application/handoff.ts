@@ -107,11 +107,9 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
   };
 }
 
-/** The version's own files for the screens in the handoff; states.json without the others. */
+/** The version's own files for the screens in the handoff. */
 function designFiles({ files, written }: Source, { data, components }: HandoffParts): Files {
   const kept = new Set(data.screens.map((s) => s.id));
-  const states = parsed<DesignStates | null>(written, 'states.json');
-  const screens = Object.fromEntries(Object.entries(states?.screens ?? {}).filter(([id]) => kept.has(id)));
   const known = new Set(Object.keys(parsed<DesignStates>(files, 'states.json').screens));
   const isKept = (path: string) => {
     const read = flatPath(path);
@@ -120,12 +118,7 @@ function designFiles({ files, written }: Source, { data, components }: HandoffPa
     if (screen !== undefined) return kept.has(screen) || !known.has(screen);
     return !read.startsWith('components/') || components.has(read);
   };
-  const own = `${JSON.stringify({ screens }, null, 2)}\n`;
-  return new Map(
-    [...written]
-      .filter(([path]) => isKept(path))
-      .map(([path, text]) => [path, path === 'states.json' && data.leftOut.length > 0 ? own : text]),
-  );
+  return new Map([...written].filter(([path]) => isKept(path)));
 }
 
 export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): Promise<Outcome<Handoff>> {

@@ -139,7 +139,7 @@ function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown 
   const profile = design.file.profiles[0]?.id ?? '';
   const state = { id: spot.states?.[0] ?? 'default', open: null };
   const screen = { id: PART_PAGE, title: titleOf(name), profiles: [profile], states: [state] };
-  const markup = `<bd-use data-id="${PART_USE}" name="${name}"></bd-use>`;
+  const markup = `<ui-${name} data-id="${PART_USE}"></ui-${name}>`;
   const alone = { ...design, html: { ...design.html, [PART_PAGE]: markup } };
   const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
   const title = titleOf(name);

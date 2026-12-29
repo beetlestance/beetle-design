@@ -131,7 +131,7 @@ function artCell(item: Item, k: number, { zooms, blank }: Art): string {
   const said = blank.has(useId(k)) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
   return (
     `<div class="bd-sm-art"><div data-bd-cell style="zoom:${zooms[useId(k)] ?? 1}">` +
-    `<bd-use data-id="${useId(k)}" name="${escaped(item.name)}"></bd-use></div>${said}</div>`
+    `<ui-${item.name} data-id="${useId(k)}"></ui-${item.name}></div>${said}</div>`
   );
 }
 
@@ -148,7 +148,7 @@ function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] |
   if (page.id === 'icons')
     return page.items.map((item, k) =>
       cell(
-        `<span class="bd-sm-icon"><bd-use data-id="${useId(k)}" name="icon" kind="${escaped(item.name)}"></bd-use></span>${name(item)}`,
+        `<span class="bd-sm-icon"><ui-icon data-id="${useId(k)}" kind="${escaped(item.name)}"></ui-icon></span>${name(item)}`,
         k,
       ),
     );

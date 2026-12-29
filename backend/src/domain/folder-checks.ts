@@ -44,7 +44,11 @@ const byState = (name: string, value: string) =>
 /** Words, looks and pictures written into the structure. */
 function writtenProblems(path: string, el: Element, say: Say) {
   if (el.text)
-    say(path, el.line, `holds the text “${el.text.slice(0, 40)}”; put it in locales/ or data/ and name it with data-k`);
+    say(
+      path,
+      el.line,
+      `holds the text “${el.text.slice(0, 40)}”; put it in locales/ or data/ and name it with data-text`,
+    );
   for (const name of READ)
     if (el.attrs.get(name)?.trim())
       say(path, el.line, `has ${name} written out; put it in locales/ and write data-attr-${name}`);
@@ -55,20 +59,14 @@ function writtenProblems(path: string, el: Element, say: Say) {
       say(path, el.line, `has ${name}="state:…"; let the screen's states.json show another part or read other data`);
 }
 
-function layoutProblem(files: Files, path: string, el: Element, say: Say) {
-  const layout = el.tag === 'bd-use' ? el.attrs.get('layout') : undefined;
-  if (layout === undefined) return;
-  if (el.attrs.has('name')) say(path, el.line, 'has both name and layout on a bd-use; write one');
-  else if (!files.has(`layouts/${layout}.html`)) say(path, el.line, `places layout "${layout}", which has no file`);
-}
+const slotName = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
+/** A place a state's part goes, in a screen's own files. */
 function partProblem(path: string, el: Element, say: Say) {
-  if (el.tag !== 'bd-part') return;
-  if (!/^screens\/[^/]+\//.test(path))
-    say(path, el.line, 'has <bd-part>, which only the files of a screen’s folder fill');
-  else if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(el.attrs.get('name') ?? ''))
-    say(path, el.line, 'has <bd-part> without a name');
-  else if (el.children.length > 0) say(path, el.line, 'has <bd-part> with content, which would not be drawn');
+  const name = el.attrs.get('name');
+  if (el.tag !== 'slot' || !path.startsWith('screens/') || name === undefined) return;
+  if (!slotName.test(name)) say(path, el.line, 'has <slot> without a name such as panel');
+  else if (el.children.length > 0 || el.text) say(path, el.line, 'has <slot> with content, which would not be drawn');
 }
 
 /** What each markup file says by itself; answers the pictures they show. */
@@ -79,7 +77,6 @@ function* markupProblems(files: Files, reading: Reading, say: Say): Generator<vo
     const clean = /^(layouts\/|screens\/[^/]+\/)/.test(path);
     for (const el of reading.parse(text)) {
       if (clean && el.tag !== 'style') writtenProblems(path, el, say);
-      layoutProblem(files, path, el, say);
       partProblem(path, el, say);
       const src = el.attrs.get('src') ?? '';
       if (!src.startsWith('assets/')) continue;
@@ -118,7 +115,7 @@ interface Screen {
 
 const partSaid = (there: boolean, placed: boolean) => {
   if (!there) return 'which has no file';
-  return placed ? undefined : `and nothing it shows has that <bd-part>, at most ${deepestPart} deep`;
+  return placed ? undefined : `and nothing it shows has that <slot>, at most ${deepestPart} deep`;
 };
 
 /** Whether the element is one the state shows: written in a file it uses, or else a component's. */
@@ -148,7 +145,6 @@ function stateProblems({ files, screen, ids, drawn }: Screen, state: FolderState
 function screenProblems(files: Files, reading: Reading, screen: string, say: Say) {
   const folder = `screens/${screen}/`;
   const paths = [...files.keys()].filter((path) => path.startsWith(folder));
-  if (files.has(`screens/${screen}.html`)) say(folder, undefined, `is beside screens/${screen}.html; keep one of them`);
   for (const file of ['index.html', 'states.json'])
     if (!files.has(folder + file)) say(folder + file, undefined, 'is missing');
   const ids = idProblems(

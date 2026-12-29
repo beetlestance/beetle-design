@@ -1,10 +1,11 @@
-/* One version of a design, parsed from its files. design.json, tokens.json and states.json are
+/* One version of a design, parsed from its files. design.json, tokens.json and each screen's states.json are
    checked against their contracts; an invalid file is named, never drawn around. */
 import {
   checkDesignFile,
   checkDesignFlows,
+  checkDesignInteractions,
+  checkDesignScreenInteractions,
   checkDesignScreenStates,
-  checkDesignStates,
   checkDesignTokens,
   type Check,
   type DesignFile,
@@ -13,8 +14,17 @@ import {
   type DesignTokens,
 } from '@beetle-design/contracts';
 import { flatOf } from '@beetle-design/contracts/folders';
+import {
+  ALL_FILE,
+  interactionsOf,
+  type Actor,
+  type Flow,
+  type Interactions,
+} from '@beetle-design/contracts/interactions';
 import { contentAt, foldersOf, htmlOf, isLayer, type Folders } from './folders.js';
 import type { Condition, LoadPayload } from '../../../frame/protocol.js';
+
+export type { Actor, Flow };
 
 export interface StateDef {
   id: string;
@@ -25,32 +35,10 @@ export interface StateDef {
 export interface ScreenDef {
   id: string;
   title: string;
-  /** Where the screen is listed (states.json); screens of one group stand together. */
+  /** Where the screen is listed (its states.json); screens of one group stand together. */
   group?: string | undefined;
   profiles: string[];
   states: StateDef[];
-}
-
-/** A way through the screens worth playing: flows.json. */
-export interface Flow {
-  id: string;
-  name: string;
-  /** A screen, or screen.state. */
-  start: string;
-  /** What playing it is for, in a few words. */
-  goal?: string | undefined;
-  /** The places it goes through, the start first. */
-  steps?: readonly string[] | undefined;
-}
-
-/** Someone Play can be viewed as: flows.json. */
-export interface Actor {
-  id: string;
-  name: string;
-  /** A screen, or screen.state. */
-  start: string;
-  /** By the place a link leads to, the one this actor is taken to. */
-  places?: Record<string, string> | undefined;
 }
 
 export interface Design {
@@ -72,6 +60,8 @@ export interface Design {
   folders?: Folders;
   flows: Flow[];
   actors: Actor[];
+  /** Where every press leads: the interactions.json files. */
+  interactions: Interactions;
 }
 
 export interface FileProblem {
@@ -148,11 +138,18 @@ function together(screens: ScreenDef[]): ScreenDef[] {
     .map(({ screen }) => screen);
 }
 
-/** states.json, and those of the screens kept as folders, each checked as it was written. */
+/** Where the screens' presses lead, each file checked as it was written. */
+function readInteractions(source: Files, problems: FileProblem[]): Interactions {
+  if (source.has(ALL_FILE)) read(source, ALL_FILE, checkDesignInteractions, problems);
+  for (const path of source.keys())
+    if (/^screens\/[^/]+\/interactions\.json$/.test(path)) read(source, path, checkDesignScreenInteractions, problems);
+  return interactionsOf(source);
+}
+
+/** The screens' own states.json files, each checked as it was written, and the list made of them. */
 function readStates(source: Files, files: Files, problems: FileProblem[]) {
-  if (files === source) return read(files, 'states.json', checkDesignStates, problems);
+  if (files === source) return undefined;
   const known = problems.length;
-  if (source.has('states.json')) read(source, 'states.json', checkDesignStates, problems);
   for (const path of source.keys())
     if (/^screens\/[^/]+\/states\.json$/.test(path)) read(source, path, checkDesignScreenStates, problems);
   // Made from what was just checked.
@@ -178,7 +175,7 @@ function fixturesOf(files: Files, problems: FileProblem[]): Design['fixtures'] {
 function waysOf(files: Files, problems: FileProblem[]): Pick<Design, 'flows' | 'actors'> {
   const written = files.has('flows.json') ? read(files, 'flows.json', checkDesignFlows, problems) : undefined;
   return {
-    flows: [...(written?.flows ?? [])],
+    flows: [...((written?.flows ?? []) as readonly Flow[])],
     actors: [...((written?.actors ?? []) as readonly Actor[])],
   };
 }
@@ -198,7 +195,9 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
   const fixtures = fixturesOf(files, problems);
   const screens = states ? screensOf(states) : [];
   const folders = foldersOf(source, files, screens, problems);
-  if (states && screens.length === 0) problems.push({ file: 'states.json', message: 'It lists no screen.' });
+  if (screens.length === 0 && problems.length === 0)
+    problems.push({ file: 'screens/', message: 'The design has no screen.' });
+  const interactions = readInteractions(source, problems);
   if (!file || !tokens || !schema || problems.length > 0) return { ok: false, problems };
   const design: Design = {
     versionId: answer.version.id,
@@ -213,6 +212,7 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
     fixtures,
     ...(folders && { folders }),
     ...waysOf(files, problems),
+    interactions,
   };
   sources.set(design.components, source);
   return { ok: true, design };
@@ -235,16 +235,6 @@ export interface Look {
 }
 
 const stateCondition = /data-(when|mark-[a-z0-9-]+)\s*=\s*["']?state:/;
-
-/** All cells of a screen share the same list of start conditions. */
-const openings = new WeakMap<ScreenDef, string[]>();
-function opensOf(screen: ScreenDef) {
-  const known = openings.get(screen);
-  if (known) return known;
-  const all = [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))];
-  openings.set(screen, all);
-  return all;
-}
 
 /** By design, then by screen: every component is searched, and a Matrix asks for each cell. */
 const asked = new WeakMap<Design, Map<string, boolean>>();
@@ -285,7 +275,6 @@ export function drawingOf(design: Design, look: Look): Drawing {
       pin,
       ...inspecting,
       ...(conditions ? { conditions } : {}),
-      opens: opensOf(screen),
     },
   };
 }

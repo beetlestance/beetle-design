@@ -1,4 +1,4 @@
-/* Draws one screen into the frame's document: token variables per skin, <bd-use> expanded
+/* Draws one screen into the frame's document: token variables per skin, each <ui-name> expanded
    (expand.ts), the components' own styles (scoped.ts), content keys bound from the fixture, the
    state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
@@ -12,6 +12,7 @@ import {
   PROP_PREFIX,
   VARS_ATTR,
 } from '@beetle-design/contracts/attributes';
+import { TEXT_ATTR } from '@beetle-design/contracts/attributes';
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
@@ -213,9 +214,9 @@ function bindNamed(b: Binding, { el, at, rows }: Bind, a: Written) {
 
 function bindAttribute(b: Binding, to: Bind, a: Written) {
   const { el, at } = to;
-  if (a.name === 'data-k') {
+  if (a.name === TEXT_ATTR) {
     if (el.hasAttribute('data-each'))
-      throw new DesignError(`data-k="${a.value}" in ${b.p.screenPath} would replace the rows of its data-each`);
+      throw new DesignError(`${TEXT_ATTR}="${a.value}" in ${b.p.screenPath} would replace the rows of its data-each`);
     bindText(b, el, a.value, at);
   } else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
   else if (a.name === 'data-when') bindWhen(b, el, a.value);

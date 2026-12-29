@@ -165,7 +165,7 @@ function isShortened(el: Element): boolean {
 }
 
 /** A tooltip, or something to press that opens the whole. */
-const readable = (el: Element) => el.closest('[title]:not([title=""]), a[href], [data-opens]') !== null;
+const readable = (el: Element) => el.closest('[title]:not([title=""]), a[href], [data-press]') !== null;
 
 export function unread(): Found[] {
   return shownElements()

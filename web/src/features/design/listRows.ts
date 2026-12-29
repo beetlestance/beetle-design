@@ -62,11 +62,11 @@ export function listedAt(design: Design, anchor: Anchor, look: ListLook): Listed
   let row = el;
   while (row.parentElement && row.parentElement !== list) row = row.parentElement;
   const key = under(chainOf(list), list.getAttribute('data-each') ?? '');
-  const own = [row, ...row.querySelectorAll('[data-k]')].filter(
+  const own = [row, ...row.querySelectorAll('[data-text]')].filter(
     (node) => node.parentElement?.closest('[data-each]') === list,
   );
   const shown = own.flatMap((node) => {
-    const own = node.getAttribute('data-k');
+    const own = node.getAttribute('data-text');
     return own === null ? [] : [inRow(node, own)];
   });
   const said = (item: unknown) =>

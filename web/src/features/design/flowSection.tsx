@@ -2,6 +2,7 @@
    steps, done and now, and the way through the flows. Choosing one starts Play on it. */
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { walk } from '@beetle-design/contracts/interactions';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
 import { filtered, type Choice, type TreeScreen } from '../../components/screenRows.js';
@@ -107,11 +108,10 @@ function stepsOf(flows: Flow[], running: Running | undefined, onPick: (id: strin
 function chosenFlows(design: Design, flows: Flow[], { screens, choice }: Pick<Listing, 'screens' | 'choice'>) {
   if (choice === 'all') return flows;
   const listed = new Set(filtered(screens, choice).flatMap(({ id, states }) => states.map((s) => `${id}.${s.key}`)));
-  const holds = (written: string) => {
-    const place = placeOf(design, written);
-    return place !== undefined && listed.has(`${place.screen.id}.${place.state.id}`);
-  };
-  return flows.filter((f) => [f.start, ...(f.steps ?? [])].some(holds));
+  return flows.filter((f) => {
+    const view = viewing(design, f.actor ?? null);
+    return walk(view.model, f, view.actor).places.some((p) => listed.has(`${p.screen}.${p.state}`));
+  });
 }
 
 interface Listing {
@@ -164,9 +164,17 @@ export function useFlowPick({ design, project }: ReadyWorkspace, play: Play | un
   return (id: string) => {
     if (play) return play.pick(id);
     const flow = design.flows.find((f) => f.id === id);
-    const place = flow && viewing(design, params.get('as')).leadsTo(flow.start);
+    const as = flow?.actor ?? params.get('as') ?? undefined;
+    const place = flow && viewing(design, as ?? null).leadsTo(flow.start);
     if (!place) return;
-    const at = { state: place.state.id, run: '1', flow: id, list: 'flows', panel: params.get('panel') ?? undefined };
+    const at = {
+      state: place.state.id,
+      run: '1',
+      flow: id,
+      as,
+      list: 'flows',
+      panel: params.get('panel') ?? undefined,
+    };
     const start = { screen: place.screen.id, state: place.state.id };
     const state = { played: 0, start, begun: Date.now() };
     void navigate(screenPath(project, place.screen.id) + carried(params, at), { state });

@@ -1,5 +1,6 @@
 /* A version's markup by element, for naming what a comment is pinned to or a change touched. Parsed
    on demand in the browser and never put on the page. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import type { Anchor } from '../../../frame/protocol.js';
 import { flatPath } from '@beetle-design/contracts/folders';
 import { drawnAt } from './drawn.js';
@@ -31,7 +32,7 @@ function rootOf(design: Design, file: string): ParentNode | undefined {
 export function elementIn(design: Design, anchor: Anchor): Element | null {
   const written = writtenIn(design, anchor);
   const screen = /^screens\/(.+)\.html$/.exec(anchor.file)?.[1];
-  if (screen === undefined || (written && written.localName !== 'bd-use')) return written;
+  if (screen === undefined || (written && usedBy(written.localName) === undefined)) return written;
   return drawnAt(design, anchor, screen)[0]?.el ?? written;
 }
 

@@ -1,6 +1,6 @@
-/* Where a press goes: `data-go="screen"`, `data-go="screen.state"` or `data-go="back"`, and the
-   `start` of a flow in flows.json. */
+/* How a place is written: `screen` or `screen.state`, in interactions.json and flows.json. */
 
+/** The target that goes to where you came from; no state may be called it. */
 export const BACK = 'back';
 
 const target = /^([a-z0-9][a-z0-9-]{0,39})(?:\.([a-z0-9][a-z0-9-]{0,39}))?$/;
@@ -13,3 +13,6 @@ export function targetOf(written: string): { screen: string; state: string | und
 
 /** A name a motion of styles/motion.css may be used by. */
 export const isMotionName = (name: string) => /^-?[A-Za-z_][\w-]{0,63}$/.test(name);
+
+/** What a control may say was pressed (`press`, `data-press`). */
+export const isPressName = (name: string) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(name);

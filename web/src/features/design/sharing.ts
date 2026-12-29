@@ -14,7 +14,7 @@ const equal = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.
 
 type Drawn = Omit<LoadPayload, 'key'>;
 const PLAIN = ['skin', 'css', 'screen', 'screenPath', 'state', 'run', 'pin', 'inspect', 'still'] as const;
-const DEEP = ['tokens', 'schema', 'components', 'fixture', 'opens', 'conditions'] as const;
+const DEEP = ['tokens', 'schema', 'components', 'fixture', 'conditions'] as const;
 
 /** Whether two loads draw the same page, apart from the element open, which Run mode changes. */
 export const sameDrawing = (a: Drawn, b: Drawn) =>

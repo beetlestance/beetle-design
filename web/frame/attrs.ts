@@ -11,7 +11,7 @@ export const attributesOf = (el: Element): Written[] =>
   el.getAttributeNames().map((name) => ({ name, value: el.getAttribute(name) ?? '' }));
 
 export const binds = (name: string) =>
-  name === 'data-k' ||
+  name === 'data-text' ||
   name === 'data-v' ||
   name === 'data-when' ||
   name === VARS_ATTR ||

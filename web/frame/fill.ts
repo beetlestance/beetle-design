@@ -9,7 +9,9 @@ import {
   isBooleanAttribute,
   isFedProperty,
   isFillable,
+  PRESS_ATTR,
   PROP_PREFIX,
+  usedBy,
   VARS_ATTR,
   varsOf,
 } from '@beetle-design/contracts/attributes';
@@ -61,29 +63,27 @@ export function feed(el: Element, name: string, { key, chain, rows }: Fed) {
   el.setAttribute(FROM, JSON.stringify({ ...fromOf(el), [name]: [chain.join(' '), rows] }));
 }
 
-/** A link's target and motion may be the use's to say; not given, there is none. */
-const LINKS = ['data-go', 'data-move'];
-
-/** What a use itself says for one of its attributes: the property of the outer use. A `bd-use` in a
-    template hands it on as its own property. */
+/** What a use itself says for one of its attributes: the property of the outer use. A use in a
+    template hands it on as its own property. What was pressed is the use's to say; not given, there
+    is nothing to press. */
 function give(el: Element, attribute: string, value: string) {
   const name = attribute.slice(ATTR_PREFIX.length);
-  if (el.localName !== 'bd-use') return setFilled(el, attribute, value);
-  if (!isFedProperty(name)) throw new DesignError(`${attribute} on a bd-use cannot be filled`);
+  if (usedBy(el.localName) === undefined) return setFilled(el, attribute, value);
+  if (!isFedProperty(name)) throw new DesignError(`${attribute} on <${el.localName}> cannot be filled`);
   if (isFillable(name)) return setFilled(el, attribute, value);
   el.setAttribute(name, value);
 }
 
 /** One attribute that reads a property: from content where the use takes it from there. */
 function takeOne(el: Element, { name, value }: { name: string; value: string }, use: Element, fed?: Fed) {
-  const link = LINKS.includes(name);
+  const press = name === PRESS_ATTR;
   if (fed) {
-    if (link) el.removeAttribute(name);
-    return feed(el, link ? name : name.slice(ATTR_PREFIX.length), fed);
+    if (press) el.removeAttribute(name);
+    return feed(el, press ? name : name.slice(ATTR_PREFIX.length), fed);
   }
   const given = use.getAttribute(value.slice(PROP_PREFIX.length));
-  if (link && given === null) el.removeAttribute(name);
-  else if (link) el.setAttribute(name, given as string);
+  if (press && given === null) el.removeAttribute(name);
+  else if (press) el.setAttribute(name, given as string);
   else if (given !== null) give(el, name, given);
 }
 
@@ -91,7 +91,7 @@ function takeOne(el: Element, { name, value }: { name: string; value: string }, 
     `fed` holds the properties the use takes from content, which stay content keys here. */
 export function fillFromUse(el: Element, use: Element, fed?: ReadonlyMap<string, Fed>) {
   for (const a of attributesOf(el)) {
-    if (!(LINKS.includes(a.name) || a.name.startsWith(ATTR_PREFIX)) || !a.value.startsWith(PROP_PREFIX)) continue;
+    if (!(a.name === PRESS_ATTR || a.name.startsWith(ATTR_PREFIX)) || !a.value.startsWith(PROP_PREFIX)) continue;
     takeOne(el, a, use, fed?.get(a.value.slice(PROP_PREFIX.length)));
   }
 }

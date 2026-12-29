@@ -1,6 +1,7 @@
 /* Directions (D5): a named alternative to a design, held as the files it changed since the version it
    started from. Pure: what a direction's files are, which screens it changed, and how it is merged
    back by whole file. Nothing here merges inside a file. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import { flatOf } from '@beetle-design/contracts/folders';
 import { elementsOf } from './design-html.js';
 import type { DesignProblem } from './design.js';
@@ -49,14 +50,14 @@ export function mergeConflicts(
     .map(({ path }) => path);
 }
 
-/** Each `file name` pair where a `bd-use` names a component the files do not have. */
+/** Each `file name` pair where a use names a component the files do not have. */
 function missingComponents(files: Files): Set<string> {
   const missing = new Set<string>();
   const flat = flatOf(files);
   for (const [path, text] of flat)
     if (path.endsWith('.html'))
       for (const el of elementsOf(text)) {
-        const name = el.tag === 'bd-use' ? (el.attrs.get('name') ?? '') : undefined;
+        const name = usedBy(el.tag);
         if (name !== undefined && !flat.has(`components/${name}.html`)) missing.add(`${path} ${name}`);
       }
   return missing;

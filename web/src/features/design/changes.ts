@@ -2,7 +2,7 @@
    from the two versions' files, and which screen and state show each. */
 import type { DesignChangesResponse } from '@beetle-design/contracts';
 import { flatPath } from '@beetle-design/contracts/folders';
-import { answersTo } from '../../../frame/address.js';
+import { openTarget } from '../../../frame/address.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { elementIn, tagOf } from './elements.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
@@ -95,7 +95,7 @@ export function changeItems(answer: DesignChangesResponse, from: Design, to: Des
   return [...elements, ...tokens, ...files];
 }
 
-const PLACED = /<bd-use[^>]*\sname=["']([^"']+)["']/g;
+const PLACED = /<ui-([a-z0-9-]+)/g;
 
 /** Read once per version and screen: the list asks again for each change it holds, on every drawing. */
 const placed = new WeakMap<Design, Map<string, Set<string>>>();
@@ -148,10 +148,8 @@ export function screenOf(item: ChangeItem, to: Design, current: ScreenDef): Scre
 }
 
 /** Whether an element is, or is inside, what a state opens. */
-function within(el: Element, screenPath: string, open: string): boolean {
-  for (let at: Element | null = el; at; at = at.parentElement) if (answersTo(at, screenPath, open)) return true;
-  return false;
-}
+const within = (el: Element, screenPath: string, open: string): boolean =>
+  openTarget(el.getRootNode() as ParentNode, screenPath, open)?.contains(el) === true;
 
 /** In a screen kept as a folder, the first state that shows the element changed. */
 function firstShowing(item: ChangeItem | undefined, design: Design, { id, states }: ScreenDef) {

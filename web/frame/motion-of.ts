@@ -121,12 +121,12 @@ function changeRow({ style }: Of): Row | undefined {
   return timing && { kind: 'change', properties: [property], timing, frames: () => [] };
 }
 
-/** A press that no rule styles may still open or go somewhere: not seen until it is played. */
+/** A press that no rule styles may still go somewhere: not seen until it is played. */
 function rowsFor(of: Of): Row[] {
   const hover = stateRow(of, 'hover', /:hover/g);
   const pressed = stateRow(of, 'press', /:active/g);
   const unseen: Row = { kind: 'press', properties: [], timing: undefined, frames: () => [] };
-  const press = pressed ?? (of.el.closest('button, a, [data-go], [data-opens]') ? unseen : undefined);
+  const press = pressed ?? (of.el.closest('button, a, [data-press]') ? unseen : undefined);
   const enter = enterRow(of);
   const rows = [hover, press, enter].filter((row) => row !== undefined);
   const still = !hover && !pressed && !enter;

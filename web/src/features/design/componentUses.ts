@@ -2,11 +2,11 @@ import { otherKind } from './otherKind.js';
 /* What a design's own screens use of each component: where, how often, and in which kinds, read from
    the markup as the frame expands it (frame/expand.ts). Worked out once for a version and profile,
    after the page has drawn. */
-import { KIND_ATTR } from '@beetle-design/contracts/attributes';
+import { KIND_ATTR, usedBy } from '@beetle-design/contracts/attributes';
 import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { isProperty } from '../../../frame/expand.js';
-import { parseComponent, parseMarkup } from './markup.js';
+import { givenTo, parseComponent, parseMarkup } from './markup.js';
 import { contentAt } from './folders.js';
 import type { Design } from './model.js';
 
@@ -23,7 +23,7 @@ export interface Context {
   /** What the enclosing use says. */
   props: ReadonlyMap<string, string>;
   /** What the enclosing use gives the slots, and where that is written. */
-  given: Map<string, { slot: Element; from: Context }>;
+  given: Map<string, { nodes: Element[]; from: Context }>;
   depth: number;
   /** The `kind` of the use that placed the component written in, null when it gives none; undefined
       in the screen itself. */
@@ -275,7 +275,7 @@ export function isPiece(design: Design, name: string): boolean {
 }
 
 function place(b: Building, use: Element, at: Context) {
-  const name = use.getAttribute('name') ?? '';
+  const name = usedBy(use.localName) ?? '';
   const placed = (b.placed[at.depth] ?? 0) + 1;
   b.placed[at.depth] = placed;
   const root = templateRoot(b.design, name);
@@ -286,11 +286,7 @@ function place(b: Building, use: Element, at: Context) {
   const id = use.getAttribute('data-id');
   const address = at.address === null || !id ? null : `${at.address}${id}`;
   record(b, name, { use, at, props, chain, address });
-  const given = new Map(
-    [...use.children]
-      .filter((c) => c.localName === 'bd-slot')
-      .map((slot) => [slot.getAttribute('name') ?? '', { slot, from: at }]),
-  );
+  const given = new Map([...givenTo(use)].map(([slot, nodes]) => [slot, { nodes, from: at }]));
   const inside = address === null ? null : `${address}/`;
   const kind = use.getAttribute('kind');
   visit(b, root, { ...at, kind, chain, address: inside, props, given, depth: at.depth + 1 });
@@ -308,13 +304,13 @@ function rowsOf(b: Building, key: string, at: Context): Context {
 /** A slot: what the use gives it, else its own content. */
 function slot(b: Building, el: Element, at: Context) {
   const found = at.given.get(el.getAttribute('name') ?? '');
-  for (const child of (found?.slot ?? el).children) visit(b, child, found?.from ?? at);
+  for (const child of found?.nodes ?? el.children) visit(b, child, found?.from ?? at);
 }
 
 function visit(b: Building, el: Element, at: Context): void {
   if (otherKind(el, at)) return;
-  if (el.localName === 'bd-use') return place(b, el, at);
-  if (el.localName === 'bd-slot') return slot(b, el, at);
+  if (usedBy(el.localName) !== undefined) return place(b, el, at);
+  if (el.localName === 'slot') return slot(b, el, at);
   const key = el.getAttribute('data-each');
   const inside = key === null ? at : rowsOf(b, key, at);
   for (const child of el.children) visit(b, child, inside);

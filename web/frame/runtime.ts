@@ -23,7 +23,7 @@ window.addEventListener('message', (event) => {
   const asked = parsePlayAsked(event.data);
   if (!asked || !shown?.run || asked.key !== shown.key) return;
   if (asked.type === 'bring') return bring(asked.index);
-  const answer: FromFrame = { bd: 1, type: 'presses', key: asked.key, presses: presses(shown) };
+  const answer: FromFrame = { bd: 1, type: 'presses', key: asked.key, presses: presses() };
   window.parent.postMessage(answer, window.location.origin);
 });
 

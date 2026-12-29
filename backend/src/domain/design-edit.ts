@@ -156,7 +156,7 @@ function refuseAddress(files: Map<string, string>, path: string, ids: readonly s
   const found = { file: fileHolding(files, drawn.file, drawn.id), id: drawn.id };
   const users = screensPlacing(new Map(files), drawn.file);
   // A use inside a component is written there, not in the screen.
-  const own = use.includes('/') ? 'the use it is drawn by' : `the bd-use ${use}`;
+  const own = use.includes('/') ? 'the use it is drawn by' : `the use ${use}`;
   throw new Refusal(
     path,
     `does not hold ${address}: it is element ${found.id} of ${found.file}, used on ${users} ${users === 1 ? 'screen' : 'screens'}. Edit it with file ${found.file} and id ${found.id}, which changes every use; to change only this one, edit ${own} or the content it reads`,

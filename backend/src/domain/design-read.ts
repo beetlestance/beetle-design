@@ -2,8 +2,7 @@
    what one version changed against another by element. Pure: files in, answers out. */
 import { flatOf } from '@beetle-design/contracts/folders';
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
-import { textKeyOf } from '@beetle-design/contracts/attributes';
-import { withoutUnpointedIds } from '@beetle-design/contracts/leads';
+import { PRESS_ATTR, TEXT_ATTR, textKeyOf, usedBy } from '@beetle-design/contracts/attributes';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
 import { actorsOf, flowsOf } from './links.js';
 import { motionsOf } from './motions.js';
@@ -12,7 +11,7 @@ import { unheldStyles } from './unheld-styles.js';
 type Summary = DesignOutlineResponse['screens'][number]['elements'][number];
 
 const keyOf = (el: Element) =>
-  el.attrs.get('data-k') ??
+  el.attrs.get(TEXT_ATTR) ??
   el.attrs.get('data-v') ??
   [...el.attrs].find(([name]) => name.startsWith('data-bind-'))?.[1] ??
   [...el.attrs].map(([name, value]) => textKeyOf(name, value)).find((key) => key !== undefined) ??
@@ -24,17 +23,16 @@ function holderOf({ parent }: Element): Element | undefined {
 }
 
 function summary(el: Element): Summary {
+  const use = usedBy(el.tag);
   const fields: [keyof Summary, string | undefined, number][] = [
     ['parent', holderOf(el)?.id, 32],
     ['class', el.attrs.get('class'), 300],
-    ['k', keyOf(el), 200],
+    ['key', keyOf(el), 200],
     ['each', el.attrs.get('data-each'), 200],
-    ['use', el.tag === 'bd-use' ? el.attrs.get('name') : undefined, 40],
-    ['data', el.tag === 'bd-use' ? el.attrs.get('data') : undefined, 200],
-    ['slot', el.tag === 'bd-slot' ? el.attrs.get('name') : undefined, 40],
-    ['opens', el.attrs.get('data-opens'), 300],
-    ['go', el.attrs.get('data-go'), 100],
-    ['move', el.attrs.get('data-move'), 100],
+    ['use', use, 40],
+    ['data', use === undefined ? undefined : el.attrs.get('data'), 200],
+    ['slot', el.attrs.get('slot') ?? (el.tag === 'slot' ? el.attrs.get('name') : undefined), 40],
+    ['press', el.attrs.get(PRESS_ATTR) ?? (use === undefined ? undefined : el.attrs.get('press')), 100],
     ['text', el.text, 60],
   ];
   const out: Summary = { id: el.id ?? '', tag: el.tag };
@@ -199,9 +197,7 @@ export function changes(from: ReadonlyMap<string, string>, to: ReadonlyMap<strin
   const files = { added: [] as string[], removed: [] as string[], changed: [] as string[] };
   const elements: Change[] = [];
   for (const path of paths) {
-    const [a, b] = [from.get(path), to.get(path)].map(
-      (text) => text && (path.endsWith('.html') ? withoutUnpointedIds(text) : text),
-    );
+    const [a, b] = [from.get(path), to.get(path)];
     if (a === b) continue;
     (a === undefined ? files.added : b === undefined ? files.removed : files.changed).push(path);
     if (path.endsWith('.html')) elements.push(...elementChanges(path, a, b));

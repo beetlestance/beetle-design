@@ -231,7 +231,6 @@ export function appliesIn(el: Element, selector: string, pseudo: RegExp): boolea
 
 /** What the design's own style says changes in a state, the last rule winning. */
 function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: HTMLElement): PartRow[] {
-  const opens = el.closest('[data-opens]')?.getAttribute('data-opens');
   const states = STATES.flatMap(({ label, pseudo }): PartRow[] => {
     const declared = new Map<string, string>();
     for (const rule of rules) {
@@ -250,10 +249,10 @@ function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: 
     return [coloured(named, getComputedStyle(probe).color, 'Behaviour', label)];
   });
   const { animationName } = getComputedStyle(el);
-  const goes = el.closest('[data-go]')?.getAttribute('data-go');
+  // The viewer says where it leads (InspectPanel.tsx).
+  const press = el.closest('[data-press]')?.getAttribute('data-press');
   return [
-    ...(goes ? [row('Behaviour', 'Goes to', goes)] : []),
-    ...(opens ? [row('Behaviour', 'Opens', opens)] : []),
+    ...(press ? [row('Behaviour', 'Press', press)] : []),
     ...(animationName === 'none' ? [] : [row('Behaviour', 'Motion', animationName)]),
     ...states,
   ];

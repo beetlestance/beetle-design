@@ -2,7 +2,7 @@
    the two share once. Screen by screen, so that the caller can let other work run between them. */
 import { isContentFor } from '@beetle-design/contracts/folders';
 import type { Files } from './handoff-parts.js';
-import { looksOf, madeOf, newMemo, placedBy, readVersion, stateEntry, type Version } from './screen-differs.js';
+import { madeOf, newMemo, placedBy, readVersion, stateEntry, type Version } from './screen-differs.js';
 
 export interface ScreenJudged {
   screen: string;
@@ -46,8 +46,8 @@ function untouched({ then, now, shared }: Pair, screen: string): boolean {
 
 /** The screen as a reader sees it in each, when it may differ. */
 function looks({ then, now }: Pair, screen: string, had: boolean): ScreenJudged['looks'] {
-  const after = looksOf(now, screen);
-  const before = had ? looksOf(then, screen) : null;
+  const after = madeOf(now, screen);
+  const before = had ? madeOf(then, screen) : null;
   return before === after ? undefined : { before, after };
 }
 
@@ -64,8 +64,7 @@ function isListed(pair: Pair, { before, after, had }: Sides, screen: string, see
   const { then, now } = pair;
   if (before.has(screen) !== after.has(screen)) return true;
   if (!before.has(screen)) return false;
-  // What looks different is made of something else, where both leave out the same from the look.
-  if (seen !== undefined && had.has(screen) && then.leads().rule === now.leads().rule) return true;
+  if (seen !== undefined && had.has(screen)) return true;
   return madeOf(then, screen) !== madeOf(now, screen);
 }
 
@@ -86,7 +85,7 @@ function sharing(then: Version, now: Version): Pair['shared'] {
     changed ??= [...new Set([...sharedOf(then.files).keys(), ...sharedOf(now.files).keys()])].filter(
       (path) => then.files.get(path) !== now.files.get(path),
     );
-    return !changed.some((path) => isContentFor(path, screen)) && then.leads().rule === now.leads().rule;
+    return !changed.some((path) => isContentFor(path, screen));
   };
 }
 
