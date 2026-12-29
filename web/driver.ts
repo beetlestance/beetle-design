@@ -73,8 +73,9 @@ export function stamp(id: string, profile: string) {
 }
 export function content(id: string) {
   const screen = screenFor(id);
-  const c = screenContent(design, screen, profileOf(screen));
-  return { ...c, states: [...c.states], at: [...c.at], alike: [...c.alike], navigation: [...c.navigation] };
+  const { fixture, fields, states, at, alike, navigation } = screenContent(design, screen, profileOf(screen));
+  // Only values cross to the worker, which adds `in` itself (`perState`).
+  return { fixture, fields, states: [...states], at: [...at], alike: [...alike], navigation: [...navigation] };
 }
 export function coverage(id: string, profile: string, known: string | null) {
   return { stamp: known ?? stamp(id, profile), reasons: reasonsFor(id, profile) };
