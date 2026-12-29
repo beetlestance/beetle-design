@@ -26,9 +26,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A token may point at another, `{radius.pill}`, and follows it in each skin. Inspect and Styles in use name the
   token a style writes.
 - Reviews stored in the first format are no longer upgraded as they are read.
-- Checks finds a press no interaction answers, an interaction nothing uses, a state nothing leads to and a flow that
-  cannot be walked, each with its file and line. Such a state and flow say "no way there" in the panel, and Changes
-  lists the flows whose path differs.
+- Checks finds a press no interaction answers, an interaction nothing uses and a flow that cannot be walked, each
+  with its file and line. Such a flow says "no way there" in the panel, and Changes lists the flows whose path
+  differs. `beetle-design design ways` also lists, for information, the states no press leads to.
 
 ## 0.96.0
 

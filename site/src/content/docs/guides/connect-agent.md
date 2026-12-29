@@ -206,8 +206,8 @@ lists what else is drawn for them as it is; a place that is neither that, their 
 says "Not drawn for Viewer" above the page. The first actor is chosen to begin with, and `as=viewer` in the address
 chooses another, also in a flow's address. Changing `flows.json` asks for no approval again.
 
-**Checks** lists what cannot be walked: a press nothing answers, an interaction no control uses, a state nothing leads
-to, and a flow that stops or ends elsewhere.
+**Checks** lists what cannot be walked: a press nothing answers, an interaction no control uses, and a flow that stops
+or ends elsewhere.
 
 ## Content that can be broken
 

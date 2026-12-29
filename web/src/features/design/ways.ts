@@ -21,18 +21,8 @@ export function useDesignWays(project: string, { versionId, direction }: Design)
   });
 }
 
-/** The states nothing leads to, as `screen/state`, and the flows that cannot be walked. */
-export function useNoWay(project: string, design: Design) {
+/** The flows that cannot be walked. */
+export function useBrokenFlows(project: string, design: Design) {
   const { data } = useDesignWays(project, design);
-  return useMemo(
-    () => ({
-      states: new Set(
-        data?.findings
-          .filter((f) => f.kind === 'unreached')
-          .flatMap((f) => (f.states ?? []).map((state) => `${f.screen}/${state}`)),
-      ),
-      flows: new Set(data?.flows.filter((f) => f.broken).map((f) => f.id)),
-    }),
-    [data],
-  );
+  return useMemo(() => new Set(data?.flows.filter((f) => f.broken).map((f) => f.id)), [data]);
 }

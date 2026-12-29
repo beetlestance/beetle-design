@@ -403,8 +403,13 @@ refuses a save or holds back an approval.
 | --- | --- |
 | `unanswered` | A press that a state draws and no rule answers; `null` counts as an answer. One finding for a place in a file on a screen, with the states |
 | `unused` | A rule without `by` that holds in no state drawing its press |
-| `unreached` | A state that no used rule leads to from another state (`target` or `or`), and that is not the entry screen's first, a flow's or an actor's `start`, or an actor's `instead`. `back` never counts |
 | `flow` | A flow with a step no rule answers or no control of the state makes (none is needed where the rule says `by`), with an outcome the rule lacks, or that arrives elsewhere than `ends`. It is walked as its actor |
+
+The answer's `unreached` is information, not a finding, and Checks and the panels say nothing of it: the
+states that no used rule leads to from another state (`target` or `or`) and that are not the entry screen's
+first, a flow's or an actor's `start`, or an actor's `instead`; `back` never counts. Most are conditions,
+such as loading, an error or an empty list, that no press is meant to bring on. `beetle-design design ways`
+prints it.
 
 A state's controls are read as the frame draws it, without drawing it: its page with the components
 placed, for each content set it is designed for, without what `data-when` or `hidden` keeps out, rows

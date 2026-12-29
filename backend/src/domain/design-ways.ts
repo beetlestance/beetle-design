@@ -1,6 +1,8 @@
 /* Whether the product can be walked (docs/system/designs.md#ways): a press no interaction answers,
-   an interaction nothing uses, a state nothing leads to, and a flow with a step nobody can make or
-   that ends elsewhere. Findings, never refusals. Read once from a version's files. Pure. */
+   an interaction nothing uses, and a flow with a step nobody can make or that ends elsewhere are
+   findings, never refusals. The states no press leads to are told as information: most are
+   conditions, such as loading, that nothing is meant to bring on. Read once from a version's files.
+   Pure. */
 import type { DesignWaysResponse } from '@beetle-design/contracts';
 import { BACK } from '@beetle-design/contracts/links';
 import { contentOf, flatOf, folderStates, pageOf, writtenAt } from '@beetle-design/contracts/folders';
@@ -28,6 +30,7 @@ import { actorsOf, FLOWS_FILE, flowsOf } from './links.js';
 
 export type Ways = Omit<DesignWaysResponse, 'version'>;
 export type WayFinding = Ways['findings'][number];
+type Unreached = Ways['unreached'][number];
 
 /** As many as are listed. */
 const MOST = 500;
@@ -184,7 +187,7 @@ function rulesFound(read: Read) {
 }
 
 /** States that no interaction leads to and that nothing starts at or is taken to. */
-function unreached(read: Read, led: Set<string>, ways: { flows: Flow[]; actors: Actor[] }): WayFinding[] {
+function unreached(read: Read, led: Set<string>, ways: { flows: Flow[]; actors: Actor[] }): Unreached[] {
   const entry = (JSON.parse(read.files.get('design.json') ?? '{}') as { entry?: string }).entry;
   const named = [
     entry,
@@ -201,14 +204,7 @@ function unreached(read: Read, led: Set<string>, ways: { flows: Flow[]; actors: 
       const path = `screens/${screen}/states.json`;
       const text = read.files.get(path) ?? '';
       const at = text.indexOf(`"${state}"`);
-      return {
-        kind: 'unreached' as const,
-        path,
-        ...(at >= 0 && { line: text.slice(0, at).split('\n').length }),
-        message: `Nothing leads to the state "${said(state)}"`,
-        screen,
-        states: [state],
-      };
+      return { path, ...(at >= 0 && { line: text.slice(0, at).split('\n').length }), screen, state };
     });
 }
 
@@ -281,6 +277,12 @@ export function* waySteps(files: Files): Generator<void, Ways> {
   const ways = { flows: flowsOf(flat) as Flow[], actors: actorsOf(flat) as Actor[] };
   const { unused, led } = rulesFound(read);
   const flows = flowsFound(read, ways);
-  const findings = [...flows.findings, ...unanswered(read), ...unreached(read, led, ways), ...unused];
-  return { findings: findings.slice(0, MOST), dropped: Math.max(0, findings.length - MOST), flows: flows.paths };
+  const findings = [...flows.findings, ...unanswered(read), ...unused];
+  const untouched = unreached(read, led, ways);
+  return {
+    findings: findings.slice(0, MOST),
+    unreached: untouched.slice(0, MOST),
+    dropped: Math.max(0, findings.length - MOST) + Math.max(0, untouched.length - MOST),
+    flows: flows.paths,
+  };
 }

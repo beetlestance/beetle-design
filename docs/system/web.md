@@ -1574,8 +1574,7 @@ its steps, named by their places, done or now; its row says how far it has come 
 "done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
 `j`/`k`, go from flow to flow. The search finds a flow by name; the filter leaves
 the flows that start at or go through a state it lists, and previous and next go through those.
-A flow that cannot be walked to its end says **no way there** on its row, and so does a state that
-nothing leads to, among the screens ([ways](designs.md#ways)). Checks lists them as warnings under
+A flow that cannot be walked to its end says **no way there** on its row ([ways](designs.md#ways)). Checks lists them as warnings under
 **Flows** and **Interactions**, each with its file and line; what is written for the whole design
 stands in a row of its own, **Interactions**.
 

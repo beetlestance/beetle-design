@@ -7,12 +7,13 @@ export const designWaysResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-ways-response.schema.json",
   "title": "DesignWaysResponse",
-  "description": "Whether a version's product can be walked: what cannot, with the file and line, and where each flow goes.",
+  "description": "Whether a version's product can be walked: what cannot, with the file and line, where each flow goes and, for information, the states no press leads to.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "version",
     "findings",
+    "unreached",
     "dropped",
     "flows"
   ],
@@ -38,10 +39,9 @@ export const designWaysResponseSchema = {
             "enum": [
               "unanswered",
               "unused",
-              "unreached",
               "flow"
             ],
-            "description": "A press no interaction answers, an interaction nothing uses, a state nothing leads to, or a flow that cannot be walked."
+            "description": "A press no interaction answers, an interaction nothing uses, or a flow that cannot be walked."
           },
           "path": {
             "type": "string",
@@ -76,10 +76,43 @@ export const designWaysResponseSchema = {
         }
       }
     },
+    "unreached": {
+      "type": "array",
+      "maxItems": 500,
+      "description": "Information, not faults: the states no press leads to and no flow or actor starts at. Loading, error and empty states are usually among them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "screen",
+          "state"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "screen": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
     "dropped": {
       "type": "integer",
       "minimum": 0,
-      "description": "Findings beyond the 500 listed."
+      "description": "Findings and unreached states beyond the 500 listed of each."
     },
     "flows": {
       "type": "array",

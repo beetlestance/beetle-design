@@ -41,6 +41,6 @@ the screen’s, then the design’s; \`null\` switches off an inherited one. Exa
   to the person: it opens Play there on what was last saved (without \`version\`, the newest named version). They
   sign in, and must see the project.
 - A screen, state or motion that is not there is refused with file and line. Checks reports what cannot be walked: a
-  press no interaction answers, an interaction no control uses, a state nothing leads to, and a flow that stops or
-  ends elsewhere. Fix these before asking for review.
+  press no interaction answers, an interaction no control uses, and a flow that stops or ends elsewhere. Fix these
+  before asking for review. A state no press leads to, such as loading or an error, is normal.
 `;

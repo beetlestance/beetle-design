@@ -144,7 +144,7 @@ export const commands: readonly Command[] = [
     args: ['version'],
     defaults: version,
     query: ['direction'],
-    about: 'Whether a version’s presses, interactions, states and flows hold together',
+    about: 'What cannot be walked in a version; under unreached, for information, the states no press leads to',
   },
   {
     words: 'design edit',
