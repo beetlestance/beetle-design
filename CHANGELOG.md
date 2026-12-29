@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.93.1
+
+- "Changed since. Approve again." is no longer drawn over the next line of the comments panel when its comments are long
+  enough to scroll.
+
 ## 0.93.0
 
 - **Fixes the renderer in 0.92.0**, which drew no page at all: checks, comparisons, approvals that carry and pictures
