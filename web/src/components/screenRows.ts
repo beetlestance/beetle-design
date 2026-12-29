@@ -77,6 +77,10 @@ export interface TreeState {
   unread?: boolean | undefined;
   /** For a part's row: the states only it changed. */
   states?: number | undefined;
+  /** The fold of its screen it stands in: "Inside", "Exits". */
+  group?: string | undefined;
+  /** What the row stands for, where another row stands for it too: counted and approved once. */
+  as?: string | undefined;
   onPick: () => void;
 }
 
@@ -97,6 +101,8 @@ export interface TreeScreen {
   noted?: boolean | undefined;
   /** What the screen is listed under by itself, where none of its states is. */
   own?: readonly Reason[] | undefined;
+  /** With no rows it is not one to count: it only holds rows. */
+  bare?: boolean | undefined;
   onPick: () => void;
   states: TreeState[];
 }
@@ -161,12 +167,15 @@ export function searched(screens: TreeScreen[], query: string): TreeScreen[] {
   });
 }
 
-/** How many rows a choice counts: states, or a screen listed by itself. */
+/** How many rows a choice counts: states, or a screen listed by itself; rows that stand for one
+    thing are one. */
 export function countOf(screens: TreeScreen[], choice: Choice): number {
+  const seen = new Set<string>();
+  const fresh = ({ as }: TreeState) => as === undefined || (!seen.has(as) && seen.add(as).size > 0);
   return filtered(screens, choice).reduce((n, screen) => {
-    if (screen.states.length === 0) return n + 1;
+    if (screen.states.length === 0) return n + (screen.bare ? 0 : 1);
     const counted = choice === 'all' ? screen.states : screen.states.filter((s) => holds(s, choice));
-    return n + counted.length;
+    return n + counted.filter(fresh).length;
   }, 0);
 }
 
@@ -229,7 +238,9 @@ const waits = ({ mark, facts, blocked }: TreeState) => mark !== 'approved' && !b
 /** The next listed row after the one on view that waits for an approval, going round from the end. */
 export function nextWaiting<Row extends TreeState>(rows: Row[], listed: Row[]): Row | undefined {
   const here = rows.findIndex((r) => r.current);
-  const found = new Map(listed.filter((r) => waits(r) && !r.current).map((r) => [r.key, r]));
+  // The other row of what is on view waits for the same approval.
+  const same = (r: Row) => r.as !== undefined && r.as === rows[here]?.as;
+  const found = new Map(listed.filter((r) => waits(r) && !r.current && !same(r)).map((r) => [r.key, r]));
   const round = [...rows.slice(here + 1), ...rows.slice(0, here + 1)];
   return round.flatMap((r) => found.get(r.key) ?? []).at(0);
 }

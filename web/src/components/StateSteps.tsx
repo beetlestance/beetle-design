@@ -15,7 +15,7 @@ export interface Steps {
   next?: string | undefined;
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
-  noun?: 'state' | 'component' | 'page' | 'place' | 'flow' | undefined;
+  noun?: 'state' | 'component' | 'page' | 'place' | 'flow' | 'interaction' | undefined;
   /** The arrows alone: there is nothing on view to count from. */
   bare?: boolean | undefined;
   /** `j` and `k` do something else here, so the labels do not name them. */

@@ -1,16 +1,19 @@
 /* Play: a press in the frame is resolved to a place, and the address follows it, so the browser's own Back
    works too; the entry's own state counts how far this play has come and where it started. On that
-   stand the bar's Back, Restart, flows and View as, the last move and its replay, and full screen. */
+   stand the bar's Back, Restart, flows and View as, the picked interaction, the last move and its replay,
+   and full screen. */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { resolve } from '@beetle-design/contracts/interactions';
+import { insteadOf, interactionAt, resolve } from '@beetle-design/contracts/interactions';
 import { isMotionName } from '@beetle-design/contracts/links';
 import { viewing } from './actors.js';
 import { sameSpot, type Move, type Spot } from './moves.js';
 import { placeOf, type Place } from './places-named.js';
 import { placeAt } from './moves.js';
 import { usePlayGuide } from './usePlayGuide.js';
-import type { Design, Flow } from './model.js';
+import { useInteractionPlay, type InteractionPlay } from './useInteractionPlay.js';
+import type { Item } from './interactionItems.js';
+import { titleOf, type Design, type Flow } from './model.js';
 
 export { defaultState, placeOf, type Place } from './places-named.js';
 
@@ -68,20 +71,23 @@ const moveOf = (from: Spot, to: Spot | undefined, motion: string | undefined): M
 const restartsAt = (start: Place | undefined, here: Spot, counted: boolean) =>
   start && (counted || !sameSpot(spotOf(start), here)) ? start : undefined;
 
-/** How long a step nobody presses takes to happen. */
+/** How long a step nobody presses takes to happen, and an arrival picked from the list to start:
+    time for the page it leaves to be drawn. */
 const ITSELF_MS = 1500;
+const ARRIVES_MS = 700;
 
-/** A flow's next step that happens by itself, or as the person types, is made for them. */
-function useByItself(press: string | undefined, at: Spot, go: (press: string) => void) {
+/** A press made for the person: a flow's next step that happens by itself or as they type, or the
+    arrival picked from the list. */
+function useByItself(press: string | undefined, at: Spot, go: (press: string) => void, after = ITSELF_MS) {
   const latest = useRef(go);
   useEffect(() => {
     latest.current = go;
   });
   useEffect(() => {
     if (press === undefined) return;
-    const timer = setTimeout(() => latest.current(press), ITSELF_MS);
+    const timer = setTimeout(() => latest.current(press), after);
     return () => clearTimeout(timer);
-  }, [press, at.screen, at.state]);
+  }, [press, at.screen, at.state, after]);
 }
 
 interface Going {
@@ -90,6 +96,7 @@ interface Going {
   came: Came;
   guide: ReturnType<typeof usePlayGuide>;
   hold: (move: Move | undefined) => void;
+  picks: InteractionPlay;
   next: { current: string | undefined };
   push: (place: Place, start: Spot) => void;
   back: () => void;
@@ -105,11 +112,13 @@ function pressedFrom({ playing: { here }, view, came, guide }: Going, press: str
 
 /** A control was pressed: play goes where the interactions say it leads. */
 const goWith = (going: Going) => (press: string) => {
-  const { playing, came, guide, hold, next, push, back } = going;
+  const { playing, view, came, guide, hold, next, picks, push, back } = going;
   const found = pressedFrom(going, press);
   const place = found && placeAt(playing.design, found.to);
   if (!found || !place) return void guide.nowhere();
   const motion = found.move ?? playing.design.file.move;
+  const made = interactionAt(view.model, playing.here, press);
+  if (made !== undefined) picks.made(made);
   next.current = motion;
   hold(moveOf(playing.here, found.to, motion));
   if (found.back) back();
@@ -120,6 +129,58 @@ const goWith = (going: Going) => (press: string) => {
 function startOf(design: Design, flow: Flow | undefined, view: Going['view'], start: Spot | undefined) {
   if (flow) return view.leadsTo(flow.start);
   return start && placeOf(design, `${start.screen}.${start.state}`);
+}
+
+interface Moving {
+  playing: Playing;
+  view: Going['view'];
+  came: Came;
+  hold: Going['hold'];
+  picks: InteractionPlay;
+  push: Going['push'];
+}
+
+/** Where picking in the list takes the play: to where an interaction starts, or to a screen. */
+function listPicks({ playing, view, came, hold, picks, push }: Moving, navigate: ReturnType<typeof useNavigate>) {
+  const { design, here, path } = playing;
+  return {
+    /** The control is pointed at, not pressed; an arrival, and what nobody presses, is played. */
+    pickRow: ({ name, screen, start, press, by }: Item, side: 'out' | 'in') => {
+      const spot = insteadOf(view.model, view.actor, { screen, state: start });
+      const place = placeAt(design, spot);
+      if (!place) return;
+      hold(undefined);
+      const auto = side === 'in' || by !== undefined;
+      picks.aimAt({ name, side, press, auto, at: `${spot.screen}.${spot.state}` });
+      // The same entry: Back goes to what was there before the pick.
+      if (!sameSpot(here, spot)) void navigate(path(place), { replace: true, state: came });
+    },
+    pickScreen: (id: string) => {
+      const place = placeOf(design, id);
+      if (!place) return;
+      hold(undefined);
+      picks.drop();
+      push(place, came.start ?? here);
+    },
+  };
+}
+
+/** The picked interaction, and its aim where the place on view is where it starts. */
+function usePicks({ run, here }: Playing) {
+  const picks = useInteractionPlay(run);
+  return { picks, aim: picks.aim?.at === `${here.screen}.${here.state}` ? picks.aim : undefined };
+}
+
+interface MadeFor {
+  itself: string | undefined;
+  aim: InteractionPlay['aim'];
+  go: (press: string) => void;
+}
+
+/** The presses nobody makes: a flow's step that happens by itself, and a picked arrival. */
+function useMadeFor({ run, here }: Playing, { itself, aim, go }: MadeFor) {
+  useByItself(run ? itself : undefined, here, go);
+  useByItself(run && aim?.auto ? aim.press : undefined, here, go, ARRIVES_MS);
 }
 
 /** Where play goes: by a press, back, to its start, into a flow and as another actor. */
@@ -135,25 +196,33 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const view = viewing(design, params.get('as') ?? flow?.actor ?? null);
   const push = (place: Place, start: Spot) =>
     void navigate(path(place), { state: { played: played + 1, from: here, start, begun: came.begun } });
-  const guide = usePlayGuide(playing, { flow, view, came });
+  const { picks, aim } = usePicks(playing);
+  const guide = usePlayGuide(playing, { flow, view, came, aim });
   const restartTo = restartsAt(startOf(design, flow, view, came.start), here, guide.advanced);
   /** The play starts again at a place, so a flow's steps are counted afresh. */
   const afresh = (place: Place, named?: { flow: string; as?: string }) => {
     hold(undefined);
+    picks.drop();
     const state = { played: played + 1, from: here, start: spotOf(place), begun: Date.now() };
     void navigate(path(place, named), { state });
   };
-  const go = goWith({ playing, view, came, guide, hold, next, push, back: () => void navigate(-1) });
-  useByItself(playing.run ? guide.itself : undefined, here, go);
+  const back = () => void navigate(-1);
+  const go = goWith({ playing, view, came, guide, hold, next, picks, push, back });
+  useMadeFor(playing, { itself: guide.itself, aim, go });
   return {
     guide,
     flows,
     flow,
     actors: view.actors,
     actor: view.actor,
+    model: view.model,
     notDrawn: playing.run ? view.notDrawn(here, flow) : undefined,
     canBack: played > 0,
     canRestart: restartTo !== undefined,
+    picked: picks.picked,
+    tried: picks.tried,
+    turn: picks.turn,
+    ...listPicks({ playing, view, came, hold, picks, push }, navigate),
     go,
     /** What the next page arrives with, once. */
     takeMove: () => {
@@ -164,7 +233,7 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
     back: () => {
       if (played === 0) return;
       hold(undefined);
-      void navigate(-1);
+      back();
     },
     restart: () => restartTo && afresh(restartTo),
     /** A flow is played as its actor. */
@@ -180,9 +249,17 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
       const place = found && placeOf(design, found.start);
       if (!place) return;
       hold(undefined);
+      picks.drop();
       void navigate(path(place, { as: id }), { state: { played: 0, start: spotOf(place), begun: Date.now() } });
     },
   };
+}
+
+/** The screens a press just left and reached, while the second is on view and no flow is played. */
+function leftBy({ flow, picked, canBack }: ReturnType<typeof useTravel>, last: Move | undefined) {
+  if (flow || !canBack || picked?.side !== 'out' || picked.name.endsWith('.back')) return undefined;
+  if (!last || last.from.screen === last.to.screen) return undefined;
+  return { from: titleOf(last.from.screen), to: titleOf(last.to.screen) };
 }
 
 /** A move shown again: asked for here, then drawn by the frame that has the page it went to. */
@@ -215,7 +292,9 @@ export function usePlay(playing: Playing) {
     ...replay,
     running: playing.run,
     design: playing.design,
+    here: playing.here.screen,
     last,
+    left: playing.run ? leftBy(travel, last) : undefined,
     full: full && playing.run,
     setFull,
   };

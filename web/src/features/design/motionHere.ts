@@ -14,12 +14,12 @@ function askedOf(design: Design, screen: string, { chosen, page }: Inspecting): 
 
 export function useMotionHere(
   design: Design,
-  at: { screen: string; state: string; run: boolean },
+  at: { screen: string; state: string; run: boolean; turn: number },
   inspect: Inspecting,
 ) {
   const mode = at.run ? 'play' : inspect.on ? 'inspect' : undefined;
   const of = mode === 'inspect' ? askedOf(design, at.screen, inspect) : undefined;
-  const motion = useMotion(mode, placeSaid(design, at), of);
+  const motion = useMotion(mode, placeSaid(design, at), of, at.turn);
   // Play's `y` is the panel's Replay, shown or not.
   useReviewKeys(mode === 'play' ? { y: motion.replay } : {});
   return motion;

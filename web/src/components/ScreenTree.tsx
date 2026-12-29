@@ -73,6 +73,50 @@ export function StateRow({ state }: { state: TreeState }) {
   );
 }
 
+/** Rows of one fold of a screen together, in the order they come. */
+function foldsOf(states: TreeState[]) {
+  const out: { group: string | undefined; states: TreeState[] }[] = [];
+  for (const state of states) {
+    const last = out.at(-1);
+    if (last && last.group === state.group) last.states.push(state);
+    else out.push({ group: state.group, states: [state] });
+  }
+  return out;
+}
+
+/** A screen's rows, and where they are of kinds, each kind as a fold. */
+function States({ states }: { states: TreeState[] }) {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (group: string) =>
+    setFolded((was) => new Set(was.has(group) ? [...was].filter((x) => x !== group) : [...was, group]));
+  const rows = (list: TreeState[]) => list.map((s) => <StateRow key={s.key} state={s} />);
+  return (
+    <ul>
+      {foldsOf(states).map(({ group, states: inside }) => {
+        if (group === undefined) return rows(inside);
+        const open = !folded.has(group);
+        return (
+          <li key={`kind ${group}`} className="st-kind">
+            <button
+              type="button"
+              className="st-row st-kindhead"
+              aria-expanded={open}
+              aria-current={!open && inside.some((s) => s.current)}
+              onClick={() => toggle(group)}
+            >
+              <span className="st-chev">
+                <Icon name="next" />
+              </span>
+              <span className="dz-stname">{group}</span>
+            </button>
+            {open && <ul>{rows(inside)}</ul>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** What a screen's row says after its name: its states say it once they show. */
 function ScreenSaid({ screen: { open, noted, note, mark, count } }: { screen: TreeScreen }) {
   return (
@@ -117,13 +161,7 @@ function Screen({ screen, onPress }: { screen: Row; onPress: () => void }) {
         )}
         <ScreenSaid screen={screen} />
       </button>
-      {screen.open && screen.states.length > 0 && (
-        <ul>
-          {screen.states.map((s) => (
-            <StateRow key={s.key} state={s} />
-          ))}
-        </ul>
-      )}
+      {screen.open && screen.states.length > 0 && <States states={screen.states} />}
     </li>
   );
 }

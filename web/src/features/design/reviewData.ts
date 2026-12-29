@@ -82,6 +82,8 @@ export interface Decide {
 export interface ApproveParts {
   components: string[];
   pages: string[];
+  /** Play's, by name. */
+  interactions?: string[];
   /** Null removes their approvals. */
   version: string | null;
   /** Approve them by themselves, settling no state. */
@@ -92,19 +94,31 @@ export interface ApproveParts {
   then?: (() => void) | undefined;
 }
 
-async function writeParts(project: string, { components, pages, version, alone, states }: ApproveParts) {
+async function writeParts(project: string, asked: ApproveParts) {
+  const { components, pages, interactions = [], version, alone, states } = asked;
   const path = `${pathOf(project)}/approvals`;
   if (version !== null)
     return void (await write(
       path,
-      await json('PUT', { version, components, pages, ...(alone && { alone }), ...(states?.length && { states }) }),
+      await json('PUT', {
+        version,
+        components,
+        pages,
+        ...(interactions.length > 0 && { interactions }),
+        ...(alone && { alone }),
+        ...(states?.length && { states }),
+      }),
       checkDesignApprovalsResponse,
     ));
-  const query = new URLSearchParams({ components: components.join(','), pages: pages.join(',') });
+  const query = new URLSearchParams({
+    components: components.join(','),
+    pages: pages.join(','),
+    ...(interactions.length > 0 && { interactions: interactions.join(',') }),
+  });
   await deletePath(`${path}?${query}`);
 }
 
-/** Approves components and Stylesheet pages, several in one action, or withdraws that. */
+/** Approves components, Stylesheet pages and interactions, several in one action, or withdraws that. */
 export function useApproveParts(project: string) {
   const client = useQueryClient();
   return useMutation({

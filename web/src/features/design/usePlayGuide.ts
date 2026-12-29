@@ -1,11 +1,13 @@
 /* Playing a flow that has steps: how far it has come, and the rings drawn on the page, round the
    control that leads on when asked for, or briefly round everything that can be pressed after a press
-   that did nothing. Guidance only: nothing is blocked. */
+   that did nothing. With no flow, a ring round the control of the interaction picked from the list.
+   Guidance only: nothing is blocked. */
 import { useEffect, useState } from 'react';
 import { rulesIn, walk } from '@beetle-design/contracts/interactions';
 import type { Press } from '../../../frame/play-protocol.js';
 import type { viewing } from './actors.js';
 import type { Flow } from './model.js';
+import type { Aim } from './useInteractionPlay.js';
 import { sameSpot, type Spot } from './moves.js';
 import { reachedAt, stepOf, targetsTo, type Stepping } from './steps.js';
 import type { Came, Playing } from './usePlay.js';
@@ -26,14 +28,14 @@ interface Asked {
   flow: Flow | undefined;
   view: ReturnType<typeof viewing>;
   came: Came;
+  /** The picked interaction, where the place on view is where it starts. */
+  aim: Aim | undefined;
 }
 
-/** The flow's places as this actor goes through them; undefined with no steps, or one nobody can
-    make. */
-function placesOf({ flow, view }: Pick<Asked, 'flow' | 'view'>) {
-  if (!flow?.steps?.length) return undefined;
-  const { places, stopped } = walk(view.model, flow, view.actor);
-  return stopped ? undefined : places;
+/** The flow's places as this actor goes through them, up to a step nobody can make; undefined with
+    no steps. */
+function walkedBy({ flow, view }: Pick<Asked, 'flow' | 'view'>) {
+  return flow?.steps?.length ? walk(view.model, flow, view.actor) : undefined;
 }
 
 interface Held {
@@ -65,17 +67,34 @@ function useReached({ playing, flow, came }: Asked, places: readonly Spot[] | un
 
 interface Ring {
   at: string;
-  way: 'next' | 'all';
+  way: 'next' | 'all' | 'aim';
   /** Each asking has another. */
   turn: number;
   presses: Press[];
+  /** For 'aim': the press pointed at, and which pick asked for it. */
+  press?: string;
+  aim?: number;
+}
+
+/** The rings that still hold: of the place on view, and 'aim' only while there is one. */
+function holding(ring: Ring | undefined, at: string, { on, aim }: { on: boolean; aim: Aim | undefined }) {
+  if (ring?.at !== at || (!on && !aim)) return undefined;
+  return ring.way === 'aim' && !aim ? undefined : ring;
+}
+
+/** The ring round the picked interaction's control, where it was just asked for. */
+function aimedAt(ring: Ring | undefined, at: string, aim: Aim | undefined): Ring | undefined {
+  if (!aim || aim.auto || ring?.aim === aim.turn) return undefined;
+  return { at, way: 'aim', turn: (ring?.turn ?? 0) + 1, presses: [], press: aim.press, aim: aim.turn };
 }
 
 /** The rings asked for on the place on view; another place has none. */
-function useRing(at: string, on: boolean) {
+function useRing(at: string, on: boolean, aim: Aim | undefined) {
   const [ring, setRing] = useState<Ring>();
-  const current = on && ring?.at === at ? ring : undefined;
-  if (ring && !current) setRing(undefined);
+  const current = holding(ring, at, { on, aim });
+  if (ring && !current && !aim) setRing(undefined);
+  const aimed = aimedAt(ring, at, aim);
+  if (aimed) setRing(aimed);
   const turn = current?.way === 'all' ? current.turn : undefined;
   useEffect(() => {
     if (turn === undefined) return;
@@ -84,7 +103,7 @@ function useRing(at: string, on: boolean) {
   }, [turn]);
   return {
     current,
-    ask: (way: Ring['way']) => setRing((was) => ({ at, way, turn: (was?.turn ?? 0) + 1, presses: [] })),
+    ask: (way: 'next' | 'all') => setRing((was) => ({ ...was, at, way, turn: (was?.turn ?? 0) + 1, presses: [] })),
     heard: (presses: Press[]) => setRing((was) => was && { ...was, presses }),
   };
 }
@@ -96,13 +115,16 @@ const heardBy =
     if (!current) return undefined;
     heard(presses);
     const [first] = picked(presses);
-    return current.way === 'next' && first?.off ? presses.indexOf(first) : undefined;
+    return current.way !== 'all' && first?.off ? presses.indexOf(first) : undefined;
   };
 
-/** What the caption and the bar say of the steps; nothing where none are gone through. */
-function saidOf(places: readonly Spot[] | undefined, reached: number, flow: Flow | undefined) {
-  if (!places) return { steps: undefined, goal: undefined, count: undefined, advanced: false };
-  return { steps: places, goal: flow?.goal, count: { at: reached + 1, of: places.length }, advanced: reached > 0 };
+/** What the caption and the bar say of the steps; nothing where none are gone through, and no count
+    where one cannot be made. */
+function saidOf(walked: ReturnType<typeof walkedBy>, reached: number, flow: Flow | undefined) {
+  const of = flow?.steps?.length ?? 0;
+  if (!walked) return { steps: undefined, goal: undefined, count: undefined, reached: 0, advanced: false };
+  const count = walked.stopped ? undefined : { at: Math.min(reached + 1, of), of, done: reached >= of };
+  return { steps: walked.places, goal: flow?.goal, count, reached, advanced: reached > 0 };
 }
 
 /** The step to make from here, while the play stands on the last place reached; `itself` where
@@ -116,29 +138,38 @@ function stepFrom(stepping: Stepping | undefined) {
   return { wanted, itself: by === undefined ? undefined : wanted.do };
 }
 
+/** Which of what can be pressed to ring. */
+const ringedBy = (ring: Ring | undefined, stepping: Stepping | undefined) => (presses: Press[]) => {
+  if (ring?.way === 'aim') return presses.filter((p) => p.press === ring.press);
+  return ring?.way === 'next' && stepping ? targetsTo(stepping, presses) : presses;
+};
+
+/** The flow's places as they are stood on; none outside Play. */
+function steppingOf({ playing, view, came, flow }: Asked, places: readonly Spot[] | undefined, reached: number) {
+  if (!playing.run || !places) return undefined;
+  const { model, actor } = view;
+  return { model, actor, places, steps: flow?.steps ?? [], reached, here: playing.here, came };
+}
+
 export function usePlayGuide(playing: Playing, asked: Omit<Asked, 'playing'>) {
   const all = { playing, ...asked };
-  const places = placesOf(asked);
-  const reached = useReached(all, places);
+  const { flow } = asked;
   const { here, run } = playing;
-  const on = run && places !== undefined;
-  const ring = useRing(`${here.screen}.${here.state}`, on);
-  const { view, came, flow } = asked;
-  const stepping: Stepping | undefined = on
-    ? { model: view.model, actor: view.actor, places, steps: flow?.steps ?? [], reached, here, came }
-    : undefined;
-  const picked = (presses: Press[]) =>
-    ring.current?.way === 'next' && stepping ? targetsTo(stepping, presses) : presses;
-  const onPresses = heardBy(ring, picked);
+  const aim = run ? asked.aim : undefined;
+  const walked = walkedBy(asked);
+  const reached = useReached(all, walked?.places);
+  const stepping = steppingOf(all, walked?.places, reached);
+  const on = stepping !== undefined;
+  const ring = useRing(`${here.screen}.${here.state}`, on, aim);
+  const picked = ringedBy(ring.current, stepping);
   /** A press did nothing. */
   const nowhere = () => on && ring.ask('all');
-  const frame: FrameGuide | undefined = on
-    ? { ring: ring.current?.turn ?? 0, onNowhere: nowhere, onPresses }
-    : undefined;
+  const frame: FrameGuide | undefined =
+    on || aim ? { ring: ring.current?.turn ?? 0, onNowhere: nowhere, onPresses: heardBy(ring, picked) } : undefined;
   return {
-    ...saidOf(on ? places : undefined, reached, flow),
+    ...saidOf(on ? walked : undefined, reached, flow),
     ...stepFrom(stepping),
-    showMe: () => on && reached < places.length - 1 && ring.ask('next'),
+    showMe: () => stepping && reached < stepping.places.length - 1 && ring.ask('next'),
     frame,
     nowhere,
     rings: ring.current ? picked(ring.current.presses).flatMap((p) => (p.off ? [] : p.rect)) : [],

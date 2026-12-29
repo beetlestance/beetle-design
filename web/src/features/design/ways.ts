@@ -21,8 +21,12 @@ export function useDesignWays(project: string, { versionId, direction }: Design)
   });
 }
 
-/** The flows that cannot be walked. */
+/** The flows that cannot be walked, each with the step it stops at, from 0; one that only ends
+    elsewhere stops after its last. */
 export function useBrokenFlows(project: string, design: Design) {
   const { data } = useDesignWays(project, design);
-  return useMemo(() => new Set(data?.flows.filter((f) => f.broken).map((f) => f.id)), [data]);
+  return useMemo(
+    () => new Map(data?.flows.filter((f) => f.broken).map((f) => [f.id, f.path.length - 1] as const)),
+    [data],
+  );
 }
