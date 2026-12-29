@@ -161,7 +161,8 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   Show labels is turned on or off, is laid out at once as it will be. Each control goes there from where
   it stood, by `translate`, what is new comes in as there is room for it, and an element of its own
   draws the surface growing or shrinking behind them, so nothing is cut or stretched. The strip of
-  the names slides out from under the bar and back, and the right panel and the board make room with it.
+  the names slides out from under the bar and back, and the right panel, the board, a Review's screenshots
+  and the Matrix make room with it, each moving to its new place.
 - Keyboard shortcuts switch at once. With reduced motion nothing moves.
 
 ## Chrome and Installation

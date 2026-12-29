@@ -7,6 +7,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - Comparing two versions counts changed, added and removed words: their elements are listed under **Looks
   different**, where it used to say "No visible difference". Text that is not shown does not count.
+- **Show labels** no longer makes a Review's screenshots or the Matrix jump: they move to their new place
+  as a design's board does.
 
 ## 0.92.0
 
