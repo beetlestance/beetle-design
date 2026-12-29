@@ -56,6 +56,10 @@ export function findingsOf(jobs: CheckJob[], results: Results): Finding[] {
 
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
+/** What is said of a state or one of its pictures. A Structure finding is of the screen's page as it is
+    built, and is listed once for the screen. */
+export const ofState = (findings: Finding[]) => findings.filter((f) => f.check !== 'Structure');
+
 /** "every viewport", or the ones it was seen in. */
 function some(all: readonly { id: string; label: string }[], seen: Set<string>, every: string): string {
   return all.every((x) => seen.has(x.id)) ? every : list.format(all.filter((x) => seen.has(x.id)).map((x) => x.label));
@@ -116,5 +120,5 @@ export function byPage(jobs: CheckJob[], results: Results): ReadonlyMap<string, 
     const page = `${job.skin}/${job.viewport.id}`;
     pages.set(page, [...(pages.get(page) ?? []), job]);
   }
-  return new Map([...pages].map(([page, own]) => [page, findingsOf(own, results).length]));
+  return new Map([...pages].map(([page, own]) => [page, ofState(findingsOf(own, results)).length]));
 }

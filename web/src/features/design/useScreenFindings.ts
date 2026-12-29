@@ -2,8 +2,9 @@
    A state is checked when it is on the stage. */
 import { useMemo } from 'react';
 import { jobOf, recall, resultOf, useResults, type CheckJob } from './checkStore.js';
-import { findingsOf } from './findings.js';
+import { findingsOf, ofState } from './findings.js';
 import type { Design, ScreenDef } from './model.js';
+import { partName } from './partName.js';
 import { useKeptChanges } from './results.js';
 
 interface Look {
@@ -25,9 +26,13 @@ export function useScreenFindings(design: Design, screen: ScreenDef | undefined,
   const states = jobs.map((job) => ({
     id: job.state.id,
     checked: resultOf(results, job)?.reason === null,
-    count: findingsOf([job], results).length,
+    count: ofState(findingsOf([job], results)).length,
   }));
-  return { states, count: states.reduce((sum, s) => sum + s.count, 0) };
+  // Said of the screen's page as it is built, so once however many states have it.
+  const structure = findingsOf(jobs, results)
+    .filter((f) => f.check === 'Structure')
+    .map((f) => ({ ...f, part: f.anchors[0] && partName(design, f.anchors[0], profile) }));
+  return { states, structure, count: states.reduce((sum, s) => sum + s.count, structure.length) };
 }
 
 export type ScreenFound = ReturnType<typeof useScreenFindings>;

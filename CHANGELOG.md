@@ -9,6 +9,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   such a screen could drop out without a word; now every key the screen binds is tried, with its shape taken
   from the content where the schema does not describe it. A value is also drawn in the state it is tried in:
   the state's own data no longer replaces it. Saved results of folder screens are worked out again.
+- A **Structure** warning (too many elements, a picture loaded unseen) is said once for its screen. It no longer
+  adds 1 to the number of every state and picture in Matrix and Review; Review's **Screen** side lists it.
 
 ## 0.91.2
 
