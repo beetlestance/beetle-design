@@ -4,7 +4,7 @@ import type { DesignResults } from '@beetle-design/contracts';
 import { ANSWER_MS, type Unit } from '../../web/renderer.js';
 import { identify } from './inputs.js';
 import { run, measure, checkNames } from './analysis.js';
-import { version, reusePreview, type Target } from './preview.js';
+import { version, drawPreview, reusePreview, type Target } from './preview.js';
 import { count, timed, checkWidth } from './meter.js';
 import type { Session } from './surface.js';
 
@@ -109,6 +109,23 @@ async function complete(wire: Channel, sessions: Session[], group: Group, jobs: 
   await flush();
 }
 
+/** The pictures Matrix shows, after every check: a release that draws differently leaves none that fit. */
+async function pictures(wire: Channel, session: Session, design: Target['design']) {
+  let said = Date.now();
+  const { skins, viewports } = design.file;
+  for (const screen of design.screens)
+    for (const profile of screen.profiles)
+      for (const viewport of viewports)
+        for (const { id: skin } of skins)
+          for (const state of screen.states) {
+            await drawPreview(session, { design, screen, state, profile, skin, viewport });
+            // Nothing else is said meanwhile, and the backend gives up a silent worker.
+            if (Date.now() - said < 20_000) continue;
+            await wire.send({ results: [] });
+            said = Date.now();
+          }
+}
+
 export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise<Session>, job: unknown[]) {
   const design = await version(wire, JSON.stringify([job[3], job[1], null]));
   const session = await open();
@@ -128,5 +145,6 @@ export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise
       }
       if (jobs.length) await complete(wire, sessions, group, jobs);
     }
+  await pictures(wire, session, design);
   await wire.send('done');
 }

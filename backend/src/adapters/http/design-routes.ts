@@ -19,6 +19,8 @@ const authors = (versions: readonly { by: string }[]) =>
     .map((v) => v.by)
     .filter((by) => /^(user:[0-9a-f]{16}|token:[a-z0-9-]{1,40}|service:[a-z0-9-]{1,40})$/.test(by));
 
+const versionId = /^[0-9a-f]{32}$/;
+
 export function designRoutes(
   app: FastifyInstance,
   deps: WorkspaceDeps,
@@ -39,7 +41,9 @@ export function designRoutes(
         if (!result.ok)
           return reply.code(result.failure.status).send(error(result.failure.error, result.failure.message));
         if (result.marks) reply.header('X-Preview-Marks', JSON.stringify(result.marks));
-        return reply.type('image/png').send(result.value);
+        // A version never changes, so neither does its picture: a browser keeps it and asks once.
+        if (versionId.test(version)) reply.header('Cache-Control', 'private, max-age=604800, immutable');
+        return reply.type(result.value.type).send(result.value.picture);
       } catch {
         return reply.code(503).send(error('preview_unavailable', 'Preview unavailable.'));
       }

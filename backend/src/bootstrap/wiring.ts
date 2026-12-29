@@ -142,8 +142,21 @@ function looksOf(
 
 /** Screenshots never compared, such as after a restart or an upgrade, are looked for once
     listening; closing stops that and the renders. */
-function inBackground(server: ReturnType<typeof buildServer>, renders: { close(): void }, looks: Looks) {
-  server.addHook('onReady', async () => void looks.lookAll());
+/** The designs worked on last, whose missing results and pictures are made at a start. */
+const REDRAWN = 5;
+
+/** A release that draws or checks differently leaves nothing saved that fits; what still fits is not made again. */
+async function redraw(projects: Pick<DataStores['projects'], 'list'>, renders: Renders) {
+  const designs = (await projects.list()).filter((p) => p.kind === 'design').slice(0, REDRAWN);
+  for (const { id } of designs) renders.enqueue(id);
+}
+
+type Renders = Pick<ReturnType<typeof renderQueue>, 'enqueue' | 'close'>;
+function inBackground(server: ReturnType<typeof buildServer>, stores: DataStores, renders: Renders, looks: Looks) {
+  server.addHook('onReady', async () => {
+    void looks.lookAll();
+    redraw(stores.projects, renders).catch(() => console.error('Preparing the pictures of designs failed.'));
+  });
   server.addHook('onClose', async () => {
     renders.close();
     await looks.stop();
@@ -231,6 +244,6 @@ export function wire(options: Wiring) {
       jobs,
     },
   });
-  inBackground(server, queue, looks);
+  inBackground(server, stores, queue, looks);
   return server;
 }

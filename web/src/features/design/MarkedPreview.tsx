@@ -8,7 +8,8 @@ import { previewRead } from './backgroundReads.js';
 type Picture = { url: string; marks: DesignPreviewMarks };
 async function read(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal });
-  if (!response.ok || response.headers.get('Content-Type') !== 'image/png') throw new Error('Preview unavailable');
+  if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/'))
+    throw new Error('Preview unavailable');
   const marks = checkDesignPreviewMarks(JSON.parse(response.headers.get('X-Preview-Marks') ?? 'null'));
   if (!marks.ok) throw new Error('Missing preview marks');
   return { blob: await response.blob(), marks: marks.value };

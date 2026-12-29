@@ -8,9 +8,17 @@ import type { Frame } from '../review/useViewPrefs.js';
 /** Far past any distance on a screen: a cell in view comes before every cell out of it. */
 const OUT_OF_VIEW = 1e7;
 
+/** How far past the view a cell is loaded, as a share of its height: it is there before it is scrolled to. */
+const AHEAD = 0.75;
+
 /** The smaller, the sooner: the cells in view first, the middle of the grid before its edges. */
 function orderOf(view: DOMRect, cell: DOMRect, direction: number): number {
-  const seen = cell.bottom > view.top && cell.top < view.bottom && cell.right > view.left && cell.left < view.right;
+  const ahead = view.height * AHEAD;
+  const seen =
+    cell.bottom > view.top - ahead &&
+    cell.top < view.bottom + ahead &&
+    cell.right > view.left &&
+    cell.left < view.right;
   const x = cell.left + cell.width / 2 - (view.left + view.width / 2);
   const y = cell.top + cell.height / 2 - (view.top + view.height / 2);
   return (seen ? 0 : OUT_OF_VIEW) + Math.hypot(x, y - direction * view.height * 0.25);

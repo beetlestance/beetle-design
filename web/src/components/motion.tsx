@@ -182,7 +182,10 @@ export function go(copy: HTMLElement, kind: Presence, scrolled: number, whole: E
   const at = placed(copy);
   const away = AWAY[kind] === 'none' ? at || 'none' : `${at} ${AWAY[kind]}`.trim();
   const fade = animate(copy, { opacity: 0, transform: away }, { duration: seconds('short'), ease: EASE });
-  void fade.then(() => whole.remove());
+  const remove = () => whole.remove();
+  void fade.then(remove, remove);
+  // A move of what holds the copy cancels its fade, which then never ends: it is not to stay for that.
+  setTimeout(remove, seconds('short') * 1000 + 150);
 }
 
 /** Opened again while it was going: the new one goes on from where the old one is. */
