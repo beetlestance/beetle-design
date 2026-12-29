@@ -1,6 +1,15 @@
 /* Which views are on the page (Held.tsx): the one shown, the one on its way in or out, and those
    kept, and the change from one to the next. */
-import { useDeferredValue, useLayoutEffect, useRef, useState, type Context, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useDeferredValue,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Context,
+  type ReactNode,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, type Location } from 'react-router-dom';
 import { CAP, CAP_IN_PLACE, drawn } from './drawn.js';
@@ -10,6 +19,10 @@ interface Layer {
   id: string;
   location: Location;
 }
+
+/** True in a view that is not on screen yet, or no more: views inside it change at once, since
+    nobody saw the one they would move from. */
+export const Offstage = createContext(false);
 
 /** In the order they were first drawn, which never changes: a live page that is moved loads again. */
 interface Views {
@@ -85,6 +98,7 @@ const none = () => false;
 const always = () => true;
 
 type Order = NonNullable<HeldProps['order']>;
+type Holds = (a: string, b: string) => boolean;
 
 /** 1 to a view at the right, -1 to one at the left, 0 where they are not in one row. */
 function wayOf(order: Order, from: string, to: string): number {
@@ -113,12 +127,22 @@ function leave(views: Views, from: string, stays: boolean): Views {
   return { shown: views.shown, layers: views.layers.filter((one) => one.id !== from || stays) };
 }
 
-/** The address of the view on screen is kept while it is the one asked for. */
-function stay(views: Views, to: Layer, set: (views: Views) => void) {
+/** The address of the view on screen is kept while it is the one asked for. Another one takes its
+    place at once, with only the views `kept` beside it. */
+function stay(views: Views, to: Layer, set: (views: Views) => void, kept: (id: string) => boolean) {
   const same = to.id === views.shown;
-  const layers = put(same ? views.layers : [], to);
+  const layers = put(same ? views.layers : views.layers.filter((one) => kept(one.id)), to);
   if (!same) set({ layers, shown: to.id });
   else if (layers !== views.layers) set({ ...views, layers });
+}
+
+/** Whether the address asked for is drawn at once, and which of the other views then stay. */
+function useAtOnce(from: string, key: string, holds: Holds, keeps: Holds) {
+  const offstage = useContext(Offstage);
+  return {
+    same: offstage || key === from || !holds(from, key),
+    kept: (one: string) => offstage && keeps(one, key),
+  };
 }
 
 /** What is on the page: the view shown, the one on its way in and those kept, and the change from
@@ -129,8 +153,8 @@ export function useViews({ id, holds = always, order = never, keeps = none }: He
   const [views, setViews] = useState<Views>({ layers: [{ id: key, location }], shown: key });
   const [elements] = useState(() => new Map<string, HTMLElement>());
   const from = views.shown;
-  const same = key === from || !holds(from, key);
-  if (same) stay(views, { id: key, location }, setViews);
+  const { same, kept } = useAtOnce(from, key, holds, keeps);
+  if (same) stay(views, { id: key, location }, setViews, kept);
   // The new view is drawn without holding back the answer to the press.
   const next = useDeferredValue(key);
   const coming = !same && next === key ? key : undefined;

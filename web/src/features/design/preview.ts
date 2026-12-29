@@ -26,8 +26,11 @@ export function screenPreview(design: Design, at: Target) {
   return previewPath(design.project, design.versionId, at.skin) + '&' + query;
 }
 
+/** The renderer keeps every picture at this width: one address, so the browser asks for it once. */
+const KEPT = 640;
+
 // Round up so dragging a panel doesn't request one derivative per pixel.
 export function sized(path: string, width: number, max = 9999) {
   const pixels = Math.ceil((width * Math.min(window.devicePixelRatio || 1, 2)) / 128) * 128;
-  return path + '&width=' + Math.min(Math.max(128, pixels), max, 9999);
+  return path + '&width=' + Math.min(Math.max(KEPT, pixels), max, 9999);
 }

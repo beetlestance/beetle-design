@@ -4,7 +4,7 @@
    in over the old (glide.ts). A view that `keeps` stays, unseen and with nothing of it running, so that
    coming back to it is at once. */
 import { Activity, createContext, Suspense, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { useViews, type HeldProps } from './useViews.js';
+import { Offstage, useViews, type HeldProps } from './useViews.js';
 
 /** True in a view that is on its way out: it takes no shortcut. */
 export const Leaving = createContext(false);
@@ -20,6 +20,7 @@ function standOf(id: string, { same, coming, shown, out }: ReturnType<typeof use
 export function Held(props: HeldProps) {
   const { chosen: Chosen, fallback, children } = props;
   const leaving = useContext(Leaving);
+  const offstage = useContext(Offstage);
   const { layers, elements, setUnder, at } = useViews(props);
   return layers.map(({ id, location }) => {
     const stands = standOf(id, at);
@@ -27,11 +28,13 @@ export function Held(props: HeldProps) {
     return (
       <Activity key={id} mode={stands === 'is-kept' ? 'hidden' : 'visible'}>
         <Box {...{ id, elements, stands }} onUnder={stands === 'is-coming' ? setUnder : undefined}>
-          <Leaving value={leaving || goes}>
-            <Chosen value={stands === 'is-over' ? at.key : undefined}>
-              <Suspense fallback={fallback}>{children(location)}</Suspense>
-            </Chosen>
-          </Leaving>
+          <Offstage value={offstage || stands === 'is-coming' || stands === 'is-kept'}>
+            <Leaving value={leaving || goes}>
+              <Chosen value={stands === 'is-over' ? at.key : undefined}>
+                <Suspense fallback={fallback}>{children(location)}</Suspense>
+              </Chosen>
+            </Leaving>
+          </Offstage>
         </Box>
       </Activity>
     );

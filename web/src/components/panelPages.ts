@@ -12,6 +12,8 @@ interface Page {
 }
 
 let left: Page | undefined;
+/** Ends the turn under way. */
+let finish: (() => void) | undefined;
 
 /** How long after the press the new tab may still be drawn. */
 const WITHIN = 600;
@@ -36,6 +38,8 @@ function keep(tab: HTMLElement) {
   const from = tabs.findIndex((one) => one.getAttribute('aria-current') === 'true');
   const way = Math.sign(tabs.indexOf(tab) - from);
   if (!panel || from < 0 || way === 0 || atOnce()) return;
+  // One turn at a time: two copies would lie over each other.
+  finish?.();
   const box = panel.getBoundingClientRect();
   const copy = panel.cloneNode(true) as HTMLElement;
   for (const one of copy.querySelectorAll<HTMLElement>(`:is(${STAY})`)) one.style.visibility = 'hidden';
@@ -86,8 +90,12 @@ export function turnPage(head: Element | null): void {
     ...pages(panel).map((one) => one.animate(comes, timing)),
   ];
   const over = () => {
+    if (finish !== over) return;
+    finish = undefined;
+    for (const one of running) one.cancel();
     copy.remove();
     panel.style.removeProperty('overflow-x');
   };
+  finish = over;
   void Promise.allSettled(running.map((one) => one.finished)).then(over);
 }

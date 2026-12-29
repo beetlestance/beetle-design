@@ -5,7 +5,6 @@ import { channel, type Channel } from '@beetle-design/contracts/render';
 import { readManifest, type Place, type WorkspaceDeps } from './direction-files.js';
 
 type Target = Place & { version: string; query: DesignPreviewRequest };
-const signature = Buffer.from('89504e470d0a1a0a', 'hex');
 
 async function render(deps: WorkspaceDeps, target: Target, signal: AbortSignal, cached: boolean) {
   signal.throwIfAborted();
@@ -38,7 +37,7 @@ async function reply(wire: Channel, data: unknown, marked: boolean) {
   const marks = marked ? checkDesignPreviewMarks(data) : undefined;
   if (marks && !marks.ok) throw new Error('Invalid marks');
   if (marks) data = await wire.read();
-  return { ok: true as const, value: readPng(data), marks: marks?.value };
+  return { ok: true as const, value: readPicture(data), marks: marks?.value };
 }
 
 // Separate short cache reads from the one full capture. Only queue addresses.
@@ -70,7 +69,7 @@ function queue(concurrency: number, limit: number) {
 }
 
 // A long capture must never consume a cache-read slot.
-const read = queue(2, 64);
+const read = queue(6, 128);
 const capture = queue(1, 32);
 export async function renderPreview(deps: WorkspaceDeps, target: Target, signal: AbortSignal) {
   const hit = await read(() => render(deps, target, signal, true));
@@ -80,9 +79,16 @@ export async function renderPreview(deps: WorkspaceDeps, target: Target, signal:
   return result;
 }
 
-function readPng(data: unknown) {
+/** What a picture is: a small one is a WebP, any other a PNG. */
+function typeOf(picture: Buffer) {
+  if (picture.toString('latin1', 0, 8) === '\x89PNG\r\n\x1a\n') return 'image/png';
+  if (picture.toString('latin1', 0, 4) === 'RIFF' && picture.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+}
+
+function readPicture(data: unknown) {
   if (typeof data !== 'string' || data.length > 28 * 1024 * 1024) throw new Error('Invalid preview');
-  const png = Buffer.from(data, 'base64');
-  if (!png.subarray(0, 8).equals(signature)) throw new Error('Invalid PNG');
-  return png;
+  const picture = Buffer.from(data, 'base64');
+  const type = typeOf(picture);
+  if (!type) throw new Error('Invalid picture');
+  return { picture, type };
 }
