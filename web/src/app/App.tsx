@@ -1,3 +1,4 @@
+import { notFound } from './api.js';
 import { flowPath } from '../features/prototype/path.js';
 import { lazy } from 'react';
 import { loadDesignScreen, loadReview } from './workbench.js';
@@ -167,7 +168,8 @@ export const routes: RouteObject[] = [
 ];
 
 export function makeQueryClient(): QueryClient {
-  // One retry, then the page says the installation is not answering and offers Retry.
+  // One retry, then the page says the installation is not answering and offers Retry. What is not
+  // found is said at once and not asked again, nor when the window is seen or the network returns.
   const queryCache = new QueryCache({ onError: onSessionEnded });
   // Keep a short back-navigation history. Do not evict a mounted or still fetching query.
   const inactive = new Set<Parameters<typeof queryCache.remove>[0]>();
@@ -195,7 +197,14 @@ export function makeQueryClient(): QueryClient {
   });
   return new QueryClient({
     queryCache,
-    defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } },
+    defaultOptions: {
+      queries: {
+        retry: (failures, error) => failures < 1 && !notFound(error),
+        refetchOnWindowFocus: (query) => !notFound(query.state.error),
+        refetchOnReconnect: (query) => !notFound(query.state.error),
+        staleTime: 5_000,
+      },
+    },
   });
 }
 

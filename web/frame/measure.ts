@@ -1,7 +1,10 @@
-/* How each element is drawn: its place, size and the styles a reader sees, for Compare to set
-   beside the same element in another version. */
+/* How each element is drawn: its place, size, the styles a reader sees and the words shown in it,
+   for Compare to set beside the same element in another version. */
+import { once } from './checks/measures.js';
 import { isShown } from './checks/problem.js';
+import { wordsShown } from './words-shown.js';
 import { anchorFor } from './address.js';
+import { hashOf } from './hash.js';
 import { anchorKey, MEASURED_MAX, type Measured } from './protocol.js';
 
 const hex = (n: string) => Math.round(Number(n)).toString(16).padStart(2, '0');
@@ -48,6 +51,14 @@ function rewind() {
     if (animation.effect?.getComputedTiming().endTime === Infinity) animation.currentTime = 0;
 }
 
+/** The words shown count as one more thing a reader sees, held as a fingerprint of them. */
+function addWords(at: ReadonlyMap<Element, number>, out: Measured[]) {
+  for (const [el, words] of once(() => wordsShown(at))) {
+    const measured = out[at.get(el) ?? -1];
+    if (measured) measured.styles.words = hashOf(words);
+  }
+}
+
 /** Every element with an id that is drawn, in the page's order; `parent` is its nearest such
     ancestor's place in the list. */
 export function measure(screenPath: string): Measured[] {
@@ -72,5 +83,6 @@ export function measure(screenPath: string): Measured[] {
       styles: stylesOf(getComputedStyle(el)),
     });
   }
+  addWords(at, out);
   return out;
 }

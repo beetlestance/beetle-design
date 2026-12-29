@@ -6,7 +6,7 @@ import { createServer, type Socket } from 'node:net';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
 import { canOverlap, count, metered, spent, timed } from './meter.js';
-import { CheckTimeout, chrome } from './chrome.js';
+import { CheckTimeout, DRAWN_WITH, chrome } from './chrome.js';
 import { archive, digest } from './images.js';
 import { compare } from './compare.js';
 
@@ -156,7 +156,7 @@ async function openSession(scope: string, signal: AbortSignal, request: Request,
   let page: Page = 'current';
   let opening: ReturnType<typeof ensure> | undefined;
   const browser = () => (opening ??= ensure(scope));
-  const setup = JSON.stringify([product, process.arch, digest(fonts), digest(driver), scope]);
+  const setup = JSON.stringify([product, process.arch, DRAWN_WITH, digest(fonts), digest(driver), scope]);
   return {
     setup,
     variant,

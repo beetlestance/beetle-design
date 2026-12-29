@@ -1,6 +1,6 @@
 {
   "name": "@beetle-design/contracts",
-  "version": "0.92.0",
+  "version": "0.93.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -16,7 +16,8 @@
     "./leads": "./src/leads.ts",
     "./data-path": "./src/data-path.ts",
     "./preview": "./src/preview.ts",
-    "./tokens-css": "./src/tokens-css.ts"
+    "./tokens-css": "./src/tokens-css.ts",
+    "./scoped-selector": "./src/scoped-selector.ts"
   },
   "dependencies": {
     "ajv": "8.20.0",

@@ -69,6 +69,10 @@ function pipe(input: Writable, output: Readable) {
       input.write(JSON.stringify({ id: request, method, params, sessionId }) + '\0');
     });
 }
+/** What decides how a page is drawn, part of every drawing's key. Without hinting letters keep their own
+    widths, as in a browser on macOS or Windows; with it Linux rounds each to whole pixels, so lines are
+    wider and may wrap elsewhere. */
+export const DRAWN_WITH = ['--font-render-hinting=none', '--hide-scrollbars'];
 function launch(signal: AbortSignal) {
   signal.throwIfAborted();
   const dir = mkdtempSync(join(tmpdir(), 'render-'));
@@ -84,7 +88,7 @@ function launch(signal: AbortSignal) {
       '--disable-background-networking',
       '--no-first-run',
       '--no-default-browser-check',
-      '--hide-scrollbars',
+      ...DRAWN_WITH,
       '--disable-extensions',
       '--disable-dev-shm-usage',
       '--user-data-dir=' + dir,

@@ -59,23 +59,54 @@ const LEADS: Record<string, Link | undefined> = {
 /* No other tag is ever asked about, and keeping them all would hold many times as much. */
 const mayLead = ({ name, value }: TagAttribute) => LEADS[name] !== undefined || value.startsWith(PROP_PREFIX);
 
-export function markupTags(text: string): Markup {
-  const out: Markup = { tags: [], styles: [] };
+/** Every start tag, in order; `content` is what one holds that is read as text. */
+function* startTags(text: string): Generator<Tag & { content?: string }> {
   const open = new RegExp(OPEN);
   for (let found = open.exec(text); found; found = open.exec(text)) {
     const tag = found[1]?.toLowerCase();
     if (tag === undefined) continue;
     const { attributes, end } = attributesAt(text, open.lastIndex);
-    if (tag === 'bd-use' || attributes.some(mayLead)) out.tags.push({ tag, attributes });
     open.lastIndex = end;
-    if (!TEXT.test(tag)) continue;
+    if (!TEXT.test(tag)) {
+      yield { tag, attributes };
+      continue;
+    }
     const close = new RegExp(`</${tag}[\\s/>]`, 'gi');
     close.lastIndex = end;
     const at = close.exec(text)?.index ?? text.length;
-    if (tag === 'style') out.styles.push(text.slice(end, at));
     open.lastIndex = at;
+    yield { tag, attributes, content: text.slice(end, at) };
+  }
+}
+
+export function markupTags(text: string): Markup {
+  const out: Markup = { tags: [], styles: [] };
+  for (const { tag, attributes, content } of startTags(text)) {
+    if (tag === 'bd-use' || attributes.some(mayLead)) out.tags.push({ tag, attributes });
+    if (tag === 'style' && content !== undefined) out.styles.push(content);
   }
   return out;
+}
+
+/** Elements that draw nothing of their own, so nobody can point at one. Saving gives them no
+    `data-id`. */
+export const UNPOINTED_TAGS: ReadonlySet<string> = new Set(['style', 'bd-slot', 'bd-part']);
+
+/** Markup without the `data-id`s that saves once gave those elements, so that a file that lost one
+    reads as the same. */
+export function withoutUnpointedIds(markup: string): string {
+  if (!markup.includes('data-id')) return markup;
+  let out = '';
+  let from = 0;
+  for (const { tag, attributes } of startTags(markup)) {
+    if (!UNPOINTED_TAGS.has(tag)) continue;
+    for (const attribute of attributes) {
+      if (attribute.name !== 'data-id') continue;
+      out += markup.slice(from, attribute.from);
+      from = attribute.to;
+    }
+  }
+  return out + markup.slice(from);
 }
 
 /** What an element has to be for one selector to see where it leads; nothing asked: any element. */

@@ -339,7 +339,7 @@ names and values, or a tree containing an HTML template bypasses this cache.
 Subsequent draws pass data to a fixed browser function. The isolated renderer requests
 collection every 12 draws and sets V8 old space to 96 MiB. Neither setting caps total process memory.
 The worker keeps up to 256 MiB of PNGs and fingerprints on its own volume, scoped by project,
-Chromium version, architecture, font manifest and driver. This cache contains private images.
+Chromium version, architecture, the flags that change a drawing (`DRAWN_WITH`), font manifest and driver. This cache contains private images.
 It is disposable and excluded from backups. Eviction is by recency, independent of project
 deletion. Remove the drawings volume while stopped to purge all cached images.
 
@@ -386,7 +386,8 @@ moves, the worker keys the scrolled PNG separately and replaces the frame before
 A different fingerprint can still match only for paint geometry differences with identical
 text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most
 256 RGBA channel values may differ, each by at most 2 out of 255. Missing drawings produce
-no verdict. The worker ships Noto and Liberation fonts. Platform-specific system fonts
+no verdict. The worker ships Noto and Liberation fonts and draws
+text without hinting, so that lines are as wide as in a reader's browser. Platform-specific system fonts
 can still produce different layouts on other machines.
 
 ### Where a job spends its time

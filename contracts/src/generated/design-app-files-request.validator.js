@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designAppFilesRequest = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-app-files-request.schema.json","title":"DesignAppFilesRequest","description":"Which named version's app files are asked for, and the checksums of the files the app holds now.","type":"object","additionalProperties":false,"required":["files"],"properties":{"version":{"type":"string","pattern":"^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$","description":"A named version, by name or id. The newest named version without it."},"files":{"type":"array","maxItems":2000,"items":{"$ref":"#/$defs/held"}}},"$defs":{"held":{"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string","pattern":"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-app-files-request.schema.json","title":"DesignAppFilesRequest","description":"Which named version's app files are asked for, and the checksums of the files the app holds now.","type":"object","additionalProperties":false,"required":["files"],"properties":{"version":{"type":"string","pattern":"^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$","description":"A named version, by name or id. The newest named version without it."},"components":{"type":"boolean","description":"Also answer the components' files, and which versions their checksums are from. Without it only tokens.css."},"files":{"type":"array","maxItems":2000,"items":{"$ref":"#/$defs/held"}}},"$defs":{"held":{"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string","pattern":"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}};
 const schema32 = {"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string","pattern":"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}};
 const pattern4 = new RegExp("^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$", "u");
 const pattern5 = new RegExp("^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$", "u");
@@ -31,7 +31,7 @@ vErrors.push(err0);
 errors++;
 }
 for(const key0 in data){
-if(!((key0 === "version") || (key0 === "files"))){
+if(!(((key0 === "version") || (key0 === "components")) || (key0 === "files"))){
 const err1 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err1];
@@ -67,11 +67,9 @@ vErrors.push(err3);
 errors++;
 }
 }
-if(data.files !== undefined){
-let data1 = data.files;
-if(Array.isArray(data1)){
-if(data1.length > 2000){
-const err4 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
+if(data.components !== undefined){
+if(typeof data.components !== "boolean"){
+const err4 = {instancePath:instancePath+"/components",schemaPath:"#/properties/components/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err4];
 }
@@ -80,12 +78,12 @@ vErrors.push(err4);
 }
 errors++;
 }
-const len0 = data1.length;
-for(let i0=0; i0<len0; i0++){
-let data2 = data1[i0];
-if(data2 && typeof data2 == "object" && !Array.isArray(data2)){
-if(data2.path === undefined){
-const err5 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/required",keyword:"required",params:{missingProperty: "path"},message:"must have required property '"+"path"+"'"};
+}
+if(data.files !== undefined){
+let data2 = data.files;
+if(Array.isArray(data2)){
+if(data2.length > 2000){
+const err5 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -94,8 +92,12 @@ vErrors.push(err5);
 }
 errors++;
 }
-if(data2.sha256 === undefined){
-const err6 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/required",keyword:"required",params:{missingProperty: "sha256"},message:"must have required property '"+"sha256"+"'"};
+const len0 = data2.length;
+for(let i0=0; i0<len0; i0++){
+let data3 = data2[i0];
+if(data3 && typeof data3 == "object" && !Array.isArray(data3)){
+if(data3.path === undefined){
+const err6 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/required",keyword:"required",params:{missingProperty: "path"},message:"must have required property '"+"path"+"'"};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -104,9 +106,8 @@ vErrors.push(err6);
 }
 errors++;
 }
-for(const key1 in data2){
-if(!((key1 === "path") || (key1 === "sha256"))){
-const err7 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(data3.sha256 === undefined){
+const err7 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/required",keyword:"required",params:{missingProperty: "sha256"},message:"must have required property '"+"sha256"+"'"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -115,12 +116,9 @@ vErrors.push(err7);
 }
 errors++;
 }
-}
-if(data2.path !== undefined){
-let data3 = data2.path;
-if(typeof data3 === "string"){
-if(!pattern5.test(data3)){
-const err8 = {instancePath:instancePath+"/files/" + i0+"/path",schemaPath:"#/$defs/held/properties/path/pattern",keyword:"pattern",params:{pattern: "^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},message:"must match pattern \""+"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"+"\""};
+for(const key1 in data3){
+if(!((key1 === "path") || (key1 === "sha256"))){
+const err8 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -130,8 +128,11 @@ vErrors.push(err8);
 errors++;
 }
 }
-else {
-const err9 = {instancePath:instancePath+"/files/" + i0+"/path",schemaPath:"#/$defs/held/properties/path/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data3.path !== undefined){
+let data4 = data3.path;
+if(typeof data4 === "string"){
+if(!pattern5.test(data4)){
+const err9 = {instancePath:instancePath+"/files/" + i0+"/path",schemaPath:"#/$defs/held/properties/path/pattern",keyword:"pattern",params:{pattern: "^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"},message:"must match pattern \""+"^(tokens\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.css)$"+"\""};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -141,11 +142,8 @@ vErrors.push(err9);
 errors++;
 }
 }
-if(data2.sha256 !== undefined){
-let data4 = data2.sha256;
-if(typeof data4 === "string"){
-if(!pattern6.test(data4)){
-const err10 = {instancePath:instancePath+"/files/" + i0+"/sha256",schemaPath:"#/$defs/held/properties/sha256/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{64}$"},message:"must match pattern \""+"^[0-9a-f]{64}$"+"\""};
+else {
+const err10 = {instancePath:instancePath+"/files/" + i0+"/path",schemaPath:"#/$defs/held/properties/path/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -155,8 +153,11 @@ vErrors.push(err10);
 errors++;
 }
 }
-else {
-const err11 = {instancePath:instancePath+"/files/" + i0+"/sha256",schemaPath:"#/$defs/held/properties/sha256/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data3.sha256 !== undefined){
+let data5 = data3.sha256;
+if(typeof data5 === "string"){
+if(!pattern6.test(data5)){
+const err11 = {instancePath:instancePath+"/files/" + i0+"/sha256",schemaPath:"#/$defs/held/properties/sha256/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{64}$"},message:"must match pattern \""+"^[0-9a-f]{64}$"+"\""};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -166,9 +167,8 @@ vErrors.push(err11);
 errors++;
 }
 }
-}
 else {
-const err12 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err12 = {instancePath:instancePath+"/files/" + i0+"/sha256",schemaPath:"#/$defs/held/properties/sha256/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -180,7 +180,7 @@ errors++;
 }
 }
 else {
-const err13 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err13 = {instancePath:instancePath+"/files/" + i0,schemaPath:"#/$defs/held/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -192,12 +192,24 @@ errors++;
 }
 }
 else {
-const err14 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err14 = {instancePath:instancePath+"/files",schemaPath:"#/properties/files/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err14];
 }
 else {
 vErrors.push(err14);
+}
+errors++;
+}
+}
+}
+else {
+const err15 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
 }
 errors++;
 }

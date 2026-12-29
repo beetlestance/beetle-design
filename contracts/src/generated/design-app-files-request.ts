@@ -19,6 +19,10 @@ export const designAppFilesRequestSchema = {
       "pattern": "^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$",
       "description": "A named version, by name or id. The newest named version without it."
     },
+    "components": {
+      "type": "boolean",
+      "description": "Also answer the components' files, and which versions their checksums are from. Without it only tokens.css."
+    },
     "files": {
       "type": "array",
       "maxItems": 2000,

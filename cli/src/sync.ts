@@ -57,18 +57,39 @@ function differences(held: readonly Held[], answer: DesignAppFilesResponse): Dif
   return [...wanted, ...others];
 }
 
-async function ask(at: Settings, version: string | undefined, held: readonly Held[]) {
+type Only = 'tokens' | 'components' | undefined;
+
+const isOnly = (only: string | undefined): only is Only =>
+  only === undefined || only === 'tokens' || only === 'components';
+
+const inScope = (path: string, only: Only) => !only || (path === 'tokens.css') === (only === 'tokens');
+
+interface Asked {
+  version: string | undefined;
+  only: Only;
+  held: readonly Held[];
+}
+
+/** An installation from before component styles refuses the word that asks for them. */
+const older = (error: unknown) =>
+  error instanceof Failure && /additional properties/.test((error.answer as { message?: string })?.message ?? '');
+
+async function ask(at: Settings, { version, only, held }: Asked) {
   if (!at.project) throw wrong('Name the project with --project, or run beetle-design init.');
   const files = held.flatMap(({ path, sha256 }) => (appPath.test(path) && sha256 ? [{ path, sha256 }] : []));
   const path = `/projects/${encodeURIComponent(at.project)}/design/app-files`;
-  const answered = checkDesignAppFilesResponse(
-    await sendJson<unknown>(at, 'POST', path, { ...(version && { version }), files }),
-  );
+  const components = only !== 'tokens';
+  const body = { ...(version && { version }), ...(components && { components }), files };
+  const sent = await sendJson<unknown>(at, 'POST', path, body).catch((error: unknown) => {
+    if (!components || !older(error)) throw error;
+    throw new Failure(`${at.server} is older and has no component styles: use --only tokens, or update it.`);
+  });
+  const answered = checkDesignAppFilesResponse(sent);
   if (!answered.ok) throw new Failure(`${at.server} did not answer as Beetle Design does.`);
   // Never outside the folder, whatever the installation answers.
   const odd = answered.value.files.find((file) => !appPath.test(file.path));
   if (odd) throw new Failure(`Refused an odd path: ${odd.path}`);
-  return answered.value;
+  return { ...answered.value, files: answered.value.files.filter((file) => inScope(file.path, only)) };
 }
 
 /** Every target is checked before the first is written, so a refusal leaves the folder as it was. */
@@ -106,11 +127,13 @@ interface Said {
 
 export async function sync(at: Settings, given: readonly string[], { version, only, dryRun }: Options) {
   if (given.length > 1) throw wrong(`sync takes one folder, not also "${given[1]}".`);
-  if (only !== undefined && only !== 'tokens') throw wrong('--only is tokens.');
+  if (!isOnly(only)) throw wrong('--only is tokens or components.');
   if (version !== undefined && !/^(v[1-9]\d{0,5}|[0-9a-f]{32})$/.test(version))
     throw wrong('--version is a named version, such as v3, or its id.');
-  const { folder, held } = await heldIn(at, given[0], only === 'tokens');
-  const answer = await ask(at, version, held);
+  const { folder, held: there } = await heldIn(at, given[0], only === 'tokens');
+  // A file the design never writes is named whatever is asked for.
+  const held = there.filter(({ path }) => !appPath.test(path) || inScope(path, only));
+  const answer = await ask(at, { version, only, held });
   const found = differences(held, answer);
   if (!dryRun) await apply(folder, found);
   const shown = relative('.', folder) || '.';

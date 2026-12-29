@@ -3,6 +3,7 @@
 import { flatOf } from '@beetle-design/contracts/folders';
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
 import { textKeyOf } from '@beetle-design/contracts/attributes';
+import { withoutUnpointedIds } from '@beetle-design/contracts/leads';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
 import { actorsOf, flowsOf } from './links.js';
 import { motionsOf } from './motions.js';
@@ -17,9 +18,14 @@ const keyOf = (el: Element) =>
   [...el.attrs].map(([name, value]) => textKeyOf(name, value)).find((key) => key !== undefined) ??
   el.attrs.get('data-when');
 
+/** The nearest element around it that has an id: a slot has none of its own. */
+function holderOf({ parent }: Element): Element | undefined {
+  return parent && (parent.id ? parent : holderOf(parent));
+}
+
 function summary(el: Element): Summary {
   const fields: [keyof Summary, string | undefined, number][] = [
-    ['parent', el.parent?.id, 32],
+    ['parent', holderOf(el)?.id, 32],
     ['class', el.attrs.get('class'), 300],
     ['k', keyOf(el), 200],
     ['each', el.attrs.get('data-each'), 200],
@@ -193,8 +199,9 @@ export function changes(from: ReadonlyMap<string, string>, to: ReadonlyMap<strin
   const files = { added: [] as string[], removed: [] as string[], changed: [] as string[] };
   const elements: Change[] = [];
   for (const path of paths) {
-    const a = from.get(path);
-    const b = to.get(path);
+    const [a, b] = [from.get(path), to.get(path)].map(
+      (text) => text && (path.endsWith('.html') ? withoutUnpointedIds(text) : text),
+    );
     if (a === b) continue;
     (a === undefined ? files.added : b === undefined ? files.removed : files.changed).push(path);
     if (path.endsWith('.html')) elements.push(...elementChanges(path, a, b));

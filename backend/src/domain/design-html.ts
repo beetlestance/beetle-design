@@ -1,8 +1,9 @@
-/* A design's markup by element (D2 step 3): every element carries a short `data-id`, unique in
-   its file, so an operation, a comment or a change can name one element. Edits splice the
+/* A design's markup by element (D2 step 3): every element that can be pointed at carries a short
+   `data-id`, unique in its file, so an operation, a comment or a change can name one element. Edits splice the
    source text at the positions the parser reports, so the rest of a file keeps its formatting.
    Pure: text in, text out. */
 import { isScriptUrl } from '@beetle-design/contracts/attributes';
+import { UNPOINTED_TAGS } from '@beetle-design/contracts/leads';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { isEventHandler } from './event-handlers.js';
 
@@ -236,7 +237,7 @@ export function markupOf(text: string, id: string): { line: number; markup: stri
   return { line: el.line, markup: text.slice(el.start, el.end) };
 }
 
-/** Gives every element without a `data-id` a short one, unique in the file and none of `beside`;
+/** Gives every element that can be pointed at and has no `data-id` a short one, unique in the file and none of `beside`;
     answers the text and the ids it gave, in document order. */
 export function ensureIds(
   text: string,
@@ -246,7 +247,9 @@ export function ensureIds(
   const elements = wellShaped(text);
   const taken = new Set([...beside, ...elements.flatMap((e) => (e.id ? [e.id] : []))]);
   // A component's <template> is a wrapper, not an element of the design.
-  const missing = elements.filter((e) => e.tag !== 'template' && (!e.id || !idPattern.test(e.id)));
+  const missing = elements.filter(
+    (e) => e.tag !== 'template' && !UNPOINTED_TAGS.has(e.tag) && (!e.id || !idPattern.test(e.id)),
+  );
   if (!missing.length) return { text, given: [] };
   const fresh = () => {
     for (let size = 3; ; size++)

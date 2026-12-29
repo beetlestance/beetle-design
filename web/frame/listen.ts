@@ -124,7 +124,9 @@ function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
   if (motion) calmly(!readsMotion(payload));
   const moves = motion?.loading({ payload, shared: shared.id });
   const draw = () => void (wanted === payload.key && show(payload, shared.id));
-  moves?.(moveIn(movesTo(payload), draw, motion !== undefined && payload.run));
+  // On its own line: `moves?.(…)` would not draw where there are no motion tools, as in the worker.
+  const moving = moveIn(movesTo(payload), draw, motion !== undefined && payload.run);
+  moves?.(moving);
 }
 
 function show(payload: LoadPayload, shared: number) {

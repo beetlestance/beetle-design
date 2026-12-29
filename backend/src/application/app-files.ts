@@ -1,10 +1,13 @@
-/* The app's files of a named version, and which named version each checksum an app holds is from. A
+/* The app's files of a named version, and which named version each checksum an app holds is from:
+   tokens.css here, the components' in app-component-files.ts. A
    version never changes, so what its files sum to is kept: by the version, the hashes of the design's
    files it is written from, and by those hashes, which most versions share, the checksums. */
 import type { DesignAppFilesRequest, DesignAppFilesResponse } from '@beetle-design/contracts';
 import { appFiles, appFormat, appFormats, appSources, type AppSource } from '../domain/app-files.js';
+import type { DesignProblem } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignFileRef } from '../ports/design-store.js';
+import { knownComponents, writtenComponents } from './app-component-files.js';
 import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 import { hashOf, textOf, type DesignDeps } from './design.js';
 import { inParallel } from './in-parallel.js';
@@ -80,25 +83,40 @@ async function knownOf(
   });
 }
 
+function unwritable(
+  version: string,
+  error: 'unsafe_token' | 'unsafe_style',
+  problems: DesignProblem[],
+): Outcome<never> {
+  const [first] = problems;
+  const message = `${version} cannot be written as CSS: ${first?.path}, ${first?.message}.`;
+  return { ok: false, failure: { status: 422, error, message, problems } };
+}
+
+/** Components are answered only when asked: a command from before them would write them, and would
+    remove the ones it holds as no longer in the design. */
 export async function readAppFiles(
   deps: DesignDeps,
   project: string,
-  { version: asked, files: held }: DesignAppFilesRequest,
+  { version: asked, files: held, components }: DesignAppFilesRequest,
 ): Promise<Outcome<DesignAppFilesResponse>> {
   if (!(await deps.designs.design(project))) return fail(404, 'project_not_found', 'No such design.');
   const named = await deps.designs.named(project);
   const version = asked ? named.find((v) => v.id === asked || v.name === asked) : named.at(-1);
   if (!version) return fail(404, 'version_not_found', 'No such named version of this design.');
-  const at = await sourcesOf(deps, project, version.id);
+  const { id, name } = version;
+  const at = await sourcesOf(deps, project, id);
   if (!at) return fail(404, 'version_not_found', 'This version has no tokens.');
   const written = appFiles(await read(deps, at));
-  if (!written.ok) {
-    const [first] = written.problems;
-    const message = `${version.name} cannot be written as CSS: ${first?.path}, ${first?.message}.`;
-    return { ok: false, failure: { status: 422, error: 'unsafe_token', message, problems: written.problems } };
-  }
+  if (!written.ok) return unwritable(name, 'unsafe_token', written.problems);
   const files = await inParallel(written.files, async (file) => ({ ...file, sha256: await sha256Of(file.text) }));
-  const known = await knownOf(deps, project, { named, held });
-  const { id, name } = version;
+  const tokensHeld = held.filter(({ path }) => path === 'tokens.css');
+  const known = await knownOf(deps, project, { named, held: tokensHeld });
+  if (components) {
+    const styles = await writtenComponents(deps, project, id);
+    if (!styles.ok) return unwritable(name, 'unsafe_style', styles.problems);
+    files.push(...styles.files);
+    known.push(...(await knownComponents(deps, project, { named, held })));
+  }
   return { ok: true, value: { version: { id, name }, format: appFormat, files, known } };
 }

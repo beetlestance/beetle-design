@@ -42,10 +42,12 @@ installation have different versions.
 
 ## Sync
 
-`sync [folder] [--dry-run] [--version v30] [--only tokens]` (`sync.ts`, `sync-folder.ts`) keeps the
+`sync [folder] [--dry-run] [--version v30] [--only tokens|components]` (`sync.ts`, `sync-folder.ts`) keeps the
 [files an app takes](designs.md#the-files-an-app-takes) as the approved design has them. It sums the folder's
 files as they are now, sends those sums, and writes each file that differs or is missing. No lock, script or other
-file is written.
+file is written. `--only tokens` keeps to `tokens.css` and asks as a command did before there were component
+files; `--only components` keeps to `components/<name>.css`. Against an installation from before them, only
+`--only tokens` works, and the command says so.
 
 - The folder: the argument, else `folder` in `.beetle-design` (read from that file's folder, and refused outside
   it), else `design` there, or here with no `.beetle-design`. `init` does not write `folder`.

@@ -3,6 +3,27 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.93.0
+
+- **Fixes the renderer in 0.92.0**, which drew no page at all: checks, comparisons, approvals that carry and pictures
+  of a design's states waited 25 seconds and failed. Upgrade from 0.92.0; nothing saved was harmed.
+- Pictures and checks made by the renderer set text as wide as browsers on macOS and Windows do. Linux rounded each
+  letter to whole pixels, which made lines wider and could wrap a word that fits. Pictures are drawn again
+  once after the upgrade.
+- `beetle-design sync` also writes each component's style, as `components/<name>.css`; the app marks its elements
+  with `data-bd="<name>"`. **With the updated command, a plain `sync --dry-run` fails until those files are
+  written, and a file of your own at such a path is written over.** `--only tokens` behaves as before,
+  `--only components` is new, and a command from before this is answered `tokens.css` alone.
+- Comparing two versions counts changed, added and removed words: their elements are listed under **Looks
+  different**, where it used to say "No visible difference". Text that is not shown does not count.
+- **Show labels** no longer makes a Review's screenshots or the Matrix jump: they move to their new place
+  as a design's board does.
+- The design page of a project that does not exist says so once and stops asking. A network or server
+  failure is still tried again.
+- Saving a design gives no `data-id` to `<style>`, `<bd-slot>` or `<bd-part>`, which nobody can point at.
+  Designs saved with such ids work as before, and losing one is not listed as a change and ends no
+  approval.
+
 ## 0.92.0
 
 - **Motion** in Play: a tab of the right panel lists what the last move moved, with each value and its
