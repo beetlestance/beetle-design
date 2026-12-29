@@ -10,6 +10,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   grouped no longer ends it. Pages that scroll are compared by their pixels too.
 - A change to something scrolled out of view in a panel is now noticed where a box around the panel hides overflow.
 - After upgrading, versions are compared again as they are asked for.
+- The server keeps answering other requests while the operations of a large save are applied, and
+  while the screens a direction's checkpoint changes are worked out.
+- A save with many operations on large files is applied about a third faster.
 
 ## 0.94.0
 

@@ -2,9 +2,9 @@
    What a file's content alone breaks is kept by its hash, so a file no save has changed is not
    judged again. */
 import { createHash } from 'node:crypto';
-import { setImmediate } from 'node:timers/promises';
 import { designChecks, type DesignProblem, type DesignText, type Finding, type Keep } from '../domain/design.js';
 import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
+import { inTurns } from './in-turns.js';
 
 const findings = boundedCache<string, Finding[]>(
   megabytes(2),
@@ -21,17 +21,6 @@ const keep: Keep = ({ path, text }, make) => {
   return found;
 };
 
-/** How long steps run together before others get a turn. */
-const turnMs = 15;
-
 /** Every problem with a version's files; empty when they may be stored. */
-export async function checkDesign(files: readonly DesignText[]): Promise<DesignProblem[]> {
-  const steps = designChecks(files, keep);
-  let since = performance.now();
-  for (let step = steps.next(); ; step = steps.next()) {
-    if (step.done) return step.value;
-    if (performance.now() - since < turnMs) continue;
-    await setImmediate();
-    since = performance.now();
-  }
-}
+export const checkDesign = (files: readonly DesignText[]): Promise<DesignProblem[]> =>
+  inTurns(designChecks(files, keep));

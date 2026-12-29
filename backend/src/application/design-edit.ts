@@ -4,7 +4,7 @@
 import { fileHolding, flatPath, idsBeside } from '@beetle-design/contracts/folders';
 import { setImmediate } from 'node:timers/promises';
 import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from '@beetle-design/contracts';
-import { applyOperations, screenOf, type DesignOperation } from '../domain/design-edit.js';
+import { operationSteps, screenOf, type DesignOperation } from '../domain/design-edit.js';
 import { ensureIds, markupOf, MarkupError } from '../domain/design-html.js';
 import { changes, outline, search } from '../domain/design-read.js';
 import { partsOf, screensPlacing } from '../domain/handoff-parts.js';
@@ -24,6 +24,7 @@ import {
   type WorkspaceDeps,
 } from './direction-files.js';
 import { checkDesign } from './check-design.js';
+import { inTurns } from './in-turns.js';
 
 export interface EditDeps extends WorkspaceDeps {
   locks: DesignLocks;
@@ -231,7 +232,7 @@ export async function editDesign(deps: EditDeps, edit: Edit): Promise<Outcome<De
   const head = await filesOf(deps, edit, 'head');
   if (!head.ok) return head;
   if (head.value.version.id !== edit.base) return headMoved(edit, head.value.version.id);
-  const applied = applyOperations(head.value.files, edit.operations, deps.random);
+  const applied = await inTurns(operationSteps(head.value.files, edit.operations, deps.random));
   if (!applied.ok)
     return refused(
       422,

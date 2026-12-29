@@ -366,10 +366,12 @@ between versions.
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal
 names each file, and the line when one is to blame (up to 50):
 
-The check runs a step at a time (`application/check-design.ts`), so the server answers other
-requests while a save is checked. What a file's content alone breaks is kept by its hash (2 MB),
-so an unchanged file is not judged again. A save whose base stopped being the head meanwhile is
-refused as any stale save is.
+A save's [operations](#editing-api-agents) are applied and the files are checked a step at a time
+(`application/in-turns.ts`), and so are the screens a direction's checkpoint changes, so the
+server answers other requests meanwhile. While operations are applied, each text of a markup file
+is parsed once (the texts read last, 1 MiB of them). What a file's content alone breaks is kept by
+its hash (2 MB), so an unchanged file is not judged again. A save whose base stopped being the head
+meanwhile is refused as any stale save is.
 
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
