@@ -517,7 +517,8 @@ edits and `fix` for its Admins; writes with CSRF). Every read takes
 
 | Route | Answer |
 | --- | --- |
-| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out. `version` is the head to send as `base` |
+| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out;
+`parent` is the nearest element around it with an id. `version` is the head to send as `base` |
 | `GET /elements?file=&id=` | One element's markup with its children and its line |
 | `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
 | `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), against the version before unless named |
@@ -548,6 +549,12 @@ Operations, each an object with one member (`design-operations-request`):
   formatting; a JSON file an operation changes is written back with two-space indentation.
 - Every element of a markup file a batch touches gets a `data-id` (three or more hex digits,
   unique in the file) when it has none; `inserted` names the ids given to inserted elements.
+  `<style>`, `<bd-slot>`, `<bd-part>` and `<template>` get none: nobody can point at them. The ids
+  earlier saves gave the first three stay until a file is written without them, and an operation may
+  still name one. Losing one is no change to the [list of changes](#editing-api-agents), a part's
+  approval, a handoff's changed files or the viewer's changed components
+  (`withoutUnpointedIds`, `contracts/src/leads.ts`). A screen's approval is carried as after any
+  other edit that draws the same: once the worker has compared it.
 - The result is checked as a whole ([Checks](#checks)) before anything is stored. JSON keys
   `__proto__`, `constructor` and `prototype` are refused, values nest at most 32 deep, and a
   list index is digits (`-` appends). Refusals change nothing and name each problem in `problems`
@@ -920,7 +927,8 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
 (not the components it places, which have their own, nor tokens or `styles/`); a page's tokens or
-files. [Where a press leads](#where-a-press-leads) is left out, as for states. No browser
+files. [Where a press leads](#where-a-press-leads) is left out, as for states, and so are the ids of
+tags [nobody can point at](#editing-api-agents). No browser
 comparison carries it: any other change to what it covers ends it. Components that share
 `<template data-sheet="…">` are stored one by one; the viewer sends them together, and a sheet reads
 approved only when all are.

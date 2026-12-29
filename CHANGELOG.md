@@ -11,6 +11,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   as a design's board does.
 - The design page of a project that does not exist says so once and stops asking. A network or server
   failure is still tried again.
+- Saving a design gives no `data-id` to `<style>`, `<bd-slot>` or `<bd-part>`, which nobody can point at.
+  Designs saved with such ids work as before, and losing one is not listed as a change and ends no
+  approval.
 
 ## 0.92.0
 

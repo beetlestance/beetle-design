@@ -2,6 +2,7 @@
    People approve a screen's states at a version, so each screen says whether those approvals still
    hold here; it is approved only when every state is.
    Pure: the caller reads the version, the versions approved, the decisions and the comments. */
+import { withoutUnpointedIds } from '@beetle-design/contracts/leads';
 import { folderStates, writtenAt } from '@beetle-design/contracts/folders';
 import { targetOf } from '@beetle-design/contracts/links';
 import {
@@ -66,7 +67,9 @@ function titleOf(id: string): string {
 const seen = new WeakMap<Files, Files>();
 
 function seenFiles(files: Files): Files {
-  const found = seen.get(files) ?? readVersion(files).seen().files;
+  const found =
+    seen.get(files) ??
+    new Map([...readVersion(files).seen().files].map(([path, text]) => [path, withoutUnpointedIds(text)]));
   seen.set(files, found);
   return found;
 }
