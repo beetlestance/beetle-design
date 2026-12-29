@@ -23,11 +23,13 @@ export interface ProjectRemoval {
       Answers the refused uploads' ids and the orphaned blobs' hashes. Because the check is inside
       the transaction, no upload can open or publish between it and the deletion. A removal writes
       `record` to the audit list in the same transaction, and applies what `lost` plans from the
-      state read before anything is deleted: the tokens of people this leaves with no access. */
+      state read before anything is deleted: the tokens of people this leaves with no access.
+      With `createdAt`, a project created at another time is `missing`. */
   remove(
     projectId: string,
     belongs: (upload: PendingUpload) => boolean,
     record: AuditEvent,
     lost: (state: FullState) => Write[],
+    createdAt?: string,
   ): Promise<ProjectRemovalResult>;
 }

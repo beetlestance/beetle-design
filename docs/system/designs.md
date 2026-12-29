@@ -302,7 +302,8 @@ or walked in Components.
   the order first written, used by a screen or not. With neither, or without the file, there is no
   Icons page and `icon` is an ordinary component.
 - **Artwork** is a component whose `<template>`, or the template's element, has
-  `data-piece="artwork"`: a picture or a sample drawing.
+  `data-piece="artwork"`: a picture or a sample drawing. Where it has kinds, read from its own file
+  as the icons' are, each kind is a drawing of its own, listed by file, then in the order written.
 
 ### Comments on the Stylesheet
 
@@ -318,7 +319,8 @@ one, with the token or motion to change. Nothing is migrated; a release before t
 show a review that holds such a comment.
 
 Icons and Artwork take [comments on a component](#comments-on-a-component) instead: `icon` with the
-variant `kind=<name>`, or the artwork's own, pinned in that component's file.
+variant `kind=<name>`, or the artwork's own, with that variant where the drawing is of a kind, pinned
+in that component's file.
 
 ## Motions
 

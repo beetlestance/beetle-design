@@ -35,7 +35,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--color-thumb);
+  background: var(--live-paper);
 }
 .lo-layer .dz-iframe {
   position: absolute;

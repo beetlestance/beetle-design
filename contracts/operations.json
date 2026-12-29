@@ -304,7 +304,7 @@
       "method": "DELETE",
       "path": "/projects/{project}",
       "status": 204,
-      "auth": "session + csrf"
+      "auth": "session + csrf; ?createdAt= removes only the project created then, else 404 project_not_found; its files are deleted after the answer"
     },
     {
       "name": "listRevisions",

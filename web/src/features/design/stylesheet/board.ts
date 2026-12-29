@@ -29,6 +29,7 @@ const CSS = `
 .bd-sm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px}
 .bd-sm-grid.is-art{grid-template-columns:repeat(auto-fill,minmax(${ART.width}px,1fr))}
 .bd-sm-grid.is-icons{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.is-art .bd-sm-name{overflow-wrap:anywhere}
 .is-icons .bd-sm-name{font-size:12px;font-weight:400;overflow-wrap:anywhere}
 .bd-sm-cell{display:flex;flex-direction:column;gap:2px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 120px}
 .bd-sm-art{position:relative;display:flex;align-items:center;justify-content:center;width:${ART.width}px;height:${ART.height}px;overflow:hidden}
@@ -126,15 +127,20 @@ const cell = (inside: string, k: number) => `<div data-id="${cellId(k)}" class="
 export interface Art {
   zooms: Record<string, number>;
   blank: ReadonlySet<string>;
+  /** By index, the `data` a drawing that says words reads under (artContent.ts). */
+  data?: Record<number, string>;
 }
 
 /** An artwork's cell, shown as a component sheet shows its own (`data-bd-cell`, frame/shown.ts):
     what the design's styles hide outside its place is revealed. */
-function artCell(item: Item, k: number, { zooms, blank }: Art): string {
+function artCell({ drawing, name }: Item, k: number, { zooms, blank, data }: Art): string {
+  const { component, kind } = drawing ?? { component: name };
+  const asked =
+    (kind === undefined ? '' : ` kind="${escaped(kind)}"`) + (data?.[k] ? ` data="${escaped(data[k])}"` : '');
   const said = blank.has(useId(k)) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
   return (
-    `<div class="bd-sm-art"><div data-bd-cell style="zoom:${zooms[useId(k)] ?? 1}">` +
-    `<ui-${item.name} data-id="${useId(k)}"></ui-${item.name}></div>${said}</div>`
+    `<div class="bd-sm-art"><div data-bd-cell="art" style="zoom:${zooms[useId(k)] ?? 1}">` +
+    `<ui-${component} data-id="${useId(k)}"${asked}></ui-${component}></div>${said}</div>`
   );
 }
 
