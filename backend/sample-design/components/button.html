@@ -3,10 +3,10 @@
 </template>
 <style>
   .button {
-    height: 36px;
-    padding: 0 var(--space-4);
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-sm);
+    height: var(--size-control-md);
+    padding: 0 var(--space-inset-control);
+    border: var(--edge-width) solid var(--edge-color);
+    border-radius: var(--button-corner);
     background: var(--color-surface);
     color: var(--color-ink);
     font: inherit;
@@ -15,9 +15,10 @@
     cursor: pointer;
   }
 
-  .button[data-prop-kind="primary"] {
+  /* variant: outline (the one without a variant), solid. */
+  .button[data-prop-variant="solid"] {
     border-color: var(--color-accent);
     background: var(--color-accent);
-    color: var(--color-accent-ink);
+    color: var(--color-on-accent);
   }
 </style>

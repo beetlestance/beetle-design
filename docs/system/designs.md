@@ -1150,7 +1150,8 @@ any version.
 
 At startup, unless `BEETLE_DESIGN_SAMPLE=off`, the backend installs `/app/sample-design`
 (`BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, the repository's `backend/sample-design/`: the Mossy app's
-three screens [as folders](design-structure.md), the example of the layout, its interactions and a flow) as project `_design`, named version v1, through the same checks. Marker
+three screens [as folders](design-structure.md), the example of the layout: components under common names, the
+product’s own rows and bar as patterns, the three token layers, its interactions and a flow) as project `_design`, named version v1, through the same checks. Marker
 `data/backend/sample-design-installed`: a removed sample design is never put back. While its
 newest version is still the installation's own, a release whose sample files differ adds them as
 the next named version; once anyone else adds a version, it is kept as it is, and so is a sample from before 0.91.0. A refusal warns and

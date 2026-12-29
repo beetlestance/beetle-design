@@ -4,11 +4,13 @@
     <a class="mute" href="#" data-id="d1" data-press="go-back" data-text="detail.back"></a>
     <h1 data-id="d2" data-text="detail.title"></h1>
     <div class="row gap-2" data-id="d3">
-      <span class="chip" data-id="d4" data-text="detail.due"></span>
+      <ui-badge data-id="d4">
+        <span data-id="d10" slot="label" data-text="detail.due"></span>
+      </ui-badge>
     </div>
     <p class="card pad" data-id="d5" data-text="detail.notes"></p>
     <div class="row gap-2" data-id="d7">
-      <ui-button data="detail.done" kind="primary" data-id="d8"></ui-button>
+      <ui-button data="detail.done" variant="solid" data-id="d8"></ui-button>
       <ui-button data="detail.comment" press="add-comment" data-id="d9"></ui-button>
     </div>
     <slot name="comment"></slot>

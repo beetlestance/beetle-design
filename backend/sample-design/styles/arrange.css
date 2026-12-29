@@ -8,7 +8,7 @@
 .gap-4 { gap: var(--space-4); }
 
 .list { margin: 0; padding: 0; list-style: none; }
-.divided > * + * { border-top: 1px solid var(--color-line); }
+.divided > * + * { border-top: var(--edge-width) solid var(--edge-color); }
 
 @media (max-width: 480px) {
   .wraps { flex-wrap: wrap; }

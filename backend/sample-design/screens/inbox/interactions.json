@@ -1,4 +1,4 @@
 {
-  "on": { "task-menu": { "target": "menu-open" } },
-  "states": { "menu-open": { "on": { "task-menu": { "target": "default" } } } }
+  "on": { "toggle-task-menu": { "target": "menu-open" } },
+  "states": { "menu-open": { "on": { "toggle-task-menu": { "target": "default" } } } }
 }

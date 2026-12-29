@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- The sample design uses the common component names (`button`, `text-field`, `switch`, `badge`, `menu`), keeps its
+  rows and bar as patterns and shows the three token layers.
 - Inspect shows a control's press name and where it leads, for each actor where they differ.
 - The agent skill, the handoff's README and the guides describe this format: common component names, `variant`,
   `tone` and `size`, the four folders, the three token layers, presses, interactions, actors and flows.
