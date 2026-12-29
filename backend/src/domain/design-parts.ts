@@ -1,5 +1,5 @@
 /* What a version's files must hold for components: a component's own `<style>`, its slots and what
-   fills them, `data` on a `<bd-use>` and the motions used by name (motions.ts). Only markup that uses these is judged, so a design without
+   fills them, `data` on a use and the motions used by name (motions.ts). Only markup that uses these is judged, so a design without
    them is as it was. The files have passed the other checks. Pure. */
 import { isDataPath, type DesignStates } from '@beetle-design/contracts';
 import { statesNamed } from '@beetle-design/contracts/address';
