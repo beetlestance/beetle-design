@@ -65,12 +65,45 @@ export function Mark({ id, line }: { id: string; line?: boolean }) {
 let shiftedAt = -Infinity;
 let board: DOMRect | undefined;
 
-/** Makes a change that opens or closes a panel, which then moves. */
-export function shift(update: () => void): void {
+/** The screenshots of a Review and the Matrix, which start lower or higher with the names and take
+    the room a panel leaves. */
+export const BOARDS = '.rv-stage > :is(.rv-single, .rv-pair, .dz-fit) > *, .mx-main';
+
+/** The elements of the view on show, each with where it stands. */
+export const placesOf = (which: string) =>
+  [...document.querySelectorAll<HTMLElement>(which)]
+    .filter((one) => !one.closest('[inert], .is-leaving'))
+    .map((node) => ({ node, box: node.getBoundingClientRect() }));
+
+const stopped = (node: Element) => node.getAnimations().forEach((one) => one.cancel());
+
+/** A board from the box it had to the one it has now, by transform alone, as a design's goes
+    (`useBoardGlide`). The Matrix only moves: its pictures keep their size. */
+export function glideBoard(board: HTMLElement, from: DOMRect): void {
+  // Where it is to stand, not where a move under way has it.
+  stopped(board);
+  const to = board.getBoundingClientRect();
+  const off = [from.x - to.x, from.y - to.y, from.width - to.width, from.height - to.height];
+  if (!to.width || off.every((d) => Math.abs(d) <= 0.5)) return;
+  const size = board.matches('.mx-main') ? '' : ` scale(${from.width / to.width}, ${from.height / to.height})`;
+  const start = `translate(${from.x - to.x}px, ${from.y - to.y}px)${size}`;
+  board.style.transformOrigin = '0 0';
+  void animate(board, { transform: [start, 'none'] }, { duration: seconds('move'), ease: EASE }).then(() => {
+    board.style.removeProperty('transform');
+    board.style.removeProperty('transform-origin');
+  });
+}
+
+/** Makes a change that opens or closes a panel, which then moves. `shots` is false where the caller
+    moves the screenshots itself. */
+export function shift(update: () => void, shots = true): void {
   shiftedAt = performance.now();
   const boards = [...document.querySelectorAll('.dz-fw')];
   board = boards.find((one) => !one.closest('[inert], .is-leaving'))?.getBoundingClientRect();
+  const before = shots && !atOnce() ? placesOf(BOARDS) : [];
   update();
+  // Laid out anew by the next frame, which is not painted yet.
+  if (before.length > 0) requestAnimationFrame(() => before.forEach(({ node, box }) => glideBoard(node, box)));
 }
 
 const shifting = () => !atOnce() && performance.now() - shiftedAt < WITHIN;
@@ -81,6 +114,7 @@ export function useBoardGlide(ref: RefObject<HTMLElement | null>, panels: string
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node || !board || !shifting()) return;
+    stopped(node);
     const to = node.getBoundingClientRect();
     const from = `translate(${board.x - to.x}px, ${board.y - to.y}px) scale(${board.width / to.width}, ${board.height / to.height})`;
     node.style.transformOrigin = '0 0';
@@ -167,6 +201,8 @@ let floated: DOMRect | undefined;
 const PANELS: readonly Presence[] = ['panel', 'rail'];
 
 function leave(node: HTMLElement, kind: Presence) {
+  // Hidden with its view: there is nothing to see go.
+  if (node.getClientRects().length === 0) return;
   const moves = !atOnce() && (!PANELS.includes(kind) || shifting());
   const copy = node.cloneNode(true) as HTMLElement;
   const scrolled = node.scrollTop;
@@ -196,16 +232,28 @@ function leave(node: HTMLElement, kind: Presence) {
   });
 }
 
+/* Effects run again on a node that stayed, as a kept view is shown again: it has come already. */
+const came = new WeakSet<Element>();
+
+/** `node` is put on the page: it comes, or goes on from the one it takes the place of. */
+function arrive(node: HTMLElement, kind: Presence) {
+  const swapped = goings.delete(kind);
+  // In a view on its way in, it goes with the view.
+  const still = came.has(node) || node.closest('.held.is-coming') !== null;
+  came.add(node);
+  if (still) return;
+  if (!swapped) {
+    if (!PANELS.includes(kind) || shifting()) come(node, kind, takeUp(kind));
+  } else if (kind === 'float' && floated && !atOnce()) travel(node, floated, { duration: seconds('move'), ease: EASE });
+}
+
 /** What `ref` draws comes as it is put on the page and goes as it is taken off. A panel moves only
     for a press that opened or closed it (`shift`), not as a view is drawn. */
 export function useComeAndGo(ref: RefObject<HTMLElement | null>, kind: Presence, there?: unknown): void {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return undefined;
-    const swapped = goings.delete(kind);
-    if (swapped && kind === 'float' && floated && !atOnce())
-      travel(node, floated, { duration: seconds('move'), ease: EASE });
-    if (!swapped && (!PANELS.includes(kind) || shifting())) come(node, kind, takeUp(kind));
+    arrive(node, kind);
     return () => leave(node, kind);
   }, [ref, kind, there]);
 }
