@@ -345,7 +345,8 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
 In [Play](web.md#comment-inspect-and-play) a control says only what was pressed, and the
 interactions say where that leads. Code: `contracts/src/interactions.ts` (one resolver, for the
 server and the page), `backend/src/domain/links.ts` (checks), `web/frame/{press,transition}.ts`,
-`web/src/features/design/{usePlay,usePlayGuide,moves}.ts`, `web/src/features/prototype`, `web/preview`.
+`web/src/features/design/{usePlay,usePlayGuide,moves}.ts`, `web/src/features/prototype`, `web/preview`. Play lists
+and [approves interactions](#approving-interactions).
 
 - A press is a name, such as `open-project`: `press="add-project"` on a use, `data-press` on a plain
   element, and `data-press="prop:press"` in a component for the name its use gives (removed when the
@@ -1027,8 +1028,8 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 | Route under `/api/v1/projects/{p}/design` | Who | Answer |
 | --- | --- | --- |
-| `PUT /approvals` `{ version, components?, pages?, alone?, states? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
-| `DELETE /approvals?components=a,b&pages=c` | Reviewer | 204, also where there was none |
+| `PUT /approvals` `{ version, components?, pages?, interactions?, alone?, states? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
+| `DELETE /approvals?components=a,b&pages=c&interactions=d` | Reviewer | 204, also where there was none |
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
 (not the components it places, which have their own, nor tokens or `styles/`); a page's tokens or
@@ -1068,6 +1069,29 @@ version, is here as well, since nothing can approve that part.
 
 Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>`. `alone` is in the row's JSON, so it needs no step; a row without it settles as
 before, and a release before `alone` reads such a row as one that settles. Decisions on states are unchanged and need no conversion.
+
+## Approving interactions
+
+An interaction is one screen's click: a press of a screen and the screen it takes to, or `back`, named
+`screen.press.to` (`contracts/src/interactions.ts`). One press that goes to two screens in two states is two
+interactions; an exit of one screen and the other's enter are one. It is approved and withdrawn at a named
+version through the parts' routes: `PUT /approvals` takes `interactions`, and `DELETE /approvals` takes
+`interactions=a,b`. A flow has no approval of its own, and an interaction that waits makes no screen or state
+less approved: Home, Matrix, flows and the handoff count states only.
+
+`GET …/versions/{v}/ways` lists under `interactions` those whose control a state draws, and those with `by`,
+each with the state it starts in. The review answers `interactions`: each approved one as the version on view
+has it, `changed` where the approval no longer holds. A direction has none.
+
+**What an approval covers**: where the interaction leads (its target and each outcome's, as places) and how its
+motion looks: the keyframes of `<motion>` and `<motion>-out` and `motion.move` and `motion.ease`, with tokens
+resolved for each skin (`domain/interaction-looks.ts`). A renamed motion or file, a moved rule, reformatted
+JSON or a changed drawing of either screen ends nothing. A press that comes to lead to another screen is
+another interaction, and it is listed as changed. The approval keeps a hash of this, so no older version is
+read to hold it.
+
+Stored in `design_part_approvals`, one row per `interaction/<name>`, with no schema step. A release before
+this one reads the same database and takes no notice of these rows.
 
 ## Sorted breaks
 

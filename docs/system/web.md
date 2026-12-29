@@ -798,14 +798,40 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
   Stylesheet page, and the panel keeps its Approve.
 - **Play** (`r`, `?run=1`): interacting only; the page works like the product, and no flow is chosen
   until one is, in the left panel. The caption adds "Interactive". Following a control changes what is
-  on view, and the caption, the left list, the address and the right panel follow. Approve is off, with
-  "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a control
+  on view, and the caption, the left list, the address and the right panel follow. Approve and `a` are for an
+  [interaction](#interactions), never a state. Leaving Play stays on the place on view. A press on a control
   goes where the [interactions](designs.md#prototype) say, moving by the rule's motion; the address names
   the screen and state, so the browser's Back returns. A `back` target is the place before in this play,
   else the screen's default state. Comment and Inspect press as before; under Behaviour, Inspect says a
   control's **Press** name, then **Goes to** the place that answers it: one row where every
   [actor](designs.md#prototype) gets to the same place, else a row for each (**Owner goes to**). Such a row
   opens its place; "Back" and "Nothing answers it" open nothing.
+
+#### Interactions
+
+While Play is on with no flow, the Screens list is of interactions
+(`features/design/{interactionItems,interactionRows,useInteractionList,useInteractionPlay}.ts`): every screen
+of the design, the one on view (or of the picked row) open, with up to three folds. **Inside** is a press that
+stays on the screen, named by the press in words; **Exits** goes to another screen ("To Task detail", or
+"Back" for a `back` rule); **Enters** is another screen's exit that arrives here ("From Task detail"). A fold
+with nothing is not listed, and two rows of a fold with one name also say their press. The list is made of
+what [the installation found](designs.md#approving-interactions) a control for.
+
+- A row has its mark (approved, "changed", open comments with their number, else not decided) and "tried" once
+  it was played in this Play. The comments of an interaction are those made on a move of it.
+- The section's count and the foot count each interaction once ("10 interactions", then "2 / 10" with one
+  picked); the arrows, `j` and `k` step through them, and the search and filter work on the list.
+- Picking an Inside or Exits row goes to the state the interaction starts in and rings its control, which is
+  not pressed for the person. Picking an Enters row, or what happens by itself, is played. The row of what was
+  really pressed becomes the picked one.
+- Just after a press left a screen, the caption reads "Inbox → Task detail · <theme> · <size>" and Back reads
+  "Back to Inbox".
+- Approve approves the picked interaction and goes on to the next that waits; its open comments are asked
+  about first. With nothing picked it is off: "Pick an interaction to approve." The Motion tab starts empty
+  for each pick, and lists the move once it is made.
+
+In a flow the Screens list is of states again, and the flow's steps are what is done ("Choose the task"), each
+marked as its interaction is. Approve is for the interaction of the step just made or about to be made.
 
 While Play is on, a bar floats above its button (`features/design/{usePlay,PlayControls}.ts*`,
 [FloatingBar](#shared-look)) with:
@@ -822,9 +848,10 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   "Interactive" (on variants, after the variant's name), except on a place the flow being played leads to.
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
-- For a flow with [steps](designs.md#prototype), how far along it is, such as "2 of 3", and **Show me** (`n`); at the
-  last step a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
-  after "Interactive". The count is the last step reached: arriving at any later step moves it on, leaving the path or going
+- For a flow with [steps](designs.md#prototype), the step it is at, such as "2 of 3", and **Show me** (`n`); after
+  the last a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
+  after "Interactive". The count follows the last step reached, and a flow with a step nobody can make has none; its
+  step says "no way there". Steps made say "tried" unless approved: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
   count has moved). Show me rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else

@@ -160,7 +160,7 @@ function listPicks({ playing, view, came, hold, picks, push }: Moving, navigate:
       if (!place) return;
       hold(undefined);
       picks.drop();
-      push(place, came.start ?? here);
+      if (!sameSpot(here, spotOf(place))) push(place, came.start ?? here);
     },
   };
 }

@@ -53,6 +53,31 @@ const changedSaid = (workspace: ReadyWorkspace, { changed, approval }: Item) =>
     ? `What it does changed since ${labelOfId(workspace.answer.versions, approval.version)}, where it was approved.`
     : undefined;
 
+interface Foot {
+  workspace: ReadyWorkspace;
+  item: Item | undefined;
+  people: People | undefined;
+  why: string | undefined;
+  write: ReturnType<typeof useApproveParts>;
+  onApprove: () => void;
+  onUndo: () => void;
+}
+
+/** What the panel's foot says of it. */
+function footSaid({ workspace, item, people, why, write, onApprove, onUndo }: Foot): Approving {
+  // A failure is said beside the interaction it was of.
+  const failed = write.error && write.variables?.interactions?.[0] === item?.name ? write.error.message : undefined;
+  return {
+    approved: item && approvedSaid(workspace, item, people),
+    why,
+    before: item && changedSaid(workspace, item),
+    said: failed === undefined ? undefined : [failed],
+    off: write.isPending,
+    onApprove,
+    onUndo,
+  };
+}
+
 export function useInteractionApproval(workspace: ReadyWorkspace, play: Play, people: People | undefined) {
   const { design, project, direction } = workspace;
   const { items } = useInteractions(workspace, play.running);
@@ -79,17 +104,8 @@ export function useInteractionApproval(workspace: ReadyWorkspace, play: Play, pe
     if (item.open > 0) setAsking(item.name);
     else save();
   };
-  const approving: Approving | undefined = shut
-    ? undefined
-    : {
-        approved: item && approvedSaid(workspace, item, people),
-        why,
-        before: item && changedSaid(workspace, item),
-        said: write.error ? [write.error.message] : undefined,
-        off: write.isPending,
-        onApprove: approve,
-        onUndo: undo,
-      };
+  const foot = { workspace, item, people, why, write, onApprove: approve, onUndo: undo };
+  const approving = shut ? undefined : footSaid(foot);
   const confirm = {
     open: asking !== undefined && asking === item?.name ? item.open : 0,
     save,
