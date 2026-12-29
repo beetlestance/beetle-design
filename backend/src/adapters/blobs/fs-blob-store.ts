@@ -69,14 +69,14 @@ export function fsBlobStore(dataDir: string): BlobStore {
     remove: (sha) => rm(blobPath(sha), { force: true }),
     put: async (bytes) => {
       const sha = createHash('sha256').update(bytes).digest('hex');
-      if ((await fileSize(blobPath(sha))) === bytes.length) return sha;
+      if ((await fileSize(blobPath(sha))) === bytes.length) return { sha256: sha, written: false };
       const made = join(dataDir, 'staging', 'made');
       const temp = join(made, `${randomBytes(8).toString('hex')}.part`);
       await mkdir(made, { recursive: true, mode: 0o700 });
       await writeFile(temp, bytes, { mode: 0o600 });
       await mkdir(dirname(blobPath(sha)), { recursive: true, mode: 0o700 });
       await rename(temp, blobPath(sha));
-      return sha;
+      return { sha256: sha, written: true };
     },
   };
 }

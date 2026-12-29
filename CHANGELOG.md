@@ -13,6 +13,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The server keeps answering other requests while the operations of a large save are applied, and
   while the screens a direction's checkpoint changes are worked out.
 - A save with many operations on large files is applied about a third faster.
+- Saving a design with many new files in bucket storage takes half the requests, more of them at a time, and may
+  take up to five minutes instead of one before the connection is given up.
 
 ## 0.94.0
 

@@ -13,7 +13,7 @@ import {
 } from '@aws-sdk/client-s3';
 import type { BlobStore, StoredBlob } from '../../ports/blob-store.js';
 import { isMissing, type S3Send, type S3Settings } from './s3-client.js';
-import { bytesSource, defaultParts, uploadObject, withFileSource, type PartSizes } from './s3-upload.js';
+import { bytesSource, defaultParts, uploadObject, withFileSource, writeObject, type PartSizes } from './s3-upload.js';
 import { checkedHash, fileHash, staging } from './staging.js';
 
 export interface S3BlobStoreOptions {
@@ -131,9 +131,9 @@ export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
     },
     put: async (bytes) => {
       const sha = createHash('sha256').update(bytes).digest('hex');
-      if (!(await stored(sha, bytes.length)))
-        await uploadObject({ client, bucket: Bucket, key: key(sha) }, bytesSource(bytes), parts);
-      return sha;
+      if (await stored(sha, bytes.length)) return { sha256: sha, written: false };
+      await writeObject({ client, bucket: Bucket, key: key(sha) }, bytesSource(bytes), parts);
+      return { sha256: sha, written: true };
     },
   };
 }

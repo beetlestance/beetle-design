@@ -62,6 +62,9 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
   (`PutObject` with `x-amz-checksum-sha256` up to 16 MiB, else multipart of 8 MiB parts),
   check the stored size, then record the blob. An object already there at that size is not
   written again. A failure answers 500, records nothing and keeps the staged file.
+- **A design's files** (`application/design.ts`): 48 at once, each `HeadObject`, then `PutObject` with its checksum where
+  it is missing. Once the version names them, only those that were there already are looked at again: one written just
+  now is too new for the sweep.
 - **Reads**: `HeadObject`, ranged and streamed `GetObject`. An image is served with one
   `GetObject`, which gives its length and bytes; the type is read from its first bytes, and a 304
   reads nothing from the store. **Removal** deletes objects nothing names; a missing object is not

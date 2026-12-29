@@ -29,8 +29,9 @@ export interface BlobStore {
   discard(upload: string): Promise<void>;
   /** Deletes a stored blob; a blob already gone is not an error. */
   remove(sha256: string): Promise<void>;
-  /** Stores bytes the installation made itself (a thumbnail) and returns their SHA-256. */
-  put(bytes: Uint8Array): Promise<string>;
+  /** Stores bytes the installation made itself (a thumbnail, a design's file) unless they are stored
+      already; answers their SHA-256 and whether this call wrote them. */
+  put(bytes: Uint8Array): Promise<{ sha256: string; written: boolean }>;
   /** Every stored blob, for the unused-files sweep; anything not named by a blob hash is skipped. */
   list(): AsyncIterable<StoredBlob>;
   /** Every upload folder under staging/; other names there are skipped. */
