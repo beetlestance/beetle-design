@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.95.0
 
 - **An approval now ends only when a person could see a difference**: in the picture or in the words shown. A change
   of roles, labels, screen reader text, hover or focus styles, the pointer, wrapper order or how a drawing is
