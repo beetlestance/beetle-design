@@ -9,6 +9,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   such a screen could drop out without a word; now every key the screen binds is tried, with its shape taken
   from the content where the schema does not describe it. A value is also drawn in the state it is tried in:
   the state's own data no longer replaces it. Saved results of folder screens are worked out again.
+- Break UI says "the schema sets no limit" only of a key the schema describes, and stops looking for one fix after
+  10 seconds, which on a large page could end the run.
 - A **Structure** warning (too many elements, a picture loaded unseen) is said once for its screen. It no longer
   adds 1 to the number of every state and picture in Matrix and Review; Review's **Screen** side lists it.
 - Every board in Review, the design's and the implementation's, stands in the middle of the stage. One larger

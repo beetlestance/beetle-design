@@ -1219,7 +1219,7 @@ and retains the last progress locally. Only a completed screen is saved.
    the suggested schema limit are the smallest of any size.
 7. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
    control is out of reach) is one finding at its worst level, and so are fields that break parts
-   alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list with no limit and
+   alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list the schema describes without a limit, with
    nothing else wrong is a finding of its own (`limits.ts`).
 8. **Worst case after the run** (`worst.ts`): for each size, the values of the findings listed there
    are put into the Worst case set, worst first: values for one field go into different rows of its
@@ -1338,7 +1338,8 @@ finding. One is offered only when the finding is gone, nothing new is found and 
 column a few letters wide; then it is taken out and scroll positions are put back. The selector is the
 design's rule that sets the property when it names only that part, else the design's classes that pick
 it out (its own, or a holder's before them), else its `data-id` (`selector.ts`). With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
-it. After 10 s the rest are left out, to be asked again.
+it. After 10 s the tries stop and the rest are left out, to be asked again; a finding that takes all
+of that by itself is told without a fix.
 
 ### Sorting what breaks
 

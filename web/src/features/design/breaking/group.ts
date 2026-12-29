@@ -1,6 +1,7 @@
 /* The breaks of one screen as findings: what one fault of one field does is one finding, at its
    worst level, told by the break that says it best. A text or list with no limit, and nothing else
    wrong, is a finding of its own. */
+import { own, schemaAt, type ContentField } from '@beetle-design/contracts';
 import { anchorKey, RULES, type Rule } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
 import { LEVELS, type Finding, type Shown } from './findings.js';
@@ -237,13 +238,19 @@ function findingOf(content: ScreenContent, { kind, members, also: left }: Group,
   return finding;
 }
 
-/** Texts and lists that nothing stops from growing, where nothing else was found. */
+/** What content.schema.json says of a field. A folder screen's may be known from its content alone. */
+function describedIn(design: Design, { list, key, name }: ContentField) {
+  if (list === null) return schemaAt(design.schema, name);
+  return schemaAt(own(schemaAt(design.schema, list), 'items'), key);
+}
+
+/** Texts and lists the schema describes and nothing stops from growing, where nothing else was found. */
 function noLimits(design: Design, content: ScreenContent, taken: ReadonlySet<string>): Finding[] {
   const widths = design.file.viewports.map((v) => v.id);
   return unlimited(content.fields).flatMap(({ field: name, unit }) => {
     const field = content.fields.find((f) => f.name === name);
     const state = content.states.get(name);
-    if (taken.has(name) || !field || !state) return [];
+    if (taken.has(name) || !field || !state || !describedIn(design, field)) return [];
     const anchor = content.at.get(name)?.[0]?.[0];
     return [
       {
