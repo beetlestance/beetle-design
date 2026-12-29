@@ -7,6 +7,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - The first review of a design after a start is answered in about half the time: each stored file is read once
   however many ask for it at the same moment, and 48 at a time instead of 16.
+- The code that read hover, focus and press rules, which no comparison has used since 0.95.0, is removed.
 
 ## 0.95.0
 
