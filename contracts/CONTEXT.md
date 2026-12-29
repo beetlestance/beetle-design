@@ -14,6 +14,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   by the installation and the page before versions are compared.
 - `src/tokens-css.ts` (subpath `tokens-css`) writes a design's tokens as CSS, for the frame, the handoff and the file an app takes (whose bytes never change);
   `src/fingerprint.ts` is a content field's schema without its prose.
+- `src/component-css.ts` writes a component's `<style>` as the file an app takes, and `src/scoped-selector.ts`
+  (subpath `scoped-selector`) narrows its selectors, as the frame does. Both fix that file's bytes: see their headers.
 - One schema holds another with `{ "$ref": "<name>.schema.json" }` and nothing beside it: the generator writes the
   other out in its place, with its `$defs`, so change a shape in its own file only.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.

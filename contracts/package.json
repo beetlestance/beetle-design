@@ -16,7 +16,8 @@
     "./leads": "./src/leads.ts",
     "./data-path": "./src/data-path.ts",
     "./preview": "./src/preview.ts",
-    "./tokens-css": "./src/tokens-css.ts"
+    "./tokens-css": "./src/tokens-css.ts",
+    "./scoped-selector": "./src/scoped-selector.ts"
   },
   "dependencies": {
     "ajv": "8.20.0",
