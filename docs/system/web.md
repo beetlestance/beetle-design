@@ -155,10 +155,16 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   stood to its new place and size (`components/boardMoves.ts`); a screenshot on view is drawn back to
   the handle. Between two versions, Swipe and Difference are drawn unseen and come in over the pair
   (`Keep` with `fades`).
+- **An artboard goes where it is laid out.** After a press that changes its place or size (Fit, Width,
+  1:1, + and −, a viewport, a panel, Show labels, focus mode, Full screen, a way of comparing), and
+  when one view or stage takes another's place (Compare entered or left, the other side of the
+  project), a live page or screenshot grows or shrinks from where it was, by transform alone: no frame
+  is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
+  `boardMoves.ts`). The keys for these move it too. Pinch and wheel zoom stay under the fingers.
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
-- A panel opened or closed by a press comes or goes, and the board or the screenshots glide to the
-  room left, by transform: the live page is not told of it. Menus, dialogs and the comment box come in
+- A panel opened or closed by a press comes or goes, one opened by a comment's pin or a finding's
+  number too. Menus, dialogs and the comment box come in
   and go; what goes is an inert copy, so the page never waits. What came once does not come again as a
   kept view is shown. A second press ends a panel tab's turn or a stage's change under way.
 - A bar that changes its size for a press (`barMove.ts`), such as when Compare's ways open in it or
@@ -167,7 +173,8 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   draws the surface growing or shrinking behind them, so nothing is cut or stretched. The strip of
   the names slides out from under the bar and back, and the right panel, the board, a Review's screenshots
   and the Matrix make room with it, each moving to its new place.
-- Keyboard shortcuts switch at once. With reduced motion nothing moves.
+- Keyboard shortcuts switch at once, except that an artboard goes to its new place and size. With
+  reduced motion nothing moves.
 
 ## Chrome and Installation
 
@@ -676,7 +683,17 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, the words shown (changed, added or removed; not hidden,
   see-through, cut-away or off-page text, `words-shown.ts`), and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
-  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
+  taken from its parent.
+  An element that only has another id, or has moved into a component, is matched with its earlier self
+  (`pairing.ts`): first by id, then when each is the other's only match, with the same box (within 1 px),
+  words, styles and fingerprint of what else it paints (`paint.ts`: pictures, a drawing's shapes,
+  outlines, filters, generated content, field values and, where it has words, how they are set). Text
+  colour, size and weight do not count on an element without words. What only one version has and paints
+  nothing, such as a new wrapper, is left out, as is what is inside a drawing both show alike. Two that
+  could each be the same one stay listed. A line, under both headings, calls its element by its name,
+  else its component's, else its tag in plain words (`partName.ts`), never by its address. Rows out of
+  view are not laid out (`content-visibility`); all of them stay in the page for the keyboard and a
+  screen reader. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
   step through both lists as they stand) outlines the element in both; one from the files also shows
   its screen and state. While the link names none, the first line that looks different is chosen once
   both pages are measured, and with none the first file change; a state picked in the screens list, or a comment, clears the
@@ -798,7 +815,8 @@ transform, or a measured box off by a pixel or two), custom properties alone, an
 a part both pages have (`motion-{facts,moving,named}.ts`).
 
 Above the list are Replay (`y` too, with the panel shut or not; Pause while it plays), repeat, the speed (1×, ½×,
-¼×, which the next moves go at too) and a line to drag. The open row is what they play. Values are read only.
+¼×, which the next moves go at too) and a line to drag. The open row is what they play. Values are read only. A move between screens that has ended is played again from the page before, drawn at rest with its
+pictures, so that the first Replay looks as the later ones do (`frame/motion-play.ts`).
 
 In Inspect the same tools and list are a **Motion** section above the chosen part's values: **On
 hover**, **On press**, **On enter** (an `animation` the part has) and **On change** (a transition that

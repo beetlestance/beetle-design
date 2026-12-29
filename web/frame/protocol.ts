@@ -114,6 +114,11 @@ export interface Measured extends Anchor {
   rect: Rect;
   /** What a reader sees, by name; one that paints nothing is left out. */
   styles: Record<string, string>;
+  /** Fingerprints of what else it paints and how its words are set; bare and whole: paint.ts. */
+  like: string;
+  set: string;
+  bare: boolean;
+  whole: boolean;
 }
 
 export const MEASURED_MAX = 2000;

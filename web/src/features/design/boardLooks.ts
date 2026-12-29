@@ -8,7 +8,8 @@ import type { Anchor, Measured, Rect } from '../../../frame/protocol.js';
 import { BOARD_FILE, labelOf, type Drawn, type Staged } from './componentBoard.js';
 import { variantSaid } from './componentUses.js';
 import type { ChangeItem } from './changes.js';
-import { titleOf } from './model.js';
+import { titleOf, type Design } from './model.js';
+import { lineName } from './partName.js';
 import { selOf } from './useChanges.js';
 import type { Looks } from './useLooks.js';
 import { useQueryChange } from './view.js';
@@ -39,7 +40,9 @@ function matched(m: Measured, { component, variant }: Drawn, corner: Rect, copie
   const first = use ? 0 : (copies.get(`${file}#${id}`) ?? m.copy);
   copies.set(`${file}#${id}`, first);
   const rect = { ...m.rect, x: m.rect.x - corner.x, y: m.rect.y - corner.y };
-  return { file, id, copy: m.copy - first, styles: m.styles, rect };
+  // An element of another kind is never taken for this one, though their drawings match.
+  const like = JSON.stringify([component, variant, m.like]);
+  return { ...m, file, id, copy: m.copy - first, like, rect };
 }
 
 /** A board's measured elements, named so that they match those of another version's board. */
@@ -69,6 +72,14 @@ export function onBoardOf({ kinds }: Staged, anchor: Anchor): Anchor | undefined
   const [component, variant, inUse, file] = placeOf(anchor);
   const k = kinds.findIndex((kind) => kind.component === component && kind.variant === variant);
   return k < 0 ? undefined : { file, id: inUse ? `bdk${k}/${anchor.id}` : anchor.id };
+}
+
+/** What a board's line calls its element. */
+export function boardName(design: Design | undefined, anchor: Anchor, profile: string): string {
+  const [component, , , file] = placeOf(anchor);
+  // What a use on the board draws is its component's element; the board itself is in no version.
+  const at = file === BOARD_FILE ? `components/${component}.html` : file;
+  return lineName(design, { file: at, id: anchor.id }, profile);
 }
 
 /** Each line with its kind said, and on a sheet its component, in the board's order. */

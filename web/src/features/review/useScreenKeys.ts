@@ -9,6 +9,7 @@ import { cycleShot } from './selection.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 import { nextOf, SURROUNDS, type ViewPrefs } from './useViewPrefs.js';
 import { zoomKeys } from './useStageZoom.js';
+import { moving } from '../../components/boardMoves.js';
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
@@ -44,20 +45,20 @@ export function useScreenKeys(state: ScreenState, go: (delta: number) => void, t
     j: () => go(1),
     k: () => go(-1),
     l: toggleList,
-    f: () => layers.setFocus((on) => !on),
+    f: moving(() => layers.setFocus((on) => !on)),
     t: () => layers.togglePanel('comments'),
     h: () => layers.togglePanel('findings'),
     c: comment,
     a: () => work.approve(),
     s: cycle('skin'),
-    v: cycle('viewport'),
-    b: () => {
+    v: moving(cycle('viewport')),
+    b: moving(() => {
       const cmp = compare.active;
       if (against.on) against.pick(against.next);
       else if (cmp?.state === 'ready') compare.link.setMode(nextMode(cmp.options, cmp.mode));
       else if (sel.shot) setPrefs({ compare: nextCompare(model, sel.shot, prefs.compare) });
       wake();
-    },
+    }),
     g: view({ surround: nextOf(SURROUNDS, prefs.surround) }),
     p: view({ dock: prefs.dock === 'pinned' ? 'auto' : 'pinned' }),
     '?': openGuide,

@@ -5,6 +5,7 @@ import { isShown } from './checks/problem.js';
 import { wordsShown } from './words-shown.js';
 import { anchorFor } from './address.js';
 import { hashOf } from './hash.js';
+import { paintOf } from './paint.js';
 import { anchorKey, MEASURED_MAX, type Measured } from './protocol.js';
 
 const hex = (n: string) => Math.round(Number(n)).toString(16).padStart(2, '0');
@@ -77,10 +78,12 @@ export function measure(screenPath: string): Measured[] {
     const r = el.getBoundingClientRect();
     const holder = el.parentElement?.closest('[data-id]');
     at.set(el, out.length);
+    const style = getComputedStyle(el);
     out.push({
       ...{ file, id, copy, parent: (holder && at.get(holder)) ?? null },
       rect: { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height },
-      styles: stylesOf(getComputedStyle(el)),
+      styles: stylesOf(style),
+      ...paintOf(el, style),
     });
   }
   addWords(at, out);

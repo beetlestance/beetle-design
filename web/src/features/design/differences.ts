@@ -1,13 +1,17 @@
 /* What looks different between two versions of one page, words included: elements measured in both
-   frames, matched by file, id and copy. Left out is what only follows from another element's change: one moved by
-   a parent or a neighbour, and a text style taken from its parent. */
+   frames, matched by file, id and copy, or by how they look where an element was only renamed (pairing.ts).
+   Left out is what only follows from another element's change: one moved by a parent or a neighbour, and a text
+   style taken from its parent. */
 import { anchorKey, type Anchor, type Measured } from '../../../frame/protocol.js';
+import { keyOf, near, paired } from './pairing.js';
 
 export interface Difference {
   anchor: Anchor;
   /** A list's rows that differ. */
   rows: number;
   detail: string;
+  /** Only the earlier version has it. */
+  gone: boolean;
 }
 
 type Axis = 'x' | 'y';
@@ -22,7 +26,6 @@ interface Delta {
 }
 
 const INHERITED = new Set(['text colour', 'font size', 'font weight']);
-const keyOf = (m: Measured) => `${anchorKey(m)} ${m.copy}`;
 
 /** A shadow's value is too long to read in a list, and words are a fingerprint, so only what
     happened to them is said. */
@@ -55,7 +58,6 @@ function deltaOf(before: Measured | undefined, at: Measured): Delta {
 
 /** Within a rounding of the range from 0 to `end`. */
 const within = (v: number, end: number) => v >= Math.min(0, end) - 1 && v <= Math.max(0, end) + 1;
-const near = (v: number) => Math.abs(v) <= 1;
 
 /** What stood just before an element in its parent, in either version. */
 interface Place {
@@ -191,7 +193,8 @@ function presence(added: number, removed: number, both: boolean): string[] {
 
 const count = (list: Measured[], key: string) => list.filter((m) => anchorKey(m) === key).length;
 
-export function differences(before: Measured[], after: Measured[]): Difference[] {
+export function differences(earlier: Measured[], later: Measured[]): Difference[] {
+  const [before, after] = paired(earlier, later);
   const rows = changed(before, after);
   const added = onlyIn(after, before);
   const removed = onlyIn(before, after);
@@ -207,6 +210,6 @@ export function differences(before: Measured[], after: Measured[]): Difference[]
       const [more, fewer] = [count(added, key), count(removed, key)];
       const both = Boolean(then?.has(key) && now?.has(key));
       const detail = [...presence(more, fewer, both), ...detailOf(mine)].join(' · ');
-      return { anchor: { file, id }, rows: mine.length || more || fewer, detail };
+      return { anchor: { file, id }, rows: mine.length || more || fewer, detail, gone: !now?.has(key) };
     });
 }

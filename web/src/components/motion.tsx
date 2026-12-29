@@ -1,6 +1,5 @@
 /* What moves, with the `animate` of the Motion library. What is chosen has a mark that slides
-   (`Mark`), what opens and closes comes and goes (`useComeAndGo`), the board glides to the room a
-   panel leaves it (`useBoardGlide`), and the bars and panels two views share go from their boxes in
+   (`Mark`), what opens and closes comes and goes (`useComeAndGo`), and the bars and panels two views share go from their boxes in
    one to their boxes in the other (glide.ts). A view's own content is only ever replaced by what has
    drawn (Held.tsx). A shortcut switches at once, and nothing moves with reduced motion. */
 import { animate } from 'motion/mini';
@@ -16,7 +15,7 @@ export function seconds(token: 'fast' | 'short' | 'move'): number {
 /** `--motion-ease`. */
 export const EASE = [0.2, 0, 0, 1] as const;
 
-const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false;
+export const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false;
 
 /* The last thing done was a shortcut: what it changes, changes at once. */
 let snapped = false;
@@ -34,9 +33,13 @@ const WITHIN = 600;
    reason is just there. */
 let markedAt = -Infinity;
 const pressed = new Map<string, DOMRect>();
+/** A comment's pin and a finding's number, which open the panel as its button does. */
+const OPENS = '.pin, .dz-num';
+
 addEventListener(
   'click',
   (event) => {
+    if ((event.target as Element).closest?.(OPENS)) shiftedAt = performance.now();
     if (!(event.target as Element).closest?.('.has-mark, .pt-tab')) return;
     markedAt = performance.now();
     pressed.clear();
@@ -60,70 +63,16 @@ export function Mark({ id, line }: { id: string; line?: boolean }) {
   return <span ref={mark} className={line ? 'mv-mark is-line' : 'mv-mark'} data-mark={id} aria-hidden="true" />;
 }
 
-/* A press that opens or closes a panel, and where the board stood. The view is drawn a task or two
-   later. */
+/* A press that opens or closes a panel. The view is drawn a task or two later. */
 let shiftedAt = -Infinity;
-let board: DOMRect | undefined;
 
-/** The screenshots of a Review and the Matrix, which start lower or higher with the names and take
-    the room a panel leaves. */
-export const BOARDS = '.rv-stage > :is(.rv-single, .rv-pair, .dz-fit) > *, .mx-main';
-
-/** The elements of the view on show, each with where it stands. */
-export const placesOf = (which: string) =>
-  [...document.querySelectorAll<HTMLElement>(which)]
-    .filter((one) => !one.closest('[inert], .is-leaving'))
-    .map((node) => ({ node, box: node.getBoundingClientRect() }));
-
-const stopped = (node: Element) => node.getAnimations().forEach((one) => one.cancel());
-
-/** A board from the box it had to the one it has now, by transform alone, as a design's goes
-    (`useBoardGlide`). The Matrix only moves: its pictures keep their size. */
-export function glideBoard(board: HTMLElement, from: DOMRect): void {
-  // Where it is to stand, not where a move under way has it.
-  stopped(board);
-  const to = board.getBoundingClientRect();
-  const off = [from.x - to.x, from.y - to.y, from.width - to.width, from.height - to.height];
-  if (!to.width || off.every((d) => Math.abs(d) <= 0.5)) return;
-  const size = board.matches('.mx-main') ? '' : ` scale(${from.width / to.width}, ${from.height / to.height})`;
-  const start = `translate(${from.x - to.x}px, ${from.y - to.y}px)${size}`;
-  board.style.transformOrigin = '0 0';
-  void animate(board, { transform: [start, 'none'] }, { duration: seconds('move'), ease: EASE }).then(() => {
-    board.style.removeProperty('transform');
-    board.style.removeProperty('transform-origin');
-  });
-}
-
-/** Makes a change that opens or closes a panel, which then moves. `shots` is false where the caller
-    moves the screenshots itself. */
-export function shift(update: () => void, shots = true): void {
+/** Makes a change that opens or closes a panel, which then moves. */
+export function shift(update: () => void): void {
   shiftedAt = performance.now();
-  const boards = [...document.querySelectorAll('.dz-fw')];
-  board = boards.find((one) => !one.closest('[inert], .is-leaving'))?.getBoundingClientRect();
-  const before = shots && !atOnce() ? placesOf(BOARDS) : [];
   update();
-  // Laid out anew by the next frame, which is not painted yet.
-  if (before.length > 0) requestAnimationFrame(() => before.forEach(({ node, box }) => glideBoard(node, box)));
 }
 
 const shifting = () => !atOnce() && performance.now() - shiftedAt < WITHIN;
-
-/** A panel opened or closed by a press: the board goes to its new place and size by transform
-    alone, which the page in it is not told of. */
-export function useBoardGlide(ref: RefObject<HTMLElement | null>, panels: string): void {
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (!node || !board || !shifting()) return;
-    stopped(node);
-    const to = node.getBoundingClientRect();
-    const from = `translate(${board.x - to.x}px, ${board.y - to.y}px) scale(${board.width / to.width}, ${board.height / to.height})`;
-    node.style.transformOrigin = '0 0';
-    void animate(node, { transform: [from, 'none'] }, { duration: seconds('move'), ease: EASE }).then(() => {
-      node.style.removeProperty('transform');
-      node.style.removeProperty('transform-origin');
-    });
-  }, [ref, panels]);
-}
 
 export type Presence = 'panel' | 'rail' | 'dialog' | 'scrim' | 'card' | 'menu' | 'float';
 
