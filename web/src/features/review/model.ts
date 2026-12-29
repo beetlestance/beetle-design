@@ -10,13 +10,29 @@ export type Viewport = BundleManifest['viewports'][number];
 /** An image the page can show: where its bytes are, its size, and its thumbnail when made. */
 export interface Picture {
   src: string;
+  /** In the image's own pixels, as findings, pins and regions are. */
   width: number;
   height: number;
+  /** Image pixels to one CSS pixel; `cssSize` is the size the picture is shown at. */
+  density: number;
   thumbnail?: string | undefined;
   file: string;
   /** The image's hash, when the page needs it beyond `src` (for example to compare it). */
   sha256?: string | undefined;
 }
+
+/** How densely a picture of this width was taken: its width over its viewport's width in CSS
+    pixels when that is a whole number from 2 to 4 (a `deviceScaleFactor` of 2), else 1. */
+function densityOf(width: number, viewport: number | undefined): number {
+  const times = viewport ? width / viewport : 1;
+  return Number.isInteger(times) && times >= 2 && times <= 4 ? times : 1;
+}
+
+/** A picture's size in CSS pixels, its size at 1:1. What has no density is taken as it is. */
+export const cssSize = (p: { width: number; height: number; density?: number }) => ({
+  width: p.width / (p.density ?? 1),
+  height: p.height / (p.density ?? 1),
+});
 
 /** A skin and viewport a case expects but has no shot in; `has` is a skin that has one there. */
 export interface Missing {
@@ -56,6 +72,8 @@ export interface ReviewModel {
   revision: RevisionResponse['revision'];
   skins: Labelled[];
   viewports: Viewport[];
+  /** The density of an image `width` pixels wide taken in `viewport`. */
+  density: (width: number, viewport: string) => number;
   /** Every case in manifest order. */
   cases: Case[];
   /** Every case in section order, then manifest order. */
@@ -178,12 +196,15 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
   const boardCases = new Set(manifest.boards.map((b) => b.case));
   const boards = new Map(manifest.boards.map((b) => [`${b.case}\u0000${b.viewport}`, b.file]));
   const thumb = (sha: string) => response.images[sha]?.thumbnail.sha256;
-  const fileImage = (file: string | undefined): Picture | undefined => {
+  const widths = new Map(manifest.viewports.map((v) => [v.id, v.width]));
+  const density = (width: number, viewport: string) => densityOf(width, widths.get(viewport));
+  const fileImage = (file: string | undefined, viewport: string): Picture | undefined => {
     const sha = file ? response.files[file] : undefined;
     const image = sha ? response.images[sha] : undefined;
     if (!file || !sha || !image) return undefined;
     const thumbnail = blobUrl(image.thumbnail.sha256);
-    return { src: blobUrl(sha), width: image.width, height: image.height, file, thumbnail, sha256: sha };
+    const { width, height } = image;
+    return { src: blobUrl(sha), width, height, density: density(width, viewport), file, thumbnail, sha256: sha };
   };
   const bySection = sectionOrder(manifest.cases);
   return {
@@ -191,6 +212,7 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     revision: response.revision,
     skins: manifest.skins,
     viewports: manifest.viewports,
+    density,
     cases: manifest.cases,
     bySection,
     queue: queueOf(bySection, problemsOf),
@@ -213,12 +235,16 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
         src: blobUrl(shot.sha256),
         width: shot.width,
         height: shot.height,
+        density: density(shot.width, shot.viewport),
         file: shot.file,
         thumbnail: t && blobUrl(t),
       };
     },
-    board: (caseId, viewport) => fileImage(boards.get(`${caseId}\u0000${viewport}`)),
+    board: (caseId, viewport) => fileImage(boards.get(`${caseId}\u0000${viewport}`), viewport),
     evidence: (shot) =>
-      shot.evidence && { actual: fileImage(shot.evidence.actual), diff: fileImage(shot.evidence.diff) },
+      shot.evidence && {
+        actual: fileImage(shot.evidence.actual, shot.viewport),
+        diff: fileImage(shot.evidence.diff, shot.viewport),
+      },
   };
 }

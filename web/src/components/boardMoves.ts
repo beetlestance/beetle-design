@@ -81,13 +81,39 @@ const WITHIN = 600;
 
 const gone = (node: Element) => node.getAnimations().forEach((one) => one.cancel());
 
-/** A board from the box it had to the one it has now, by transform alone. */
+/** Room round a board for its ring and shadow, which a clip would cut off. */
+const AROUND = '-64px';
+
+/** A board whose page is laid out as it will be, from the box it had: by `translate` to its place,
+    and one that grows is uncovered. Nothing is stretched, and its layout does not change on the
+    way. */
+export function resize(board: HTMLElement, from: DOMRect): void {
+  const to = board.getBoundingClientRect();
+  if (!to.width) return;
+  const past = (less: number) => (less > 0 ? `${less}px` : AROUND);
+  const [right, bottom] = [past(to.width - from.width), past(to.height - from.height)];
+  board.animate(
+    [
+      { translate: `${from.x - to.x}px ${from.y - to.y}px`, clipPath: `inset(${AROUND} ${right} ${bottom} ${AROUND})` },
+      { translate: '0px 0px', clipPath: `inset(${AROUND} ${AROUND} ${AROUND} ${AROUND})` },
+    ],
+    timed(),
+  );
+}
+
+/** A board that fills the stage (`data-fills`) changes its shape with the room it has. */
+const reshaped = (board: Element, from: DOMRect, to: DOMRect) =>
+  board.matches('[data-fills]') && Math.abs(from.width / to.width - from.height / to.height) > 0.01;
+
+/** A board from the box it had to the one it has now, by transform alone but for one that changes
+    its shape. */
 function glide(board: HTMLElement, from: DOMRect) {
   // Where it is to stand, not where a move under way has it.
   gone(board);
   const to = board.getBoundingClientRect();
   const off = [from.x - to.x, from.y - to.y, from.width - to.width, from.height - to.height];
   if (!to.width || !from.width || off.every((d) => Math.abs(d) <= 0.5)) return;
+  if (reshaped(board, from, to)) return resize(board, from);
   const size = board.matches('.mx-main') ? '' : ` scale(${from.width / to.width}, ${from.height / to.height})`;
   const start = `translate(${from.x - to.x}px, ${from.y - to.y}px)${size}`;
   board.style.transformOrigin = '0 0';
@@ -131,7 +157,8 @@ function standing(): Map<string, Stood> {
   const turns = new Map<Element | null, number>();
   for (const node of document.querySelectorAll<HTMLElement>(SHOWN)) {
     if (stood.size >= MOST) break;
-    if (node.closest('[inert], .is-leaving, .held.is-over')) continue;
+    // A drawing held until the next is ready stays as it is (FilledStage.tsx).
+    if (node.closest('[inert], .is-leaving, .held.is-over, .is-held')) continue;
     const view = node.closest('.held');
     const turn = turns.get(view) ?? 0;
     turns.set(view, turn + 1);
@@ -176,7 +203,8 @@ export function followBoards(): void {
 
 /** Takes off the glides under way, so that the boards are where they are laid out. */
 function rest() {
-  for (const { node } of followed.values()) if (node.style.transformOrigin) gone(node);
+  for (const { node } of followed.values())
+    if (node.style.transformOrigin || node.hasAttribute('data-fills')) gone(node);
 }
 
 /** `act`, which a key asks for, with the boards followed. A zoom measures them: at rest, while the

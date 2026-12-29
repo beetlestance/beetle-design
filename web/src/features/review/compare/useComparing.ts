@@ -59,6 +59,8 @@ export function useComparing(model: ReviewModel, project: string, shot: Shot | u
   const regions = useRegions(project, ...changedHashes(pair));
   if (!link.before) return { project, link, earlier, active: undefined };
   const labels = { before: name(link.before, index?.before.label), after: name(after, model.revision.label) };
+  // Before and After share the slot's viewport.
+  const densityAt = (width: number) => (shot ? model.density(width, shot.viewport) : 1);
   const options = modesOf(model, pair, labels);
   const active = {
     before: link.before,
@@ -66,6 +68,7 @@ export function useComparing(model: ReviewModel, project: string, shot: Shot | u
     query,
     index,
     labels,
+    densityAt,
     pair,
     removed: removedOn(index, link.removed),
     options,

@@ -14,6 +14,8 @@ import { sameDrawing, sharing } from './sharing.js';
 import type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
 import { atOnce, seconds } from '../../components/motion.js';
 import { relayPinch } from '../review/usePinch.js';
+import { useMagnified } from './useMagnified.js';
+import { useFocusBack } from './useFocusBack.js';
 
 export type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
 
@@ -35,6 +37,8 @@ interface LinkState {
   open: string | null;
   /** Of the page last asked for. */
   answered: boolean;
+  /** What the frame was last told of the page's magnification. */
+  magnified: boolean;
 }
 
 interface Links {
@@ -43,6 +47,8 @@ interface Links {
   timer: { readonly current: ReturnType<typeof setTimeout> | undefined };
   post: Post['current'];
   ask: () => void;
+  /** Says whether the page is magnified, where the frame has not heard. */
+  tell: () => void;
   /** The page asked for has been answered. */
   drawn: () => void;
   reveal: () => void;
@@ -134,9 +140,11 @@ function handled(message: ByHand, { state, to }: Links, frame: HTMLIFrameElement
 function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) {
   const { state } = links;
   if (message.type === 'ready') {
-    Object.assign(state, { ready: true, drawn: undefined });
+    // A new runtime takes the page as not magnified.
+    Object.assign(state, { ready: true, drawn: undefined, magnified: false });
     loads.forget();
     send();
+    links.tell();
   } else if (isByHand(message)) handled(message, links, frame);
   else if (message.type === 'unshared') loads.again(message.key);
   else if (isMotion(message)) {
@@ -191,13 +199,6 @@ interface Sent {
   still: boolean;
 }
 
-/** Play passed the keys on; with it over, the page would keep them, so the focus comes back. */
-function useFocusBack(frame: RefObject<HTMLIFrameElement | null>, running: boolean) {
-  useEffect(() => {
-    if (!running && document.activeElement === frame.current) frame.current?.blur();
-  }, [frame, running]);
-}
-
 /** Says on the frame that what it was asked to draw is not there yet: a move waits for it
     (motion.ts). A thumbnail is not waited for. */
 const waited = (frame: RefObject<HTMLIFrameElement | null>, waits: boolean) =>
@@ -237,14 +238,27 @@ function useAnswers(
     frame: Ref<HTMLIFrameElement | null>;
     loads: Heard['loads'];
   },
-  does: { post: Post; ask: Ref<() => void>; reveal: Ref<() => void>; measure: Ref<() => void>; send: Ref<() => void> },
+  does: {
+    post: Post;
+    ask: Ref<() => void>;
+    reveal: Ref<() => void>;
+    measure: Ref<() => void>;
+    send: Ref<() => void>;
+    tell: Ref<() => void>;
+  },
 ) {
   const { link, latest, timer, frame, loads } = of;
   useLayoutEffect(() => {
     const state = link.current;
     let first = !state.answered && !latest.current.inert;
-    const { post, ask, reveal, measure, send } = does;
-    const calls = { post: post.current, ask: ask.current, reveal: reveal.current, measure: measure.current };
+    const { post, ask, reveal, measure, send, tell } = does;
+    const calls = {
+      post: post.current,
+      ask: ask.current,
+      tell: tell.current,
+      reveal: reveal.current,
+      measure: measure.current,
+    };
     const drawn = () => {
       if (first) comeIn(frame.current);
       first = false;
@@ -280,6 +294,7 @@ function useFrameLink(props: LiveFrameProps) {
     turn: undefined,
     open: null,
     answered: false,
+    magnified: false,
   });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -329,7 +344,8 @@ function useFrameLink(props: LiveFrameProps) {
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });
 
-  useAnswers({ link, latest, timer, frame, loads }, { post, ask, reveal, measure, send });
+  const tell = useMagnified(latest, link, post);
+  useAnswers({ link, latest, timer, frame, loads }, { post, ask, reveal, measure, send, tell });
   useMotionWires(props.motion, (command: MotionCommand) => {
     const { ready, key } = link.current;
     if (ready && key > 0) post.current({ ...command, bd: 1, key });

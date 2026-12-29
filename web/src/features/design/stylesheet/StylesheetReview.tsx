@@ -9,6 +9,7 @@ import { DesignComments } from '../DesignComments.js';
 import { DesignComposer } from '../DesignComposer.js';
 import { DesignRailOf, useDesignList } from '../DesignRail.js';
 import { DesignTop } from '../DesignTop.js';
+import { FilledStage } from '../FilledStage.js';
 import type { Marks } from '../FrameMarks.js';
 import { GoneComments } from '../GoneComments.js';
 import type { ScreenDef } from '../model.js';
@@ -174,18 +175,21 @@ export function StylesheetReview(props: Props) {
         className={`rv-main dz-stage ${chrome.classOf(reviewing.panel !== 'none', zoom.panned)}`}
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: ${page.title}`}</h1>
-        <StylesheetStage
-          key={`${page.id} ${workspace.design.versionId}`}
-          {...{ workspace, screen, page, changed, look, zoom, inspected }}
-          marks={marksOn(workspace, page, reviewing)}
-          pin={reviewing.pin}
-          onPick={(hit) => picked(page, reviewing, hit)}
-          onSelect={(id) => {
-            const found = reviewing.mine.find((p) => p.comment.id === id);
-            if (found) reviewing.select(found);
-          }}
-          onScale={setPercent}
-        />
+        <FilledStage of={`${page.id} ${workspace.design.versionId}`} viewport={look.viewport}>
+          {(fit) => (
+            <StylesheetStage
+              {...{ workspace, screen, page, changed, look, zoom, inspected, fit }}
+              marks={marksOn(workspace, page, reviewing)}
+              pin={reviewing.pin}
+              onPick={(hit) => picked(page, reviewing, hit)}
+              onSelect={(id) => {
+                const found = reviewing.mine.find((p) => p.comment.id === id);
+                if (found) reviewing.select(found);
+              }}
+              onScale={setPercent}
+            />
+          )}
+        </FilledStage>
       </main>
       {chrome.shown && (
         <DesignRailOf

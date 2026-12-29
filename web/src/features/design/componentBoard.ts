@@ -187,7 +187,8 @@ export interface Layout {
   /** The width the kinds wrap at, and the widest one of them may be, in the page's pixels. */
   wrap?: number;
   widest?: number;
-  /** The page's pixels to one that is seen, where it is drawn below 1:1: names keep their size. */
+  /** The page's pixels to one that is seen, where Fit draws it below 1:1: names keep their size at
+      Fit. A zoom does not change it, so the drawings keep their rows and places. */
   room: number;
   /** What each heading of a sheet says after the name. */
   notes?: string[] | undefined;
@@ -225,9 +226,13 @@ const cellsOf = (staged: Boarded, { from, count }: Group, layout: Layout): strin
 /** One component of a sheet: its name over a thin rule, and its kinds in rows under them. The page
     says the name for a reader in `SheetHeads.tsx`. */
 function section(staged: Boarded, group: Group, n: number, layout: Layout): string {
-  const { room, notes } = layout;
+  const { room, notes, wrap } = layout;
+  // Neither the least width nor a long name makes a section wider than the page wraps at.
+  const most = wrap ? wrap - 2 * EDGE : Infinity;
+  const width = `min-width:${Math.min(COLUMN * room, most)}px` + (wrap ? `;max-width:${most}px` : '');
   const head =
-    `box-sizing:border-box;min-width:${COLUMN * room}px;margin-bottom:${16 * room}px;padding-bottom:${6 * room}px;` +
+    `box-sizing:border-box;${width};overflow:hidden;text-overflow:ellipsis;` +
+    `margin-bottom:${16 * room}px;padding-bottom:${6 * room}px;` +
     `border-bottom:${room}px solid color-mix(in srgb,currentColor 18%,transparent);` +
     `${type(13, 18, room)};font-weight:600`;
   const rows = `display:flex;flex-wrap:wrap;align-items:flex-start;gap:${GAP}px`;

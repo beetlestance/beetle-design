@@ -46,7 +46,10 @@ import answers 202 with `upload: { id, state }`; Home lists it like any upload.
   attachments, or without a report the `*-snapshots/<name>-<project>-<platform>.png`
   baselines. A case per test (section: first describe, else the spec file); skin = project;
   viewport by PNG width (390 phone, 834 tablet, 1440 desktop, 2560 ultrawide, else
-  `<width>px`; `beetle-design.playwright.json` may rename widths or map projects). Several
+  `<width>px`; `beetle-design.playwright.json` may rename widths or map projects). A screenshot taken
+at `deviceScaleFactor` 2 is shown at its real size only when its viewport has the CSS width, so map its
+project to a viewport and width (`{"viewport": "desktop", "width": 1440}`); by PNG width alone it counts
+as a viewport twice as wide. Several
   attachments at one width are variants. `test.fixme` in every project is a `known-issue`
   case expecting nothing. A failed comparison's `-expected.png` is the shot, `-actual` and
   `-diff` its `evidence`. `accessibility-scan-results` (axe-core JSON, at most 16 MiB) belongs

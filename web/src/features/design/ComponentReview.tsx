@@ -19,6 +19,7 @@ import { componentPages, pageOf, type ComponentPage } from './componentSheets.js
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
+import { FilledStage } from './FilledStage.js';
 import type { Marks } from './FrameMarks.js';
 import { contentOfAll } from './folders.js';
 import type { ScreenDef } from './model.js';
@@ -245,15 +246,22 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
         data-top={(page.sheet && !zoom.panned) || undefined}
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: ${said}`}</h1>
-        <ComponentStage
-          key={page.key}
-          {...{ workspace, staged, name, look, zoom, inspected }}
+        <FilledStage
+          of={page.key}
+          anew={`${workspace.design.versionId} ${breaks.viewport.width}`}
           viewport={breaks.viewport}
-          conditions={breaks.conditions}
-          marks={marksOn(staged, reviewing, kind)}
-          {...presses({ staged, reviewing, press, kind, name, setElements })}
-          onScale={setPercent}
-        />
+        >
+          {(fit) => (
+            <ComponentStage
+              {...{ workspace, staged, name, look, zoom, inspected, fit }}
+              viewport={breaks.viewport}
+              conditions={breaks.conditions}
+              marks={marksOn(staged, reviewing, kind)}
+              {...presses({ staged, reviewing, press, kind, name, setElements })}
+              onScale={setPercent}
+            />
+          )}
+        </FilledStage>
       </main>
       {chrome.shown && (
         <DesignRailOf

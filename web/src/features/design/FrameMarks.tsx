@@ -17,7 +17,7 @@ export interface Pin extends Hit {
 }
 
 export interface Found {
-  anchors: Anchor[];
+  anchors: Revealed[];
   severity: Severity;
   selected: boolean;
   /** Its part in words. */
@@ -108,13 +108,14 @@ function Chosen({ frame, hit }: { frame: Frame; hit: Hit }) {
   );
 }
 
-/** Every place each element is shown; of a list's rows only the one named. */
+/** Every place an element is shown; of a list's rows only the one named. */
+const placesOf = ({ rects }: Frame, a: Revealed) =>
+  (rects[anchorKey(a)] ?? []).filter((_, i) => a.row === undefined || i === a.row);
+
 function Boxes({ frame, anchors }: { frame: Frame; anchors: Revealed[] }) {
   const { scale } = frame;
-  const places = (a: Revealed) =>
-    (frame.rects[anchorKey(a)] ?? []).filter((_, i) => a.row === undefined || i === a.row);
   return anchors.flatMap((a) =>
-    places(a).map((r, i) => {
+    placesOf(frame, a).map((r, i) => {
       const seen = outlineOf(r);
       const key = `${anchorKey(a)} ${i}`;
       return seen && <span key={key} className="dz-box" aria-hidden="true" style={placedAt(seen, scale)} />;
@@ -157,7 +158,7 @@ function FoundBoxes({ frame, found }: { frame: Frame; found: Found[] }) {
   const order = [...found].reverse().sort((a, b) => Number(a.selected) - Number(b.selected));
   return order.flatMap((f, n) =>
     f.anchors.flatMap((a) =>
-      (frame.rects[anchorKey(a)] ?? []).map((r, i) => (
+      placesOf(frame, a).map((r, i) => (
         <FoundBox
           key={`${n} ${anchorKey(a)} ${i}`}
           r={r}

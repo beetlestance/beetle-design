@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
-import type { Pinched } from '../../../frame/pinch-protocol.js';
+import { browsersGesture, browsersWheel, type Pinched } from '../../../frame/pinch-protocol.js';
 import { wheelDelta } from './zoom.js';
 
 /** Safari's pinch: not in the DOM typings. `scale` is relative to the gesture's start. */
@@ -60,10 +60,13 @@ export interface Guard {
 
 export const PinchContext = createContext<Guard | null>(null);
 
+/** The browser's own pinch has magnified the page, which only a pinch out can undo. */
+export const magnified = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
 /** Cancels every Ctrl/⌘ wheel event and Safari gesture event in the document, over bars, panels and
     dialogs too, so none zooms the browser page; a live frame's own are told to it (`relayPinch`).
     The listeners are not passive, which React's `onWheel` cannot do. A plain two-finger scroll is
-    left alone, so it pans. */
+    left alone, so it pans. While the page is magnified, a pinch out is the browser's. */
 export function catchPinch(at: Document, guard: Guard): () => void {
   const options = { passive: false } as const;
   /** The event's target, the event cancelled; nothing while the browser's zoom is kept. */
@@ -72,22 +75,28 @@ export function catchPinch(at: Document, guard: Guard): () => void {
     event.preventDefault();
     return targetOf(event);
   };
+  const left = browsersWheel(magnified);
   const onWheel = (event: WheelEvent) => {
     if (!event.ctrlKey && !event.metaKey) return;
+    if (left(event)) return;
     const target = taken(event);
     const point = { x: event.clientX, y: event.clientY };
     if (target) guard.zooms?.onWheel(wheelDelta(event.deltaY, event.deltaMode), point, target);
   };
+  const theirs = browsersGesture(magnified);
   const onStart = (event: Event) => {
     const g = event as GestureEvent;
-    const target = taken(event);
-    if (target) guard.zooms?.onGestureStart({ x: g.clientX, y: g.clientY }, target);
+    theirs(g);
+    // Which way a gesture goes is not known at its start.
+    const target = magnified() ? targetOf(event) : taken(event);
+    if (target && guard.released === 0) guard.zooms?.onGestureStart({ x: g.clientX, y: g.clientY }, target);
   };
   const onChange = (event: Event) => {
+    if (theirs(event as GestureEvent)) return;
     const target = taken(event);
     if (target) guard.zooms?.onGesture((event as GestureEvent).scale, target);
   };
-  const onEnd = (event: Event) => void taken(event);
+  const onEnd = (event: Event) => void (theirs(event as GestureEvent) || taken(event));
   const onRelayed = (event: Event) => guard.zooms && relayed(event, guard.zooms);
   at.addEventListener('wheel', onWheel, options);
   at.addEventListener('gesturestart', onStart, options);

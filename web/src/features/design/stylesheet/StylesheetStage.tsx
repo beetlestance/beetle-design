@@ -8,6 +8,7 @@ import { InspectOverlay } from '../InspectOverlay.js';
 import { LiveFrame, type FrameResult } from '../LiveFrame.js';
 import { whileOn, type PartInspecting } from '../PartSide.js';
 import { chosenAnchors, frameLinks } from '../useInspect.js';
+import { fills, type Filled } from '../FilledStage.js';
 import { contentAt } from '../folders.js';
 import { drawingOf, type Design, type ScreenDef } from '../model.js';
 import { LiveSaid, NotLoading } from '../ReviewStage.js';
@@ -65,6 +66,8 @@ export interface StageProps {
   inspected?: PartInspecting | undefined;
   /** The caption, in place of the page's own. */
   said?: { what: string; note?: string | undefined } | undefined;
+  /** The room, where FilledStage measures it. */
+  fit?: Filled | undefined;
 }
 
 /** The design with the board as one more screen. */
@@ -107,6 +110,7 @@ function Board(props: Framed & { width: number; scale: number; height: number })
     <div
       className={failed === null ? 'dz-fw' : 'dz-fw is-failed'}
       data-w={width}
+      {...fills(props.fit)}
       style={{ width: width * scale, height }}
     >
       {drawing.ok && (
@@ -139,7 +143,9 @@ function Board(props: Framed & { width: number; scale: number; height: number })
 export function StylesheetStage(props: StageProps) {
   const { workspace, page, look, zoom, onScale } = props;
   const { viewport } = look;
-  const { ref, room } = useFit(viewport.width, viewport.height);
+  const own = useFit(viewport.width, viewport.height);
+  const { ref } = own;
+  const { room } = props.fit ?? own;
   // A page is no screen: it is laid out as wide as the stage, or the size chosen where that is
   // narrower, and read at 100 %. Width fills the stage with it, and zoom goes on from there.
   const width = room.width > 0 ? Math.min(viewport.width, Math.floor(room.width)) : viewport.width;

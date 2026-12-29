@@ -22,11 +22,15 @@ export function useScrollTo(name: string | undefined, drawn: boolean): RefObject
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (name === undefined || !drawn) return undefined;
-    // After the headings have their places.
-    const soon = requestAnimationFrame(() => {
+    let soon = 0;
+    const look = () => {
+      // A sheet drawn out of sight (FilledStage) is not scrolled to before it takes the stage.
+      if (ref.current?.closest('[inert]')) return void (soon = requestAnimationFrame(look));
       const head = ref.current?.querySelector(`[data-component="${CSS.escape(name)}"]`);
       if (head && !seen(head)) head.scrollIntoView?.({ block: 'start' });
-    });
+    };
+    // After the headings have their places.
+    soon = requestAnimationFrame(look);
     return () => cancelAnimationFrame(soon);
   }, [name, drawn]);
   return ref;

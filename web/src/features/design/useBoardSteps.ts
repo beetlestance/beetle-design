@@ -24,10 +24,8 @@ export interface Steps {
 
 export interface Seen {
   of: string;
-  /** The scale the page is drawn at. */
-  scale: number;
-  /** The scale follows the drawing, as at Fit. */
-  fits: boolean;
+  /** The scale Fit comes to, whatever scale the page is drawn at. */
+  fit: number;
   cell: number;
   notes: string[];
 }
@@ -41,16 +39,15 @@ function follow<T>(was: Followed<T>, value: T, grows: (next: T, last: T) => bool
 
 const larger = (next: number, last: number) => next > last;
 
-function stepped(was: Steps, { of, scale, fits, cell, notes }: Seen): Steps {
+function stepped(was: Steps, { of, fit, cell, notes }: Seen): Steps {
   const same = was.of === of;
   const from = <T>({ value, backs }: Followed<T>) => ({ value, backs: same ? backs : 0 });
   // In steps, so that the page is not drawn anew for every pixel of the stage.
-  const needed = Math.ceil(10 / Math.min(1, scale)) / 10;
+  const needed = Math.ceil(10 / Math.min(1, fit)) / 10;
   const said = notes.join('\n') === was.notes.value.join('\n') ? was.notes.value : notes;
   const next: Steps = {
     of,
-    // A scale of the reader's own choosing does not follow the drawing.
-    small: fits ? follow(from(was.small), needed, larger) : { value: needed, backs: 0 },
+    small: follow(from(was.small), needed, larger),
     cell: follow(from(was.cell), cell, larger),
     notes: follow(from(was.notes), said, () => false),
   };

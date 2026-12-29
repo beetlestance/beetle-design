@@ -115,6 +115,10 @@ export const designResultsSchema = {
                                 "id": {
                                   "type": "string",
                                   "maxLength": 200
+                                },
+                                "row": {
+                                  "type": "integer",
+                                  "minimum": 0
                                 }
                               }
                             }

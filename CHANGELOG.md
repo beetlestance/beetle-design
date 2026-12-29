@@ -3,7 +3,24 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.97.2
+
+- A workbench page the browser had magnified (by a pinch on another page, or while it loaded) can be pinched
+  back to its size; before, every pinch out was cancelled and only a reload helped.
+- Compare: zoomed out, the two pages stay in the middle of the stage instead of jumping to its top; at 1:1 and
+  larger, they scroll clear of the right panel, which used to cover their right end until it was closed.
+- Zooming a component sheet out no longer cuts it off at the right or lays it out anew: the drawings keep their
+  rows and places at every zoom, and the names shrink with them below Fit's size.
+- A screenshot taken at double density (`deviceScaleFactor` 2) keeps its real size: 1:1, the zoom percent and
+  Fit go by CSS pixels, so it is sharp and no longer twice as large. Its viewport must have the CSS width.
+- Flows follow the colours and the filter: a step is marked as its state is (green means approved, not walked), a
+  flow is green only when every state it goes through is, and under a filter a listed step says why.
+- The side panel scrolls to the row you are on: after approving, stepping or opening a link, the next row is no
+  longer left out of sight.
+- Checks no longer reports a control as too small to press because an open menu, list, dialog or tooltip lies over
+  part of it, and a finding on one row of a list marks that row alone, not every row's copy. Checks run again once.
+- Stylesheet pages, component pages and sheets no longer flicker: the drawing on view stays until the next one is
+  ready at its final size, then changes in one frame. Opening or closing a panel moves them once, without stretching.
 
 ## 0.97.1
 

@@ -161,11 +161,20 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   stood to its new place and size (`components/boardMoves.ts`); a screenshot on view is drawn back to
   the handle. Between two versions, Swipe and Difference are drawn unseen and come in over the pair
   (`Keep` with `fades`).
+- **A board that fills the stage changes in one frame** (`features/design/FilledStage.tsx`: Stylesheet
+  pages, component pages and sheets). Another page is drawn out of sight over the one on view, which
+  stays as it was; the two change places once the new one has its size and scale (no change for four
+  frames, at most 1.5 s), at once, as a screen's states do. A component page also draws anew this way
+  for another room (a panel opened or closed) or viewport: the old drawing is held where it was, then
+  the new one goes to its box. A Stylesheet page keeps its frame for another room, and with it where
+  its long page was scrolled. Such a board is never stretched: where its shape changes it moves by
+  `translate` and a clip uncovers what grows (`resize` in `boardMoves.ts`). With reduced motion it
+  only changes places.
 - **An artboard goes where it is laid out.** After a press that changes its place or size (Fit, Width,
   1:1, + and −, a viewport, a panel, Show labels, focus mode, Full screen, a way of comparing), and
   when one view or stage takes another's place (Compare entered or left, the other side of the
-  project), a live page or screenshot grows or shrinks from where it was, by transform alone: no frame
-  is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
+  project), a live page or screenshot grows or shrinks from where it was, by transform alone (but for
+  one that fills the stage and changes its shape, above): no frame is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
   `boardMoves.ts`). The keys for these move it too. Pinch and wheel zoom stay under the fingers.
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
@@ -265,6 +274,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
+- **A screenshot's size** is in CSS pixels. Its density is its width over its viewport's width when that
+  is a whole number from 2 to 4 (a `deviceScaleFactor` of 2), else 1 (`features/review/model.ts`, which
+  alone works it out; boards, a failed comparison's images and Before captures the same). 1:1, the zoom
+  percent, Fit's limit, Swipe, Difference and the magnifier go by that size, and the whole image is what
+  stands on the stage, so such a screenshot is sharp at its real size. Findings, pins and changed regions
+  stay in the image's own pixels. Difference draws two densities over the same CSS pixels.
 - **Top** (the same on both sides; `sides/ViewBar.tsx`): the path (home icon, project, version,
   while comparing "vs" and the earlier one, screen) and one pill: the Design / Implementation switch, the views,
   comments and findings, theme and Help. What a view or a side cannot open keeps its place, off,
@@ -302,6 +317,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   state is shown there with **Show <shot>**, or by its underlined state name. While comparing with the design the one pair of tabs
   governs both sides' comments, and the foot's screen approval covers the screenshots only. Gone
   screens' comments have their own view of the panel, without the tabs.
+- **The row on view is kept in sight** (`components/useShowCurrent.ts`, under Screens, Flows,
+  Components, Stylesheet and the screenshot Review's list). When the current row changes, by an
+  approval, `j` and `k`, previous and next, a link or opening on it, or its section is opened, the
+  panel's own list scrolls until the row is whole in view with a row's room beside it, once the list
+  has come to rest. A row already in view does not move, the page and focus are left alone, and a
+  refetch or a changed mark scrolls nothing. A key or reduced motion scrolls at once.
 - **The panel's head**, the same on both sides and on components, Stylesheet pages and variants
   (`features/design/PanelTabs.tsx`, `styles/panel-head.css`): the tabs are words on a row with a line
   across the panel, the open one underlined; Export and × stay at its end, and the row stays while the
@@ -891,6 +912,14 @@ On variants every page shares one scale. Fit is the board's own layout; zoomed, 
 wide as its page is drawn (no narrower than 240 px, so that its heading reads) and the stage scrolls
 both ways.
 
+**A magnified page can be pinched back.** The browser can still have magnified the workbench, from
+a pinch on an ordinary page before an in-app move here, or one made while a view was loading. While
+it has (`visualViewport.scale` above 1.01), a pinch out, or Ctrl + wheel out, is the browser's
+wherever the pointer is: it is not cancelled and no board moves, also for what is left of that pinch
+once the page is back at 1. A pinch in still zooms the board. A live frame cannot see the viewport,
+so the viewer tells it (`magnified`, `useMagnified.ts`); thumbnails take no pointer and are not
+told. Safari's gestures follow the same rule by their `scale`, below 1 being out.
+
 A live page that takes the pointer cancels a pinch itself and tells the viewer the delta and the
 point (`wheel`, or Safari's `gesture`, [the frame](#the-frame-webframe)); the viewer hears it only from
 its own frame, bounded, and treats it as its own (`usePinch.ts`).
@@ -1141,7 +1170,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 
 | Check | Finds |
 | --- | --- |
-| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot |
+| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot, and one at least 24 × 24 px that only a popup makes smaller is not reported: a layer out of the flow with a menu's, listbox's, dialog's, tooltip's or popover's role, or a surface out of the flow that holds several controls. A finding on one row of a list marks that row |
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius, spacing, motion speed or easing that no token of the skin gives, judged where it is set; times and easings only on what moves |
@@ -1487,10 +1516,13 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 - **Stage**: each component's name over a thin rule, its kinds beside each other under it, each
   kind's name under its drawing (`boardOf`), at most 12 kinds of each. The components stand side by
   side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
-  sized against the scale, so they take their room and read the same when the sheet is drawn below
-  1:1; a component alone names its kinds the same way. Names sized from the drawing change the
-  drawing, so for one component, look, room and zoom they go back only a few times and then only
-  grow, as the width the kinds wrap at does (`useBoardSteps.ts`). Fit fits the width only, never above 1:1, and
+  sized against Fit's scale, so they take their room and read at their own size when Fit draws the
+  sheet below 1:1; a component alone names its kinds the same way. A zoom scales the page as it
+  is: the names are not sized anew for it, so the drawings keep their rows and places at every
+  zoom, and zoomed far out the names are small. A heading is never wider than the width the page
+  wraps at. Names sized from the drawing change the drawing, so for one component, look and room
+  they go back only a few times and then only grow, as the width the kinds wrap at does
+  (`useBoardSteps.ts`). Fit fits the width only, never above 1:1, and
   the stage scrolls, also while two versions are compared, which is side by side only; `?component=<name>` brings that component's heading into view
   (`SheetHeads.tsx`). One frame draws the whole sheet, not only what is near the view; to keep it
   light it is asked for at most about 1000 elements' places.
@@ -1584,9 +1616,14 @@ In a design's Review the sections are Screens, Flows, Components and Stylesheet.
 (`features/design/flowSection.tsx`) lists the design's flows by name; choosing one starts
 [Play](#comment-inspect-and-play) on it, from whatever is on the stage. Under the running one are
 its steps, named by their places, done or now; its row says how far it has come ("2 of 3") or
-"done", and a press folds the steps. A step is only said, not pressed. Previous and next, and
-`j`/`k`, go from flow to flow. The search finds a flow by name; the filter leaves
-the flows that start at or go through a state it lists, and previous and next go through those.
+"done", and a press folds the steps. A step is only said, not pressed. A step's mark is its state's,
+as under Screens (walked is said in words only), and every flow's row has the mark of the states it
+goes through by a screen's rule: approved only when every one is, else changes, then fixed, else not
+decided. A flow that cannot be walked is never marked approved. A flow has no approval of its own.
+Previous and next, and `j`/`k`, go from flow to flow. The search finds a flow by name; the filter
+leaves the flows that start at or go through a state it lists, and previous and next go through
+those; a step it lists carries its state's word for why (such as **changed**), and the other steps
+stay.
 A flow that cannot be walked to its end says **no way there** on its row ([ways](designs.md#ways)). Checks lists them as warnings under
 **Flows** and **Interactions**, each with its file and line; what is written for the whole design
 stands in a row of its own, **Interactions**.
