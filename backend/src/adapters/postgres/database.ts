@@ -1,8 +1,7 @@
 /* The installation's schema in PostgreSQL: creating it, reading its version and migrating it. */
 import type pg from 'pg';
-import { newInstallation } from '../sqlite/migrations.js';
-import { migrations, schemaVersion } from './migrations.js';
-import type { Step } from './organisations-step.js';
+import { olderSchema } from '../sqlite/migrations.js';
+import { baseVersion, createSchema, laterSteps, schemaVersion } from './migrations.js';
 import { one, type Sql } from './sql.js';
 
 export type SchemaState = { kind: 'current' } | { kind: 'behind'; found: number } | { kind: 'newer'; found: number };
@@ -39,27 +38,30 @@ async function ensureSchema(sql: Sql, schema: string): Promise<void> {
   if (!exists) await sql.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
 }
 
-/** A step is SQL, or SQL around a conversion that SQL alone cannot say. */
-async function applyStep(client: pg.PoolClient, step: Step): Promise<void> {
-  if (typeof step === 'string') return void (await client.query(step));
-  await client.query(step.before);
-  await step.convert(client);
-  await client.query(step.after);
+const record = (client: pg.PoolClient, version: number) =>
+  client.query('INSERT INTO beetle_design_migrations (version, applied_at) VALUES ($1, $2)', [
+    version,
+    new Date().toISOString(),
+  ]);
+
+/** A new schema's tables, with a row for every version up to the one they are. */
+async function create(client: pg.PoolClient): Promise<void> {
+  await client.query(migrationTable);
+  await client.query(createSchema);
+  for (let version = 1; version <= baseVersion; version++) await record(client, version);
 }
 
-/** Every missing step and its rows in `beetle_design_migrations`, in one transaction. */
-async function applySteps(client: pg.PoolClient, from: number, steps: readonly Step[]): Promise<void> {
-  if (from === steps.length) return;
+/** The new tables if there are none, then every missing step, each with its row, in one transaction. */
+async function apply(client: pg.PoolClient, from: number): Promise<void> {
+  if (from === schemaVersion) return;
   await client.query('BEGIN');
   try {
-    for (let step = from; step < steps.length; step++) {
-      await applyStep(client, steps[step] ?? '');
-      await client.query('INSERT INTO beetle_design_migrations (version, applied_at) VALUES ($1, $2)', [
-        step + 1,
-        new Date().toISOString(),
-      ]);
+    if (from === 0) await create(client);
+    let version = Math.max(from, baseVersion);
+    for (const step of laterSteps.slice(version - baseVersion)) {
+      await client.query(step);
+      await record(client, ++version);
     }
-    if (from === 0 && steps.length >= migrations.length) await client.query(newInstallation);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -67,25 +69,22 @@ async function applySteps(client: pg.PoolClient, from: number, steps: readonly S
   }
 }
 
-/** Applies every missing step in one transaction under the advisory lock, so a failure at any step
-    leaves the schema the previous release knows. Refuses a newer schema. `steps` is this
-    release's list; tests pass a longer one. No step may use a statement that cannot run in a
-    transaction (`CREATE INDEX CONCURRENTLY`): a release that ever needs one documents it. */
-export async function migrate(
-  pool: pg.Pool,
-  schema: string,
-  steps: readonly Step[] = migrations,
-): Promise<{ from: number; to: number }> {
+/** Creates or migrates the schema under the advisory lock, in one transaction, so a failure leaves
+    the schema the previous release knows. Refuses a schema older than `baseVersion` or newer than
+    this release before changing anything, and leaves a current one alone. No step may use a
+    statement that cannot run in a transaction (`CREATE INDEX CONCURRENTLY`): a release that ever
+    needs one documents it. */
+export async function migrate(pool: pg.Pool, schema: string): Promise<{ from: number; to: number }> {
   const client = await pool.connect();
   try {
     await ensureSchema(client, schema);
     await client.query(migrationLock);
     try {
-      await client.query(migrationTable);
       const from = await versionOf(client);
-      const to = steps.length;
+      const to = schemaVersion;
       if (from > to) throw new Error(`schema_newer: database is at ${from}, this release knows ${to}`);
-      await applySteps(client, from, steps);
+      if (from > 0 && from < baseVersion) throw new Error(olderSchema(from));
+      await apply(client, from);
       return { from, to };
     } finally {
       await client.query(migrationUnlock);

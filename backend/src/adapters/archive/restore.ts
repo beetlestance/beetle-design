@@ -1,5 +1,5 @@
 /* Restores an installation archive (backup.ts) onto an empty data volume. Reads manifest.json
-   first and refuses a newer schema before writing anything; writes every entry to a work folder
+   first and refuses a newer or too old schema before writing anything; writes every entry to a work folder
    under staging/, checks every hash, the counts and the database, and only then moves the blobs,
    the markers and last the database into place. A failure removes the work folder: nothing is kept. */
 import { createHash, randomBytes } from 'node:crypto';
@@ -28,6 +28,9 @@ export interface RestoreOptions {
   dataDir: string;
   /** This release's schema: an archive from a newer release is refused. */
   schemaVersion: number;
+  /** The oldest schema this release opens, and why an archive of an older one is refused. */
+  baseVersion: number;
+  olderSchema(found: number): string;
 }
 
 /** Hard bounds before the manifest is read; afterwards the manifest's own totals bound the rest. */
@@ -79,7 +82,8 @@ async function save(work: string, entry: TarEntry): Promise<string> {
   return hash.digest('hex');
 }
 
-async function readManifest(entries: AsyncIterator<TarEntry>, schemaVersion: number): Promise<Manifest> {
+async function readManifest(entries: AsyncIterator<TarEntry>, options: RestoreOptions): Promise<Manifest> {
+  const { schemaVersion } = options;
   const first = await entries.next();
   if (first.done || first.value.path !== manifestPath)
     throw new TarDamaged('the archive does not start with manifest.json');
@@ -90,6 +94,7 @@ async function readManifest(entries: AsyncIterator<TarEntry>, schemaVersion: num
     throw new Refused(
       `schema_newer: the archive is at schema ${manifest.schema}, this release knows ${schemaVersion}; restore it with release ${manifest.release}'s image.`,
     );
+  if (manifest.schema < options.baseVersion) throw new Refused(options.olderSchema(manifest.schema));
   return manifest;
 }
 
@@ -164,7 +169,7 @@ async function install(work: string, dataDir: string, seen: Seen): Promise<void>
 }
 
 /** Restores `input` onto the empty volume at `dataDir`. Throws `Refused` (nothing written) for a
-    non-empty volume or a newer schema, `TarDamaged` for an archive that fails any check. */
+    non-empty volume or a schema this release does not open, `TarDamaged` for an archive that fails any check. */
 export async function restoreBackup(options: RestoreOptions, input: AsyncIterable<Buffer | string>): Promise<Manifest> {
   const { dataDir } = options;
   await checkEmpty(dataDir);
@@ -174,7 +179,7 @@ export async function restoreBackup(options: RestoreOptions, input: AsyncIterabl
   const limits = { ...firstLimits };
   const entries = readTar(input, limits)[Symbol.asyncIterator]();
   try {
-    const manifest = await readManifest(entries, options.schemaVersion);
+    const manifest = await readManifest(entries, options);
     if (manifest.counts.blobs > maxBlobs) throw new TarDamaged(`manifest.json counts over ${maxBlobs} blobs`);
     // The reader holds the same object: from here the manifest's totals bound the archive.
     Object.assign(limits, {

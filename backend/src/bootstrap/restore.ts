@@ -2,7 +2,7 @@
    backup.js wrote from standard input and restores it onto an empty data volume, after checking
    the manifest and every hash. Run it with the backend stopped. Exit codes: archive-tool.ts. */
 import { restoreBackup } from '../adapters/archive/restore.js';
-import { schemaVersion } from '../adapters/sqlite/migrations.js';
+import { baseVersion, olderSchema, schemaVersion } from '../adapters/sqlite/migrations.js';
 import { exitFor, refuseExternal } from './archive-tool.js';
 import { loadConfig } from './config.js';
 
@@ -13,7 +13,8 @@ if (process.stdin.isTTY) {
   process.exit(2);
 }
 try {
-  const manifest = await restoreBackup({ dataDir: config.dataDir, schemaVersion }, process.stdin);
+  const options = { dataDir: config.dataDir, schemaVersion, baseVersion, olderSchema };
+  const manifest = await restoreBackup(options, process.stdin);
   const { counts } = manifest;
   console.log(
     `Restored release ${manifest.release}'s backup from ${manifest.createdAt}, schema ${manifest.schema}: ` +

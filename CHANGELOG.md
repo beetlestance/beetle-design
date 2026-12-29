@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.96.0
+
+- **Updating from a release before 0.95.0 needs 0.95.0 first:** update to 0.95.0, start it once, then update
+  again. An older database is refused at start, with that message, and nothing in it is changed. The same goes
+  for restoring a backup made before 0.95.0. A database at 0.95.0 is left as it is.
+- The database upgrade steps before 0.95.0 are removed: a new installation creates today's tables at once.
+- The first review of a design after a start waits less on storage: each stored file is read once however many
+  ask for it at the same moment, and 48 at a time instead of 16.
+- The code that read hover, focus and press rules, which no comparison has used since 0.95.0, is removed.
+
 ## 0.95.0
 
 - **An approval now ends only when a person could see a difference**: in the picture or in the words shown. A change
