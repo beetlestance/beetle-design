@@ -275,10 +275,16 @@ export function useBreakResult(design: Design, screen: ScreenDef): ScreenResult 
   }, [design, screen, changed, kept]);
 }
 
-/** What the page of a finding shows at a place: the Demo content with the values that do it. */
-export function pageOf(design: Design, screen: ScreenDef, finding: Finding, place?: string): FindingPage {
+/** What the page of a finding shows at a place: a state's content with the values that do it. */
+export function pageOf(
+  design: Design,
+  screen: ScreenDef,
+  finding: Finding,
+  place?: string,
+  state = finding.state,
+): FindingPage {
   const uses = finding.at[place ?? '']?.uses ?? finding.uses;
-  return { fixture: withUses(contentOf(design, screen), uses) };
+  return { fixture: withUses(contentOf(design, screen).in(state), uses) };
 }
 
 /** The schema of a field a screen shows now: an answer given of another one has ended. */

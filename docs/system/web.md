@@ -95,7 +95,7 @@ Pieces every screen uses, so a screen only arranges them.
   `.rv-end`), side panel frames, the bottom bar and the dialog.
 - `components/Select.tsx`: the one native drop-down (Audit filters, Inspect's Part, a screenshot's variant).
 - `components/Menu.tsx` with `styles/menu.css`: the one menu; a screen only says what its rows are.
-  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading and one-line rows:
+  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading (but for the panel's two rows below) and one-line rows:
   action, link, choice (the chosen one filled and ticked) or switch; a grey line or heading divides
   groups. One menu is open at a time. Status is grey at the right; what else
   there is to say is its hover label; a row that is off says why in a few words as its status,
@@ -107,6 +107,8 @@ Pieces every screen uses, so a screen only arranges them.
   closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
   left panel's flat row (Theme, Content), filled from edge to edge; its menu opens as the mouse rests
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
+  That menu has no heading to repeat the row's name, which is its accessible name, so its first choice
+  stands level with the row.
   Only a mouse that moved there opens such a menu, so a button that comes under a resting pointer (the
   bar widening under Play) opens none, and the next press on a live page reaches it.
 - `components/FloatingBar.tsx`: what the chosen tool adds (Play's controls, the slider of
@@ -597,7 +599,9 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   lists and Approve follow the tab. State lists the comments made on the state on view or answered there by a
   fix, numbered as their pins are; one on a state the screen has no more is on its default state. Screen lists
   those of every state, each naming its state, with that state's numbers; its findings are Break UI's
-  and how many the checks found on each state; State has Break UI too, under its checks. The page shows the pins of its own state on both. A component, a
+  what the checks say of the screen as it is built (**Structure**, once each), and how many they found on
+  each state; State has Break UI too, under its checks. A Structure finding is in no state's or picture's
+  number or list (Review and Matrix); a variant, which has no Screen, lists it with its state. The page shows the pins of its own state on both. A component, a
   Stylesheet page and a variant have no such tabs. The selected one (`?comment=`) shows its element and tag, offset,
   screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
   its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
@@ -795,7 +799,17 @@ zoom: Home, Installation and the other pages outside the guard, sign-in wherever
 
 On Review, Compare, Compare with design, Compare on variants and the design's Matrix the rules are
 Review's over screenshots: 10 to 800 % of the page's own size, around the pointer, not stored, with
-`+`/`=`/`-`, `0` (Fit) and Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround
+`+`/`=`/`-`, `0` (Fit) and Shift+`0` (1:1).
+
+**Boards stand in the middle** of the stage in the design's Review and the implementation's, whatever
+their size. One smaller than the stage is centred both ways. One larger opens with its middle in the
+stage's middle and scrolls to every edge; a chosen size, the buttons and the keys keep it so and grow
+it evenly from there (`features/review/useMiddle.ts`). Once the reader scrolls, pinches (which keeps
+the point under the pointer) or follows a link to an element, the stage stays where that left it until
+a size is chosen again or another screen is opened. A long sheet of components at Fit is read from its
+top. The Matrix is a list and is not centred.
+
+Fit, Width and 1:1 scale the pages alone: the surround
 and the bars stay as they are. A zoomed stage scrolls; over a live page a two-finger scroll moves the
 page first and then the stage. The docks have Fit, Width, 1:1 and the percentage, which is the scale
 drawn; the Matrix has Fit, − and +, its cells 150 px high at Fit. The screenshots' Matrix steps
@@ -1111,7 +1125,8 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 Every live screen in the design's Review and in a direction's can be looked at with other content.
 The side panel's content row (`breakUi/ContentSelect.tsx`) opens **Content**, one flat menu: the
 design's profiles, then under **Break UI** **Worst case**, **Empty**, **One** and **Many**
-(`?content=worst|empty|one|many`), made from the chosen profile's fixture
+(`?content=worst|empty|one|many`), made from the chosen profile's fixture (for a screen kept as a
+folder, from the state's content)
 ([sets](designs.md#content-kinds-and-sets)) without running anything (a content of the design's own,
 other than its first, with one of these names is listed once, in that set's place, and drawn from the
 design), and after a line **Text at
@@ -1158,6 +1173,15 @@ them. An old `?try=` link opens the screen as designed.
 - Results are [kept](#kept-results); what a person says of a break is stored
   person answers.
 
+**Screens kept as folders** (`breaking/folder.ts`, `shape.ts`) are tried on every key they bind,
+described or not. Where the schema says nothing of a key, or what it says is of another shape than the
+content has there, the field is a text, number, switch or list of rows by what the content of all the
+screen's states holds; what the schema does say wins. A text that is only `true` or `false` is a
+switch. What only `locales/` holds is the interface's own words. A field is tried in a state that
+draws it and, when one does, has it in its content. The value is put over that state's content and
+drawn as it is, in a run, in a finding's pages and in the four sets; a set leaves out what another
+state alone has, and a list the state leaves without rows stays so.
+
 Review works out the content of the screen it shows only; Checks, which says how many screens have
 content to try, that of them all. The fields of a schema and a fixture are worked out once
 (`features/design/fields.ts`).
@@ -1195,7 +1219,7 @@ and retains the last progress locally. Only a completed screen is saved.
    the suggested schema limit are the smallest of any size.
 7. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
    control is out of reach) is one finding at its worst level, and so are fields that break parts
-   alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list with no limit and
+   alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list the schema describes without a limit, with
    nothing else wrong is a finding of its own (`limits.ts`).
 8. **Worst case after the run** (`worst.ts`): for each size, the values of the findings listed there
    are put into the Worst case set, worst first: values for one field go into different rows of its
@@ -1314,7 +1338,8 @@ finding. One is offered only when the finding is gone, nothing new is found and 
 column a few letters wide; then it is taken out and scroll positions are put back. The selector is the
 design's rule that sets the property when it names only that part, else the design's classes that pick
 it out (its own, or a holder's before them), else its `data-id` (`selector.ts`). With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
-it. After 10 s the rest are left out, to be asked again.
+it. After 10 s the tries stop and the rest are left out, to be asked again; a finding that takes all
+of that by itself is told without a fix.
 
 ### Sorting what breaks
 

@@ -102,13 +102,18 @@ interface Page {
   good: Try[];
 }
 
-function explainOne(page: Page, found: Seen): Explained {
+/** `cut` when the time ran out before its tries did and none had worked. */
+function explainOne(page: Page, found: Seen, late: () => boolean): { answer: Explained; cut: boolean } {
   const { own, all } = triesFor(found, page.sheet);
   const key = lookKey(found);
-  const hit = [...page.good, ...all].find((t) => works(t.rules, key, page.before, page.screenPath));
+  let cut = false;
+  const stops = (t: Try) => (cut = late()) || works(t.rules, key, page.before, page.screenPath);
+  const last = [...page.good, ...all].find(stops);
+  const hit = cut ? undefined : last;
   if (hit && !page.good.includes(hit)) page.good.push(hit);
   const cause = hit?.candidate.cause ?? own.find((t) => t.candidate.sure)?.candidate.cause;
-  return { ...told(found), cause: cause?.slice(0, TEXT_MAX) ?? null, fix: hit ? fixOf(hit) : null };
+  const answer = { ...told(found), cause: cause?.slice(0, TEXT_MAX) ?? null, fix: hit ? fixOf(hit) : null };
+  return { answer, cut };
 }
 
 /** CSS too long to say is as good as none. */
@@ -121,12 +126,16 @@ export function explain(screenPath: string, wanted: Wanted[]): Explained[] {
   const before = new Map(lookOver(screenPath).map((f) => [lookKey(f), f]));
   const page: Page = { screenPath, before, sheet: designRules(), good: [] };
   const end = performance.now() + BUDGET_MS;
+  const late = () => performance.now() > end;
   const out: Explained[] = [];
   for (const asked of wanted) {
     const found = before.get(lookKey(asked));
     if (!found) continue;
-    if (out.length > 0 && performance.now() > end) break;
-    out.push(explainOne(page, found));
+    const { answer, cut } = explainOne(page, found, late);
+    // One that takes all the time by itself is told without a fix; another is asked for again.
+    if (cut && out.length > 0) break;
+    out.push(answer);
+    if (late()) break;
   }
   return out;
 }

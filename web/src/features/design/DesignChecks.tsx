@@ -54,7 +54,7 @@ function Details({ finding: f }: { finding: Finding }) {
   );
 }
 
-function Item({ finding: f, reviewing }: { finding: Finding; reviewing: Reviewing }) {
+export function Item({ finding: f, reviewing }: { finding: Finding; reviewing: Reviewing }) {
   const selected = reviewing.finding === f.key;
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {

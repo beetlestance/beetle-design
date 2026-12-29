@@ -5,7 +5,7 @@ import { tip } from './HoverLabel.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
 
 export function PanelChoice(props: {
-  /** What the row is, which is what it reads: also the menu's heading. */
+  /** What the row is, which is what it reads: also the menu's accessible name. */
   label: string;
   icon: IconName;
   /** Told only to a screen reader: the menu ticks it and the caption names it. */
@@ -17,7 +17,8 @@ export function PanelChoice(props: {
     <MenuButton
       className="st-pick st-row"
       aria-label={`${label}: ${chosen}`}
-      menu={{ heading: label, entries, place: 'side' }}
+      // The row beside it already says the name, so the card opens straight on its choices.
+      menu={{ heading: '', label, entries, place: 'side' }}
     >
       <span className="st-pick-ico">
         <Icon name={icon} />

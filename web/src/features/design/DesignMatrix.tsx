@@ -12,7 +12,7 @@ import type { Frame } from '../review/useViewPrefs.js';
 import { DesignLoupe } from './DesignLoupe.js';
 import { resultOf } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
-import { byPage, findingsOf, plural as counted } from './findings.js';
+import { byPage, findingsOf, ofState, plural as counted } from './findings.js';
 import { Absent } from './NotInDesign.js';
 import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -213,7 +213,7 @@ function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screen
       return {
         ...standings.state(screen.id, state.id, fails),
         fails,
-        findings: complete ? findingsOf(jobs, results).length : 0,
+        findings: complete ? ofState(findingsOf(jobs, results)).length : 0,
         pages: complete ? byPage(jobs, results) : new Map(),
       };
     };
@@ -301,7 +301,7 @@ function useMatrixView(workspace: ReadyWorkspace) {
   return { params, change, ...shown, profile: lookOf(design, params, theme).profile.id };
 }
 
-const MATRIX_BOARDS = { stage: '.dz-mx', boxes: '.dz-cell[data-w]' };
+const MATRIX_BOARDS = { stage: '.dz-mx', boxes: '.dz-cell[data-w]', middle: false };
 
 /** A zoom is a share of the tallest viewport's own pixels. */
 function useMatrixZoom(design: Design) {

@@ -2,7 +2,7 @@
    the content it shows and that content's schema, the tokens, the styles that can apply, the sizes,
    Beetle Design's own checks and RUN. The same name, the same results, in any version and any
    browser. */
-import { readPath } from '@beetle-design/contracts';
+import { readPath, schemaAt } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
 import { fieldsOf } from './fields.js';
 import { contentsOf } from './folders.js';
@@ -46,6 +46,8 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
       ? [
           Object.values(design.folders.pages[screen.id] ?? {}).map((p) => [design.folders?.markup[p.html], p.content]),
           own,
+          // Every bound key is tried, so what the schema says at one counts, described or not before.
+          ['folder fields', keys.map((key) => schemaAt(design.schema, key) ?? null)],
         ]
       : []),
   ];

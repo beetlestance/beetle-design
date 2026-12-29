@@ -121,6 +121,7 @@ export function PartShell(props: ShellProps) {
         id="design-main"
         ref={zoom.rootRef}
         className={`rv-main dz-stage is-compare ${chrome.classOf(reviewing.panel !== 'none', zoom.panned || !!props.long)}`}
+        data-top={(!!props.long && !zoom.panned) || undefined}
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: compare ${said}`}</h1>
         {props.stage}

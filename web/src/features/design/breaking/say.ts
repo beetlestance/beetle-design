@@ -187,8 +187,8 @@ function otherName(content: ScreenContent, one: Observed): string {
 }
 
 /** The value on the page: of a row's field, in the row it was put in. */
-function valueIn(content: ScreenContent, field: ContentField, one: Pick<Observed, 'uses' | 'row'>): unknown {
-  const fixture = withUses(content, one.uses);
+function valueIn(content: ScreenContent, field: ContentField, one: Told): unknown {
+  const fixture = withUses(content.in(one.state), one.uses);
   if (field.list === null) return readPath(fixture, field.name);
   const rows = readPath(fixture, field.list);
   const row = one.uses.find((u) => u.field === field.name)?.row ?? one.row ?? 0;
@@ -196,8 +196,10 @@ function valueIn(content: ScreenContent, field: ContentField, one: Pick<Observed
   return isRecord(holder) ? readPath(holder, field.key) : undefined;
 }
 
+type Told = Pick<Observed, 'uses' | 'row' | 'state'>;
+
 /** What the page shows of the field: its text, a number, or how many rows. */
-export function textOf(content: ScreenContent, field: ContentField, one: Pick<Observed, 'uses' | 'row'>): string {
+export function textOf(content: ScreenContent, field: ContentField, one: Told): string {
   const value = valueIn(content, field, one);
   if (Array.isArray(value)) return `${value.length} ${value.length === 1 ? 'row' : 'rows'}`;
   const text = String(value ?? '');

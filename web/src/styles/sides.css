@@ -93,10 +93,6 @@ button.dz-back {
   min-width: 100%;
   min-height: 100%;
 }
-/* Compared, the pictures stand in the middle of the stage; from the top once they are taller. */
-.dz-fit:has(> :is(.sd-pairs, .sd-one, .dz-pair)) {
-  align-items: safe center;
-}
 .dz-fit > .stage-note {
   flex: 1;
   min-width: 0;

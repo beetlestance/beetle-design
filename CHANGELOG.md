@@ -3,6 +3,22 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.91.3
+
+- **Break UI** tries screens kept as folders. It tried only the content that `content.schema.json` describes, so
+  such a screen could drop out without a word; now every key the screen binds is tried, with its shape taken
+  from the content where the schema does not describe it. A value is also drawn in the state it is tried in:
+  the state's own data no longer replaces it. Saved results of folder screens are worked out again.
+- Break UI says "the schema sets no limit" only of a key the schema describes, and stops looking for one fix after
+  10 seconds, which on a large page could end the run.
+- A **Structure** warning (too many elements, a picture loaded unseen) is said once for its screen. It no longer
+  adds 1 to the number of every state and picture in Matrix and Review; Review's **Screen** side lists it.
+- Every board in Review, the design's and the implementation's, stands in the middle of the stage. One larger
+  than the stage opens at its middle and still scrolls to every edge. A long sheet of components opens at its top.
+- An actor of a design's flows may name 500 places it is taken to instead, from 300.
+- The Theme and Content menus of the left panel no longer repeat their name as a heading, so the first choice
+  stands level with the row that opened them.
+
 ## 0.91.2
 
 - Saving a design of hundreds of files into a bucket no longer says it failed after 30 seconds while the save is

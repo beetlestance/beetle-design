@@ -59,6 +59,7 @@ export function ChecksPanel(props: {
           <BreakPart at={{ design, screen, focus, onOpen: open }} breaks={breaks} />
           <ScreenFindings
             found={scoped.findings}
+            reviewing={reviewing}
             onState={(state) => view.change({ state, scope: undefined, finding: undefined })}
           />
         </FindingsPanel>

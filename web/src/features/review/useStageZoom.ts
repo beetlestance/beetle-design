@@ -4,6 +4,7 @@
    Width and 1:1 (the stored size) snap back, and another case opens at the stored size. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { KeyMap } from './useReviewKeys.js';
+import { useMiddle } from './useMiddle.js';
 import { usePinch, type Point } from './usePinch.js';
 import type { Size, ViewPrefs } from './useViewPrefs.js';
 import { anchorOf, anchorShift, clampZoom, stepZoom, wheelZoom, type Anchor } from './zoom.js';
@@ -13,6 +14,8 @@ import { anchorOf, anchorShift, clampZoom, stepZoom, wheelZoom, type Anchor } fr
 export interface Boards {
   stage: string;
   boxes: string;
+  /** False where the stage is a list read from its top, not boards held by their middle. */
+  middle?: boolean;
 }
 
 /** Screenshots: each image's box, whose size on screen is the image's, without the caption row. */
@@ -46,6 +49,17 @@ function under(boxes: HTMLElement[], at: Point, selector: string): HTMLElement |
     if (d < least) [nearest, least] = [box, d];
   }
   return nearest;
+}
+
+/** The middle of the room inside the stage's padding, where its boards are centred. */
+function middleOf(stage: HTMLElement): Point {
+  const r = stage.getBoundingClientRect();
+  const s = getComputedStyle(stage);
+  const [left, top] = [parseFloat(s.paddingLeft), parseFloat(s.paddingTop)];
+  return {
+    x: r.left + (left + stage.clientWidth - parseFloat(s.paddingRight)) / 2,
+    y: r.top + (top + stage.clientHeight - parseFloat(s.paddingBottom)) / 2,
+  };
 }
 
 /** The scale the first picture on the stage is drawn at, followed as it or the stage changes. */
@@ -100,6 +114,7 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
   const zoom = zoomed && zoomed.caseId === caseId ? zoomed.k : undefined;
   /** The factor of the latest event, before React has drawn it; undefined at a preset size. */
   const liveK = () => (live.current && live.current.caseId === caseId ? live.current.k : undefined);
+  const middle = useMiddle(root, boards.middle === false ? undefined : boards.stage, caseId);
 
   const stageNow = () => root?.ownerDocument.querySelector<HTMLElement>(boards.stage) ?? null;
   const boxesNow = () => [...(stageNow()?.querySelectorAll<HTMLElement>(boards.boxes) ?? [])];
@@ -132,7 +147,9 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
     enabled && target.closest(boards.stage) !== null && target.closest('aside, dialog, [role="dialog"]') === null;
   usePinch({
     onWheel: (delta, at, target) => {
-      if (onStage(target)) zoomAt(at, (k) => wheelZoom(k, delta));
+      if (!onStage(target)) return;
+      middle.release();
+      zoomAt(at, (k) => wheelZoom(k, delta));
     },
     onGestureStart: (at, target) => {
       const box = onStage(target) ? under(boxesNow(), at, boards.boxes) : undefined;
@@ -141,17 +158,20 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
     },
     onGesture: (scale, target) => {
       const g = gesture.current;
-      if (g && onStage(target)) zoomAt(g.at, () => g.base * scale);
+      if (!g || !onStage(target)) return;
+      middle.release();
+      zoomAt(g.at, () => g.base * scale);
     },
   });
 
   const reset = useCallback(() => {
     live.current = undefined;
     setZoomed(undefined);
-  }, []);
+    middle.again();
+  }, [middle.again]);
   const step = (dir: 1 | -1) => {
-    const r = stageNow()?.getBoundingClientRect();
-    if (r) zoomAt({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, (k) => stepZoom(k, dir));
+    const stage = stageNow();
+    if (stage) zoomAt(middleOf(stage), (k) => stepZoom(k, dir));
   };
   const style = zoom === undefined ? undefined : ({ '--zoom': zoom } as CSSProperties);
   const shown = useShownScale(root, boards);

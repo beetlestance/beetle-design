@@ -87,7 +87,7 @@ export const designFlowsSchema = {
           },
           "places": {
             "type": "object",
-            "maxProperties": 300,
+            "maxProperties": 500,
             "propertyNames": {
               "pattern": "^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$"
             },
