@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The first **Replay** of a move in Play no longer flickers.
+- An artboard grows or shrinks to its new place and size: Fit, Width, 1:1, + and −, another viewport,
+  a panel, focus mode, and entering, leaving or switching a comparison. Pinch and wheel stay direct.
+- A panel opened by a comment's pin or a finding's number moves as its button moves it.
+
 ## 0.93.2
 
 - Comparing two versions with thousands of changes no longer freezes the page: each screen's placed
