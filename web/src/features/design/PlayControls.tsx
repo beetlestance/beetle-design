@@ -43,15 +43,31 @@ function BarButton({ label, icon, onPick, keys, off, hover, mark }: ButtonProps)
   );
 }
 
-const Back = ({ play, keys }: { play: Play; keys?: string | undefined }) => (
-  <BarButton
-    label="Back"
-    icon="back"
-    keys={keys}
-    off={play.canBack ? undefined : 'nothing to go back to'}
-    onPick={play.back}
-  />
-);
+/** After a press that left a screen, the button says where it goes back to. */
+function Back({ play, keys }: { play: Play; keys: string }) {
+  const settings = useShortcutSettings();
+  if (play.left)
+    return (
+      <button
+        type="button"
+        className="btn ghost"
+        aria-keyshortcuts={ariaKey(keys, settings)}
+        {...tip(`Back to ${play.left.from} (${keys})`)}
+        onClick={play.back}
+      >
+        {`Back to ${play.left.from}`}
+      </button>
+    );
+  return (
+    <BarButton
+      label="Back"
+      icon="back"
+      keys={keys}
+      off={play.canBack ? undefined : 'nothing to go back to'}
+      onPick={play.back}
+    />
+  );
+}
 
 interface PickProps {
   /** The chosen one's name, or what is picked from. */
@@ -101,7 +117,7 @@ function Steps({ play }: { play: Play }) {
   const settings = useShortcutSettings();
   const { count, showMe } = play.guide;
   if (!count) return null;
-  if (count.at === count.of)
+  if (count.done)
     return (
       <span className="play-steps play-done" role="status">
         <Icon name="approve" />

@@ -798,7 +798,7 @@
     {
       "name": "clearDesignApprovals",
       "method": "DELETE",
-      "path": "/projects/{project}/design/approvals?components={components}&pages={pages}",
+      "path": "/projects/{project}/design/approvals?components={components}&pages={pages}&interactions={interactions}",
       "status": 204,
       "auth": "token, or session + csrf (Reviewer)"
     },

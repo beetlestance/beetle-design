@@ -9,18 +9,18 @@
   "properties": {
     "approvals": {
       "type": "array",
-      "maxItems": 600,
+      "maxItems": 1100,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["kind", "name", "version", "decidedAt", "decidedBy"],
         "properties": {
           "kind": {
-            "enum": ["component", "page"]
+            "enum": ["component", "page", "interaction"]
           },
           "name": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,121}$"
           },
           "version": {
             "type": "string",

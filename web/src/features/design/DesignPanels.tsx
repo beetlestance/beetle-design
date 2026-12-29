@@ -16,12 +16,14 @@ import { screenSubject, shownId } from './inspectSubject.js';
 import type { Inspecting } from './useInspect.js';
 import { movedFrom } from './movesInto.js';
 import { MotionPanel } from './MotionPanel.js';
+import { aheadSaid } from './moveAhead.js';
 import { inspectRows, type Named } from './motionRows.js';
 import { partName } from './partName.js';
-import type { Motion } from './useMotion.js';
+import type { MotionHere } from './motionHere.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
+import type { InteractionApproval } from './useInteractionApproval.js';
 import type { Scoped } from './useScope.js';
 import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -47,23 +49,15 @@ function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving
   };
 }
 
-/** In Play the page is used, not decided on: Approve is off, and an approval cannot be undone. */
-const inPlay = (approving: Approving | undefined): Approving | undefined =>
-  approving && {
-    approved: approving.approved,
-    why: 'Leave Play to approve.',
-    onApprove: () => undefined,
-  };
-
-/** What the foot approves on the side on view. */
+/** What the foot approves on the side on view; in Play, an interaction. */
 function footOf(
-  run: boolean,
+  { run, playing }: { run: boolean; playing: InteractionApproval | undefined },
   { whole, approval }: Scoped,
   workspace: ReadyWorkspace,
   reviewing: Reviewing,
 ): Approving | undefined {
-  const approving = whole ? approval.approving : approvingOf(workspace, reviewing);
-  return run ? inPlay(approving) : approving;
+  if (run) return playing?.approving;
+  return whole ? approval.approving : approvingOf(workspace, reviewing);
 }
 
 /** Inspect has the panel while it is on; in Play, the Motion tab stands where comments or checks would. */
@@ -72,9 +66,15 @@ function panelOf(inspecting: boolean, moving: boolean, panel: Reviewing['panel']
   return moving && (panel === 'comments' || panel === 'checks') ? 'motion' : panel;
 }
 
-/** What Approve asks first: about a state's open comments, or before it approves a whole screen. */
-function Asked({ reviewing, approval }: { reviewing: Reviewing; approval: Scoped['approval'] }) {
-  const { confirm } = reviewing;
+/** What Approve asks first: about the open comments of a state or an interaction, or before it
+    approves a whole screen. */
+function Asked(props: {
+  reviewing: Reviewing;
+  approval: Scoped['approval'];
+  playing: InteractionApproval | undefined;
+}) {
+  const { reviewing, approval, playing } = props;
+  const confirm = playing && playing.confirm.open > 0 ? playing.confirm : reviewing.confirm;
   const returnFocus = () => document.querySelector<HTMLElement>('.ap-foot .btn');
   if (approval.asking)
     return (
@@ -102,8 +102,10 @@ type PanelsProps = {
   scoped: Scoped;
   elements: Anchor[];
   inspect: Inspecting;
+  /** Play's approval, on the screen's own stage. */
+  playing?: InteractionApproval | undefined;
   /** The motion tools, on the screen's own stage. */
-  motion?: Motion | undefined;
+  motion?: MotionHere | undefined;
   /** The head of the comments panel: Comments and Findings. */
   tabs: ReactNode;
   /** The Changes tab, while comparing and it is the one on view. */
@@ -127,6 +129,13 @@ function Inspected(props: PanelsProps & { named: Named }) {
   );
 }
 
+/** Play's Motion tab. */
+function Moving(props: PanelsProps & { motion: MotionHere; named: Named }) {
+  const { workspace, view, reviewing, motion, named, tabs } = props;
+  const ahead = motion.ahead && aheadSaid(workspace.design, view.look.skin.id, motion.ahead);
+  return <MotionPanel {...{ motion, named, ahead, tabs }} onHide={() => reviewing.setPanel('none')} />;
+}
+
 export function DesignPanels(props: PanelsProps) {
   const { workspace, view, screen, reviewing, scoped, checked, elements, inspect, motion } = props;
   const { whole, approval } = scoped;
@@ -135,11 +144,9 @@ export function DesignPanels(props: PanelsProps) {
   const named = (part: Anchor) =>
     partName(workspace.design, part, view.look.profile.id, screen.id) ?? `el:${shownId(part.id)}`;
   return (
-    <ApprovingContext.Provider value={footOf(view.run, scoped, workspace, reviewing)}>
+    <ApprovingContext.Provider value={footOf({ run: view.run, playing: props.playing }, scoped, workspace, reviewing)}>
       {panel === 'inspect' && <Inspected {...props} named={named} />}
-      {panel === 'motion' && motion && (
-        <MotionPanel motion={motion} named={named} tabs={props.tabs} onHide={() => reviewing.setPanel('none')} />
-      )}
+      {panel === 'motion' && motion && <Moving {...props} motion={motion} named={named} />}
       {panel === 'comments' && (
         <DesignComments {...{ workspace, reviewing, whole }} tabs={props.tabs} scope={scoped.tabs} />
       )}
@@ -147,7 +154,7 @@ export function DesignPanels(props: PanelsProps) {
       {props.changes}
       {checked.runner}
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
-      <Asked reviewing={reviewing} approval={approval} />
+      <Asked reviewing={reviewing} approval={approval} playing={props.playing} />
       {reviewing.writing.draft && (
         <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
       )}

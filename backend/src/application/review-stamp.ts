@@ -29,8 +29,10 @@ async function headOf(deps: DesignReviewDeps, { project, direction }: Place): Pr
 }
 
 /** The names the answer would give the people the review has. */
-async function namesIn(deps: DesignReviewDeps, { comments, decisions, sorted, parts }: ReviewBasis['review']) {
-  const actors = new Set([...reviewActors(comments, decisions, sorted), ...parts.flatMap((p) => p.decidedBy ?? [])]);
+async function namesIn(deps: DesignReviewDeps, review: ReviewBasis['review']) {
+  const { comments, decisions, sorted, parts, interactions } = review;
+  const approvers = [...parts, ...interactions].flatMap((p) => p.decidedBy ?? []);
+  const actors = new Set([...reviewActors(comments, decisions, sorted), ...approvers]);
   return peopleOf(actors, await deps.directory(actors));
 }
 

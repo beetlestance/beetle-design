@@ -3,8 +3,8 @@ import { fullFormats as __import0 } from 'ajv-formats/dist/formats.js';
 const __ucs2length = (text) => [...text].length;
 
 export const designApprovalsResponse = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-response.schema.json","title":"DesignApprovalsResponse","description":"The approvals made.","type":"object","additionalProperties":false,"required":["approvals"],"properties":{"approvals":{"type":"array","maxItems":600,"items":{"type":"object","additionalProperties":false,"required":["kind","name","version","decidedAt","decidedBy"],"properties":{"kind":{"enum":["component","page"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"alone":{"type":"boolean","description":"Approved by itself: it settles no state."}}}}}};
-const pattern4 = new RegExp("^[a-z0-9][a-z0-9-]{0,39}$", "u");
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-approvals-response.schema.json","title":"DesignApprovalsResponse","description":"The approvals made.","type":"object","additionalProperties":false,"required":["approvals"],"properties":{"approvals":{"type":"array","maxItems":1100,"items":{"type":"object","additionalProperties":false,"required":["kind","name","version","decidedAt","decidedBy"],"properties":{"kind":{"enum":["component","page","interaction"]},"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9.-]{0,121}$"},"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"decidedAt":{"type":"string","format":"date-time"},"decidedBy":{"type":"string","pattern":"^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"alone":{"type":"boolean","description":"Approved by itself: it settles no state."}}}}}};
+const pattern4 = new RegExp("^[a-z0-9][a-z0-9.-]{0,121}$", "u");
 const pattern5 = new RegExp("^[0-9a-f]{32}$", "u");
 const pattern6 = new RegExp("^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$", "u");
 const formats0 = __import0["date-time"];
@@ -46,8 +46,8 @@ errors++;
 if(data.approvals !== undefined){
 let data0 = data.approvals;
 if(Array.isArray(data0)){
-if(data0.length > 600){
-const err2 = {instancePath:instancePath+"/approvals",schemaPath:"#/properties/approvals/maxItems",keyword:"maxItems",params:{limit: 600},message:"must NOT have more than 600 items"};
+if(data0.length > 1100){
+const err2 = {instancePath:instancePath+"/approvals",schemaPath:"#/properties/approvals/maxItems",keyword:"maxItems",params:{limit: 1100},message:"must NOT have more than 1100 items"};
 if(vErrors === null){
 vErrors = [err2];
 }
@@ -124,7 +124,7 @@ errors++;
 }
 if(data1.kind !== undefined){
 let data2 = data1.kind;
-if(!((data2 === "component") || (data2 === "page"))){
+if(!(((data2 === "component") || (data2 === "page")) || (data2 === "interaction"))){
 const err9 = {instancePath:instancePath+"/approvals/" + i0+"/kind",schemaPath:"#/properties/approvals/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema31.properties.approvals.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err9];
@@ -139,7 +139,7 @@ if(data1.name !== undefined){
 let data3 = data1.name;
 if(typeof data3 === "string"){
 if(!pattern4.test(data3)){
-const err10 = {instancePath:instancePath+"/approvals/" + i0+"/name",schemaPath:"#/properties/approvals/items/properties/name/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+const err10 = {instancePath:instancePath+"/approvals/" + i0+"/name",schemaPath:"#/properties/approvals/items/properties/name/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9.-]{0,121}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9.-]{0,121}$"+"\""};
 if(vErrors === null){
 vErrors = [err10];
 }

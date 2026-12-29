@@ -128,7 +128,7 @@ export async function readDesignReview(
   const { comments, decisions, ...paged } = pageOf(asked, here([...stored, ...stands.moved]), page);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));
-  const approvers = stands.parts.flatMap((p) => p.approval?.decidedBy ?? []);
+  const approvers = [...stands.parts, ...stands.interactions].flatMap((p) => p.approval?.decidedBy ?? []);
   const actors = new Set([...reviewActors(comments, decisions, sorted), ...approvers]);
   const people = peopleOf(actors, await deps.directory(actors));
   const only = <T>(byScreen: Record<string, T>) =>
@@ -138,7 +138,8 @@ export async function readDesignReview(
   const lapsed = stands.lapsed.filter((id) => screen === undefined || id === screen);
   const lapsedStates = only(stands.lapsedStates);
   const changes = { partChanges: here(stands.partChanges), mixedChanges: here(stands.mixedChanges) };
-  const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts: stands.parts, ...changes };
+  const { parts, interactions } = stands;
+  const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts, interactions, ...changes };
   const value = { comments, decisions, ...paged, sorted, ...standings, people, you };
   return { ok: true, value: { ...value, gone: stands.gone.filter((g) => shown.has(g.comment)) } };
 }

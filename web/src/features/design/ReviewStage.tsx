@@ -43,12 +43,21 @@ function playingSaid({ guide, notDrawn }: Play): string {
     .join('');
 }
 
+const stateSaid = ({ state }: Look, said: string | undefined) =>
+  said !== undefined && state.open === null ? [] : [stateName(state.id)];
+
+/** Just after a press left a screen, the caption says the way taken. */
+function leftSaid({ left, notDrawn }: Play, drawn: string[]) {
+  return [`${left?.from} → ${left?.to}`, ...drawn, ...(notDrawn ? [notDrawn] : [])].join(' · ');
+}
+
 /** With content that is not the design's own, the plain state goes without saying. */
 function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [], play }: On): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
-  const playing = play?.running ? playingSaid(play) : '';
   const size = sizeSaid(viewport.label, viewport.width);
-  const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
+  if (play?.left) return leftSaid(play, [skin, size]);
+  const playing = play?.running ? playingSaid(play) : '';
+  const state = stateSaid(look, said);
   const on = [...(said === undefined ? [] : [said]), ...conditions.map((c) => UNDER[c])];
   const parts = [look.screen.title, ...state, ...on, skin, size];
   return `${parts.join(' · ')}${playing}`;

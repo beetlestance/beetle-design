@@ -311,6 +311,28 @@
   gap: var(--space-8);
   height: 34px;
 }
+/* A screen's interactions stand in folds of their kinds, each a step in from its screen. */
+.st-kindhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 34px;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: var(--weight-strong) var(--font-size-12) var(--font-family-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.st-kindhead:hover {
+  background: var(--color-hover);
+}
+.st-kindhead[aria-expanded='true'] .st-chev {
+  transform: rotate(90deg);
+}
+.dz-rail .st-screen + ul .st-kindhead.st-row {
+  --row-start: var(--space-14);
+}
 /* A status ("changed", "not scanned") is always whole: a long name is cut instead, and its label
    says all of it. What made the change ("by Menu and Nav") is cut before the name is. */
 .st-tree .dz-stname {
@@ -331,6 +353,13 @@
 }
 .st-tree .dz-fails + .st-by {
   margin-left: calc(-1 * var(--space-4));
+}
+/* Two exits that read the same: the press's name gives way, never where it goes. */
+.st-tree .st-kind .dz-stname:has(~ .st-by) {
+  flex-shrink: 0;
+}
+.st-tree .st-kind .st-by {
+  flex-shrink: 1;
 }
 .st-count {
   flex: none;

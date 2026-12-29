@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.98.0
+
+- Play lists every screen's interactions: presses that stay on it, exits and enters. Pick one to see where its
+  control is, press it, and approve it. An approval holds until where it leads or how it moves changes, and is
+  asked of each interaction once. Waiting interactions do not make a screen less approved.
+- A flow's steps are named by what is done, counted as steps, and approved through their interactions; a step
+  nobody can make says "no way there". A running flow that cannot be walked keeps its goal and steps.
+- After a press leaves a screen, the caption says the way taken and Back says where it goes.
+- `design approve` and `approve_parts` take `interactions`; `design ways` lists them.
+- Matrix: a new revision's small pictures are twice as wide, so large tiles are sharp on a high-density display.
+  Revisions already here keep the ones they have.
+
 ## 0.97.2
 
 - A workbench page the browser had magnified (by a pinch on another page, or while it loaded) can be pinched

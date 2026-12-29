@@ -24,6 +24,7 @@ import { findingLink } from './breakUi/link.js';
 import { useBreakLook, type BreakLook } from './breakUi/useBreakLook.js';
 import { pageOf } from './breaking/store.js';
 import { useInspect, type Inspecting } from './useInspect.js';
+import { useInteractionApproval } from './useInteractionApproval.js';
 import { useMotionHere } from './motionHere.js';
 import type { Motion } from './useMotion.js';
 import type { Finding } from './breaking/findings.js';
@@ -218,9 +219,11 @@ function Screen({ workspace, screen }: ScreenProps) {
   const scoped = useScoped(workspace, { screen, look }, reviewing);
   const inspect = useModes(view, `${screen.id}/${state.id}`);
   const playing = run && !reviewing.composing;
-  const motion = useMotionHere(workspace.design, { screen: screen.id, state: state.id, run: playing }, inspect);
-  // Play takes no decision.
-  useCommentKeys(reviewing, run ? () => undefined : scoped.approve, motion);
+  const shownAt = { screen: screen.id, state: state.id, run: playing, turn: view.play.turn, ahead: view.play.ahead };
+  const motion = useMotionHere(workspace.design, shownAt, inspect);
+  // In Play an interaction is approved, not the state on view.
+  const interaction = useInteractionApproval(workspace, view.play, reviewing.people);
+  useCommentKeys(reviewing, run ? interaction.approve : scoped.approve, motion);
   // Break UI's findings are listed for the whole screen, so they are marked beside that list alone.
   const listed = reviewing.panel === 'checks' && scoped.whole !== undefined;
   const marked = (listed || reviewing.panel === 'none') && !run && !inspecting;
@@ -273,6 +276,7 @@ function Screen({ workspace, screen }: ScreenProps) {
         <Around
           {...{ workspace, view, screen, checked, breaks, reviewing, scoped, elements, inspect, motion }}
           {...{ zoom, percent, chrome, list, counts }}
+          playing={interaction}
         />
       )}
     </>

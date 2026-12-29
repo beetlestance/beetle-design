@@ -1,7 +1,12 @@
 /* What a version a page shows says of a design's review: which approvals hold there, and which
    comments have no place in it (design-review.ts answers with it). */
 import { flatOf } from '@beetle-design/contracts/folders';
-import type { DesignComment, DesignPartApproval, DesignReviewResponse } from '@beetle-design/contracts';
+import type {
+  DesignComment,
+  DesignInteractionApproval,
+  DesignPartApproval,
+  DesignReviewResponse,
+} from '@beetle-design/contracts';
 import { missingIn, screenStandings, screenStatesIn, stateKey } from '../domain/design-review.js';
 import { elementsOf } from '../domain/design-html.js';
 import { partsOf } from '../domain/handoff-parts.js';
@@ -12,6 +17,7 @@ import type { DesignVersion } from '../ports/design-store.js';
 import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 import type { CarryDeps } from './carried-approvals.js';
 import { readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
+import { doesAt, interactionStands } from './interaction-approvals.js';
 import { mixedChanges } from './mixed-changes.js';
 import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { partStands } from './part-approvals.js';
@@ -65,13 +71,16 @@ function addressesIn(files: ReadonlyMap<string, string>, at: string) {
 
 type Standing = Pick<
   DesignReviewResponse,
-  'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates' | 'parts' | 'partChanges' | 'mixedChanges'
+  'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates' | 'parts' | 'partChanges' | 'mixedChanges' | 'interactions'
 > & {
   /** The approvals that came along with states that moved. */
   moved: Approvals['moved'];
 };
 
-type Stored = Pick<DesignReviewResponse, 'comments' | 'decisions'> & { parts: readonly DesignPartApproval[] };
+type Stored = Pick<DesignReviewResponse, 'comments' | 'decisions'> & {
+  parts: readonly DesignPartApproval[];
+  interactions: readonly DesignInteractionApproval[];
+};
 
 /** The comments whose place the version does not have. */
 function goneFrom(
@@ -155,12 +164,17 @@ async function standing(deps: StandingDeps, at: Place, review: Stored, version: 
       return out.length ? [[screen, out]] : [];
     }),
   );
+  // A direction takes no approval, and without one there is nothing to work out.
+  const approved = at.direction === undefined ? review.interactions : [];
+  const interactions =
+    approved.length > 0 ? interactionStands(doesAt(`${at.project}|${version.id}`, texts), approved) : [];
   return {
     ...screenStandings(screens, review.comments, holding),
     lapsed: Object.keys(lapsedStates).sort(),
     lapsedStates,
     moved,
     parts,
+    interactions,
     partChanges,
     mixedChanges: await mixedChanges(deps, at.project, version.id, {
       decisions: approvals.decisions,

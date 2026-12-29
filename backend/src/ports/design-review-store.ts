@@ -1,4 +1,10 @@
-import type { DesignComment, DesignDecision, DesignPartApproval, DesignSorted } from '@beetle-design/contracts';
+import type {
+  DesignComment,
+  DesignDecision,
+  DesignInteractionApproval,
+  DesignPartApproval,
+  DesignSorted,
+} from '@beetle-design/contracts';
 import type { AuditEvent } from '../domain/audit.js';
 
 export type CommentChange =
@@ -28,7 +34,7 @@ export interface CommentCounts {
     change and limit is of one of them. */
 export interface DesignReviewStore {
   /** Comments oldest first, decisions by screen and state, breaks by screen and field, and the approvals of
-      components and Stylesheet pages. A direction has comments only. */
+      components and Stylesheet pages, and of interactions. A direction has comments only. */
   read(
     projectId: string,
     direction?: string,
@@ -37,15 +43,17 @@ export interface DesignReviewStore {
     decisions: DesignDecision[];
     sorted: DesignSorted[];
     parts: DesignPartApproval[];
+    interactions: DesignInteractionApproval[];
   }>;
   /** Sets every approval given, each replacing that part's own, and these states' decisions, all in
       one go; `missing` when the design is gone. */
   approveParts(
     projectId: string,
-    approvals: readonly DesignPartApproval[],
+    approvals: readonly (DesignPartApproval | DesignInteractionApproval)[],
     decisions: readonly DesignDecision[],
   ): Promise<'done' | 'missing'>;
-  /** Removes the approvals of these parts, by `partKey`, and these states' decisions, in one go. */
+  /** Removes the approvals of these parts and interactions, by `partKey`, and these states' decisions,
+      in one go. */
   clearParts(projectId: string, parts: readonly string[], decisions: readonly DesignDecision[]): Promise<void>;
   comment(projectId: string, id: string, direction?: string): Promise<DesignComment | undefined>;
   /** How many comments each direction has in each status. */
