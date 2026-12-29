@@ -3,6 +3,7 @@
    panels of a pair share the factor, so they keep one scale. A free zoom is not remembered: Fit,
    Width and 1:1 (the stored size) snap back, and another case opens at the stored size. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { moving } from '../../components/boardMoves.js';
 import type { KeyMap } from './useReviewKeys.js';
 import { useMiddle } from './useMiddle.js';
 import { usePinch, type Point } from './usePinch.js';
@@ -188,11 +189,12 @@ export function sizeEndsZoom(zoom: StageZoom, set: (change: Partial<ViewPrefs>) 
 
 /** Review's zoom keys: 0 fits, Shift+0 is 1:1 (1 to 4 switch screens), + or = and − step. */
 export function zoomKeys(zoom: StageZoom, size: (size: Size) => void): KeyMap {
+  const larger = moving(() => zoom.step(1));
   return {
-    '0': () => size('fit'),
-    'Shift+0': () => size('actual'),
-    '+': () => zoom.step(1),
-    '=': () => zoom.step(1),
-    '-': () => zoom.step(-1),
+    '0': moving(() => size('fit')),
+    'Shift+0': moving(() => size('actual')),
+    '+': larger,
+    '=': larger,
+    '-': moving(() => zoom.step(-1)),
   };
 }

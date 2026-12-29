@@ -1,7 +1,7 @@
 /* What looks different between the two pages on view: each frame reports how it drew its elements,
    and once both have for the same state, skin and width, they are compared. */
 import { useMemo, useState } from 'react';
-import type { Measured } from '../../../frame/protocol.js';
+import type { Anchor, Measured } from '../../../frame/protocol.js';
 import type { ChangeItem } from './changes.js';
 import { differences } from './differences.js';
 
@@ -12,7 +12,13 @@ interface Drawn {
   elements: Measured[] | undefined;
 }
 
-export function useLooks(combo: string) {
+/** What a line calls the element: `gone` when only the earlier version has it. */
+export type Namer = (anchor: Anchor, gone: boolean) => string;
+
+const unnamed: Namer = () => '';
+
+/** `named` is left out where the lines are only counted. */
+export function useLooks(combo: string, named: Namer = unnamed) {
   const [drawn, setDrawn] = useState<Partial<Record<Side, Drawn>>>({});
   const report = (side: Side) => (elements: Measured[] | undefined, of: string) =>
     setDrawn((was) => ({ ...was, [side]: { combo: of, elements } }));
@@ -24,13 +30,11 @@ export function useLooks(combo: string) {
     () =>
       from &&
       to &&
-      differences(from, to).map(({ anchor, rows, detail }, _, all): ChangeItem => {
-        const title = `el:${anchor.id}${rows > 1 ? ` · ${rows} rows` : ''}`;
-        // The file is said only when two files have the id.
-        const twin = all.some(({ anchor: a }) => a.id === anchor.id && a.file !== anchor.file);
-        return { kind: 'Looks', title, detail, anchor, ...(twin ? { file: anchor.file } : {}) };
+      differences(from, to).map(({ anchor, rows, detail, gone }): ChangeItem => {
+        const title = `${named(anchor, gone)}${rows > 1 ? ` · ${rows} rows` : ''}`;
+        return { kind: 'Looks', title, detail, anchor };
       }),
-    [from, to],
+    [from, to, named],
   );
   return { items, failed: ready && !items, report, combo };
 }

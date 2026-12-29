@@ -1,8 +1,6 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
-import { useEffect, useMemo, useState, useRef } from 'react';
-import { useBoardGlide } from '../../components/motion.js';
-import { useLabels } from '../../components/settings.js';
+import { useEffect, useMemo, useState } from 'react';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
@@ -190,8 +188,6 @@ export function ReviewStage(props: {
   onEscape: (() => void) | undefined;
   /** The page alone, as large as the window takes it. */
   full: boolean;
-  /** Which panels stand beside the board: it glides when a press changes that. */
-  panels: string;
   /** Pins and outlines over the page; undefined while it runs. */
   marks: Marks | undefined;
   onPick: (hit: Hit | null) => void;
@@ -204,8 +200,6 @@ export function ReviewStage(props: {
 }) {
   const { workspace, look, viewport, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
   const { ref, scale } = useScale(viewport, props);
-  const board = useRef<HTMLDivElement>(null);
-  useBoardGlide(board, `${props.panels} ${useLabels()}`);
   const { result, setResult, rects, setRects, attempt, again } = useAnswer(look.screen.id);
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);
@@ -215,7 +209,6 @@ export function ReviewStage(props: {
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <Caption hidden={props.full} workspace={workspace} what={captionOf(workspace.design, look, viewport, props)} />
         <div
-          ref={board}
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={viewport.width}
           style={{ width: viewport.width * scale, height: viewport.height * scale }}

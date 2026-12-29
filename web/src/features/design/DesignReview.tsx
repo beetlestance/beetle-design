@@ -109,7 +109,6 @@ function Stage(props: {
         play={view.play}
         onEscape={drawn.run ? view.escape : undefined}
         full={full}
-        panels={`${chrome.shown} ${reviewing.panel !== 'none'}`}
         marks={marks}
         onPick={reviewing.writing.pick}
         onSelect={select}

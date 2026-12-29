@@ -9,6 +9,7 @@ import { useShortcutSettings } from '../../components/settings.js';
 import { ariaKey } from '../../components/shortcuts.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { Play } from './usePlay.js';
+import { moving } from '../../components/boardMoves.js';
 
 interface ButtonProps {
   label: string;
@@ -147,7 +148,7 @@ export function PlayGroup({ play }: { play: Play }) {
 
 /** Play's keys, while it is on. Escape is its owner's, and `y` whoever can show the last move's. */
 export function usePlayKeys(play: Play, run: boolean) {
-  const keys = { u: play.back, o: play.restart, n: play.guide.showMe, m: () => play.setFull(!play.full) };
+  const keys = { u: play.back, o: play.restart, n: play.guide.showMe, m: moving(() => play.setFull(!play.full)) };
   useReviewKeys(run ? keys : {});
 }
 

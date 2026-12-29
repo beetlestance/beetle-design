@@ -243,6 +243,38 @@ export function partName(design: Design, anchor: Named, profile?: string, screen
   return `${name} ${kind}`;
 }
 
+/** Tags in plain words, for an element that nothing else names. */
+const PLAIN: Record<string, string> = {
+  ...TAGS,
+  div: 'box',
+  span: 'text',
+  input: 'field',
+  g: 'group',
+  path: 'shape',
+  rect: 'shape',
+  circle: 'shape',
+  ellipse: 'shape',
+  line: 'shape',
+  polyline: 'shape',
+  polygon: 'shape',
+  use: 'shape',
+};
+
+/** The component that draws it, "Icon home". */
+function componentOf(el: Element, anchor: Anchor): string | undefined {
+  const name = /^components\/(?:.*\/)?(.+)\.html$/.exec(el.getAttribute(FILE) ?? anchor.file)?.[1];
+  return name && capital(spoken(name));
+}
+
+/** What a line of a list calls an element, which must be something: its name, else its component's,
+    else its tag in plain words. */
+export function lineName(design: Design | undefined, anchor: Anchor, profile?: string, screen?: string): string {
+  const el = design && elementIn(design, anchor);
+  if (!el) return 'Element';
+  const named = partName(design, anchor, profile, screen) ?? componentOf(el, anchor);
+  return named ?? capital(PLAIN[el.localName] ?? 'element');
+}
+
 /** "On the Notes card", else "On el:d5". */
 export function onPart(name: string | undefined, id: string): string {
   if (name === undefined) return `On el:${id}`;

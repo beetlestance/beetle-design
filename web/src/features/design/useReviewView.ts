@@ -8,6 +8,7 @@ import { usePlayKeys } from './PlayControls.js';
 import { defaultState, usePlay, type Place } from './usePlay.js';
 import { carried, lookOf, screenPath, toMode, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
+import { moving } from '../../components/boardMoves.js';
 
 /** Every state of every screen, in order: where the previous and next arrows go. */
 function useSteps(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef) {
@@ -86,7 +87,7 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef, play
     list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
   useReviewKeys({
     s: () => change({ skin: after(workspace.design.file.skins, look.skin.id) }),
-    v: () => change({ vp: after(workspace.design.file.viewports, look.viewport.id) }),
+    v: moving(() => change({ vp: after(workspace.design.file.viewports, look.viewport.id) })),
     Escape: run ? escape : undefined,
   });
   // Run mode opened or closed something: follow it to the state whose start condition that is.

@@ -97,7 +97,14 @@ function FilesList({ changes }: { changes: Changes }) {
       <ul>
         {listed.map((i) => {
           const item = files?.[i] as ChangeItem;
-          return <Item key={`${item.file} ${item.title}`} item={item} current={i === index} onPick={() => select(i)} />;
+          return (
+            <Item
+              key={`${item.file} ${item.anchor?.id ?? item.title}`}
+              item={item}
+              current={i === index}
+              onPick={() => select(i)}
+            />
+          );
         })}
       </ul>
       {elsewhere > 0 && (

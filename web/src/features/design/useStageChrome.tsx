@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useDockWake } from '../review/useDockWake.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs } from '../review/useViewPrefs.js';
+import { moving } from '../../components/boardMoves.js';
 
 export function useStageChrome() {
   const [prefs, setPrefs] = useViewPrefs();
@@ -13,7 +14,7 @@ export function useStageChrome() {
   const [awake, wake] = useDockWake();
   const pinned = prefs.dock === 'pinned';
   useReviewKeys({
-    f: () => setFocus((on) => !on),
+    f: moving(() => setFocus((on) => !on)),
     g: () => {
       setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) });
       wake();

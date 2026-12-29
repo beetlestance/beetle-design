@@ -6,6 +6,7 @@ import { answersTo } from '../../../frame/address.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import { elementIn, tagOf } from './elements.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
+import { lineName } from './partName.js';
 
 export interface ChangeItem {
   /** `Looks` is measured on the two pages; the others are read from the files. */
@@ -44,13 +45,24 @@ function difference(before: Element, after: Element): string {
 
 const nameOf = (file: string) => file.replace(/^.*\//, '').replace(/\.[a-z]+$/, '');
 
-function elementItem(from: Design, to: Design, change: DesignChangesResponse['elements'][number]): ChangeItem {
+/** "tasks · Mark done button"; a component's own element is not said twice. */
+function titleOf(design: Design, anchor: Anchor, profile: string): string {
+  const file = nameOf(anchor.file);
+  const screen = /^screens\/(.+)\.html$/.exec(anchor.file)?.[1];
+  const name = lineName(design, anchor, profile, screen);
+  return name.toLowerCase().startsWith(file.replaceAll('-', ' ')) ? name : `${file} · ${name}`;
+}
+
+type Change = DesignChangesResponse['elements'][number];
+
+function elementItem(from: Design, to: Design, change: Change, profile: string): ChangeItem {
   const anchor = { file: change.file, id: change.id };
   const before = elementIn(from, anchor);
   const after = elementIn(to, anchor);
   const detail =
     before && after ? difference(before, after) : `${change.change}: ${tagOf(after ? to : from, anchor) ?? 'element'}`;
-  return { kind: 'Element', title: `${nameOf(change.file)} · el:${change.id}`, detail, file: change.file, anchor };
+  const title = titleOf(after ? to : from, anchor, profile);
+  return { kind: 'Element', title, detail, file: change.file, anchor };
 }
 
 function tokenItems(from: Design, to: Design): ChangeItem[] {
@@ -70,8 +82,8 @@ function tokenItems(from: Design, to: Design): ChangeItem[] {
   );
 }
 
-export function changeItems(answer: DesignChangesResponse, from: Design, to: Design): ChangeItem[] {
-  const elements = answer.elements.map((change) => elementItem(from, to, change));
+export function changeItems(answer: DesignChangesResponse, from: Design, to: Design, profile: string): ChangeItem[] {
+  const elements = answer.elements.map((change) => elementItem(from, to, change, profile));
   const tokens = tokenItems(from, to);
   // A file whose changes are already listed by element or token is not listed again.
   const listed = new Set([...elements, ...tokens].map((i) => i.file));

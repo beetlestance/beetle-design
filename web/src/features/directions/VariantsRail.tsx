@@ -24,6 +24,7 @@ import type { Direction } from './data.js';
 import { useSeen } from './sameVariants.js';
 import { changing, movedOn, statesOf, variantsSaid } from './model.js';
 import type { VariantsView } from './useVariantsView.js';
+import { moving } from '../../components/boardMoves.js';
 
 interface Props {
   workspace: ReadyWorkspace;
@@ -142,7 +143,7 @@ export function VariantsRail(props: Props) {
     j: () => steps.onStep(1),
     k: () => steps.onStep(-1),
     s: () => view.change({ skin: after(file.skins, view.look.skin.id) }),
-    v: () => view.change({ vp: after(file.viewports, view.look.viewport.id) }),
+    v: moving(() => view.change({ vp: after(file.viewports, view.look.viewport.id) })),
   });
   const sections = useSections(props.playing, view.change);
   const gone = reviewing.gone.length;

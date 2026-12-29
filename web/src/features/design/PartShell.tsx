@@ -18,6 +18,7 @@ import type { ReviewView } from './useReviewView.js';
 import { useStageChrome } from './useStageChrome.js';
 import { useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
+import { moving } from '../../components/boardMoves.js';
 
 export interface PartProps {
   workspace: ReadyWorkspace;
@@ -72,7 +73,7 @@ function useKeys({ reviewing, ways }: ShellProps) {
   useReviewKeys({
     t: () => reviewing.toggle('comments'),
     c: laidOver(ways.way) ? undefined : reviewing.newComment,
-    b: () => pick(nextMode(ways.options, ways.way) as LiveWay),
+    b: moving(() => pick(nextMode(ways.options, ways.way) as LiveWay)),
     Escape: stop,
   });
   return { stop, pick };
