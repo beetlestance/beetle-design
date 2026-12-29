@@ -119,13 +119,13 @@ function wrapOf(room: Extent, cell: number, viewport: number) {
   return Math.round(Math.min(viewport, Math.max(room.width, cell ? cell + 2 * EDGE : 0)));
 }
 
-/** Everything the board depends on but its own drawing: what is drawn and in which look, the room
-    it has and the zoom asked for. A sheet, which fits its width, takes no account of the room's
-    height. */
-function useSettingOf({ staged, look, viewport, conditions, zoom }: ComponentStageProps, room: Extent) {
+/** Everything the board depends on but its own drawing: what is drawn and in which look, and the
+    room it has; the zoom is not part of it. A sheet, which fits its width, takes no account of the
+    room's height. */
+function useSettingOf({ staged, look, viewport, conditions }: ComponentStageProps, room: Extent) {
   const what = useMemo(() => JSON.stringify([staged.design.versionId, staged.markup, staged.fixture]), [staged]);
   const high = staged.sheet === undefined ? room.height : 0;
-  const how = [look.skin.id, look.profile.id, conditions, viewport.width, viewport.height, zoom.free, zoom.size];
+  const how = [look.skin.id, look.profile.id, conditions, viewport.width, viewport.height];
   return `${what}${JSON.stringify([how, room.width, high])}`;
 }
 
@@ -167,7 +167,7 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const html = boardOf(staged, {
     wrap: wrapOf(room, steps.cell, viewport.width),
     widest: viewport.width - 2 * EDGE,
-    // The scale the page was last drawn at, which its names are sized for.
+    // The scale Fit last came to, which its names are sized for.
     room: steps.small,
     notes: steps.notes,
   });
@@ -179,7 +179,7 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const shared = useShared(props.compared, { fit, down: drawing && downOf(measure) });
   const scale = zoom.scaleOf({ scale: shared.fit, wide });
   const widths = staged.sheet === undefined ? [] : kinds.map((a) => rects[anchorKey(a)]?.[0]?.w ?? 0);
-  steps.take({ of: setting, scale, fits: !zoom.panned, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
+  steps.take({ of: setting, fit: shared.fit, cell: Math.max(0, ...widths), notes: notesOf(staged, rects) });
   const across = staged.sheet === undefined && drawing ? acrossOf(measure) : undefined;
   const at = centred(placed(staged, room, drawing, viewport.width, scale), across, viewport.width * scale, scale);
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)

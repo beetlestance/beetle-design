@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Zooming a component sheet out no longer cuts it off at the right or lays it out anew: the drawings keep their
+  rows and places at every zoom, and the names shrink with them below Fit's size.
 - A screenshot taken at double density (`deviceScaleFactor` 2) keeps its real size: 1:1, the zoom percent and
   Fit go by CSS pixels, so it is sharp and no longer twice as large. Its viewport must have the CSS width.
 - Flows follow the colours and the filter: a step is marked as its state is (green means approved, not walked), a

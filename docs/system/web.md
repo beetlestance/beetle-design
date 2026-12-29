@@ -1508,10 +1508,13 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 - **Stage**: each component's name over a thin rule, its kinds beside each other under it, each
   kind's name under its drawing (`boardOf`), at most 12 kinds of each. The components stand side by
   side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
-  sized against the scale, so they take their room and read the same when the sheet is drawn below
-  1:1; a component alone names its kinds the same way. Names sized from the drawing change the
-  drawing, so for one component, look, room and zoom they go back only a few times and then only
-  grow, as the width the kinds wrap at does (`useBoardSteps.ts`). Fit fits the width only, never above 1:1, and
+  sized against Fit's scale, so they take their room and read at their own size when Fit draws the
+  sheet below 1:1; a component alone names its kinds the same way. A zoom scales the page as it
+  is: the names are not sized anew for it, so the drawings keep their rows and places at every
+  zoom, and zoomed far out the names are small. A heading is never wider than the width the page
+  wraps at. Names sized from the drawing change the drawing, so for one component, look and room
+  they go back only a few times and then only grow, as the width the kinds wrap at does
+  (`useBoardSteps.ts`). Fit fits the width only, never above 1:1, and
   the stage scrolls, also while two versions are compared, which is side by side only; `?component=<name>` brings that component's heading into view
   (`SheetHeads.tsx`). One frame draws the whole sheet, not only what is near the view; to keep it
   light it is asked for at most about 1000 elements' places.
