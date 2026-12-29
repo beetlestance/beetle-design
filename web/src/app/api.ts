@@ -24,6 +24,11 @@ export class ApiError extends Error {
   problems?: readonly { path?: string | undefined; message: string }[];
 }
 
+/** The installation itself says there is no such thing, so asking again gets the same answer. A 404
+    that is not one of its answers, such as a proxy's, is `unreachable` and may pass. */
+export const notFound = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404 && error.code !== 'unreachable';
+
 const unreachable = (status?: number) => new ApiError('unreachable', 'Beetle Design is not answering.', status);
 
 async function call(path: string, init: RequestInit = {}): Promise<{ response: Response; body: unknown }> {

@@ -1659,7 +1659,9 @@ nearest.
 `GET /api/v1/projects/{p}/events` ([services](services.md#live-updates)), and what a word names is
 read again by the queries that already read it: `design` the head, review and directions; `review`
 and `comparisons` the review; `directions` the list. Their timers (2 s, 5 s, 2 s or 10 s) rest
-while the stream is up.
+while the stream is up. A design that is not found (404) is said once: it is not asked for again, by
+retry, timer, focus or stream, until the page is loaded again. No other read is retried on a 404
+either; a failed connection and a server error still are.
 
 - One tab of a browser holds a project's stream (a Web Lock) and passes each word to the others
   (`BroadcastChannel`); when it closes or hides, another takes the lock. Over plain HTTP on

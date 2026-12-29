@@ -9,6 +9,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   different**, where it used to say "No visible difference". Text that is not shown does not count.
 - **Show labels** no longer makes a Review's screenshots or the Matrix jump: they move to their new place
   as a design's board does.
+- The design page of a project that does not exist says so once and stops asking. A network or server
+  failure is still tried again.
 
 ## 0.92.0
 
