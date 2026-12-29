@@ -552,6 +552,11 @@
   text-align: left;
   cursor: pointer;
 }
+/* Hundreds of rows: those out of view are not laid out until they come near. */
+.dz-changes .dz-ch {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40px;
+}
 .dz-ch:is(:hover, [aria-current='true']) {
   background: var(--color-hover);
 }

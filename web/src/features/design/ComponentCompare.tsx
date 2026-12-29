@@ -1,11 +1,11 @@
 /* A component, or a sheet of them, compared with an earlier version: drawn as each version draws it,
    at one scale, side by side or laid over each other, with its uses, comments, what looks different
    and Approve. */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { Anchor, Measured } from '../../../frame/protocol.js';
 import { Message } from '../../components/Message.js';
 import { liveModes, shownMode, type LiveWay } from '../review/compare/modes.js';
-import { inKinds, onBoardOf, useBoardChanges } from './boardLooks.js';
+import { boardName, inKinds, onBoardOf, useBoardChanges } from './boardLooks.js';
 import { ChangedRegions } from './ChangedRegions.js';
 import { approvalOf, choicesOf, lookedAt, marksOn, presses } from './ComponentReview.js';
 import { ComponentPanel } from './ComponentPanel.js';
@@ -256,8 +256,13 @@ function Shown(props: PartProps & { before: Design | undefined; index: Component
   const page = pageOf(workspace.design, name);
   const sides = useSides(props, { before, page, profile: look.profile.id });
   const ways = useWays(labelOfId(workspace.answer.versions, against), sides, !!page.sheet);
+  const named = useCallback(
+    (anchor: Anchor, gone: boolean) => boardName(gone ? before : workspace.design, anchor, look.profile.id),
+    [before, workspace.design, look.profile.id],
+  );
   const looks = useLooks(
     [page.key, workspace.design.versionId, against, look.skin.id, look.profile.id, look.viewport.id].join(),
+    named,
   );
   const zoom = usePartZoom(`${page.key}/${look.viewport.width}`);
   const [percent, setPercent] = useState(100);

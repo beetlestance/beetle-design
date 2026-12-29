@@ -9,7 +9,7 @@ React Router 7, TanStack Query 5, Motion (`motion`), Geist from `@fontsource-var
   markup, into one inert document, and a component's source parsed once; `scoped.ts`, a component's own style; and `patch.ts`, which changes only the text where a
   load allows it)
   and the same with the checks (`check.ts`, `checks/`, axe-core; `checks/look.ts` is Break UI's,
-  `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare; `visible.ts` what of an element is seen, for outlines. The web build inlines the live runtime into
+  `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare, and `paint.ts` what else it paints; `visible.ts` what of an element is seen, for outlines. The web build inlines the live runtime into
   `frame/index.html`. The worker build inlines the checks into its isolated frame.
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`, `upgrade.ts`),

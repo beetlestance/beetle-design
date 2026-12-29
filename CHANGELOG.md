@@ -9,6 +9,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - An artboard grows or shrinks to its new place and size: Fit, Width, 1:1, + and −, another viewport,
   a panel, focus mode, and entering, leaving or switching a comparison. Pinch and wheel stay direct.
 - A panel opened by a comment's pin or a finding's number moves as its button moves it.
+- **Compare's Changes list** no longer reports an element as added and removed when it only has a new id, a new
+  wrapper around it or has moved into a component, and looks the same.
+- Its rows name elements as comments do instead of showing their addresses, and a list of hundreds stays light.
 
 ## 0.93.2
 

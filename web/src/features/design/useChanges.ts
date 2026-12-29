@@ -1,25 +1,29 @@
 /* What differs between an earlier version and the one on view, the change chosen (`sel` in the link)
    and how to choose another. */
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
-import { anchorKey } from '../../../frame/protocol.js';
+import { anchorKey, type Anchor } from '../../../frame/protocol.js';
 import { changeItems, concerns, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { useDesignFiles } from './data.js';
-import { stateName, type ScreenDef } from './model.js';
+import { stateName, type Design, type ScreenDef } from './model.js';
+import { lineName } from './partName.js';
 import { useDesignChanges } from './reviewData.js';
 import { useLooks, type Looks } from './useLooks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** The earlier version and what differs from it. */
-function useCompared(workspace: ReadyWorkspace, against: string) {
+function useCompared(workspace: ReadyWorkspace, against: string, profile: string) {
   const { project, design } = workspace;
   const files = useDesignFiles(project, against);
   const parsed = files.data?.version.id === against ? files.data.parsed : undefined;
   const before = parsed?.ok ? parsed.design : undefined;
   const answer = useDesignChanges(project, design.versionId, against);
-  const items = before && answer.data ? changeItems(answer.data, before, design) : undefined;
+  const items = useMemo(
+    () => (before && answer.data ? changeItems(answer.data, before, design, profile) : undefined),
+    [before, answer.data, design, profile],
+  );
   return { before, items, failed: files.isError || answer.isError || parsed?.ok === false };
 }
 
@@ -67,13 +71,21 @@ function useFirst(of: string, named: boolean) {
   return { sel, offer };
 }
 
+/** Names what looks different as the version that has it does. */
+function useNamer(before: Design | undefined, design: Design, profile: string, screen: string) {
+  return useCallback(
+    (anchor: Anchor, gone: boolean) => lineName(gone ? before : design, anchor, profile, screen),
+    [before, design, profile, screen],
+  );
+}
+
 /** The changes, the one chosen (`sel` in the link) and how to choose another. */
 export function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against: string) {
   const [params] = useQueryChange();
   const { skin, viewport, profile } = lookOf(workspace.design, params, useTheme());
   const navigate = useNavigate();
   const { project, design } = workspace;
-  const compared = useCompared(workspace, against);
+  const compared = useCompared(workspace, against, profile.id);
   const files = compared.items;
   const { before } = compared;
   const list = useListed(files, (item) => !before || concerns(item, before, design, screen.id));
@@ -85,7 +97,9 @@ export function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against
   const sel = params.get('sel') ?? first.sel ?? 'none';
   const inFiles = files?.[Number(sel)];
   const state = stateOf(inFiles, design, screen, asked);
-  const looks = useLooks([screen.id, state.id, skin.id, viewport.id, profile.id, design.versionId, against].join());
+  const named = useNamer(before, design, profile.id, screen.id);
+  const combined = [screen.id, state.id, skin.id, viewport.id, profile.id, design.versionId, against].join();
+  const looks = useLooks(combined, named);
   first.offer(firstChoice(looks, files, list.listed));
   // Numbered files first, as `sel` in a link counts them; the panel lists what looks different first.
   const items = files && [...files, ...(looks.items ?? [])];

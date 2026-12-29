@@ -683,7 +683,17 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, the words shown (changed, added or removed; not hidden,
   see-through, cut-away or off-page text, `words-shown.ts`), and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
-  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
+  taken from its parent.
+  An element that only has another id, or has moved into a component, is matched with its earlier self
+  (`pairing.ts`): first by id, then when each is the other's only match, with the same box (within 1 px),
+  words, styles and fingerprint of what else it paints (`paint.ts`: pictures, a drawing's shapes,
+  outlines, filters, generated content, field values and, where it has words, how they are set). Text
+  colour, size and weight do not count on an element without words. What only one version has and paints
+  nothing, such as a new wrapper, is left out, as is what is inside a drawing both show alike. Two that
+  could each be the same one stay listed. A line, under both headings, calls its element by its name,
+  else its component's, else its tag in plain words (`partName.ts`), never by its address. Rows out of
+  view are not laid out (`content-visibility`); all of them stay in the page for the keyboard and a
+  screen reader. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
   step through both lists as they stand) outlines the element in both; one from the files also shows
   its screen and state. While the link names none, the first line that looks different is chosen once
   both pages are measured, and with none the first file change; a state picked in the screens list, or a comment, clears the
