@@ -170,7 +170,7 @@ function told(content: ScreenContent, one: Observed, page: Page, also: string): 
   return {
     uses,
     name: nameOf(content, at.field),
-    text: textOf(content, field, { uses, row: rowIn(uses, at.field) ?? one.row }),
+    text: textOf(content, field, { uses, row: rowIn(uses, at.field) ?? one.row, state: one.state }),
     happens: `${wordsFor(content, at).happens}${also}`,
     from: page.from === undefined || !size ? undefined : { size: page.from, unit: size.unit },
     fits,
@@ -249,7 +249,7 @@ function noLimits(design: Design, content: ScreenContent, taken: ReadonlySet<str
       {
         ...{ key: `${name}~no-limit`, level: 'fragile' as const, field: name, name: nameOf(content, name) },
         value: 'unlimited',
-        text: textOf(content, field, { uses: [], row: null }),
+        text: textOf(content, field, { uses: [], row: null, state: state.id }),
         ...{ problem: 'no-limit', rules: ['no-limit'] },
         message: 'The schema sets no limit',
         happens: `Nothing in content.schema.json stops ${unit === 'row' ? 'this list' : 'this text'} from growing longer than the page can hold.`,

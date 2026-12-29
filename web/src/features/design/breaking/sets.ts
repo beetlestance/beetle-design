@@ -97,7 +97,8 @@ function ownValue(field: ContentField, set: SetId, was: unknown): { value: unkno
   return worst && { value: made(worst, was) };
 }
 
-export function setOf(content: Content, set: SetId): Fixture {
+export function setOf({ holds, ...all }: Content, set: SetId): Fixture {
+  const content = holds ? { ...all, fields: all.fields.filter(holds) } : all;
   let out = content.fixture;
   const rows = new Map<string, number>();
   for (const list of listsIn(content)) {

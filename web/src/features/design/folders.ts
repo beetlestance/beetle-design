@@ -12,8 +12,6 @@ export interface FolderPage {
   html: number;
   /** By profile, the names of the layers its content is made of, the later over the earlier. */
   content: Record<string, string[]>;
-  /** Those of the state's own data alone. */
-  own: string[];
 }
 
 export interface Folders {
@@ -61,8 +59,7 @@ export function foldersOf(
     const shown: Record<string, string> = {};
     for (const state of states) {
       const content = Object.fromEntries(profiles.map((p) => [p, contentFiles(flat, id, p, state.data)]));
-      const own = state.data.map((name) => `fixtures/${id}~${name}.json`);
-      pages[state.id] = { html: kept(pageOf(flat, id, state.id) ?? ''), content, own };
+      pages[state.id] = { html: kept(pageOf(flat, id, state.id) ?? ''), content };
       for (const element of idsShown(source, id, state)) shown[element] ??= state.id;
     }
     folders.pages[id] = pages;
@@ -85,10 +82,9 @@ export function htmlOf(design: Design, screen: string, state: string): string | 
 /* The same object for the same layers, so that what is kept for a content is found again. */
 const merged = new WeakMap<Design['fixtures'], Map<string, Content>>();
 
-function mergedOf(design: Design, names: readonly string[], under?: Content): Content {
+function mergedOf(design: Design, names: readonly string[]): Content {
   const read = (name: string) =>
     design.folders?.layers[name] ?? design.fixtures[name.slice('fixtures/'.length, -5)] ?? {};
-  if (under) return mergeContent([under, ...names.map(read)]);
   const known = merged.get(design.fixtures) ?? new Map<string, Content>();
   merged.set(design.fixtures, known);
   const key = names.join('\n');
@@ -104,10 +100,18 @@ export function contentAt(design: Design, screen: string, profile: string, state
   return mergedOf(design, page.content[profile] ?? Object.values(page.content)[0] ?? []);
 }
 
-/** A content set tried on a state: what the state itself says of its content stays. */
-export function triedOn(design: Design, screen: string, state: string, fixture: Content): Content {
-  const own = pageAt(design, screen, state)?.own ?? [];
-  return own.length > 0 ? mergedOf(design, own, fixture) : fixture;
+/** A folder screen's files in a profile, each by itself: the words apart from the rest, and those one
+    state reads, the later winning. */
+export function readBy(design: Design, screen: string, profile: string) {
+  const pages = design.folders?.pages[screen] ?? {};
+  const names = [...new Set(Object.values(pages).flatMap((page) => page.content[profile] ?? []))];
+  const read = (name: string) => mergedOf(design, [name]);
+  const words = (name: string) => name.endsWith('~words.json');
+  return {
+    words: names.filter(words).map(read),
+    data: names.filter((name) => !words(name)).map(read),
+    of: (state: string) => (pages[state]?.content[profile] ?? []).map(read),
+  };
 }
 
 /** All a screen's states read in a profile, each file once: together, and by where it is kept, shared

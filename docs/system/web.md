@@ -1111,7 +1111,8 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 Every live screen in the design's Review and in a direction's can be looked at with other content.
 The side panel's content row (`breakUi/ContentSelect.tsx`) opens **Content**, one flat menu: the
 design's profiles, then under **Break UI** **Worst case**, **Empty**, **One** and **Many**
-(`?content=worst|empty|one|many`), made from the chosen profile's fixture
+(`?content=worst|empty|one|many`), made from the chosen profile's fixture (for a screen kept as a
+folder, from the state's content)
 ([sets](designs.md#content-kinds-and-sets)) without running anything (a content of the design's own,
 other than its first, with one of these names is listed once, in that set's place, and drawn from the
 design), and after a line **Text at
@@ -1157,6 +1158,15 @@ them. An old `?try=` link opens the screen as designed.
   from Review's Findings.
 - Results are [kept](#kept-results); what a person says of a break is stored
   person answers.
+
+**Screens kept as folders** (`breaking/folder.ts`, `shape.ts`) are tried on every key they bind,
+described or not. Where the schema says nothing of a key, or what it says is of another shape than the
+content has there, the field is a text, number, switch or list of rows by what the content of all the
+screen's states holds; what the schema does say wins. A text that is only `true` or `false` is a
+switch. What only `locales/` holds is the interface's own words. A field is tried in a state that
+draws it and, when one does, has it in its content. The value is put over that state's content and
+drawn as it is, in a run, in a finding's pages and in the four sets; a set leaves out what another
+state alone has, and a list the state leaves without rows stays so.
 
 Review works out the content of the screen it shows only; Checks, which says how many screens have
 content to try, that of them all. The fields of a schema and a fixture are worked out once

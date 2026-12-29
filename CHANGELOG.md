@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- **Break UI** tries screens kept as folders. It tried only the content that `content.schema.json` describes, so
+  such a screen could drop out without a word; now every key the screen binds is tried, with its shape taken
+  from the content where the schema does not describe it. A value is also drawn in the state it is tried in:
+  the state's own data no longer replaces it. Saved results of folder screens are worked out again.
+
 ## 0.91.2
 
 - Saving a design of hundreds of files into a bucket no longer says it failed after 30 seconds while the save is
