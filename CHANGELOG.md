@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The first review of a design after a start is answered in about half the time: each stored file is read once
+  however many ask for it at the same moment, and 48 at a time instead of 16.
+
 ## 0.95.0
 
 - **An approval now ends only when a person could see a difference**: in the picture or in the words shown. A change

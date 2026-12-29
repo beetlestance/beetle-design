@@ -193,6 +193,12 @@ ones answer from what was concluded. So the backend works out the review of the 
 after it starts listening, at the version each opens at (`application/prepare-reviews.ts`), and logs
 `reviews_prepared` when done. The cache of file texts holds 32 MB, enough for the versions one such answer reads.
 
+That answer is mostly reads of stored files. A version's files are read 48 at a time (`textsOf` in
+`application/design.ts`), and one that several ask for at once is read once, so a request that arrives while the
+start is still preparing does not read them again. A design of 1,000 files with approvals at 9 versions takes about
+2,000 reads: about 5 s at 50 ms a read, 12 s at 200 ms. The backend closes a connection that stays quiet for 30 s
+while a `GET` is worked on, so this answer has to stay well under that.
+
 ## Live updates
 
 Code: `application/live-feed.ts`, `application/announced.ts`, `adapters/http/live-routes.ts`,

@@ -6,7 +6,7 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignFileRef, DesignStore, DesignVersion } from '../ports/design-store.js';
 import type { Runtime } from '../ports/runtime.js';
 import { blobLock } from './blob-lock.js';
-import { boundedCache, megabytes } from './bounded-cache.js';
+import { megabytes, sharedCache } from './bounded-cache.js';
 import type { DesignLocks, Lock } from './design-locks.js';
 import { inParallel } from './in-parallel.js';
 import { checkDesign } from './check-design.js';
@@ -57,16 +57,19 @@ export async function readDesign(deps: DesignDeps, projectId: string): Promise<O
 }
 
 /* File texts by hash: versions share most files, and a blob never changes. */
-const texts = boundedCache<string, string>(megabytes(32), (text) => text.length * 2);
+/* A file's text by its hash, read once however many ask for it at the same time. */
+const texts = sharedCache<string>(megabytes(32), (text) => text.length * 2);
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-export async function textOf(deps: Pick<DesignDeps, 'blobs'>, sha256: string): Promise<string> {
-  const cached = texts.get(sha256);
-  if (cached !== undefined) return cached;
-  const text = decoder.decode(await deps.blobs.read(sha256));
-  texts.set(sha256, text);
-  return text;
+export function textOf(deps: Pick<DesignDeps, 'blobs'>, sha256: string): Promise<string> {
+  return texts(sha256, async () => decoder.decode(await deps.blobs.read(sha256)));
 }
+
+/** The texts of a version's files, in their order. A version is about a thousand small files and
+    every read from a bucket is a request, so more are made at a time than elsewhere; the S3 client
+    keeps 50 connections. */
+export const textsOf = <F extends { sha256: string }>(deps: Pick<DesignDeps, 'blobs'>, files: readonly F[]) =>
+  inParallel(files, (file) => textOf(deps, file.sha256), 48);
 
 export interface Manifest {
   version: DesignVersion;
@@ -87,8 +90,8 @@ export async function designManifest(
 }
 
 export async function openManifest(deps: DesignDeps, { version, files }: Manifest) {
-  const out = await inParallel(files, async (file) => ({ ...file, text: await textOf(deps, file.sha256) }));
-  return { version, files: out };
+  const read = await textsOf(deps, files);
+  return { version, files: files.map((file, i) => ({ ...file, text: read[i] as string })) };
 }
 
 export async function readDesignFiles(deps: DesignDeps, projectId: string, versionId: string) {
