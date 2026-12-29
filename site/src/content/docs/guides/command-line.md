@@ -71,15 +71,16 @@ It waits until the screenshots are published, and says why when they are refused
 A new project goes into the oldest organisation you are an Admin of. `--organisation <id>` on
 `push` or `design create` chooses another; `beetle-design organisations` lists the ids.
 
-## Keep your app's tokens as the design has them
+## Keep your app's tokens and component styles as the design has them
 
 Run this in your app's repository:
 
 ```sh
-beetle-design sync                  # writes design/tokens.css from the approved design
+beetle-design sync                  # writes design/tokens.css and design/components/*.css
 beetle-design sync --dry-run        # writes nothing; exits 1 when anything differs
 beetle-design sync --version v30    # that named version, not the newest
 beetle-design sync web/src/design   # another folder
+beetle-design sync --only tokens    # tokens.css alone; --only components for the rest
 ```
 
 The approved design is its newest named version. To name the folder once, add it to `.beetle-design`:
@@ -93,13 +94,26 @@ design's first theme on `:root`, and each theme under `[data-theme='<id>']`. The
 also follow the system while the root element has no `data-theme`, so set that attribute only for a choice the
 person made.
 
-Do not edit the file: change the design, then run `sync` again. It says what it finds, for example:
+Each component with its own `<style>` is a file too, `components/<name>.css`, whatever group the design keeps it
+in. Its rules apply only to elements you mark, so put `data-bd="<name>"` on every element you build from that
+component's template, and not on the components it places or on what you put in its slots:
+
+```html
+<button class="btn" data-bd="button" data-prop-look="main">Approve</button>
+```
+
+Set the `data-prop-…` attributes the rules select on, and `data-theme` on the root where a rule is for one theme.
+`sync` writes no markup and not the design's shared styles (`styles/`), which the components build on: bring those
+into the app yourself and load them after `tokens.css` and before the component files.
+
+Do not edit these files: change the design, then run `sync` again. It says what it finds, for example:
 
 | It says | Meaning |
 | --- | --- |
 | `tokens.css: from v30, changed in v31` | A newer version is approved |
 | `tokens.css: edited here` | The file is no version's: someone changed it by hand. `sync` writes over it |
 | `tokens.css: missing` | It is not there yet |
+| `components/card.css: no longer in the design` | An earlier version had it. `sync` removes it |
 | `notes.css: not the design’s` | Yours. It is never changed or removed |
 
 In CI, `beetle-design sync --dry-run` fails the job when the app is behind or edited. Give it

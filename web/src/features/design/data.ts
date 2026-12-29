@@ -1,9 +1,9 @@
 /* A design's answers. The head is read again when the stream says so (../live), else every 2 s
    while the tab is visible; a version's files never change, so they are kept by version id and
    asked for once while anything shows them. */
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { checkDesignResponse, type DesignResponse } from '@beetle-design/contracts';
-import { getJson } from '../../app/api.js';
+import { getJson, notFound } from '../../app/api.js';
 import { useLive } from '../live/useLive.js';
 import { historyRead } from './backgroundReads.js';
 import { readVersionFiles, rememberFiles } from './missingFiles.js';
@@ -20,13 +20,17 @@ const designQuery = (project: string | undefined, path: string) => ({
 export const useKnownDesign = (project: string) =>
   useQuery({ ...designQuery(project, pathOf(project)), enabled: false }).data;
 
-/** `live` polls for a new head; a Home row asks once, and `off` not at all. */
+/** `live` polls for a new head; a Home row asks once, and `off` not at all. A design that is not
+    there is neither polled nor listened for. */
 export function useDesign(project: string, live: boolean | 'off' = true) {
-  const heard = useLive(project, live === true);
+  const query = designQuery(live === 'off' ? undefined : project, pathOf(project));
+  // Read as of this draw: the query below draws again when its answer arrives.
+  const missing = notFound(useQueryClient().getQueryState(query.queryKey)?.error);
+  const heard = useLive(project, live === true && !missing);
   return useQuery({
-    ...designQuery(live === 'off' ? undefined : project, pathOf(project)),
+    ...query,
     enabled: live !== 'off',
-    refetchInterval: live === true && !heard ? 2000 : false,
+    refetchInterval: (asked) => (live === true && !heard && !notFound(asked.state.error) ? 2000 : false),
     staleTime: live === true ? 0 : 5000,
   });
 }

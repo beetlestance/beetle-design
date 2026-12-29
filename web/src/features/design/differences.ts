@@ -1,5 +1,5 @@
-/* What looks different between two versions of one page: elements measured in both frames, matched
-   by file, id and copy. Left out is what only follows from another element's change: one moved by
+/* What looks different between two versions of one page, words included: elements measured in both
+   frames, matched by file, id and copy. Left out is what only follows from another element's change: one moved by
    a parent or a neighbour, and a text style taken from its parent. */
 import { anchorKey, type Anchor, type Measured } from '../../../frame/protocol.js';
 
@@ -24,9 +24,11 @@ interface Delta {
 const INHERITED = new Set(['text colour', 'font size', 'font weight']);
 const keyOf = (m: Measured) => `${anchorKey(m)} ${m.copy}`;
 
-/** A shadow's value is too long to read in a list, so only what happened to it is said. */
+/** A shadow's value is too long to read in a list, and words are a fingerprint, so only what
+    happened to them is said. */
 function styleChange(name: string, from: string | undefined, to: string | undefined): string {
-  if (name === 'shadow') return `shadow ${from === undefined ? 'added' : to === undefined ? 'removed' : 'changed'}`;
+  if (name === 'shadow' || name === 'words')
+    return `${name} ${from === undefined ? 'added' : to === undefined ? 'removed' : 'changed'}`;
   return `${name} ${from ?? 'none'} → ${to ?? 'none'}`;
 }
 

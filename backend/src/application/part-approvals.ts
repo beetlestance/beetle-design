@@ -1,6 +1,7 @@
 /* Where each component and Stylesheet page stands at a version, and which states changed only by
    them (docs/system/designs.md#approving-components-and-pages). Decided here from the versions'
    files; nothing is stored for a state, so withdrawing an approval asks for those states again. */
+import { withoutUnpointedIds } from '@beetle-design/contracts/leads';
 import {
   iconComponent,
   type DesignComment,
@@ -50,7 +51,9 @@ export async function coversAt(read: Read, project: string, id: string): Promise
     await setImmediate();
     return new Map(
       partsIn(files, memo).map((ref) => {
-        const cover = [...coverOf(files, ref, memo)].map(([name, text]) => [name, hashOfLooks(text)] as const);
+        const cover = [...coverOf(files, ref, memo)].map(
+          ([name, text]) => [name, hashOfLooks(withoutUnpointedIds(text))] as const,
+        );
         return [partKey(ref), { ref, cover: new Map(cover) }];
       }),
     );

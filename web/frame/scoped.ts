@@ -3,52 +3,9 @@
    parses the sheet apart from the page, every selector is narrowed to that stamp, what cannot be
    narrowed is deleted, and only then is the sheet attached. No text of a design is joined into CSS,
    so nothing in one can end the narrowing. The frame's policy holds for it as for any style. */
+import { narrowed } from '@beetle-design/contracts/scoped-selector';
 import { FILE } from './expand.js';
 import { componentBody } from './parsed.js';
-
-const QUOTE = /["']/;
-
-const afterString = (text: string, at: number) => {
-  let i = at + 1;
-  while (i < text.length && text[i] !== text[at]) i += text[i] === '\\' ? 2 : 1;
-  return i;
-};
-
-/** Each character of a selector list that is outside brackets, strings and escapes. */
-function* topLevel(list: string): Generator<[string, number]> {
-  let depth = 0;
-  for (let i = 0; i < list.length; i += 1) {
-    const c = list[i] as string;
-    if (c === '\\') i += 1;
-    else if (QUOTE.test(c)) i = afterString(list, i);
-    else if (c === '(' || c === '[') depth += 1;
-    else if (c === ')' || c === ']') depth -= 1;
-    else if (depth === 0) yield [c, i];
-  }
-}
-
-/** A selector list's parts, and in each where its last compound's pseudo-element starts, else its
-    end: the narrowing goes there. */
-function cuts(list: string): { from: number; at: number; to: number }[] {
-  const out: { from: number; at: number; to: number }[] = [];
-  let [from, pseudo] = [0, -1];
-  const cut = (to: number) => {
-    out.push({ from, at: pseudo < 0 ? to : pseudo, to });
-    [from, pseudo] = [to + 1, -1];
-  };
-  for (const [c, i] of topLevel(list))
-    if (c === ',') cut(i);
-    else if (' >+~'.includes(c)) pseudo = -1;
-    else if (pseudo < 0 && list.startsWith('::', i)) pseudo = i;
-  cut(list.length);
-  return out;
-}
-
-/** `:where` adds no weight, so a component's rule weighs what it would in `styles/`. */
-const narrowed = (list: string, only: string) =>
-  cuts(list)
-    .map(({ from, at, to }) => `${list.slice(from, at)}${only}${list.slice(at, to)}`.trim())
-    .join(', ');
 
 /** Groups that only say when their rules apply. */
 const GROUPS = ['CSSMediaRule', 'CSSSupportsRule', 'CSSContainerRule', 'CSSStartingStyleRule'];

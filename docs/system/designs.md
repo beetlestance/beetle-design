@@ -517,7 +517,8 @@ edits and `fix` for its Admins; writes with CSRF). Every read takes
 
 | Route | Answer |
 | --- | --- |
-| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out. `version` is the head to send as `base` |
+| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out;
+`parent` is the nearest element around it with an id. `version` is the head to send as `base` |
 | `GET /elements?file=&id=` | One element's markup with its children and its line |
 | `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
 | `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), against the version before unless named |
@@ -548,6 +549,12 @@ Operations, each an object with one member (`design-operations-request`):
   formatting; a JSON file an operation changes is written back with two-space indentation.
 - Every element of a markup file a batch touches gets a `data-id` (three or more hex digits,
   unique in the file) when it has none; `inserted` names the ids given to inserted elements.
+  `<style>`, `<bd-slot>`, `<bd-part>` and `<template>` get none: nobody can point at them. The ids
+  earlier saves gave the first three stay until a file is written without them, and an operation may
+  still name one. Losing one is no change to the [list of changes](#editing-api-agents), a part's
+  approval, a handoff's changed files or the viewer's changed components
+  (`withoutUnpointedIds`, `contracts/src/leads.ts`). A screen's approval is carried as after any
+  other edit that draws the same: once the worker has compared it.
 - The result is checked as a whole ([Checks](#checks)) before anything is stored. JSON keys
   `__proto__`, `constructor` and `prototype` are refused, values nest at most 32 deep, and a
   list index is digits (`-` appends). Refusals change nothing and name each problem in `problems`
@@ -753,16 +760,23 @@ Uploads name the version they were built from (`design=v3`, [uploads](uploads.md
 
 ## The files an app takes
 
-What `beetle-design sync` ([cli](cli.md#sync)) writes into the app's own repository, from a named version: now
-`tokens.css` only; `components/<name>.css` is the other path the shapes allow. Code: `contracts/src/tokens-css.ts`
-(`appTokensCss`), `domain/app-files.ts`, `application/app-files.ts`, `adapters/http/design-app-routes.ts`.
+What `beetle-design sync` ([cli](cli.md#sync)) writes into the app's own repository, from a named version:
+`tokens.css`, and `components/<name>.css` for each [component](#components) or layout whose own `<style>` has a
+rule. One name is one component, whichever group folder it is in, so no two write one file. Markup is not
+exported, and neither are the shared styles of `styles/`. Code: `contracts/src/{tokens-css,component-css,
+scoped-selector}.ts`, `domain/{app-files,app-component-files}.ts`, `application/{app-files,app-component-files}.ts`,
+`adapters/http/design-app-routes.ts`.
 
-`POST /api/v1/projects/{p}/design/app-files` takes `{ version?, files: [{ path, sha256 }] }`
+`POST /api/v1/projects/{p}/design/app-files` takes `{ version?, components?, files: [{ path, sha256 }] }`
 (`design-app-files-request`), where `files` are the checksums the app holds, and answers
 (`design-app-files-response`) the version's `files` with their text and SHA-256, the `format`, and in `known`, for
 each checksum sent that a named version has, `from` (the newest one with those bytes) and `changedIn` (the named
 version after it). One not listed is from none. Without `version` it is the newest named one: the approved design,
 whatever its states' decisions say. Any role on the project, or a token with **read**; it changes nothing.
+
+Components' files, and what is known of their checksums, are answered only with `components: true`. A command from
+before them does not send it: it is answered `tokens.css` alone, and names the component files it finds as not the
+design's, without touching them.
 
 `tokens.css`:
 
@@ -778,15 +792,41 @@ A value that could reach past its declaration (an open string or bracket, a comm
 `<`, `>`, a line break) is not written: 422 `unsafe_token` for that version, and no checksum is from it. A
 handoff's `tokens.css` is another file, under `data-skin`, as the frame draws.
 
-**Format.** The same `design.json` and `tokens.json` give the same bytes on every release: the file names no
-version, project or date, so a version that changes no token changes no byte. The first line says the format, now
+`components/<name>.css` holds the component's `<style>` as the frame [scopes it](#components). Every selector's
+last part, nested ones too, gets `:where([data-bd="<name>"])`, which adds no weight; `@media`, `@supports`,
+`@container` and `@starting-style` are kept and any other at-rule is left out; `data-skin` in a selector is written
+`data-theme`. Comments go, each declaration is on one line, and `var()` names are those of `tokens.css`. An
+attribute on each element was chosen over `@scope`: it means what the frame's stamp means, where a scope from the
+component's root would reach into the components it places and into its slots, would not match the root itself,
+and needs newer browsers.
+
+What the app's markup needs:
+
+- `data-bd="<name>"` on every element of the component's own template. Not on the components it places or on what
+  fills its slots: those carry their own component's name, or none.
+- `data-prop-<property>`, `data-open` and whatever else the rules select on, as the frame would set them.
+- `data-theme` on the root, where a component has a rule for one theme.
+- The design's shared styles (`styles/`: the reset, the font, shared classes, `@keyframes`), which the components
+  build on and `sync` does not write.
+- `tokens.css` first, then the shared styles, then the component files in name order, as the frame applies them.
+
+The server has no browser to parse CSS, so it takes only what reads one way: a `<style>` with an open string,
+comment, bracket or block, a stray `;` or `}` outside a rule, an empty part in a selector list, rules more than
+16 deep, a `url()` that is not `data:` or `#…`, `image-set()`, or a file over 512 KiB (8 MiB together) is refused
+with 422 `unsafe_style`, naming the design's file, and no checksum is from it. `--only tokens` still works.
+
+**Format.** The same design files give the same bytes on every release: a file names no
+version, project or date, so a version that changes nothing in it changes no byte. The first line says the format, now
 `1`. A format is never changed. A change is a new number: `appFormats` keeps every earlier one, so a file in an
 old format is still told by the version it is from ("in an older format"), never as edited here, and `sync`
 writes it anew.
 
-The checksums are not stored. A version never changes, so the backend keeps in memory which design files each
-named version has and what they sum to, by their hashes (bounded caches, 1 MiB each). After a restart the first
-request reads each named version's file list once, and each different pair of files once.
+The checksums are not stored. A version never changes, so the backend keeps in memory, in bounded caches: which
+design files each named version has for `tokens.css` and what they sum to (1 MiB each); each component's file by
+the hash of its source, which most versions share (4 MiB); and for each project the newest named version that has
+each source (4 MiB). A request reads the list of the project's named versions; a repeated one reads nothing else but the
+asked version's file list. After a restart the first request reads each named version's file list (once for the
+tokens, once for the components) and each component source it needs once.
 
 ## Comments and decisions
 
@@ -920,7 +960,8 @@ not draw it) and **Artwork** (the files whose template says `data-piece="artwork
 
 **What an approval covers**, and so what ends it: a component's own file and the pieces it draws
 (not the components it places, which have their own, nor tokens or `styles/`); a page's tokens or
-files. [Where a press leads](#where-a-press-leads) is left out, as for states. No browser
+files. [Where a press leads](#where-a-press-leads) is left out, as for states, and so are the ids of
+tags [nobody can point at](#editing-api-agents). No browser
 comparison carries it: any other change to what it covers ends it. Components that share
 `<template data-sheet="…">` are stored one by one; the viewer sends them together, and a sheet reads
 approved only when all are.

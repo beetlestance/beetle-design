@@ -4,7 +4,7 @@
    component. */
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { leadsOf } from '@beetle-design/contracts/leads';
+import { leadsOf, withoutUnpointedIds } from '@beetle-design/contracts/leads';
 import { filesQuery } from '../data.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
@@ -19,7 +19,7 @@ const placedIn = (source: string): string[] =>
 function seenIn({ components, html, css }: Design): Map<string, string> {
   const own = Object.entries(components);
   const { strip } = leadsOf({ components: own, screens: Object.values(html), css });
-  return new Map(own.map(([name, source]) => [name, strip(source)]));
+  return new Map(own.map(([name, source]) => [name, withoutUnpointedIds(strip(source))]));
 }
 
 /** Without an earlier design to read, every component is new to it, as every screen is. */

@@ -23,13 +23,14 @@ export const ownHelp: Readonly<Record<string, { use: string; about: string; more
     ],
   },
   sync: {
-    use: 'sync [folder] [--dry-run] [--version v30] [--only tokens]',
-    about: 'Write the approved design’s tokens.css into this app',
+    use: 'sync [folder] [--dry-run] [--version v30] [--only tokens|components]',
+    about: 'Write the approved design’s tokens and component styles into this app',
     more: [
       'The approved design is the newest named version; --version names another.',
       'folder: given, else "folder" in .beetle-design, else design',
       '--dry-run   write nothing, list what differs and exit 1 when anything does',
-      '--only tokens  the tokens alone, which is all there is to write for now',
+      '--only tokens      tokens.css alone',
+      '--only components  components/<name>.css alone, one for each component with a <style>',
     ],
   },
   'design create': {

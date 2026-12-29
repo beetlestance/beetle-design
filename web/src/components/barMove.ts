@@ -11,6 +11,8 @@ type Boxes = Map<Element, DOMRect>;
 const BARS = '.rv-path, .rv-bar, .rv-dock-zone > .rv-dock';
 /** What stands under the top bar, and moves with its names. */
 const UNDER = '.rv-comments, .dz-rail, .mx-panel, .ck-detail';
+/** The screenshots of a Review and the Matrix, which start lower or higher with the names. */
+const BOARDS = '.rv-stage > :is(.rv-single, .rv-pair, .dz-fit) > *, .mx-main';
 /** Its icon stays in its middle; anything else starts at its left. */
 const CENTRED = '.icon-btn, .is-icon, .sw';
 const OURS = '.bar-surface, .bar-strip, .bar-gone, [popover]';
@@ -300,16 +302,35 @@ addEventListener(
   { capture: true },
 );
 
+/** A board from the box it had to the one it has now, by transform alone, as a design's goes
+    (`useBoardGlide`). The Matrix only moves: its pictures keep their size. */
+function glide(board: HTMLElement, from: DOMRect) {
+  const to = board.getBoundingClientRect();
+  if (!to.width || !differs(from, to)) return;
+  const size = board.matches('.mx-main') ? '' : ` scale(${from.width / to.width}, ${from.height / to.height})`;
+  const start = `translate(${from.x - to.x}px, ${from.y - to.y}px)${size}`;
+  board.style.transformOrigin = '0 0';
+  void animate(board, { transform: [start, 'none'] }, { duration: seconds('move'), ease: [...EASE] }).then(() => {
+    board.style.removeProperty('transform');
+    board.style.removeProperty('transform-origin');
+  });
+}
+
+/** The elements of the view on show, each with where it stands. */
+const placesOf = (which: string) =>
+  [...document.querySelectorAll<HTMLElement>(which)]
+    .filter((one) => !one.closest('[inert], .is-leaving'))
+    .map((node) => ({ node, box: node.getBoundingClientRect() }));
+
 /** Turns Show labels on or off: the bars follow by themselves, and what stands under them goes to
     its new place. */
 export function moveNames(on: boolean, update: () => void): void {
-  const under = [...document.querySelectorAll<HTMLElement>(UNDER)].filter(
-    (one) => !one.closest('[inert], .is-leaving'),
-  );
-  const boxes = under.map((one) => one.getBoundingClientRect());
+  const under = placesOf(UNDER);
+  const boards = placesOf(BOARDS);
   if (on) document.documentElement.dataset.labels = 'on';
   else delete document.documentElement.dataset.labels;
   shift(update);
   if (atOnce()) return;
-  under.forEach((one, i) => travel(one, boxes[i] as DOMRect, { duration: seconds('move'), ease: EASE }));
+  for (const { node, box } of under) travel(node, box, { duration: seconds('move'), ease: EASE });
+  for (const { node, box } of boards) glide(node, box);
 }

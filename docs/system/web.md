@@ -161,7 +161,8 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   Show labels is turned on or off, is laid out at once as it will be. Each control goes there from where
   it stood, by `translate`, what is new comes in as there is room for it, and an element of its own
   draws the surface growing or shrinking behind them, so nothing is cut or stretched. The strip of
-  the names slides out from under the bar and back, and the right panel and the board make room with it.
+  the names slides out from under the bar and back, and the right panel, the board, a Review's screenshots
+  and the Matrix make room with it, each moving to its new place.
 - Keyboard shortcuts switch at once. With reduced motion nothing moves.
 
 ## Chrome and Installation
@@ -669,7 +670,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   view: all but other screens' own and components that neither version places on it, directly or
   through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
-  text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
+  text size and weight, shadow and opacity, the words shown (changed, added or removed; not hidden,
+  see-through, cut-away or off-page text, `words-shown.ts`), and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` under Looks different; `j`/`k`
   step through both lists as they stand) outlines the element in both; one from the files also shows
   its screen and state. While the link names none, the first line that looks different is chosen once
@@ -1019,7 +1021,7 @@ on the sides where the element is, though not by a box that cuts only the margin
 names, sizes and Inspect's distances stay with the whole element. Marks saved without `seen` are
 outlined whole. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
-2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
+2000 drawn elements with their boxes, styles and a fingerprint of their words, which Compare matches by file (a component's too), `data-id` and copy
 (`differences.ts`); an endless animation is measured where it begins.
 
 ### The preview (`web/preview`)
@@ -1657,7 +1659,9 @@ nearest.
 `GET /api/v1/projects/{p}/events` ([services](services.md#live-updates)), and what a word names is
 read again by the queries that already read it: `design` the head, review and directions; `review`
 and `comparisons` the review; `directions` the list. Their timers (2 s, 5 s, 2 s or 10 s) rest
-while the stream is up.
+while the stream is up. A design that is not found (404) is said once: it is not asked for again, by
+retry, timer, focus or stream, until the page is loaded again. No other read is retried on a 404
+either; a failed connection and a server error still are.
 
 - One tab of a browser holds a project's stream (a Web Lock) and passes each word to the others
   (`BroadcastChannel`); when it closes or hides, another takes the lock. Over plain HTTP on
