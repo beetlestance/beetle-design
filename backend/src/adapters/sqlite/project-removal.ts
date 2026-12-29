@@ -17,7 +17,7 @@ function statements(db: DatabaseSync) {
     pending: db.prepare(
       `SELECT id, state, project, product_name AS product FROM uploads WHERE state IN ('open', 'refused')`,
     ),
-    exists: db.prepare('SELECT 1 FROM projects WHERE id = ?'),
+    exists: db.prepare('SELECT created_at AS createdAt FROM projects WHERE id = ?'),
     uploads: db.prepare('SELECT upload_id AS id FROM revisions WHERE project_id = ?'),
     revisionHashes: db.prepare(
       `SELECT sha256 FROM revision_files WHERE revision_id IN (${ofProject})
@@ -78,15 +78,20 @@ interface Removing {
   belongs: Belongs;
   record: AuditEvent;
   lost: (state: FullState) => Write[];
+  createdAt: string | undefined;
 }
 
+/** No project has the id, or the one that has it is not the one asked for. */
+const gone = (found: unknown, createdAt: string | undefined) =>
+  found === undefined || (createdAt !== undefined && (found as { createdAt: string }).createdAt !== createdAt);
+
 function remove(db: DatabaseSync, q: Statements, removing: Removing): ProjectRemovalResult {
-  const { projectId, belongs, record, lost } = removing;
+  const { projectId, belongs, record, lost, createdAt } = removing;
   const access = sqliteAccessIn(db);
   return transaction(db, (): ProjectRemovalResult => {
     const mine = (q.pending.all() as unknown as PendingUpload[]).filter(belongs);
     if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
-    if (q.exists.get(projectId) === undefined) return { kind: 'missing' };
+    if (gone(q.exists.get(projectId), createdAt)) return { kind: 'missing' };
     const refused = mine.map((upload) => upload.id);
     const revocations = lost(access.state(record.at));
     const sealed = column(q.uploads.all(projectId), 'id');
@@ -122,6 +127,7 @@ function remove(db: DatabaseSync, q: Statements, removing: Removing): ProjectRem
 export function sqliteProjectRemoval(db: DatabaseSync): ProjectRemoval {
   const q = statements(db);
   return {
-    remove: async (projectId, belongs, record, lost) => remove(db, q, { projectId, belongs, record, lost }),
+    remove: async (projectId, belongs, record, lost, createdAt) =>
+      remove(db, q, { projectId, belongs, record, lost, createdAt }),
   };
 }

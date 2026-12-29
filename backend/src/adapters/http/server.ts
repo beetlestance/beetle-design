@@ -5,6 +5,7 @@ import type { ProjectStore } from '../../ports/project-store.js';
 import type { UploadDeps } from '../../application/deps.js';
 import type { ReviewStore } from '../../ports/review-store.js';
 import type { ProjectRemoval } from '../../ports/project-removal.js';
+import { removedFiles } from '../../application/removed-files.js';
 import { tokenCreatesPerMinute, tokenRoutes } from './token-routes.js';
 import { projectRoutes } from './project-routes.js';
 import { reviewRoutes } from './review-routes.js';
@@ -236,9 +237,11 @@ function browserRoutes(
     looks: options.looks,
   };
   const standingOf = (request: FastifyRequest) => session.callerOf(request).standing;
+  const files = removedFiles(options.uploads);
+  scope.addHook('onClose', () => files.stop());
   projectRoutes(scope, {
     list,
-    removal: { ...options.uploads, removal: options.removal },
+    removal: { ...options.uploads, removal: options.removal, files },
     projects: options.session.projects,
     callerOf: session.callerOf,
     editorOf: editorOf(session),

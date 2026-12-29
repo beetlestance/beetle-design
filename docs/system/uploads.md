@@ -66,3 +66,12 @@ Old versions can lose their pictures while they stay
 same way, with `cancel=true`) or a project with its
 revisions, review and uploads (`remove-project.ts`), then the blobs and thumbnails nothing
 else names (`sqlite/orphans.ts`, under the hash's publish lock).
+
+A project's removal answers once its records are deleted and its refused uploads discarded;
+its files, thousands of them in a large project, are deleted afterwards
+(`application/removed-files.ts`), a failure logged. A backend that stops starts no further
+file and waits for those under way. A file left behind has no record, so the
+[unused-files sweep](services.md#blob-storage) takes it once it is older than the retention.
+The request may name the project's `createdAt`: a project created at another time under the
+same id is then not removed (404 `project_not_found`). The app names it, and where no answer
+came reads the list and closes the dialog if that project is gone.
