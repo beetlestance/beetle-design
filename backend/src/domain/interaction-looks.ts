@@ -13,7 +13,6 @@ import {
 import { tokenValue, type TokenSets } from '@beetle-design/contracts/tokens-css';
 import { rulesOf } from './css-rules.js';
 import type { Files } from './handoff-parts.js';
-import { MOTIONS_FILE } from './motions.js';
 
 type States = { id: string; open: string | null }[];
 
@@ -46,16 +45,17 @@ const plain = (body: string) =>
     .replace(/(^|})from\{/g, '$10%{')
     .replace(/(^|})to\{/g, '$1100%{');
 
-/** By name, the frames a design writes; styles/motion.css has the last word. */
+/** By name, the frames a design's styles write: every definition of the name, in an order of their
+    own, so that moving one between files changes nothing. */
 function framesOf(flat: Files): Map<string, string> {
-  const sheets = [...flat.keys()].filter((path) => path.startsWith('styles/') && path !== MOTIONS_FILE).sort();
-  const found = new Map<string, string>();
-  for (const path of [...sheets, MOTIONS_FILE])
+  const found = new Map<string, string[]>();
+  for (const path of [...flat.keys()].filter((p) => p.startsWith('styles/')))
     for (const rule of rulesOf(flat.get(path) ?? '')) {
       const name = keyframes.exec(rule.selector)?.[1];
-      if (name !== undefined) found.set(name, plain(rule.body));
+      if (name === undefined) continue;
+      found.set(name, [...(found.get(name) ?? []), `${rule.context}{${plain(rule.body)}}`]);
     }
-  return found;
+  return new Map([...found].map(([name, written]) => [name, written.sort().join('')]));
 }
 
 /** The token values of each skin. */
