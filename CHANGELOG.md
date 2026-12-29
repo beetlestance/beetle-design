@@ -14,6 +14,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   taken instead.
 - `patterns/<name>.html` holds the product's own shared pieces, beside `components/`; a component may not use one.
 - A component only one screen places may be kept with it, as `screens/<id>/components/<name>.html`.
+- A token may point at another, `{radius.pill}`, and follows it in each skin. Inspect and Styles in use name the
+  token a style writes.
 - Reviews stored in the first format are no longer upgraded as they are read.
 
 ## 0.95.0

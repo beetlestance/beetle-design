@@ -5,6 +5,7 @@
 import { flatOf, isContentFor } from '@beetle-design/contracts/folders';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX, TEXT_ATTR, usedBy } from '@beetle-design/contracts/attributes';
+import { tokenCssValue } from '@beetle-design/contracts/tokens-css';
 import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
 import { drawnEntry, drawnText, partsOf, type Files, type Parts } from './handoff-parts.js';
@@ -167,7 +168,7 @@ function tokensOf(file: unknown): Map<string, string> {
     if (isObject(set))
       for (const [token, value] of Object.entries(set)) {
         const name = `--${token.replaceAll('.', '-')}`;
-        out.set(name, `${out.get(name) ?? ''}${skin}=${String(value)};`);
+        out.set(name, `${out.get(name) ?? ''}${skin}=${tokenCssValue(String(value))};`);
       }
   return out;
 }

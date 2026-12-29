@@ -2,11 +2,11 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designTokens = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-tokens.schema.json","title":"DesignTokens","description":"A design's tokens.json: values per skin and values for every skin. A token `color.bg` becomes the CSS custom property `--color-bg`.","type":"object","additionalProperties":false,"required":["skins","all"],"properties":{"skins":{"type":"object","maxProperties":8,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"$ref":"#/$defs/set"}},"all":{"$ref":"#/$defs/set"}},"$defs":{"set":{"type":"object","maxProperties":500,"propertyNames":{"pattern":"^[a-z][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39}){0,3}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":200,"pattern":"^[^;{}<>]*$"}}}};
-const schema32 = {"type":"object","maxProperties":500,"propertyNames":{"pattern":"^[a-z][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39}){0,3}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":200,"pattern":"^[^;{}<>]*$"}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-tokens.schema.json","title":"DesignTokens","description":"A design's tokens.json: values per skin and values for every skin. A token `color.bg` becomes the CSS custom property `--color-bg`; a value `{color.ink}` points at that token.","type":"object","additionalProperties":false,"required":["skins","all"],"properties":{"skins":{"type":"object","maxProperties":8,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"$ref":"#/$defs/set"}},"all":{"$ref":"#/$defs/set"}},"$defs":{"set":{"type":"object","maxProperties":500,"propertyNames":{"pattern":"^[a-z][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39}){0,3}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":200,"pattern":"^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"}}}};
+const schema32 = {"type":"object","maxProperties":500,"propertyNames":{"pattern":"^[a-z][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39}){0,3}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":200,"pattern":"^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"}};
 const pattern4 = new RegExp("^[a-z0-9][a-z0-9-]{0,39}$", "u");
 const pattern5 = new RegExp("^[a-z][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39}){0,3}$", "u");
-const pattern6 = new RegExp("^[^;{}<>]*$", "u");
+const pattern6 = new RegExp("^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$", "u");
 const func1 = __ucs2length;
 
 function validate20(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -155,7 +155,7 @@ vErrors.push(err10);
 errors++;
 }
 if(!pattern6.test(data2)){
-const err11 = {instancePath:instancePath+"/skins/" + key2.replace(/~/g, "~0").replace(/\//g, "~1")+"/" + key4.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/set/additionalProperties/pattern",keyword:"pattern",params:{pattern: "^[^;{}<>]*$"},message:"must match pattern \""+"^[^;{}<>]*$"+"\""};
+const err11 = {instancePath:instancePath+"/skins/" + key2.replace(/~/g, "~0").replace(/\//g, "~1")+"/" + key4.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/set/additionalProperties/pattern",keyword:"pattern",params:{pattern: "^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"},message:"must match pattern \""+"^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"+"\""};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -263,7 +263,7 @@ vErrors.push(err19);
 errors++;
 }
 if(!pattern6.test(data4)){
-const err20 = {instancePath:instancePath+"/all/" + key6.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/set/additionalProperties/pattern",keyword:"pattern",params:{pattern: "^[^;{}<>]*$"},message:"must match pattern \""+"^[^;{}<>]*$"+"\""};
+const err20 = {instancePath:instancePath+"/all/" + key6.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/set/additionalProperties/pattern",keyword:"pattern",params:{pattern: "^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"},message:"must match pattern \""+"^(\\{[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\}|[^;{}<>]*)$"+"\""};
 if(vErrors === null){
 vErrors = [err20];
 }

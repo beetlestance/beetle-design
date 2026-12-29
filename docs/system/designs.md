@@ -17,7 +17,7 @@ image. Only a worker request for missing inputs opens the version's file blobs.
 | Path | Holds |
 | --- | --- |
 | `design.json` | Name, entry screen, optionally `screens` (the order of the screens), skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
-| `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
+| `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg`; a value may [point at another](#tokens-that-point) (`design-tokens`) |
 | `screens/<id>/states.json` | The profiles the screen claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-screen-states`) |
 | `interactions.json`, `screens/<id>/interactions.json` | Optional: where [presses](#prototype) lead, on every screen and on one (`design-interactions`, `design-screen-interactions`) |
 | `content.schema.json` | The content keys (a JSON object) |
@@ -91,6 +91,16 @@ changing or removing it marks no state Changed and lapses no approval
 and the outline gives each screen's.
 
 ## Components
+
+#### Tokens that point
+
+A value of `tokens.json` may be another token's name in braces, `"radius.control": "{radius.pill}"`, as
+the Design Tokens format writes it. So a design can keep values (how much), roles that point at them
+(what for) and a component's own tokens that point at a role (which part of it), and change a look by
+changing what the roles point at. A token that points is written as `var(--radius-pill)` in the frame,
+in a handoff and in the `tokens.css` an app syncs, and is said again in each skin's block, so it follows
+the skin in use. Saving refuses a name that some skin has no value for, and a circle. Inspect and Styles
+in use name the token the style writes, with the value it ends in.
 
 One home for each thing: values in `tokens.json`, a part's markup and style in its
 `components/<name>.html`, its words in the fixtures. Code: `web/frame/{expand,render,scoped}.ts`,

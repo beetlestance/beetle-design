@@ -4,6 +4,7 @@ import { anchorFor, finder } from './address.js';
 import { resolved } from './checks/tokens.js';
 import { copyOf } from './marks.js';
 import { colour } from './measure.js';
+import { namedOn, namedUp } from './named-here.js';
 import { PARTS_MAX, type Group, type PartDetail, type PartRef, type PartRow, type Pointed } from './parts-protocol.js';
 import { anchorKey, type LoadPayload } from './protocol.js';
 
@@ -42,6 +43,7 @@ export const elementOf = (screenPath: string, part: PartRef) =>
 /** Which token names say what a property is, and the property the token is tried as. */
 const KINDS = {
   colour: [/^colou?r/, 'color'],
+  ink: [/^colou?r/, 'color'],
   family: [/font/, 'font-family'],
   size: [/font|text|size/, 'font-size'],
   weight: [/weight|font/, 'font-weight'],
@@ -56,26 +58,41 @@ type Kind = keyof typeof KINDS;
 /** The token that gives a computed value, and whether the design has any for that kind. */
 type Named = (kind: Kind, value: string) => { token: string | null; some: boolean };
 
-/** Tokens as the browser computes them, through an element that takes each as a style. */
-function namer({ tokens, skin }: LoadPayload, probe: HTMLElement): Named {
-  const all = resolved({ ...tokens.all, ...tokens.skins[skin] });
-  const known = new Map<Kind, Map<string, string>>();
+/** Kinds an element takes from the ones around it. */
+const HANDED_DOWN: readonly Kind[] = ['ink', 'family', 'size', 'weight', 'line'];
+
+interface Written {
+  own: ReadonlySet<string>;
+  up: ReadonlySet<string>;
+}
+
+/** Tokens as the browser computes them, through an element that takes each as a style. Where several
+    give one value, the one the style names. */
+function namer({ tokens, skin }: LoadPayload, probe: HTMLElement, written: Written): Named {
+  const all = resolved({ ...tokens.all, ...tokens.skins[skin] }).map(
+    ([name, value]) => [name.replaceAll('.', '-'), value] as const,
+  );
+  const known = new Map<Kind, { of: Map<string, string>; said: Map<string, string> }>();
   const computed = (kind: Kind) => {
     const [names, property] = KINDS[kind];
-    const out = new Map<string, string>();
+    const of = new Map<string, string>();
+    const said = new Map<string, string>();
     for (const [name, value] of all) {
-      if (!names.test(name) || !CSS.supports(property, value)) continue;
+      if (!CSS.supports(property, value)) continue;
       probe.style.cssText = 'border-style: solid';
       probe.style.setProperty(property, value);
-      const said = getComputedStyle(probe).getPropertyValue(property);
-      if (!out.has(said)) out.set(said, name.replaceAll('.', '-'));
+      said.set(name, getComputedStyle(probe).getPropertyValue(property));
+      if (names.test(name.replaceAll('-', '.')) && !of.has(said.get(name) as string))
+        of.set(said.get(name) as string, name);
     }
-    return out;
+    return { of, said };
   };
   return (kind, value) => {
-    const values = known.get(kind) ?? computed(kind);
-    known.set(kind, values);
-    return { token: values.get(value) ?? null, some: values.size > 0 };
+    const found = known.get(kind) ?? computed(kind);
+    known.set(kind, found);
+    const names = HANDED_DOWN.includes(kind) ? written.up : written.own;
+    const own = [...names].find((name) => found.said.get(name) === value);
+    return { token: own ?? found.of.get(value) ?? null, some: found.of.size > 0 };
   };
 }
 
@@ -100,7 +117,7 @@ function valued(named: Named, kind: Kind, value: string, at: { group: Group; lab
 function coloured(named: Named, value: string, group: Group, label: string): PartRow {
   const said = colour(value) ?? 'none';
   const swatch = /^#[0-9a-f]{6}/.exec(said)?.[0] ?? null;
-  return { ...valued(named, 'colour', value, { group, label, said }), swatch };
+  return { ...valued(named, group === 'Text' ? 'ink' : 'colour', value, { group, label, said }), swatch };
 }
 
 /** The words the element itself holds, not those of the parts in it. */
@@ -309,7 +326,7 @@ export function detailOf(payload: LoadPayload, part: PartRef): PartDetail | null
   const rules = pageRules();
   document.body.append(probe);
   try {
-    const named = namer(payload, probe);
+    const named = namer(payload, probe, { own: namedOn(el, rules), up: namedUp(el, rules) });
     const { drawn, sides } = atRest(el, (s) => ({
       drawn: [...textRows(el, s, named), ...spacingRows(s, named), ...lookRows(s, named), ...contentRows(el, s)],
       sides: sidesOf(s),

@@ -2,6 +2,7 @@
    files meet before they are stored. Pure: the caller reads bytes and stores them. */
 import { handlerWritten } from './event-handlers.js';
 import {
+  aliasProblems,
   checkDesignFile,
   checkDesignScreenStates,
   checkDesignTokens,
@@ -177,6 +178,7 @@ function referenceProblems(files: readonly DesignText[], parsed: Parsed, problem
     problems.push({ path: 'design.json', message: `entry screen ${design.entry} has no file` });
   for (const skin of design.skins)
     if (!tokens.skins[skin.id]) problems.push({ path: 'tokens.json', message: `has no values for skin ${skin.id}` });
+  for (const message of aliasProblems(tokens)) problems.push({ path: 'tokens.json', message });
   stateProblems(screens, profiles, states, problems);
 }
 

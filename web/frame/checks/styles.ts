@@ -1,5 +1,7 @@
 /* The styles a drawing uses, as the browser computes them for the elements a reader sees: each
    value once, with how many elements have it and the token that gives it. */
+import { pageRules } from '../inspect.js';
+import { namedOn, namedUp } from '../named-here.js';
 import { STYLE_VALUES_MAX, type StyleKind, type StyleReading, type StyleUse } from '../styles-protocol.js';
 import { colourOf } from './colour.js';
 import { idleOffsets } from './idle.js';
@@ -56,12 +58,19 @@ function boxOf(style: CSSStyleDeclaration): Seen[] {
   ];
 }
 
-/** A percentage is measured against its box, so no token gives it. */
-const tokenOf = (tokens: StyleTokens, kind: StyleKind, value: string): string | null => {
+/** Kinds an element takes from the ones around it. */
+const HANDED_DOWN: readonly StyleKind[] = ['text', 'size', 'family', 'weight', 'line'];
+
+/** The token that gives the value: of several, the one the style names on the element. A percentage
+    is measured against its box, so no token gives it. */
+function tokenOf(tokens: StyleTokens, [kind, value]: [StyleKind, string], el: Element, rules: CSSStyleRule[]) {
   const given = tokens[kind];
   if (!given || value.endsWith('%') || value === 'normal') return null;
-  return given.get(value) ?? '';
-};
+  const names = given.get(value) ?? [];
+  if (names.length < 2) return names[0] ?? '';
+  const written = (HANDED_DOWN.includes(kind) ? namedUp : namedOn)(el, rules);
+  return [...written].map((w) => names.find((n) => n.replaceAll('.', '-') === w)).find(Boolean) ?? (names[0] as string);
+}
 
 /** What a theme changes. The drawing that asks colours alone is read for these: the rest is read
     once, in the first theme. */
@@ -79,6 +88,7 @@ function valuesOf(el: Element, colourOnly: boolean): [StyleKind, string][] {
 export function readStyles(tokens: StyleTokens, screenPath: string, colourOnly: boolean): StyleReading {
   const elements = shownElements();
   const values = new Map<string, StyleUse>();
+  const rules = pageRules();
   for (const el of elements)
     for (const [kind, value] of valuesOf(el, colourOnly)) {
       const key = `${kind} ${value}`;
@@ -87,7 +97,7 @@ export function readStyles(tokens: StyleTokens, screenPath: string, colourOnly: 
         seen.count += 1;
         continue;
       }
-      const token = tokenOf(tokens, kind, value);
+      const token = tokenOf(tokens, [kind, value], el, rules);
       const anchor = kind === 'family' && token === '' ? (anchorOf(el, screenPath) ?? undefined) : undefined;
       values.set(key, { kind, value: safe(value), token, count: 1, ...(anchor ? { anchor } : {}) });
     }

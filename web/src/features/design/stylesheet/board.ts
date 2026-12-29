@@ -68,7 +68,10 @@ const meta = (text: string) => `<span class="bd-sm-meta">${escaped(text)}</span>
 const facts = (item: Item, changed: boolean, said: string) =>
   `<span class="bd-sm-facts">${named(item, changed)}${meta(said)}</span>`;
 
-const valued = ({ value = '', used = 0 }: Item) => `${value} · ${times(used)}`;
+/** The token it points at, where it has one, then the value it ends in. */
+const given = ({ value = '', of }: Item) => (of ? `${of} · ${value}` : value);
+
+const valued = (item: Item) => `${given(item)} · ${times(item.used ?? 0)}`;
 
 const reading = (item: Item) => `var(${variableOf(item.name)})`;
 
@@ -141,7 +144,7 @@ function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] |
     return page.items.map((item, k) =>
       cell(
         `<span class="bd-sm-swatch" style="background:${reading(item)}"></span>${name(item)}` +
-          `${meta(item.value ?? '')}${meta(times(item.used ?? 0))}`,
+          `${meta(given(item))}${meta(times(item.used ?? 0))}`,
         k,
       ),
     );
