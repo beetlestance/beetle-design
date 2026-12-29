@@ -210,7 +210,7 @@ const edits: AgentTool[] = [
     name: 'create_design',
     operation: 'createDesign',
     description:
-      'Creates a design from its files as version v1: in a new project (Owner or Admin), or in a screenshot project that has no design. A request is at most 1 MiB: start small and add screens with edit_design. Use the folder layout: screens/<id>/index.html, views/, dialogs/, data/ and states.json (a record per state), locales/en/<id>.json, layouts/, components/<group>/, assets/.',
+      'Creates a design from its files as version v1: in a new project (Owner or Admin), or in a screenshot project that has no design. A request is at most 1 MiB: start small and add screens with edit_design. Use the folder layout: screens/<id>/index.html, views/, dialogs/, data/ and states.json (a record per state), locales/en/<id>.json, layouts/, components/, patterns/, assets/.',
     body: designCreateRequestSchema,
   },
   {

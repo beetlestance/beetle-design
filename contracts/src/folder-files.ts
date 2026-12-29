@@ -167,6 +167,7 @@ function sourceOf(files: Files, path: string): string {
   if (name === undefined || files.has(path)) return path;
   const held = (p: string) =>
     p === `layouts/${name}` ||
+    p === `patterns/${name}` ||
     (p.startsWith('components/') && p.endsWith(`/${name}`)) ||
     `${OWN_COMPONENT.exec(p)?.[2]}.html` === name;
   return [...files.keys()].find(held) ?? path;

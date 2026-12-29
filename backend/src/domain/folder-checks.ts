@@ -26,14 +26,14 @@ const lineOf = (text: string, said: string) => {
 
 const nameOf = (path: string) => /([^/]+)\.html$/.exec(path)?.[1] ?? '';
 
-const isComponent = (path: string) => /^(components|layouts)\//.test(path) || OWN_COMPONENT.test(path);
+const isComponent = (path: string) => /^(components|patterns|layouts)\//.test(path) || OWN_COMPONENT.test(path);
 
-/** Components and layouts share one set of names, since a use says no folder. */
+/** Components, patterns and layouts share one set of names, since a use says no folder. */
 function nameProblems(files: Files, say: Say) {
   const held = new Map<string, string>();
   for (const path of [...files.keys()].filter(isComponent).sort()) {
     const other = held.get(nameOf(path));
-    if (other) say(path, undefined, `has the name of ${other}; component and layout names are unique`);
+    if (other) say(path, undefined, `has the name of ${other}; component, pattern and layout names are unique`);
     held.set(nameOf(path), path);
   }
 }
@@ -119,6 +119,17 @@ function placedBy(files: Files): Map<string, string[]> {
   return by;
 }
 
+/** A component is what patterns are made of, so it places none. */
+function patternProblems(files: Files, say: Say) {
+  const by = placedBy(files);
+  for (const path of files.keys()) {
+    if (!path.startsWith('patterns/')) continue;
+    for (const user of by.get(nameOf(path)) ?? [])
+      if (user.startsWith('components/'))
+        say(user, undefined, `places <ui-${nameOf(path)}>, a pattern: ${path}; a component may not use a pattern`);
+  }
+}
+
 /** A screen's own component is placed by that screen's files, and by some of them. */
 function ownProblems(files: Files, say: Say) {
   const by = placedBy(files);
@@ -199,6 +210,7 @@ export function* folderProblems(
   };
   nameProblems(files, say);
   ownProblems(files, say);
+  patternProblems(files, say);
   const shown = yield* markupProblems(files, reading, say);
   const screens = screenFolders(files);
   for (const screen of screens) {

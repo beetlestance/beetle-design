@@ -102,8 +102,10 @@ pictures are files. \`create_design\` takes the files as \`[{ "path", "text" }]\
 - \`styles/<name>.css\`: only what is truly global (reset, body, headings, focus, motions), tokens only.
 - \`layouts/<name>.html\`: a page frame written like a component, with a \`<bd-slot>\` for each place; a screen picks one
   with \`<bd-use layout="page">\`.
-- \`components/<group>/<name>.html\`: shared parts ([Components](#components)); groups such as \`controls\`, \`display\`,
-  \`overlays\` and \`feedback\` are only folders, and names are unique.
+- \`components/<name>.html\`: the common controls ([Components](#components)); one folder down is read too.
+- \`patterns/<name>.html\`: the product's own pieces used by several screens, made from components. A pattern may use
+  components and patterns; a component may not use a pattern. Names are unique across components, patterns, layouts
+  and screens' own components.
 - \`assets/<name>.svg\`, \`.webp\` or \`.png\` (the last two as base64 in \`text\`), shown with
   \`<img src="assets/leaf.svg" width="40" height="40" alt="">\`. Never a \`data:\` address.
 - \`screens/<id>/\`: \`index.html\`, what every state has, with \`<bd-part name="body"></bd-part>\` where a part goes;

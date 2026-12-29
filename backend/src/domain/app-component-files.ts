@@ -12,7 +12,7 @@ export interface ComponentSource {
   sha256: string;
 }
 
-const COMPONENT = /^(?:components\/(?:[a-z0-9-]+\/)?|layouts\/)([a-z0-9-]+)\.html$/;
+const COMPONENT = /^(?:components\/(?:[a-z0-9-]+\/)?|patterns\/|layouts\/)([a-z0-9-]+)\.html$/;
 
 /** The components and layouts among a version's files, by name in name order, which the frame also
     attaches their styles in. Saving refuses two of one name. */

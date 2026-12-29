@@ -18,11 +18,11 @@ import {
 
 export { fileHolding, idsBeside, isBase64, type FolderState } from './folder-files.js';
 
-const COMPONENT = /^components\/[a-z0-9-]+\/([a-z0-9-]+\.html)$/;
+const COMPONENT = /^(?:components\/[a-z0-9-]+\/|patterns\/)([a-z0-9-]+\.html)$/;
 const LAYOUT = /^layouts\/([a-z0-9-]+\.html)$/;
 const LOCALE = /^locales\/([a-z-]+)\/([a-z0-9-]+)\.json$/;
 const DATA = /^screens\/([a-z0-9-]+)\/data\/([a-z0-9-]+)\.json$/;
-const FOLDER = /^(components\/[^/]+\/|layouts\/|locales\/|assets\/|screens\/[^/]+\/)/;
+const FOLDER = /^(components\/[^/]+\/|patterns\/|layouts\/|locales\/|assets\/|screens\/[^/]+\/)/;
 /** Read beside the design's files, not as part of one. */
 const AS_WRITTEN = /\/interactions\.json$/;
 
