@@ -14,6 +14,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Every board in Review, the design's and the implementation's, stands in the middle of the stage. One larger
   than the stage opens at its middle and still scrolls to every edge. A long sheet of components opens at its top.
 - An actor of a design's flows may name 500 places it is taken to instead, from 300.
+- The Theme and Content menus of the left panel no longer repeat their name as a heading, so the first choice
+  stands level with the row that opened them.
 
 ## 0.91.2
 

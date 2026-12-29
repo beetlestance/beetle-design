@@ -95,7 +95,7 @@ Pieces every screen uses, so a screen only arranges them.
   `.rv-end`), side panel frames, the bottom bar and the dialog.
 - `components/Select.tsx`: the one native drop-down (Audit filters, Inspect's Part, a screenshot's variant).
 - `components/Menu.tsx` with `styles/menu.css`: the one menu; a screen only says what its rows are.
-  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading and one-line rows:
+  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading (but for the panel's two rows below) and one-line rows:
   action, link, choice (the chosen one filled and ticked) or switch; a grey line or heading divides
   groups. One menu is open at a time. Status is grey at the right; what else
   there is to say is its hover label; a row that is off says why in a few words as its status,
@@ -107,6 +107,8 @@ Pieces every screen uses, so a screen only arranges them.
   closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
   left panel's flat row (Theme, Content), filled from edge to edge; its menu opens as the mouse rests
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
+  That menu has no heading to repeat the row's name, which is its accessible name, so its first choice
+  stands level with the row.
   Only a mouse that moved there opens such a menu, so a button that comes under a resting pointer (the
   bar widening under Play) opens none, and the next press on a live page reaches it.
 - `components/FloatingBar.tsx`: what the chosen tool adds (Play's controls, the slider of
