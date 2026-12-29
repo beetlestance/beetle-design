@@ -599,8 +599,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and the three [modes](#comment-inspect-and-play). With nothing to view it stays, dimmed
   and inert. A Viewer's Matrix says "Viewer · read only" at the end of the top bar. In Play, a
-  `data-opens` trigger moves between the states by their start condition; Escape or a press outside
-  goes back to the default state. While an agent holds a screen's lock, the dock ends with a
+  press goes where the [interactions](designs.md#prototype) say; a state that opens an element draws it
+  open, and Escape or a press outside goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
   `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
@@ -766,10 +766,10 @@ Inspect and Play are off, and Comment works on After; a variant alone has no Ins
 - **Play** (`r`, `?run=1`): interacting only; the page works like the product, and no flow is chosen
   until one is, in the left panel. The caption adds "Interactive". Following a control changes what is
   on view, and the caption, the left list, the address and the right panel follow. Approve is off, with
-  "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a
-  [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
-  state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
-  does nothing on the first. Comment and Inspect press as before; under Behaviour, Inspect says a
+  "Leave Play to approve." above it, and `a` does nothing. Leaving Play stays on the place on view. A press on a control
+  goes where the [interactions](designs.md#prototype) say, moving by the rule's motion; the address names
+  the screen and state, so the browser's Back returns. A `back` target is the place before in this play,
+  else the screen's default state. Comment and Inspect press as before; under Behaviour, Inspect says a
   control's **Press** name, then **Goes to** the place that answers it: one row where every
   [actor](designs.md#prototype) gets to the same place, else a row for each (**Owner goes to**). Such a row
   opens its place; "Back" and "Nothing answers it" open nothing.
@@ -783,9 +783,9 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   [actors](designs.md#prototype) (`features/design/actors.ts`). The button says the chosen one, the
   first without a choice. The address keeps it (`as=<actor id>` beside `run=1`, also a flow's
   address; an unknown id is ignored) until Play is left. Choosing one starts the play again at that
-  actor's start, with nothing to go back to. A link, or a flow's start, goes through the actor's
-  `places`; Back and `data-go="back"` return to the places really shown. On a place that is neither
-  the actor's start nor a value of `places`, the caption adds "Not drawn for <name>" after
+  actor's start, with nothing to go back to. A press, or a flow's start, goes through the actor's
+  `instead`; Back and a `back` target return to the places really shown. On a place that is neither
+  the actor's start, in their `sees` nor a value of `instead`, the caption adds "Not drawn for <name>" after
   "Interactive" (on variants, after the variant's name).
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
@@ -793,7 +793,7 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   last step a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
   after "Interactive". The count is the last step reached: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
-  count has moved). Show me rings the control that leads to the next step, through the actor's `places`, scrolling to
+  count has moved). Show me rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
   everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
@@ -825,7 +825,7 @@ In Inspect the same tools and list are a **Motion** section above the chosen par
 hover**, **On press**, **On enter** (an `animation` the part has) and **On change** (a transition that
 no `:hover` or `:active` rule sets off), where the design gives one. A press that no rule styles says
 "not seen yet". **Page** in the Part list is the page itself, with the motions that lead to it, one
-**From <screen>** for each link's `data-move` or the design's own (`movesInto.ts`).
+**From <screen>** for each motion a press arrives by, the rule's `move` or the design's own (`movesInto.ts`).
 
 The facts come from the frame, which reads them from the Web Animations API
 (`web/frame/motion*.ts`, messages in `motion-protocol.ts`): `motion` after a press or a load that
@@ -1009,7 +1009,7 @@ The runtime adds no class or id to a design. Any such change must also update `f
 Review, Compare, the checks and Break UI get the whole design. A load that draws nothing new is told
 by comparing its parts (`sameDrawing`), not by keeping it as text.
 
-When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
+When a `load` differs from the page on screen only in text a `data-text`, or a text field's `data-v`,
 shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything
 else differs: the screen, skin or version, the state where the page shows by state, a list or its rows, `data-when` (the state is sent
 only to a design that shows by state), `data-bind-*`, a text
@@ -1029,7 +1029,7 @@ what is opened and theme: with the same content, what the drawing did for its st
 anew. It draws the whole page where a `data-bind-*` writes what a mark does, where the page lacks
 what the state opens, or after the page was used or scrolled.
 
-The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
+The runtime writes token custom properties, expands each `<ui-name>` and fills its `<slot>`s (`expand.ts`,
 marking each element with its component file and the `data` it reads under; a component's source is
 parsed once, for every use of it and every drawing, `parsed.ts`, which the viewer's own readers share), attaches each
 component's own style scoped to it (`scoped.ts`, [components](designs.md#components)), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
@@ -1150,8 +1150,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
     elements, their classes and their order are the template's, the template's outermost element has
     a class, it has at least three elements or is a control, it has no slot, and no second component
     fits.
-- The warnings of kind **Structure** are only what web standards or widely used tools advise against, for
-  flat designs and folders alike. Each names its source, and one without a public source is not added: how we like
+- The warnings of kind **Structure** are only what web standards or widely used tools advise against. Each names its source, and one without a public source is not added: how we like
   to lay out files is said as [suggestions](design-structure.md#suggestions), never as a warning. None stops
   an approval or a save.
 
@@ -1405,7 +1404,7 @@ with its own content has too (`lookKey`).
 | `word-broken` | ugly; broken for a label of up to 12 characters left with one letter on a line | A run of 2 to 20 letters or figures on more than one line. Not with `hyphens: auto`, in an address, link or file name, or in Chinese, Japanese, Korean, Thai, Lao, Khmer or Burmese |
 | `touches-neighbour` | ugly | Two elements with ids side by side with less than 1 px between them |
 | `letters-cut` | ugly | As Checks do |
-| `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-opens` around it |
+| `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-press` around it |
 
 "No limit in the schema" is of the content, not the page: `breaking/limits.ts`.
 

@@ -1,5 +1,5 @@
-/* The skill's part on making a design: its folders, a state as a record, a small whole example and
-   how a flat design moves over (docs/system/design-structure.md). */
+/* The skill's part on making a design: its folders, a state as a record and a small whole example
+   (docs/system/design-structure.md). */
 
 /** A whole design, small; its files go to create_design as they are. */
 export const exampleFiles: readonly { path: string; text: string }[] = [
@@ -13,21 +13,32 @@ export const exampleFiles: readonly { path: string; text: string }[] = [
   },
   {
     path: 'tokens.json',
-    text: `{ "all": { "space.4": "16px" }, "skins": { "light": { "color.bg": "#ffffff", "color.ink": "#1c1c1c" } } }
+    text: `{ "all": {
+    "space.4": "16px", "radius.pill": "999px",
+    "radius.control": "{radius.pill}", "space.inset.control": "{space.4}",
+    "button.corner": "{radius.control}" },
+  "skins": { "light": {
+    "color.bg": "#ffffff", "color.ink": "#1c1c1c",
+    "color.accent": "#2e6b57", "color.on-accent": "#ffffff" } } }
 `,
   },
   {
     path: 'content.schema.json',
     text: `{ "type": "object", "properties": {
   "title": { "type": "string" }, "none": { "type": "string" },
-  "clear": { "type": "object", "properties": { "label": { "type": "string" } } },
+  "clear": { "type": "string" }, "back": { "type": "string" },
   "messages": { "type": "array", "maxItems": 50, "items": { "type": "object", "properties": {
     "subject": { "type": "string", "maxLength": 200 } } } } } }
 `,
   },
   {
+    path: 'locales/en/common.json',
+    text: `{ "back": "Back" }
+`,
+  },
+  {
     path: 'locales/en/inbox.json',
-    text: `{ "title": "Inbox", "clear": { "label": "Clear all" }, "none": "No messages." }
+    text: `{ "title": "Inbox", "clear": "Clear all", "none": "No messages." }
 `,
   },
   {
@@ -37,35 +48,48 @@ export const exampleFiles: readonly { path: string; text: string }[] = [
   },
   {
     path: 'layouts/page.html',
-    text: `<template><main class="page"><bd-slot name="content"></bd-slot></main></template>
+    text: `<template><main class="page"><slot name="content"></slot></main></template>
 <style>.page { padding: var(--space-4); }</style>
 `,
   },
   {
-    path: 'components/controls/button.html',
-    text: `<template><button type="button" class="button" data-k="label"></button></template>
-<style>.button { min-height: 44px; padding: 0 var(--space-4); }</style>
+    path: 'components/button.html',
+    text: `<template>
+  <button type="button" class="button" data-press="prop:press"><slot name="label"></slot></button>
+</template>
+<style>
+  .button { min-height: 44px; padding: 0 var(--space-inset-control); border-radius: var(--button-corner); }
+  .button[data-prop-variant='solid'] { background: var(--color-accent); color: var(--color-on-accent); }
+</style>
+`,
+  },
+  {
+    path: 'patterns/message-row.html',
+    text: `<template><li class="message-row"><button type="button" data-press="open-message" data-text="subject"></button></li></template>
+<style>.message-row { list-style: none; }</style>
 `,
   },
   {
     path: 'screens/inbox/index.html',
-    text: `<bd-use layout="page" data-id="page">
-  <bd-slot name="content">
-    <h1 data-id="title" data-k="title"></h1>
-    <bd-part name="body"></bd-part>
-  </bd-slot>
-</bd-use>
+    text: `<ui-page data-id="page">
+  <div data-id="content" slot="content">
+    <h1 data-id="title" data-text="title"></h1>
+    <slot name="body"></slot>
+  </div>
+</ui-page>
 `,
   },
   {
     path: 'screens/inbox/views/list.html',
-    text: `<ul data-id="list" data-each="messages"><li data-k="subject"></li></ul>
-<bd-use name="button" data-id="clear" data="clear"></bd-use>
+    text: `<ul data-id="list" data-each="messages"><ui-message-row data-id="row"></ui-message-row></ul>
+<ui-button data-id="clear" variant="solid" press="clear-all">
+  <span data-id="clear-words" slot="label" data-text="clear"></span>
+</ui-button>
 `,
   },
   {
     path: 'screens/inbox/views/empty.html',
-    text: `<p data-id="empty" data-k="none"></p>
+    text: `<p data-id="empty" data-text="none"></p>
 `,
   },
   {
@@ -86,30 +110,69 @@ export const exampleFiles: readonly { path: string; text: string }[] = [
   { "id": "empty", "show": { "body": "views/empty" } } ] }
 `,
   },
+  {
+    path: 'screens/inbox/interactions.json',
+    text: `{ "on": {
+  "open-message": { "target": "message.open" },
+  "clear-all": { "target": "empty" } } }
+`,
+  },
+  {
+    path: 'screens/message/index.html',
+    text: `<ui-page data-id="page">
+  <ui-button data-id="back" press="go-back" slot="content">
+    <span data-id="back-words" slot="label" data-text="back"></span>
+  </ui-button>
+</ui-page>
+`,
+  },
+  {
+    path: 'screens/message/states.json',
+    text: `{ "profiles": ["ideal"], "states": [{ "id": "open" }] }
+`,
+  },
+  {
+    path: 'interactions.json',
+    text: `{ "on": { "go-back": { "target": "back" } } }
+`,
+  },
+  {
+    path: 'flows.json',
+    text: `{ "flows": [
+    { "id": "read-a-message", "name": "Read a message", "start": "inbox", "actor": "member",
+      "steps": ["open-message", "go-back"], "ends": "inbox.ready" } ],
+  "actors": [
+    { "id": "member", "name": "Member", "start": "inbox" },
+    { "id": "guest", "name": "Guest", "start": "inbox.one-message",
+      "instead": { "inbox.ready": "inbox.one-message" } } ] }
+`,
+  },
 ];
 
 const example = exampleFiles.map(({ path, text }) => `=== ${path}\n${text}`).join('');
 
 export const foldersGuide = `## Creating a design
 
-Make every new design in this layout from the first file. HTML holds structure, CSS looks, JSON words and data, and
+A design has this layout from the first file. HTML holds structure, CSS looks, JSON words and data, and
 pictures are files. \`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1.
 
-- \`design.json\`: name, entry screen, skins, viewports and content profiles. \`tokens.json\`: values per skin and for
-  all skins; \`color.bg\` is \`var(--color-bg)\` in styles. \`flows.json\`: [Prototype](#prototype).
+- \`design.json\`: name, entry screen, skins, viewports and content profiles.
+- \`tokens.json\`: values per skin and for all skins ([Tokens](#tokens)). \`interactions.json\` and \`flows.json\`:
+  [Prototype](#prototype).
 - \`content.schema.json\`: every field, its kind and its real limits. \`locales/en/common.json\` holds words several
-  screens use and \`locales/en/<screen>.json\` one screen's, bound with \`data-k\`.
+  screens use and \`locales/en/<screen>.json\` one screen's, bound with \`data-text\`.
 - \`styles/<name>.css\`: only what is truly global (reset, body, headings, focus, motions), tokens only.
-- \`layouts/<name>.html\`: a page frame written like a component, with a \`<bd-slot>\` for each place; a screen picks one
-  with \`<bd-use layout="page">\`.
+- \`layouts/<name>.html\`: a page frame written like a component, with a \`<slot name>\` for each place; a screen places it
+  by its name, \`<ui-page>\`.
 - \`components/<name>.html\`: the common controls ([Components](#components)); one folder down is read too.
 - \`patterns/<name>.html\`: the product's own pieces used by several screens, made from components. A pattern may use
   components and patterns; a component may not use a pattern. Names are unique across components, patterns, layouts
   and screens' own components.
 - \`assets/<name>.svg\`, \`.webp\` or \`.png\` (the last two as base64 in \`text\`), shown with
   \`<img src="assets/leaf.svg" width="40" height="40" alt="">\`. Never a \`data:\` address.
-- \`screens/<id>/\`: \`index.html\`, what every state has, with \`<bd-part name="body"></bd-part>\` where a part goes;
-  \`views/\` and \`dialogs/\`, one file per part; \`data/default.json\`, the sample data; and \`states.json\`.
+- \`screens/<id>/\`: \`index.html\`, what every state has, with \`<slot name="body"></slot>\` where a part goes;
+  \`views/\` and \`dialogs/\`, one file per part; \`data/default.json\`, the sample data; \`states.json\`; and
+  \`interactions.json\`, where this screen’s presses lead.
 - \`screens/<id>/components/<name>.html\`: a component only this screen places; its name is unique in the design.
 
 A complete small design:
@@ -125,13 +188,13 @@ ${example}\`\`\`
 - Another part is on screen, or a dialog this screen has is open: name its file in \`show\`. \`null\` empties a place.
 - A menu or dialog a component draws is opened: give its address in \`open\`.
 - Never add hidden HTML for a state. Only what a state shows is on its page, so \`data-when="state:…"\` and
-  \`data-mark-*\` are refused in a screen's folder (a list's \`data-when="empty:messages"\` stays). In Play go to a dialog
-  another state shows with \`data-go="inbox.menu"\`.
+  \`data-mark-*\` are refused in a screen’s files (a list’s \`data-when="empty:messages"\` stays).
+- A dialog or menu that opens is a state too: an interaction leads to it.
 - \`profiles\`, \`group\` (the heading the screen is listed under), \`show\` and \`data\` beside \`states\` hold for all of them.
 
-### What a screen's folder needs
+### What a screen needs
 
-Saving refuses a screen in a folder that breaks one of these:
+Saving refuses a screen that breaks one of these:
 
 - No text or sample data in the HTML: words come from \`locales/\` or the data.
 - No \`style\` attribute. A sample size is a number from the content: \`data-vars="card.size"\` sets
@@ -155,26 +218,14 @@ Checks warns, with the public source of each, of more than 1,400 elements on a p
 unseen, large \`data:\` pictures, motion of positions or sizes, rules that match nothing or are written twice,
 \`!important\` and \`style\` attributes.
 
-### An older, flat design
-
-One with \`screens/<id>.html\`, a \`states.json\` for all screens and \`fixtures/<profile>.json\` works as before: edit it as it
-is, and give a new state there \`data-when\` and \`data-mark-*\`. A design may hold both kinds. Move a screen only when
-asked, one at a time, in one \`edit_design\` with all of it:
-
-1. Write \`screens/<id>/index.html\`, \`views/\`, \`dialogs/\`, \`data/\` and \`states.json\`, by hand and not by cutting the old
-   file up. Keep the screen's id, every state's id and every \`data-id\`, so comments and approvals stay.
-2. \`deleteFile\` \`screens/<id>.html\`, and \`setJson\` its entry in \`states.json\` without a \`value\`, which removes it (delete that file with the last one).
-3. Move the screen's words to \`locales/en/<id>.json\` and its data to \`data/\`, and out of \`fixtures/\`.
-4. \`read_changes\`: a state that looks the same is not listed. Look at those that are.
-
-Read the installation's sample, project \`_design\`, for a bigger example, when it is there and has \`layouts/\`
+Read the installation’s sample, project \`_design\`, for a bigger example, when it is there
 (\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
 \`problems\`. With the files in a folder, \`beetle-design design create FOLDER --project PROJECT\` sends them as they are, and
 \`beetle-design design put assets/leaf.webp FILE\` puts one in place later. Over MCP a request is at most 1 MiB (6 MiB over
 HTTP): start small and add screens with \`edit_design\`.
 
 Icons are one component, \`components/display/icon.html\`: mark each icon's shapes \`data-kind="back"\`, and
-\`<bd-use name="icon" kind="back">\` puts only those on the page (any component may do this; hide nothing by CSS).
+\`<ui-icon kind="back">\` puts only those on the page (any component may do this; hide nothing by CSS).
 
 A project can hold a design and screenshots of its implementation. They pair by id only, and nobody can pair or correct
 one by hand: name each screenshot's case \`<screen>.<state>\` and use the design's skin and viewport ids. State

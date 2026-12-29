@@ -109,9 +109,9 @@ function actorsPart({ actors = [] }: HandoffData): string {
 /** The rows for a design whose screens are folders, which hold their own states and content. */
 const folderRows = (files: readonly string[]) =>
   files.some((path) => /^design\/screens\/[^/]+\//.test(path))
-    ? `| \`design/screens/<screen>/\` | A screen: \`index.html\`, its \`views/\` and \`dialogs/\`, \`states.json\` (which parts and data each state shows; \`<bd-part name>\` is where a part goes) and \`data/\` |
+    ? `| \`design/screens/<screen>/\` | A screen: \`index.html\`, its \`views/\` and \`dialogs/\`, \`states.json\` (which parts and data each state shows; \`<slot name>\` is where a part goes) and \`data/\`; \`interactions.json\` says where this screen’s presses lead |
 | \`design/locales/\` | The words, by language: \`common.json\` and one file for each screen |
-| \`design/layouts/\` | Page frames, placed with \`<bd-use layout="…">\` |
+| \`design/layouts/\` | Page frames, placed by name, such as \`<ui-workbench>\` |
 | \`design/assets/\` | Pictures |
 `
     : '';
@@ -126,7 +126,8 @@ const filesPart = ({ skins, profiles, files }: HandoffData) => `## What is here
 | \`design/content.schema.json\` | Every text and list the screens show, with its type and longest length. A good start for your API |
 | \`design/fixtures/\` | Content to build and test with: ${codes(profiles.map((p) => p.id))} |
 | \`design/states.json\` | Each screen's states and the content it is designed for |
-| \`design/screens/\`, \`design/components/\` | The markup |
+| \`design/screens/\`, \`design/components/\`, \`design/patterns/\` | The markup: common controls are components, the product’s own shared pieces are patterns |
+| \`design/interactions.json\` | Where each press leads on every screen |
 | \`design/styles/\` | The styles, with the widths where the layout changes. You may reuse them |
 ${folderRows(files)}| \`design/design.json\` | The design's name, skins, viewports and content profiles |
 `;
@@ -135,32 +136,34 @@ const markup = `## Read the markup
 
 | Written | Means |
 | --- | --- |
-| \`<bd-use name="nav" active="inbox">\` | Place \`components/nav.html\` here; its other attributes arrive as \`data-prop-…\`, which the styles select on |
-| \`<bd-use name="menu" data="menus.screens">\` | The keys inside that component, and inside those it places, are read from the object \`menus.screens\` |
-| \`<bd-slot name="body">\` | In a component, a place for markup; directly inside a \`bd-use\`, what goes there. Unfilled, it shows its own content |
+| \`<ui-nav active="inbox">\` | Place the component, pattern or layout \`nav\` here; its other attributes arrive as \`data-prop-…\`, which the styles select on. \`variant\`, \`tone\` and \`size\` say how one differs |
+| \`<ui-menu data="menus.screens">\` | The keys inside that component, and inside those it places, are read from the object \`menus.screens\` |
+| \`<slot name="body">\` and \`slot="body"\` | A place for markup, and what goes there. Unfilled, a slot shows its own content |
 | \`<style>\` in a component | Styles that component's elements only, not the components it places or what fills its slots |
-| \`data-k="inbox.title"\` | Show this field of the content; without a value, its \`default\` in the schema |
-| \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field. A row may hold one more such list, whose keys read its own rows |
+| \`data-text="inbox.title"\` | Show this field of the content; without a value, its \`default\` in the schema |
+| \`data-each="tasks"\` | Repeat what is inside for each row; \`data-text\` inside names the row's own field. A row may hold one more such list, whose keys read its own rows |
 | \`data-when="empty:tasks"\` | Show only while that list is empty |
 | \`data-when="state:loading failed"\` | Show only in those states of the screen |
 | \`data-attr-title="inbox.help"\` | Set \`title\` (or the attribute named) from this field |
-| \`data-attr-title="prop:help"\` | Set it from the \`help\` attribute of the \`bd-use\`; without one, what is written stays |
-| \`data-attr-help="hint"\` on a \`bd-use\` | Give the component's \`help\` from this field, read where the use is written |
-| \`data-attr-data-go="page"\`, \`-data-move\`, \`-data-opens\` | As \`data-go\`, \`data-move\` and \`data-opens\` below, taken from this field; empty text means none |
+| \`data-attr-title="prop:help"\` | Set it from the \`help\` attribute of the use; without one, what is written stays |
+| \`data-attr-help="hint"\` on a use | Give the component's \`help\` from this field, read where the use is written |
+| \`press="add-project"\`, \`data-press="add-project"\` | What the person did here, on a use or a plain element. It does not say where it leads: \`interactions.json\` does |
+| \`data-press="prop:press"\`, \`data-attr-press="key"\` | The name comes from the use, or from the content; empty text means none |
 | \`data-mark-busy="state:loading"\` | In those states, set \`data-busy="true"\` |
 | \`data-v="profile.name"\` | Fill an input with this field |
 | \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
-| \`data-opens="mn"\` | Pressing it opens the element with \`data-id="mn"\`, which then has \`data-open\`. Pressing it again, pressing outside or Escape closes it |
-| \`data-go="task-detail"\` or \`"inbox.menu-open"\` | Pressing it goes to that screen, in that state |
-| \`data-go="back"\` | Pressing it goes back to the last place |
-| \`data-go="prop:to"\` | Goes where the \`to\` attribute of the \`bd-use\` says |
-| \`data-move="slide-in"\` | The screen it goes to arrives with that motion of \`styles/motion.css\` (design.json's \`move\` where none is named) |
 | \`data-tone="warn"\` | The element shows this status, in that tone's tokens |
 | \`data-id\` | A name for one element, used by states and comments. An element of a component is named on a screen by its use's id and its own, such as \`m1/title\` |
 
-The markup says how things look and what opens. It does not say what a button, link or menu item does, or which values
-your product works out itself, such as a count. Ask when it is not plain. If the \`extreme\` content breaks a layout here
-and no known limit names it, say so instead of building the break.
+## Presses
+
+\`design/interactions.json\` and each screen's say where a press leads: \`on\` for all states, \`states.<id>.on\` for one.
+The state's rule wins, then the screen's, then the design's; \`null\` switches one off. \`target\` is a state of the
+screen, \`screen.state\` or \`back\`; \`by\` marks what nobody presses, and \`or\` other outcomes.
+
+They do not say what your product does on the way, or which values it works out itself, such as a count. Ask when
+it is not plain. If the \`extreme\` content breaks a layout here and no known limit names it, say so instead of
+building the break.
 `;
 
 const answers = { never: 'Cannot happen', expected: 'Expected', bug: 'Bug, still open' } as const;

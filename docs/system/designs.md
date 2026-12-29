@@ -763,7 +763,8 @@ connection, every tool's HTTP operation and an example of each editing operation
 the tool list, `operations.json` and the schemas built into the backend, with the installation's
 origin.
 It has agents make a new design [in folders](design-structure.md), with a small whole design as
-the example (`skill-folders.ts`), edit a flat one as it is, and move a screen only when asked.
+the example (`skill-folders.ts`), with the common component names, `variant`, `tone` and `size`, the
+three layers of tokens, and how presses, interactions, actors and flows are written.
 
 ## Handoff
 

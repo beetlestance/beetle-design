@@ -72,8 +72,7 @@ markup, or kept in `screens/<id>/components/`.
 
 ## What the format needs
 
-These hold for a screen that is a folder, and saving refuses what breaks them. A flat design is never
-told of them.
+Saving refuses what breaks these.
 
 - **Words** are in `locales/` or the data, not in the HTML.
 - **No `style` attribute.** A sample size or place is a number in the data, given with `data-vars`.

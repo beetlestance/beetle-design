@@ -1,28 +1,46 @@
-/* The part of the agents' skill about Play: links, flows and who views them. */
+/* The part of the agents' skill about Play: presses, interactions, actors and flows. */
 export const prototypeGuide = `## Prototype
 
-A design can be used like the product: in Play a press goes to another screen.
+A design can be used like the product. A control says only what the person did; \`interactions.json\` says where that
+leads; \`flows.json\` says which presses make a journey and who goes through it.
 
-- \`data-go="task-detail"\` on an element goes to that screen; \`data-go="inbox.menu-open"\` to that state of it;
-  \`data-go="back"\` to where this play was before (a screen named back is written \`back.<state>\`).
-- \`data-move="slide-in"\`, beside \`data-go\`, moves the screens by that motion of \`styles/motion.css\`: the new screen
-  runs \`slide-in\` over the old one, which runs \`slide-in-out\` if there is one. Speed and easing are the tokens
-  \`motion.move\` (else 240 ms) and \`motion.ease\`. \`"move": "slide-in"\` in \`design.json\` is the default; without
-  either the screen just changes.
-- In a component write it on the component's element, or take it from the use: \`data-go="prop:to"\` with
-  \`<bd-use name="row" to="task-detail">\`. Never on \`bd-use\` or \`bd-slot\`. For rows that go to different places, take
-  the target from the row: \`data-attr-data-go="page"\`.
-- \`flows.json\` names where to start: \`{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }\`.
-  A flow's address is \`/projects/PROJECT/design/flows/ID?version=draft\` (\`read_outline\` gives each in full). Give it to
-  the person: it opens Play there on what was last saved (without \`version\`, the newest named version), and on a phone
-  shows only the prototype. They sign in, and must see the project.
-- A flow may also give \`"goal": "mark the task done"\` and \`"steps": ["inbox", "task-detail", "task-detail.done"]\`: up
-  to 30 places in order, the first its start, each led to from the one before by a \`data-go\` or \`data-opens\`. Play then
-  shows the goal, how far the person is and **Show me**, which rings the control that leads on. Nothing is blocked.
-- Where people see different things (a viewer, an owner), \`flows.json\` may also name up to 10 actors:
-  \`"actors": [{ "id": "viewer", "name": "Viewer", "start": "inbox", "places": { "settings": "settings.read-only" } }]\`.
-  With two or more, Play has **View as**: a link or a flow's start that leads to a key of \`places\` takes that actor
-  to its value. A key equal to its value says the ordinary drawing is this actor's too. A place that is neither the
-  actor's start nor a value is captioned "Not drawn for <name>". \`as=<actor id>\` in a flow's address chooses one.
-- A screen, state or motion that is not there is refused with file and line. What is typed stays on its screen.
+### Presses
+
+- \`press="open-message"\` on a use, \`data-press="open-message"\` on a plain element. A component passes its use’s on
+  with \`data-press="prop:press"\`. For rows that press different things, take the name from the content:
+  \`data-attr-press="key"\` on a use, \`data-attr-data-press="key"\` on an element; empty text means none.
+- Name a press for what the person does: \`add-project\`, \`delete-comment\`, \`sign-in\`. Not the element
+  (\`button-2\`) and not the screen it happens to open (\`goto-settings\`): the same press may lead elsewhere in
+  another state. One action has one name everywhere. Rename with \`renamePress\`, never file by file.
+
+### Interactions
+
+\`interactions.json\` at the top holds what is the same on every screen, \`screens/<id>/interactions.json\` one
+screen’s: \`"on"\` for all its states and \`"states": { "<state>": { "on": … } }\` for one. The state’s rule wins, then
+the screen’s, then the design’s; \`null\` switches off an inherited one. Example, on the inbox:
+
+\`{ "on": { "clear-all": { "target": "empty" } } }\`
+
+- \`target\` is a state of this screen, \`screen.state\`, or \`back\`: where the person was before. At the top, only
+  \`screen.state\` or \`back\`.
+- \`move\` names a motion of \`styles/motion.css\`: the new screen runs it over the old one, which runs
+  \`<motion>-out\` if there is one. \`motion.move\` and \`motion.ease\` are the tokens; \`"move"\` in \`design.json\` is
+  the default.
+- \`"by": "itself"\` or \`"by": "typing"\` for what nobody presses, such as an upload finishing. \`"or"\` names other
+  outcomes: \`{ "target": "done", "or": { "fails": "failed" } }\`.
+
+### Actors and flows
+
+- An actor is someone the design is viewed as. An interaction gives the usual place; \`instead\` says what this actor
+  gets there: \`{ "id": "guest", "name": "Guest", "start": "inbox.one-message", "instead": { "inbox.ready":
+  "inbox.one-message" } }\`. \`sees\` lists what else is drawn for them as it is. With two or more, Play has **View as**.
+- A flow is the presses of one journey and where it ends: \`{ "id": "read-a-message", "name": "Read a message",
+  "start": "inbox", "actor": "member", "steps": ["open-message", "go-back"], "ends": "inbox.ready" }\`. A step with an
+  outcome is \`{ "do": "upload-finished", "result": "fails" }\`. \`goal\` says what it is for.
+- A flow’s address is \`/projects/PROJECT/design/flows/ID?version=draft\` (\`read_outline\` gives each in full). Give it
+  to the person: it opens Play there on what was last saved (without \`version\`, the newest named version). They
+  sign in, and must see the project.
+- A screen, state or motion that is not there is refused with file and line. Checks reports what cannot be walked: a
+  press no interaction answers, an interaction no control uses, a state nothing leads to, and a flow that stops or
+  ends elsewhere. Fix these before asking for review.
 `;

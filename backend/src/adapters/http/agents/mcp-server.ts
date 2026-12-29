@@ -18,12 +18,13 @@ import { accessOf, agentTools, inputSchema, usable } from './tools.js';
 const instructions =
   'Beetle Design holds product designs (screens as HTML and CSS) and their review. ' +
   'Make a design with create_design. ' +
-  'Build with tokens first, then components (reusable parts such as a button or menu, never a whole screen; near ' +
-  'copies are kinds of one), then screens of layout and bd-use lines. ' +
-  'Lay a new design out in folders: screens/<id>/index.html with views/, dialogs/, data/ and states.json, words in ' +
-  'locales/en/, page frames in layouts/, the product’s own shared pieces in patterns/, pictures in assets/. A state is a record of the parts it shows and the data it ' +
-  'reads, never hidden HTML; HTML holds no text, data or inline styles. A flat design (screens/<id>.html) is edited as ' +
-  'it is; move its screens one at a time, and only when asked. ' +
+  'Build with tokens first (values, then roles such as radius.control that styles use), then components with common ' +
+  'names (button, text-field, switch; variant, tone and size say how one differs), then patterns, layouts and screens. ' +
+  'A design is folders: screens/<id>/index.html with views/, dialogs/, data/, states.json and interactions.json, ' +
+  'words in locales/en/, components/, patterns/ (the product’s own shared pieces), layouts/, pictures in assets/. ' +
+  'Place a component as <ui-name> and fill it with slot="…". A state is a record of the parts it shows and the data ' +
+  'it reads, never hidden HTML; HTML holds no text, data or inline styles. A control says only what the person did ' +
+  '(press="add-project"); interactions.json says where that leads, and flows.json lists the journeys and actors. ' +
   'Edit the design here in small steps rather than a local copy, name a version only when it is ready for review, ' +
   'and check what changed with read_changes. ' +
   'Read a design with read_outline and send its version as base to edit_design. ' +

@@ -6,6 +6,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## Unreleased
 
 - Inspect shows a control's press name and where it leads, for each actor where they differ.
+- The agent skill, the handoff's README and the guides describe this format: common component names, `variant`,
+  `tone` and `size`, the four folders, the three token layers, presses, interactions, actors and flows.
 - Agents: the outline lists patterns and interactions, and the new `renamePress` operation renames a press in
   markup, content, interactions and flows together.
 - **Older designs no longer open.** There is no converter and no reading of the old format.
