@@ -41,24 +41,30 @@ function progressOf(rows: Row[]) {
   return { done, of };
 }
 
-/** The line, its button, and what a screen reader is told: the start and the end, not every step
-    between. */
-export function runOf(rows: Row[]) {
+/** Before the first run. */
+function untried(n: number, one: boolean) {
+  const button = one ? 'Break this screen' : `Break all ${counted(n, 'screen', 'screens')}`;
+  if (n > 0) return { line: 'Try long, missing and odd content', button, said: '' };
+  return { line: one ? 'This screen has no content to try.' : 'No screen has content to try.', button, said: '' };
+}
+
+/** For the `one` screen chosen, or for all: the line, its button, and what a screen reader is told: the
+    start and the end, not every step between. */
+export function runOf(rows: Row[], one: boolean) {
   if (rows.some((r) => isGoing(r.result))) {
     const progress = progressOf(rows);
-    const line = `${progress.done} of ${counted(progress.of, 'screen', 'screens')} done`;
-    return { going: true, line, button: 'Stop', progress, said: 'Breaking' };
+    const done = `${progress.done} of ${counted(progress.of, 'screen', 'screens')} done`;
+    return { going: true, line: one ? 'Breaking this screen' : done, button: 'Stop', progress, said: 'Breaking' };
   }
-  const going = false;
-  const progress = undefined;
-  if (rows.some((r) => r.result.state !== 'none')) {
-    const n = rows.reduce((sum, r) => sum + r.left.length, 0);
-    const said = `Done: ${n === 0 ? 'nothing broke' : counted(n, 'finding', 'findings')}`;
-    const browsers = new Set(rows.flatMap((r) => (r.result.state === 'none' ? [] : [r.result.browser ?? thisBrowser])));
-    const tried = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(browsers);
-    return { going, line: `Tried in ${tried}`, button: 'Break again', progress, said };
-  }
-  const line = rows.length > 0 ? 'Try long, missing and odd content' : 'No screen has content to try.';
-  const button = `Break all ${counted(rows.length, 'screen', 'screens')}`;
-  return { going, line, button, progress, said: '' };
+  const over = { going: false, progress: undefined };
+  const ran = rows.filter((r) => r.result.state !== 'none');
+  if (ran.length === 0) return { ...over, ...untried(rows.length, one) };
+  const button = 'Break again';
+  const tried = ran.filter((r) => r.result.state !== 'failed');
+  if (tried.length === 0) return { ...over, line: 'Nothing was tried', button, said: 'Nothing was tried' };
+  const n = rows.reduce((sum, r) => sum + r.left.length, 0);
+  const said = `Done: ${n === 0 ? 'nothing broke' : counted(n, 'finding', 'findings')}`;
+  const browsers = new Set(tried.map((r) => r.result.browser ?? thisBrowser));
+  const names = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(browsers);
+  return { ...over, line: `Tried in ${names}`, button, said };
 }
