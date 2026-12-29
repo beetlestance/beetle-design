@@ -35,7 +35,7 @@ export const toComponent = (name: string): Change => ({
 });
 
 /* A screen and a component are different pages, so the panel is made anew between them: the chosen
-   row is shown again, with the focus if a press there chose it. */
+   row takes the focus again if a press there chose it. The panel brings it into view itself. */
 let pressed = false;
 
 export function useHeld<T>(held: Map<string, T>, project: string, none: T) {
@@ -67,7 +67,6 @@ function useKept() {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const row = list.current?.querySelector<HTMLElement>('[aria-current="true"]');
-    row?.scrollIntoView?.({ block: 'nearest' });
     if (pressed) row?.focus({ preventScroll: true });
     pressed = false;
   }, []);

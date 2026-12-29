@@ -311,6 +311,12 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   state is shown there with **Show <shot>**, or by its underlined state name. While comparing with the design the one pair of tabs
   governs both sides' comments, and the foot's screen approval covers the screenshots only. Gone
   screens' comments have their own view of the panel, without the tabs.
+- **The row on view is kept in sight** (`components/useShowCurrent.ts`, under Screens, Flows,
+  Components, Stylesheet and the screenshot Review's list). When the current row changes, by an
+  approval, `j` and `k`, previous and next, a link or opening on it, or its section is opened, the
+  panel's own list scrolls until the row is whole in view with a row's room beside it, once the list
+  has come to rest. A row already in view does not move, the page and focus are left alone, and a
+  refetch or a changed mark scrolls nothing. A key or reduced motion scrolls at once.
 - **The panel's head**, the same on both sides and on components, Stylesheet pages and variants
   (`features/design/PanelTabs.tsx`, `styles/panel-head.css`): the tabs are words on a row with a line
   across the panel, the open one underlined; Export and × stay at its end, and the row stays while the

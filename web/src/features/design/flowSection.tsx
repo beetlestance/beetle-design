@@ -34,10 +34,11 @@ export const runningOf = (play: Play | undefined): Running | undefined =>
 const reached = ({ steps, at }: Running) =>
   !steps ? undefined : at >= steps.length ? 'done' : `${at} of ${steps.length}`;
 
-function Step({ design, spot, way }: { design: Design; spot: Spot; way: 'done' | 'now' | undefined }) {
+function Step(props: { design: Design; spot: Spot; way: 'done' | 'now' | undefined; row: string }) {
+  const { design, spot, way, row } = props;
   return (
     <li>
-      <div className="dz-st st-row st-step" aria-current={way === 'now' ? 'step' : undefined}>
+      <div className="dz-st st-row st-step" aria-current={way === 'now' ? 'step' : undefined} data-row={row}>
         <span className={way === 'done' ? 'crumb-mark is-approved' : 'crumb-mark'} aria-hidden="true" />
         <Name>{placeSaid(design, spot)}</Name>
         {way && <span className="dz-fails">{way}</span>}
@@ -80,7 +81,7 @@ function FlowRow({ design, flow, running, broken, onPick }: RowProps) {
       {open && running.steps && (
         <ul className="st-states">
           {running.steps.map((spot, i) => (
-            <Step key={i} design={design} spot={spot} way={wayOf(i, running)} />
+            <Step key={i} row={`${flow.id}/${i}`} design={design} spot={spot} way={wayOf(i, running)} />
           ))}
         </ul>
       )}
