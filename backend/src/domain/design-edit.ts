@@ -2,6 +2,7 @@
    changes only that, in order, on the files of the base version. The caller checks the result
    as a whole (designChecks) and stores it as one checkpoint, or refuses every operation.
    Pure: files in, files out. */
+import { OWN_COMPONENT } from '@beetle-design/contracts/folder-files';
 import { fileHolding, flatPath, idsBeside } from '@beetle-design/contracts/folders';
 import type { DesignOperationsRequest } from '@beetle-design/contracts';
 import { designPathPattern, type DesignProblem } from './design.js';
@@ -334,4 +335,5 @@ export function* operationSteps(
 }
 
 /** The screen a path belongs to, for locks: `screens/<id>.html`, or a file of its folder or its words. */
-export const screenOf = (path: string): string | undefined => /^screens\/([a-z0-9-]+)\.html$/.exec(flatPath(path))?.[1];
+export const screenOf = (path: string): string | undefined =>
+  (OWN_COMPONENT.exec(path) ?? /^screens\/([a-z0-9-]+)\.html$/.exec(flatPath(path)))?.[1];

@@ -12,6 +12,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   design, says where that leads. `data-go`, `data-move` and `data-opens` are gone.
 - Flows list presses and where they end, and are played as an actor; actors list what they see and where they are
   taken instead.
+- A component only one screen places may be kept with it, as `screens/<id>/components/<name>.html`.
 - Reviews stored in the first format are no longer upgraded as they are read.
 
 ## 0.95.0

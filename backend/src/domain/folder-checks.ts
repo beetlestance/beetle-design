@@ -6,6 +6,7 @@ import {
   type Files,
   type FolderState,
   idsIn,
+  OWN_COMPONENT,
   partPath,
   partsIn,
   placesIn,
@@ -25,10 +26,12 @@ const lineOf = (text: string, said: string) => {
 
 const nameOf = (path: string) => /([^/]+)\.html$/.exec(path)?.[1] ?? '';
 
+const isComponent = (path: string) => /^(components|layouts)\//.test(path) || OWN_COMPONENT.test(path);
+
 /** Components and layouts share one set of names, since a use says no folder. */
 function nameProblems(files: Files, say: Say) {
   const held = new Map<string, string>();
-  for (const path of [...files.keys()].filter((p) => /^(components|layouts)\//.test(p)).sort()) {
+  for (const path of [...files.keys()].filter(isComponent).sort()) {
     const other = held.get(nameOf(path));
     if (other) say(path, undefined, `has the name of ${other}; component and layout names are unique`);
     held.set(nameOf(path), path);
@@ -64,7 +67,8 @@ const slotName = /^[a-z0-9][a-z0-9-]{0,39}$/;
 /** A place a state's part goes, in a screen's own files. */
 function partProblem(path: string, el: Element, say: Say) {
   const name = el.attrs.get('name');
-  if (el.tag !== 'slot' || !path.startsWith('screens/') || name === undefined) return;
+  const part = path.startsWith('screens/') && !OWN_COMPONENT.test(path);
+  if (el.tag !== 'slot' || !part || name === undefined) return;
   if (!slotName.test(name)) say(path, el.line, 'has <slot> without a name such as panel');
   else if (el.children.length > 0 || el.text) say(path, el.line, 'has <slot> with content, which would not be drawn');
 }
@@ -74,7 +78,7 @@ function* markupProblems(files: Files, reading: Reading, say: Say): Generator<vo
   const shown = new Set<string>();
   for (const [path, text] of files) {
     if (!path.endsWith('.html')) continue;
-    const clean = /^(layouts\/|screens\/[^/]+\/)/.test(path);
+    const clean = /^(layouts\/|screens\/[^/]+\/)/.test(path) && !OWN_COMPONENT.test(path);
     for (const el of reading.parse(text)) {
       if (clean && el.tag !== 'style') writtenProblems(path, el, say);
       partProblem(path, el, say);
@@ -102,6 +106,31 @@ function idProblems(files: Files, paths: readonly string[], say: Say) {
       else held.set(id, path);
     }
   return held;
+}
+
+/** Which files place each component, by its name. */
+function placedBy(files: Files): Map<string, string[]> {
+  const by = new Map<string, string[]>();
+  for (const [path, text] of files) {
+    if (!path.endsWith('.html')) continue;
+    for (const [, name = ''] of text.matchAll(/<ui-([a-z0-9-]+)(?=[\s/>])/g))
+      by.set(name, [...(by.get(name) ?? []), path]);
+  }
+  return by;
+}
+
+/** A screen's own component is placed by that screen's files, and by some of them. */
+function ownProblems(files: Files, say: Say) {
+  const by = placedBy(files);
+  for (const path of files.keys()) {
+    const [, screen] = OWN_COMPONENT.exec(path) ?? [];
+    if (screen === undefined) continue;
+    const users = (by.get(nameOf(path)) ?? []).filter((user) => user !== path);
+    if (users.length === 0) say(path, undefined, 'is used by nothing on the screen');
+    for (const user of users)
+      if (!user.startsWith(`screens/${screen}/`))
+        say(user, undefined, `places <ui-${nameOf(path)}>, which is screen ${screen}'s own: ${path}`);
+  }
 }
 
 interface Screen {
@@ -149,7 +178,7 @@ function screenProblems(files: Files, reading: Reading, screen: string, say: Say
     if (!files.has(folder + file)) say(folder + file, undefined, 'is missing');
   const ids = idProblems(
     files,
-    paths.filter((p) => p.endsWith('.html')),
+    paths.filter((p) => p.endsWith('.html') && !OWN_COMPONENT.test(p)),
     say,
   );
   const used = new Set(
@@ -157,7 +186,8 @@ function screenProblems(files: Files, reading: Reading, screen: string, say: Say
   );
   const at = { files, screen, ids, drawn: reading.parts(screen).ids };
   for (const state of statesOf(files, screen)) for (const path of stateProblems(at, state, say)) used.add(path);
-  for (const path of paths) if (!used.has(path)) say(path, undefined, 'is used by no state of the screen');
+  for (const path of paths)
+    if (!used.has(path) && !OWN_COMPONENT.test(path)) say(path, undefined, 'is used by no state of the screen');
 }
 
 export function* folderProblems(
@@ -168,6 +198,7 @@ export function* folderProblems(
     if (problems.length < 50) problems.push({ path, message, ...(line !== undefined && { line }) });
   };
   nameProblems(files, say);
+  ownProblems(files, say);
   const shown = yield* markupProblems(files, reading, say);
   const screens = screenFolders(files);
   for (const screen of screens) {

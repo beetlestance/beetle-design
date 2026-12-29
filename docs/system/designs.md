@@ -48,6 +48,7 @@ record: only what it shows is put on the page. Code: `contracts/src/folder-files
 | `screens/<id>/data/default.json`, `data/<name>.json` | Sample data; a named file holds only what differs |
 | `locales/<lang>/common.json`, `locales/<lang>/<id>.json` | Words, of several screens and of one. English is drawn, else the first language |
 | `components/<group>/<name>.html` | A component; the group is only a folder, and names are unique |
+| `screens/<id>/components/<name>.html` | A component only this screen places; see [Components](#components) |
 | `layouts/<name>.html` | A page frame, placed with `<ui-workbench>`. It is written as a component and not listed as one |
 | `assets/<name>.svg`, `.webp`, `.png` | A picture, shown with `<img src="assets/…">`. The last two are base64 in the API's `text`; the command and the handoff's .zip write the picture itself |
 
@@ -74,8 +75,8 @@ record: only what it shows is put on the page. Code: `contracts/src/folder-files
   between them changes text in place.
 
 Saving refuses, with file and line: a part, layout, picture, data file or `open` that is not there; a file nothing
-uses; an id written twice in a screen; two components or layouts of one name; and in screens' folders
-and layouts, text or a read attribute written out, a `style` attribute, a `data:` picture and
+uses; an id written twice in a screen; two components or layouts of one name; a screen's own component
+placed from outside that screen; and in screens' markup (their own components apart) and layouts, text or a read attribute written out, a `style` attribute, a `data:` picture and
 `data-when` or `data-mark-*` by state (shared components that still use those work). `data-when="empty:…"` stays.
 
 ### Groups of screens
@@ -94,6 +95,11 @@ One home for each thing: values in `tokens.json`, a part's markup and style in i
 `components/<name>.html`, its words in the fixtures. Code: `web/frame/{expand,render,scoped}.ts`,
 `backend/src/domain/design-parts.ts` (checks), `handoff-parts.ts` (the same reading on the server),
 and in the viewer `web/src/features/design/drawn.ts`.
+
+`components/` is for what is reused. Something only one screen places may be written in that screen's
+own markup, or kept as `screens/<id>/components/<name>.html`: it is placed, styled and checked as any
+component, only by that screen's files, is not listed on the component pages (as `data-piece`), and
+counts as its screen for locks. Its name is unique across the design.
 
 ```html
 <ui-menu data="menus.screens" side="right">

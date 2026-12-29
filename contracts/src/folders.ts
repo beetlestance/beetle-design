@@ -7,6 +7,7 @@ import {
   type FolderState,
   idsIn,
   type Line,
+  OWN_COMPONENT,
   partsIn,
   readJson,
   readable,
@@ -37,11 +38,17 @@ function languageOf(files: Files): string | undefined {
   return all.includes('en') ? 'en' : all[0];
 }
 
+/** The name, with `.html`, of the component or layout the file holds; undefined for any other. */
+function componentFile(path: string): string | undefined {
+  const own = OWN_COMPONENT.exec(path)?.[2];
+  return own === undefined ? (COMPONENT.exec(path) ?? LAYOUT.exec(path))?.[1] : `${own}.html`;
+}
+
 /** Where a file is read from in the flat design; undefined for one that is not read by itself. */
 function placeOf(path: string, language: string | undefined): string | undefined {
   if (!FOLDER.test(path) || AS_WRITTEN.test(path)) return path;
-  const component = COMPONENT.exec(path) ?? LAYOUT.exec(path);
-  if (component) return `components/${component[1]}`;
+  const component = componentFile(path);
+  if (component) return `components/${component}`;
   const words = LOCALE.exec(path);
   if (words) return words[1] === language ? wordsAt(words[2] as string) : undefined;
   const data = DATA.exec(path);
@@ -50,8 +57,8 @@ function placeOf(path: string, language: string | undefined): string | undefined
 
 /** The file of the flat design that shows what a file holds; the path itself for one read as it is. */
 export function flatPath(path: string): string {
-  const component = COMPONENT.exec(path) ?? LAYOUT.exec(path);
-  if (component) return `components/${component[1]}`;
+  const component = componentFile(path);
+  if (component) return `components/${component}`;
   const words = LOCALE.exec(path)?.[2];
   const screen = /^screens\/([^/]+)\//.exec(path)?.[1] ?? (words === 'common' ? undefined : words);
   return screen === undefined ? path : `screens/${screen}.html`;
@@ -88,6 +95,15 @@ function entryOf(files: Files, screen: string, states: readonly FolderState[]) {
   };
 }
 
+/** A layout and a screen's own component are drawn as components, and listed as none. What says
+    `data-piece` itself keeps its own: the first of two attributes is the one read. */
+function unlisted(path: string, text: string): string {
+  const own = OWN_COMPONENT.test(path);
+  if (!own && !LAYOUT.test(path)) return text;
+  if (/<template\b[^>]*\sdata-piece\b/.test(text)) return text;
+  return text.replace(/<template\b/, `<template data-piece="${own ? 'screen' : 'layout'}"`);
+}
+
 function fold(files: Files): Files {
   const language = languageOf(files);
   const out = new Map<string, string>();
@@ -95,10 +111,8 @@ function fold(files: Files): Files {
   for (const [path, text] of files) {
     const place = placeOf(path, language);
     if (place === undefined) continue;
-    const layout = LAYOUT.test(path);
     const read = path.endsWith('.html') ? readable(files, text) : text;
-    // A layout is drawn as a component, and listed as none.
-    out.set(place, layout ? read.replace(/<template\b/, '<template data-piece="layout"') : read);
+    out.set(place, unlisted(path, read));
     if (place !== path) folded.from.set(place, path);
   }
   const entries: Record<string, unknown> = {};

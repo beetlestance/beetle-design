@@ -45,6 +45,7 @@ my-design/
 │   │   │   └── findings.html
 │   │   ├── dialogs/               dialogs and menus only this screen has
 │   │   │   └── handoff.html
+│   │   ├── components/            components only this screen places
 │   │   └── data/
 │   │       ├── default.json       sample data
 │   │       └── no-findings.json   only what differs from default
@@ -54,7 +55,8 @@ my-design/
 ```
 
 The folders inside `components/` are for people. A component is used by its name, whichever folder
-it is in.
+it is in. `components/` is for what is reused; what only one screen places is written in that screen's
+markup, or kept in `screens/<id>/components/`.
 
 ## A state
 

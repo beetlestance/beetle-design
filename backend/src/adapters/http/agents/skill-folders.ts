@@ -108,6 +108,7 @@ pictures are files. \`create_design\` takes the files as \`[{ "path", "text" }]\
   \`<img src="assets/leaf.svg" width="40" height="40" alt="">\`. Never a \`data:\` address.
 - \`screens/<id>/\`: \`index.html\`, what every state has, with \`<bd-part name="body"></bd-part>\` where a part goes;
   \`views/\` and \`dialogs/\`, one file per part; \`data/default.json\`, the sample data; and \`states.json\`.
+- \`screens/<id>/components/<name>.html\`: a component only this screen places; its name is unique in the design.
 
 A complete small design:
 

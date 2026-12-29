@@ -4,6 +4,9 @@
 
 export type Files = ReadonlyMap<string, string>;
 
+/** A component that only one screen places: the screen, then its name. */
+export const OWN_COMPONENT = /^screens\/([a-z0-9-]+)\/components\/([a-z0-9-]+)\.html$/;
+
 export interface FolderState {
   id: string;
   open: string | null;
@@ -137,11 +140,15 @@ export function unionOf(files: Files, screen: string, states: readonly FolderSta
 export const idsIn = (text: string): string[] =>
   [...text.matchAll(/\sdata-id\s*=\s*["']([^"']+)["']/g)].map((m) => m[1] as string);
 
+/** Whether the file is the screen's own markup, which shares one set of ids; its components do not. */
+const isPageFile = (path: string, folder: string) =>
+  path.startsWith(folder) && path.endsWith('.html') && !OWN_COMPONENT.test(path);
+
 /** The ids the other files of the same folder screen write; none for any other file. */
 export function idsBeside(files: Files, path: string): string[] {
   const folder = /^screens\/[a-z0-9-]+\//.exec(path)?.[0];
-  if (folder === undefined) return [];
-  const others = [...files.keys()].filter((p) => p !== path && p.startsWith(folder) && p.endsWith('.html'));
+  if (folder === undefined || OWN_COMPONENT.test(path)) return [];
+  const others = [...files.keys()].filter((p) => p !== path && isPageFile(p, folder));
   return others.flatMap((p) => idsIn(files.get(p) ?? ''));
 }
 
@@ -150,15 +157,18 @@ export function idsBeside(files: Files, path: string): string[] {
 export function fileHolding(files: Files, path: string, id: string): string {
   const screen = /^screens\/([a-z0-9-]+)\.html$/.exec(path)?.[1];
   if (screen === undefined || files.has(path)) return sourceOf(files, path);
-  const own = [...files.keys()].filter((p) => p.startsWith(`screens/${screen}/`) && p.endsWith('.html'));
+  const own = [...files.keys()].filter((p) => isPageFile(p, `screens/${screen}/`));
   return own.find((p) => idsIn(files.get(p) ?? '').includes(id)) ?? path;
 }
 
-/** The file of a component or layout, whichever folder it is in. */
+/** The file of a component or layout, whichever folder it is in, a screen's included. */
 function sourceOf(files: Files, path: string): string {
   const name = /^components\/([a-z0-9-]+\.html)$/.exec(path)?.[1];
   if (name === undefined || files.has(path)) return path;
-  const held = (p: string) => p === `layouts/${name}` || (p.startsWith('components/') && p.endsWith(`/${name}`));
+  const held = (p: string) =>
+    p === `layouts/${name}` ||
+    (p.startsWith('components/') && p.endsWith(`/${name}`)) ||
+    `${OWN_COMPONENT.exec(p)?.[2]}.html` === name;
   return [...files.keys()].find(held) ?? path;
 }
 
