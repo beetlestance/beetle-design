@@ -36,7 +36,9 @@ docker compose stop web backend
 docker compose run --rm --no-deps -T backend node /app/backup.js > design-before-upgrade.tar
 ```
 
-then download all three files of the newer release and run the last two commands again. Going back
+then, if you run a release before 0.95.0, update to
+[0.95.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.95.0) and start it once. After
+that, download all three files of the newer release and run the last two commands again. Going back
 to the previous release means restoring that backup and its images: see
 [Back up, restore and upgrade](/guides/backup-restore/). Releases up to 0.10.0 have no
 `backup.js`; for those, back up the data volume with the backend stopped.

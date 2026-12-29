@@ -1020,10 +1020,8 @@ stores an ordinary decision for each, all or none, with the part's time. `DELETE
 back the decisions of the parts' own action with them. A state only parts changed, one of which is gone from the
 version, is here as well, since nothing can approve that part.
 
-Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>` (SQLite's step 24,
-PostgreSQL's 15). `alone` is in the row's JSON, so it needs no step; a row without it settles as
-before, and a release before `alone` reads such a row as one that settles. Decisions on states are unchanged and need no conversion. A release without this
-table refuses the database (`schema_newer`).
+Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>`. `alone` is in the row's JSON, so it needs no step; a row without it settles as
+before, and a release before `alone` reads such a row as one that settles. Decisions on states are unchanged and need no conversion.
 
 ## Sorted breaks
 

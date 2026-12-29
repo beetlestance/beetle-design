@@ -2,7 +2,9 @@
    PostgreSQL that BEETLE_DESIGN_POSTGRES_URL names, which must answer before the backend starts. */
 import { connectPostgres, describePostgres, type PostgresCheck } from '../adapters/postgres/connection.js';
 import { migrate, schemaState } from '../adapters/postgres/database.js';
+import { baseVersion } from '../adapters/postgres/migrations.js';
 import type { Config } from './config.js';
+import { notCurrent } from './not-current.js';
 import { afterMigrate, dataFolders, prepare, type PrepareConfig, type PrepareLog } from './prepare.js';
 import { postgresStores, sqliteStores, type DataStores } from './stores.js';
 
@@ -64,7 +66,5 @@ export async function openPostgresAsIs(config: Pick<Config, 'postgres'>): Promis
   const state = await schemaState(pool);
   if (state.kind === 'current') return postgresStores(pool);
   await pool.end();
-  throw new Error(
-    `The PostgreSQL schema is at ${state.found}, not this release's; start this release's backend once first.`,
-  );
+  throw new Error(notCurrent('PostgreSQL schema', state.found, baseVersion));
 }

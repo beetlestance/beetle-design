@@ -11,8 +11,8 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_PREVIEW_FILE`, `_CLI_FILE`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
-- Effects: `bootstrap/prepare.ts` creates `data/{backend,blobs,staging}`, migrates SQLite or
-  PostgreSQL in one transaction and installs the sample as `_sample`
+- Effects: `bootstrap/prepare.ts` creates `data/{backend,blobs,staging}`, creates or migrates the SQLite
+  or PostgreSQL schema in one transaction and installs the sample as `_sample`
   ([uploads](../docs/system/uploads.md#sample)) and the sample design as `_design`
   ([designs](../docs/system/designs.md)). Uploads stage in `staging/` and publish to
   `blobs/` or the bucket; the seal decodes images with `sharp` in the background. Offline

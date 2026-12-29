@@ -17,9 +17,8 @@ import type { ResultStore } from '../ports/result-store.js';
 import type { Runtime } from '../ports/runtime.js';
 import { boundedCache, entryBytes, megabytes, sharedCache } from './bounded-cache.js';
 import { comparisonOf, hashOfLooks } from './screen-comparison.js';
-import { textOf, versionPattern } from './design.js';
+import { textsOf, versionPattern } from './design.js';
 import { findDirection, readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
-import { inParallel } from './in-parallel.js';
 
 export interface CarryDeps {
   designs: Pick<DesignStore, 'design' | 'version'>;
@@ -45,8 +44,9 @@ export function reader(deps: CarryDeps, project: string) {
   const memo = newMemo();
   const load = async (id: string): Promise<Files> => {
     const found = await deps.designs.version(project, id);
-    const files = await inParallel(found?.files ?? [], async (f) => [f.path, await textOf(deps, f.sha256)] as const);
-    return flatOf(new Map(files));
+    const files = found?.files ?? [];
+    const texts = await textsOf(deps, files);
+    return flatOf(new Map(files.map((f, i) => [f.path, texts[i] as string])));
   };
   const files = (id: string) => {
     const known = read.get(id) ?? load(id);
