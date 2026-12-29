@@ -6,6 +6,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## Unreleased
 
 - Inspect shows a control's press name and where it leads, for each actor where they differ.
+- Agents: the outline lists patterns and interactions, and the new `renamePress` operation renames a press in
+  markup, content, interactions and flows together.
 - **Older designs no longer open.** There is no converter and no reading of the old format.
 - Components are placed as `<ui-name>` elements and filled with `slot="name"` into `<slot name="name">`; `bd-use`,
   `bd-slot` and `bd-part` are gone, and `data-k` is now `data-text`. Every screen is a folder.

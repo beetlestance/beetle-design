@@ -570,11 +570,11 @@ edits and `fix` for its Admins; writes with CSRF). Every read takes
 
 | Route | Answer |
 | --- | --- |
-| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out;
+| `GET /outline` | Screens (states, claimed profiles, elements; for a folder its index's, and `parts`), layouts, patterns, components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `interactions` (the design's `on`, and each screen's `interactions.json` under `screens`), `flows`, `actors`, `editing`. An element is `{ id, tag, parent, class, key, each, use, data, slot, press, text }`, empty fields left out; `press` is a name, `prop:name`, or `{key}` where the content gives it;
 `parent` is the nearest element around it with an id. `version` is the head to send as `base` |
 | `GET /elements?file=&id=` | One element's markup with its children and its line |
 | `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
-| `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), against the version before unless named |
+| `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), and `flows` whose path differs (`before`, `after`), against the version before unless named |
 | `POST /operations` | `{ base, agent?, message?, operations }`: applied in order, all or none, as one checkpoint (201 `{ version, inserted }`) |
 | `POST /versions` | `{ base, message }`: names the head checkpoint the next `vN` (201) |
 | `PUT /locks/{screen}`, `DELETE /locks/{screen}?agent=` | Takes or renews, or gives up, a screen's lock |
@@ -585,14 +585,19 @@ Operations, each an object with one member (`design-operations-request`):
 | --- | --- |
 | `setToken` | `{ "skin": "dark", "name": "color.accent", "value": "#4f8cff" }`; `skin` `all` for every skin, `value` null removes |
 | `setAttribute` | `{ "file": "screens/inbox.html", "id": "h2", "name": "class", "value": "row gap-2" }`; null removes; `data-id` never changes |
-| `insert` | `{ "file", "target": "nb", "at": "after", "html": "<button class=\"btn\" data-text=\"inbox.new\"></button>" }`; `at` is `before`, `after`, `start` or `end` |
+| `insert` | `{ "file", "target": "nb", "at": "after", "html": "<button class=\"btn\" data-text=\"inbox.new\" data-press=\"new-task\"></button>" }`; `at` is `before`, `after`, `start` or `end` |
 | `move` | `{ "file", "id": "d4", "target": "d2", "at": "before" }` |
 | `remove` | `{ "file", "id": "t7" }` |
 | `replace` | `{ "file", "old", "new" }`: `old` must occur exactly once |
 | `setJson` | `{ "file": "design.json", "pointer": "/name", "value": "Mossy" }`; no `value` removes |
 | `setFixture` | `{ "profile": "empty", "key": "inbox.title", "value": "Nothing yet" }`; digits index lists |
+| `renamePress` | `{ "from": "new-task", "to": "add-task" }` |
 | `writeFile`, `deleteFile` | Creates a file that does not exist yet; deletes one |
 
+- `renamePress` renames a press everywhere it is written: `press` and `data-press` in markup, a property a
+  component presses with, the content (and schema values) a control takes its press from, the rules of every
+  `interactions.json` and the flows' steps. It holds for the whole design, and is refused where `to` is
+  written already or `from` nowhere (`domain/rename-press.ts`).
 - `file` and `id` name an element where it is written; `screens/<id>.html` and `components/<name>.html` also find
   it in a [folder](#screens-as-folders), and the answer names the file. `replace` needs the real file. An address (`m1/title`) is refused: the
   refusal names the component file and id, on how many screens it is used, and what to edit to

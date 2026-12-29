@@ -142,7 +142,7 @@ export const designOutlineResponseSchema = {
                 "press": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "What was pressed: a press name, or prop:name."
+                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
                 },
                 "text": {
                   "type": "string",
@@ -224,7 +224,7 @@ export const designOutlineResponseSchema = {
                       "press": {
                         "type": "string",
                         "maxLength": 100,
-                        "description": "What was pressed: a press name, or prop:name."
+                        "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
                       },
                       "text": {
                         "type": "string",
@@ -315,7 +315,7 @@ export const designOutlineResponseSchema = {
                 "press": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "What was pressed: a press name, or prop:name."
+                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
                 },
                 "text": {
                   "type": "string",
@@ -334,6 +334,102 @@ export const designOutlineResponseSchema = {
           }
         }
       }
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "file",
+          "elements"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A workspace path, such as screens/inbox.html."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "tag"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "tag": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "parent": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "class": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "key": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "data-text, data-v or a data-bind key."
+                },
+                "each": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "use": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The component it places."
+                },
+                "data": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The content object a use reads from."
+                },
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The slot it goes into, or the one a <slot> offers."
+                },
+                "press": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Literal text, cut to 60 characters."
+                }
+              }
+            }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The classes its own <style> names."
+          }
+        }
+      },
+      "description": "The patterns (patterns/), when there are any."
     },
     "layouts": {
       "type": "array",
@@ -410,7 +506,7 @@ export const designOutlineResponseSchema = {
                 "press": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "What was pressed: a press name, or prop:name."
+                  "description": "What was pressed: a press name, prop:name, or {key} where the content gives it."
                 },
                 "text": {
                   "type": "string",
@@ -534,6 +630,23 @@ export const designOutlineResponseSchema = {
         }
       },
       "description": "The motions styles/motion.css names, and the rules that use each."
+    },
+    "interactions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "screens"
+      ],
+      "description": "Where each press leads: the design's rules, then each screen's interactions.json by screen.",
+      "properties": {
+        "on": {
+          "type": "object"
+        },
+        "screens": {
+          "type": "object"
+        }
+      }
     },
     "flows": {
       "type": "array",

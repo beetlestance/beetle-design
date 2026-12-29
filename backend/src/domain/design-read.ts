@@ -2,7 +2,8 @@
    what one version changed against another by element. Pure: files in, answers out. */
 import { flatOf } from '@beetle-design/contracts/folders';
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
-import { PRESS_ATTR, TEXT_ATTR, textKeyOf, usedBy } from '@beetle-design/contracts/attributes';
+import { PRESS_ATTR, PROP_PREFIX, TEXT_ATTR, textKeyOf, usedBy } from '@beetle-design/contracts/attributes';
+import { interactionsOf } from '@beetle-design/contracts/interactions';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
 import { actorsOf, flowsOf } from './links.js';
 import { motionsOf } from './motions.js';
@@ -22,6 +23,13 @@ function holderOf({ parent }: Element): Element | undefined {
   return parent && (parent.id ? parent : holderOf(parent));
 }
 
+/** What it says was pressed; `{key}` where the content gives it. */
+function pressOf({ attrs }: Element, use: boolean): string | undefined {
+  const written = attrs.get(PRESS_ATTR) ?? (use ? attrs.get('press') : undefined);
+  const from = attrs.get('data-attr-press') ?? attrs.get('data-attr-data-press');
+  return written ?? (from && (from.startsWith(PROP_PREFIX) ? from : `{${from}}`));
+}
+
 function summary(el: Element): Summary {
   const use = usedBy(el.tag);
   const fields: [keyof Summary, string | undefined, number][] = [
@@ -32,7 +40,7 @@ function summary(el: Element): Summary {
     ['use', use, 40],
     ['data', use === undefined ? undefined : el.attrs.get('data'), 200],
     ['slot', el.attrs.get('slot') ?? (el.tag === 'slot' ? el.attrs.get('name') : undefined), 40],
-    ['press', el.attrs.get(PRESS_ATTR) ?? (use === undefined ? undefined : el.attrs.get('press')), 100],
+    ['press', pressOf(el, use !== undefined), 100],
     ['text', el.text, 60],
   ];
   const out: Summary = { id: el.id ?? '', tag: el.tag };
@@ -119,7 +127,8 @@ export function outline(
       elements: summaries(files.get(file) ?? ''),
       ...ownClasses(files.get(file) ?? ''),
     }));
-  const layouts = parts('layouts');
+  const [patterns, layouts] = [parts('patterns'), parts('layouts')];
+  const { design: on, screens } = interactionsOf(flat);
   return {
     version,
     entry: typeof design.entry === 'string' ? design.entry : '',
@@ -137,6 +146,7 @@ export function outline(
       };
     }),
     components: parts('components'),
+    ...(patterns.length > 0 && { patterns }),
     ...(layouts.length > 0 && { layouts }),
     styles: named('styles', '.css').map(({ file }) => ({ file, classes: classesOf(files.get(file) ?? '') })),
     tokens: {
@@ -145,6 +155,7 @@ export function outline(
     },
     keys: keysOf(parse(files.get('content.schema.json'))),
     motions: motionsOf(flat),
+    interactions: { on, screens },
     unheld: unheldStyles(files),
     // An agent's link is to look at what was just saved, which may be an unnamed draft.
     flows: flowsOf(flat).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}?version=draft` })),

@@ -101,7 +101,7 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description:
-      'A design read small: screens (with the file of each part, for a screen that is a folder), layouts, elements by id (with a use’s component and data), components, classes, tokens, motions, content keys, where elements go (go, move), the flows with their addresses and the actors. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
+      'A design read small: screens (with the file of each part, for a screen that is a folder), components, patterns and layouts, elements by id (with a use’s component and data, and what it says was pressed), classes, tokens, motions, content keys, interactions (where each press leads), the flows with their addresses and the actors. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
     query: { version, direction },
   },
   {
@@ -131,7 +131,7 @@ const reads: AgentTool[] = [
     name: 'read_changes',
     operation: 'readDesignChanges',
     description:
-      'What a version changed, by file and element. For a direction, against its from.id answers everything it changes.',
+      'What a version changed, by file and element, and under flows the paths that now go another way. For a direction, against its from.id answers everything it changes.',
     query: {
       against: { schema: text('The version to compare with (default the one before).'), optional: true },
       direction,
@@ -217,7 +217,7 @@ const edits: AgentTool[] = [
     name: 'edit_design',
     operation: 'editDesign',
     description:
-      'Edits a design, or with direction one of its directions, by operations, all or none, as one checkpoint after base (the head from read_outline of the same one). screens/<id>.html and components/<name>.html name the element’s file in a folder layout too. Refusals name each problem.',
+      'Edits a design, or with direction one of its directions, by operations, all or none, as one checkpoint after base (the head from read_outline of the same one). screens/<id>.html and components/<name>.html name the element’s file in a folder layout too, a pattern or a screen’s own component included. renamePress renames a press in markup, content, interactions and flows together. Refusals name each problem.',
     body: designOperationsRequestSchema,
     query: { direction },
   },
