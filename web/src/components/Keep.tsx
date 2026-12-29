@@ -38,6 +38,8 @@ export function Keep(props: {
   useLayoutEffect(() => {
     if (!next) return undefined;
     const asked = performance.now();
+    // The one on view, which `cross` fades: it stays on the page when a second press takes this away.
+    const under = next.previousElementSibling;
     let frame = 0;
     let gone = false;
     const show = () => void (gone || setShown(id));
@@ -50,7 +52,7 @@ export function Keep(props: {
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
-      for (const one of next.getAnimations()) one.cancel();
+      for (const one of [next, under].flatMap((side) => side?.getAnimations() ?? [])) one.cancel();
     };
   }, [next, id, fades]);
   return (
