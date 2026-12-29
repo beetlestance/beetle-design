@@ -1,9 +1,14 @@
 /* The boards of one stage as its layout changes: each goes from where it stood to its new place and
    size, by transform alone, which the page in it is not told of, and one that was not there comes
    in. A board says which it is by `data-board`; one that lies on another by `data-over`. What stood
-   as a board and now lies on another is drawn back from the whole of it to the part it covers. */
+   as a board and now lies on another is drawn back from the whole of it to the part it covers.
+
+   Any other change of an artboard's place or size (Fit, Width, 1:1, + and −, a viewport, a panel, a
+   way of comparing) is followed from the press that asked for it (`followBoards`). Pinch and wheel
+   stay under the fingers. */
+import { animate } from 'motion/mini';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { atOnce, EASE, seconds } from './motion.js';
+import { atOnce, EASE, seconds, still } from './motion.js';
 
 type Places = Map<string, DOMRect>;
 
@@ -64,4 +69,143 @@ export function useBoardMoves(stage: RefObject<HTMLElement | null>, layout: stri
     last.current = { layout, places };
     if (on && !atOnce()) moved(node, on.from, places);
   });
+}
+
+/** The artboards: live pages, screenshots, and the Matrix, whose pictures keep their size. */
+const PAGES = '.dz-stage .dz-fw, .rv-stage .dz-fw, .rv-stage .shot-box, .vr-main .vr-page[data-w]';
+const SHOWN = `${PAGES}, .mx-main`;
+/** More boards than are on a stage to be looked at are left where they are put. */
+const MOST = 12;
+/** How long after a press what it asked for may still be drawn. */
+const WITHIN = 600;
+
+const gone = (node: Element) => node.getAnimations().forEach((one) => one.cancel());
+
+/** A board from the box it had to the one it has now, by transform alone. */
+function glide(board: HTMLElement, from: DOMRect) {
+  // Where it is to stand, not where a move under way has it.
+  gone(board);
+  const to = board.getBoundingClientRect();
+  const off = [from.x - to.x, from.y - to.y, from.width - to.width, from.height - to.height];
+  if (!to.width || !from.width || off.every((d) => Math.abs(d) <= 0.5)) return;
+  const size = board.matches('.mx-main') ? '' : ` scale(${from.width / to.width}, ${from.height / to.height})`;
+  const start = `translate(${from.x - to.x}px, ${from.y - to.y}px)${size}`;
+  board.style.transformOrigin = '0 0';
+  void animate(board, { transform: [start, 'none'] }, { duration: seconds('move'), ease: [...EASE] }).then(() => {
+    board.style.removeProperty('transform');
+    board.style.removeProperty('transform-origin');
+  });
+}
+
+/** Where it is laid out, whatever a transform or a scroll does to what is seen. */
+function laid(node: HTMLElement): string {
+  let [x, y] = [0, 0];
+  for (let at: Element | null = node; at instanceof HTMLElement; at = at.offsetParent) {
+    x += at.offsetLeft;
+    y += at.offsetTop;
+  }
+  return `${x} ${y} ${node.offsetWidth} ${node.offsetHeight}`;
+}
+
+interface Stood {
+  node: HTMLElement;
+  /** The view it is in (Held.tsx moves one view's boards to another's itself). */
+  view: Element | null;
+  box: DOMRect;
+  laid: string;
+}
+
+/** One number for each view, however the views on the page change. */
+const views = new WeakMap<Element, number>();
+let counted = 0;
+
+function viewNumber(view: Element | null): number {
+  if (!view) return 0;
+  if (!views.has(view)) views.set(view, ++counted);
+  return views.get(view) as number;
+}
+
+/** The boards on view, each by its view and its name or its turn in it. */
+function standing(): Map<string, Stood> {
+  const stood = new Map<string, Stood>();
+  const turns = new Map<Element | null, number>();
+  for (const node of document.querySelectorAll<HTMLElement>(SHOWN)) {
+    if (stood.size >= MOST) break;
+    if (node.closest('[inert], .is-leaving, .held.is-over')) continue;
+    const view = node.closest('.held');
+    const turn = turns.get(view) ?? 0;
+    turns.set(view, turn + 1);
+    const name = node.dataset.board ?? String(turn);
+    stood.set(`${viewNumber(view)} ${name}`, { node, view, box: node.getBoundingClientRect(), laid: laid(node) });
+  }
+  return stood;
+}
+
+/** Each board that was laid out anew goes there from where it was seen; one more in a view that
+    had boards comes in. */
+function follow(before: Map<string, Stood>): Map<string, Stood> {
+  const now = standing();
+  const had = new Set([...before.values()].map((one) => one.view));
+  for (const [key, is] of now) {
+    const was = before.get(key);
+    if (!was) {
+      if (had.has(is.view) && !is.node.dataset.board) comeIn(is.node);
+    } else if (was.laid !== is.laid) {
+      glide(is.node, was.box);
+      is.box = was.box;
+    }
+  }
+  return now;
+}
+
+let watching = 0;
+let followed = new Map<string, Stood>();
+
+/** Before what a press asks for is drawn: the boards it lays out anew move there. */
+export function followBoards(): void {
+  cancelAnimationFrame(watching);
+  if (still()) return;
+  const began = performance.now();
+  followed = standing();
+  const look = () => {
+    followed = follow(followed);
+    if (performance.now() - began < WITHIN) watching = requestAnimationFrame(look);
+  };
+  watching = requestAnimationFrame(look);
+}
+
+/** Takes off the glides under way, so that the boards are where they are laid out. */
+function rest() {
+  for (const { node } of followed.values()) if (node.style.transformOrigin) gone(node);
+}
+
+/** `act`, which a key asks for, with the boards followed. A zoom measures them: at rest, while the
+    glide that follows still starts where they were seen. */
+export const moving = (act: () => void) => () => {
+  followBoards();
+  rest();
+  act();
+};
+
+/** The fingers, the wheel and the window take over: nothing is under way or followed. */
+function direct() {
+  cancelAnimationFrame(watching);
+  rest();
+  followed = new Map();
+}
+
+addEventListener('click', followBoards, { capture: true });
+for (const type of ['wheel', 'gesturestart', 'resize'])
+  addEventListener(type, direct, { capture: true, passive: true });
+
+const firstBoard = (view: Element) =>
+  [...view.querySelectorAll<HTMLElement>(PAGES)].find(
+    (node) => node.getBoundingClientRect().width > 0 && !node.closest('.dz-unseen'),
+  );
+
+/** One view or stage gives way to another in the same place: its board grows or shrinks from the
+    one that stood there. */
+export function growFrom(old: Element, next: Element): void {
+  const [from, to] = [firstBoard(old), firstBoard(next)];
+  if (from && to && !still()) glide(to, from.getBoundingClientRect());
 }

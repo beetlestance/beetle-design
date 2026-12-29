@@ -2,7 +2,7 @@
    right panel. Choosing a change shows its screen and state and outlines the element in both. */
 import { useRef, type ReactNode } from 'react';
 import { isStacked } from '../../components/arrangement.js';
-import { useBoardMoves } from '../../components/boardMoves.js';
+import { moving, useBoardMoves } from '../../components/boardMoves.js';
 import { Keep } from '../../components/Keep.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -170,7 +170,7 @@ function useWays(workspace: ReadyWorkspace, screen: ScreenDef, against: string, 
   );
   const way = shownMode(options, wayOf(params)) as LiveWay;
   const pick = (next: LiveWay) => change({ way: next === 'beside' ? undefined : next });
-  useReviewKeys({ b: () => pick(nextMode(options, way) as LiveWay) });
+  useReviewKeys({ b: moving(() => pick(nextMode(options, way) as LiveWay)) });
   return { options, way, pick };
 }
 

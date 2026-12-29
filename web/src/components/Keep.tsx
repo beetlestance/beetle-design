@@ -1,8 +1,9 @@
 /* What is shown stays until what replaces it has its pictures. A change of `id` draws the new one
    unseen over the old, and it takes the old one's place once nothing in it is on its way. */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { growFrom } from './boardMoves.js';
 import { CAP } from './drawn.js';
-import { atOnce, EASE, seconds } from './motion.js';
+import { EASE, seconds, still } from './motion.js';
 
 const ready = (element: Element) =>
   !element.querySelector('[data-pending]') && [...element.querySelectorAll('img')].every((image) => image.complete);
@@ -44,9 +45,11 @@ export function Keep(props: {
     let gone = false;
     const show = () => void (gone || setShown(id));
     const look = () => {
-      if (ready(next) || performance.now() - asked > CAP)
-        return fades && !atOnce() ? void cross(next).then(show, () => {}) : show();
-      frame = requestAnimationFrame(look);
+      if (!ready(next) && performance.now() - asked <= CAP) return void (frame = requestAnimationFrame(look));
+      // Boards change places over a moment after a key too.
+      if (!fades || still()) return show();
+      if (under) growFrom(under, next);
+      void cross(next).then(show, () => {});
     };
     frame = requestAnimationFrame(look);
     return () => {

@@ -13,6 +13,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { VariantsView } from './useVariantsView.js';
 import type { Reviewing } from '../design/useReviewing.js';
 import type { Play } from '../design/usePlay.js';
+import { moving } from '../../components/boardMoves.js';
 
 /** The ways of comparing, which `b` steps. Swipe and Difference need a variant to lay over. */
 export function useTray(view: VariantsView) {
@@ -26,7 +27,7 @@ export function useTray(view: VariantsView) {
     },
     view.against ? '' : 'no variant changes this state',
   );
-  useReviewKeys({ b: () => view.setWay(nextMode(options, view.way) as LiveWay) });
+  useReviewKeys({ b: moving(() => view.setWay(nextMode(options, view.way) as LiveWay)) });
   return <WayTray options={options} way={view.way} onPick={view.setWay} />;
 }
 

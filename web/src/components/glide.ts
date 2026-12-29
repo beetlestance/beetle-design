@@ -2,6 +2,7 @@
    in over the old, which stands whole under it. What both have (the bars, the side panels) does not slide: it goes from its box in
    the old one to its box in the new. The views move by `translate` and `opacity` alone, which run on
    while the new view is still busy. */
+import { growFrom } from './boardMoves.js';
 import { onView } from './drawn.js';
 import { atOnce, EASE, seconds } from './motion.js';
 import { travel } from './travel.js';
@@ -108,6 +109,7 @@ export function glide(old: HTMLElement, next: HTMLElement, way: number): Swap | 
         running = [stands, ...moved.map((piece) => piece.animate({ opacity: [0, 1] }, timing))];
       }
       for (const { to, box } of [...both, ...marks]) travel(to, box, { duration, ease: EASE });
+      if (!way) growFrom(old, next);
       void running[0]?.finished.then(
         () => {
           over?.();

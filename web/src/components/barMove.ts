@@ -3,7 +3,7 @@
    the bar's surface grows or shrinks behind them. Nothing is stretched or cut. A shortcut switches
    at once, and nothing moves with reduced motion (motion.tsx). */
 import { animate } from 'motion/mini';
-import { atOnce, BOARDS, EASE, glideBoard, placesOf, seconds, shift } from './motion.js';
+import { atOnce, EASE, seconds, shift } from './motion.js';
 import { travel } from './travel.js';
 
 type Boxes = Map<Element, DOMRect>;
@@ -300,15 +300,19 @@ addEventListener(
   { capture: true },
 );
 
+/** The elements of the view on show, each with where it stands. */
+const placesOf = (which: string) =>
+  [...document.querySelectorAll<HTMLElement>(which)]
+    .filter((one) => !one.closest('[inert], .is-leaving'))
+    .map((node) => ({ node, box: node.getBoundingClientRect() }));
+
 /** Turns Show labels on or off: the bars follow by themselves, and what stands under them goes to
     its new place. */
 export function moveNames(on: boolean, update: () => void): void {
   const under = placesOf(UNDER);
-  const boards = placesOf(BOARDS);
   if (on) document.documentElement.dataset.labels = 'on';
   else delete document.documentElement.dataset.labels;
-  shift(update, false);
+  shift(update);
   if (atOnce()) return;
   for (const { node, box } of under) travel(node, box, { duration: seconds('move'), ease: EASE });
-  for (const { node, box } of boards) glideBoard(node, box);
 }
