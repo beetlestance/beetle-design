@@ -24,7 +24,8 @@ type Viewport = Design['file']['viewports'][number];
 function contentAt(design: Design, { at: screen, finding, result }: BreakProblem, place: string) {
   const broke = result.worst[place];
   if (broke && finding.worst.includes(place)) {
-    return { worst: true, fixture: worstWith(screenContent(design, screen, profileOf(screen)), broke) };
+    const content = screenContent(design, screen, profileOf(screen)).in(finding.state);
+    return { worst: true, fixture: worstWith(content, broke) };
   }
   const page = pageOf(design, screen, finding, place);
   return { worst: false, fixture: 'fixture' in page ? page.fixture : undefined };

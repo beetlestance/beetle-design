@@ -36,6 +36,8 @@
 .vr-grid {
   display: grid;
   flex: none;
+  /* The variants stand in the middle of the stage; from its top once they are taller. */
+  margin-block: auto;
   --cols: 2;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   align-items: start;

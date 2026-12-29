@@ -1,4 +1,4 @@
-/* The side panel's Content menu, one flat card: under "Content" the design's own, under "Break UI"
+/* The side panel's Content menu, one flat card: first the design's own, under "Break UI"
    its sets beside them, one of all these chosen, and then the conditions, each on or off with any
    content. A content of the design's own with a set's name (`Empty`) is listed once, in the set's
    place, and picking it there draws the design's. */

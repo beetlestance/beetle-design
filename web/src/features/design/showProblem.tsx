@@ -73,6 +73,8 @@ function showCheck(at: At, finding: Finding, place: string): Shown {
       vp: viewport.id,
       panel: 'checks',
       finding: finding.key,
+      // A Structure finding is listed for the screen alone.
+      scope: finding.check === 'Structure' ? 'screen' : undefined,
     }),
   };
 }

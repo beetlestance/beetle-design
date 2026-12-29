@@ -81,7 +81,7 @@ function showing(going: Going, state: StateDef, place: Place, wanted: string): S
     const key = `${atPlace(state, place)}|${JSON.stringify(uses)}`;
     let found = going.looks.get(key);
     if (!found) {
-      const findings = await lookAt(going, state, place, withUses(going.content, uses));
+      const findings = await lookAt(going, state, place, withUses(going.content.in(state.id), uses));
       found = new Set(findings.map(lookKey));
       going.looks.set(key, found);
     }
@@ -251,7 +251,8 @@ async function explain(going: Going, states: Looked[]) {
     const place = going.places.find((p) => p.id === first.places[0]);
     for (const one of group) one.explained = true;
     if (!state || !place) continue;
-    if ((await draw(going, state, place, withUses(going.content, first.uses))) === null) await ask(going, group);
+    const fixture = withUses(going.content.in(state.id), first.uses);
+    if ((await draw(going, state, place, fixture)) === null) await ask(going, group);
   }
 }
 
@@ -274,8 +275,12 @@ async function worstCase(going: Going, states: Looked[]) {
     pages[place.id] = uses;
     // Still keep the board's fixture, but no marks can be added without a finding.
     if (going.seen.size === 0) continue;
-    const fixture = worstWith(going.content, uses);
+    // States with the same content are given the same page.
+    const made = new Map<Fixture, Fixture>();
     for (const { state } of states) {
+      const own = going.content.in(state.id);
+      const fixture = made.get(own.fixture) ?? worstWith(own, uses);
+      made.set(own.fixture, fixture);
       const keys = new Set((await lookAt(going, state, place, fixture)).map(lookKey));
       for (const one of going.seen.values())
         if (keys.has(one.id) && !one.worst.includes(place.id)) one.worst.push(place.id);
@@ -294,7 +299,8 @@ function statesOf(screen: ScreenDef, content: ScreenContent): Looked[] {
       const own = content.fields.filter((f) => content.states.get(f.name) === state);
       const lists = new Set(own.map((f) => f.list));
       const fields = content.fields.filter((f) => own.includes(f) || lists.has(f.name));
-      const rounds = (of: typeof fields) => roundsOf({ fixture: content.fixture, fields: of });
+      const { fixture } = content.in(state.id);
+      const rounds = (of: typeof fields) => roundsOf({ fixture, fields: of });
       return { state, rounds: rounds(fields), data: rounds(fields.filter((f) => !f.copy)) };
     });
 }

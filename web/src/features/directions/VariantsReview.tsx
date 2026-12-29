@@ -100,7 +100,9 @@ function useFocused(props: Props) {
   const looked = lookedAt(reviewed.design, at, view.run || view.overlay !== undefined, view.overlay ? undefined : play);
   const reviewing = useReviewing(reviewed, looked);
   const { screen, state } = looked;
-  const checked = useCheckHere(reviewed, { screen, state, profile: at.profile, skin: at.skin }, at.viewport);
+  // A variant has no Screen side, so its state lists everything found on it.
+  const here = { screen, state, profile: at.profile, skin: at.skin };
+  const checked = useCheckHere(reviewed, here, at.viewport, false);
   const drawn = variant.workspace !== undefined && placeIn(reviewed.design, at) !== undefined;
   return { variant, reviewed, at, looked, reviewing, checked, drawn, play };
 }

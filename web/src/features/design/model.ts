@@ -13,7 +13,7 @@ import {
   type DesignTokens,
 } from '@beetle-design/contracts';
 import { flatOf } from '@beetle-design/contracts/folders';
-import { contentAt, foldersOf, htmlOf, isLayer, triedOn, type Folders } from './folders.js';
+import { contentAt, foldersOf, htmlOf, isLayer, type Folders } from './folders.js';
 import type { Condition, LoadPayload } from '../../../frame/protocol.js';
 
 export interface StateDef {
@@ -227,7 +227,8 @@ export interface Look {
   /** A press reports the element under it. */
   pin?: boolean;
   inspect?: boolean;
-  /** Content shown instead of the profile's: a set's, or a finding's. */
+  /** Content shown instead of the profile's: a set's, or a finding's. Drawn as it is: it was made over
+      what the state reads. */
   fixture?: Record<string, unknown> | undefined;
   /** Text twice as large, or right to left. */
   conditions?: Condition[] | undefined;
@@ -264,9 +265,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
   const inspecting = look.inspect ? { inspect: true } : {};
   const html = htmlOf(design, screen.id, state.id);
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
-  const fixture = look.fixture
-    ? triedOn(design, screen.id, state.id, look.fixture)
-    : contentAt(design, screen.id, profile, state.id);
+  const fixture = look.fixture ?? contentAt(design, screen.id, profile, state.id);
   if (!fixture) return { ok: false, reason: `fixtures/${profile}.json does not exist` };
   return {
     ok: true,

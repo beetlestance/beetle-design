@@ -8,6 +8,8 @@ export type Fixture = Record<string, unknown>;
 export interface Content {
   fixture: Fixture;
   fields: readonly ContentField[];
+  /** The fields a whole set fills, when not every one. */
+  holds?: (field: ContentField) => boolean;
 }
 
 /** A copy with one value set, making the objects on the way that are not there. */
@@ -46,9 +48,11 @@ function sampleRow(list: ContentField): Fixture {
     .reduce((row, f) => write(row, f.name, own(f.schema, 'default') ?? plainValue(f)), {} as Fixture);
 }
 
-/** `n` rows of a list, its Demo rows over and over. */
+/** `n` rows of a list, its Demo rows over and over. A folder screen's state may have none while
+    another has, and those are whole rows: the list's own sample. */
 export function rowsOf(fixture: Fixture, list: ContentField, n: number): unknown[] {
-  const demo = demoRows(fixture, list);
+  const here = demoRows(fixture, list);
+  const demo = here.length > 0 || !Array.isArray(list.demo) ? here : (list.demo as unknown[]);
   const base =
     demo.length > 0 ? demo : typeOf(own(list.schema, 'items') as Fixture) === 'object' ? [sampleRow(list)] : [];
   return base.length === 0 ? [] : Array.from({ length: n }, (_, i): unknown => structuredClone(base[i % base.length]));

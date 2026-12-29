@@ -1,4 +1,4 @@
-/* One screen's content: its Demo fixture, the fields it shows, the state that shows each and where
+/* One screen's content: its Demo fixture, the fields it shows, the state each is tried in and where
    on the page each is. */
 import type { ContentField } from '@beetle-design/contracts';
 import { anchorFor } from '../../../../frame/address.js';
@@ -7,8 +7,9 @@ import { drawnScreen } from '../drawn.js';
 import { fieldsOf } from '../fields.js';
 import { contentAt } from '../folders.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
-import { boundOn } from './bound.js';
+import { boundOn, type Bound } from './bound.js';
 import type { Content } from './fixture.js';
+import { folderFields, onState, stateFor } from './folder.js';
 
 export interface ScreenContent extends Content {
   /** By field name. */
@@ -20,6 +21,8 @@ export interface ScreenContent extends Content {
   alike: ReadonlyMap<string, string>;
   /** By `anchorKey`: the elements with an id inside a `nav`. */
   navigation: ReadonlySet<string>;
+  /** The content as one state has it, which what is tried there is put over. */
+  in: (state: string) => ScreenContent;
 }
 
 /** The content a screen is tried over: `ideal`, else its first profile. */
@@ -31,23 +34,41 @@ const NO_CONTENT: Content['fixture'] = {};
 /** `profile` is the one whose fixture is the Demo content. */
 export function screenContent(design: Design, screen: ScreenDef, profile: string): ScreenContent {
   const fixture = contentAt(design, screen.id, profile) ?? NO_CONTENT;
-  const all = new Map<string, ContentField>(fieldsOf(design.schema, fixture).map((f) => [f.name, f]));
-  const states = new Map<string, StateDef>();
-  const at = new Map<string, Anchor[][]>();
-  for (const bound of boundOn(design, screen)) {
-    const { key, full, list, state } = bound;
-    const name = list !== null && all.has(`${list}.${key}`) ? `${list}.${key}` : full;
-    if (!all.has(name)) continue;
-    if (!states.has(name)) states.set(name, state);
-    at.set(name, [...(at.get(name) ?? []), bound.at]);
-  }
-  return {
+  const folder = design.folders?.pages[screen.id] ? { screen, profile } : undefined;
+  const bound = boundOn(design, screen);
+  const known = folder ? folderFields(design, folder, bound) : fieldsOf(design.schema, fixture);
+  const all = new Map<string, ContentField>(known.map((f) => [f.name, f]));
+  const { shownIn, at } = placed(bound, all);
+  const states = new Map(
+    [...shownIn].map(([name, shown]) => {
+      const field = all.get(name) as ContentField;
+      return [name, folder ? stateFor(design, folder, field, shown) : (shown[0] as StateDef)];
+    }),
+  );
+  const content: ScreenContent = {
     fixture,
     states,
     at,
     ...marksOn(design, screen),
     fields: [...all.values()].filter((f) => states.has(f.name)),
+    // A flat screen has one content for every state.
+    in: () => content,
   };
+  if (folder) content.in = onState(design, folder, content);
+  return content;
+}
+
+/** For each field bound: the states that show it, and the elements around each place that does. */
+function placed(bound: readonly Bound[], fields: ReadonlyMap<string, ContentField>) {
+  const shownIn = new Map<string, StateDef[]>();
+  const at = new Map<string, Anchor[][]>();
+  for (const { key, full, list, state, at: around } of bound) {
+    const name = list !== null && fields.has(`${list}.${key}`) ? `${list}.${key}` : full;
+    if (!fields.has(name)) continue;
+    shownIn.set(name, [...(shownIn.get(name) ?? []), state]);
+    at.set(name, [...(at.get(name) ?? []), around]);
+  }
+  return { shownIn, at };
 }
 
 function marksOn(design: Design, screen: ScreenDef): Pick<ScreenContent, 'alike' | 'navigation'> {

@@ -15,13 +15,19 @@ import {
 } from './checkStore.js';
 import { useKeptChanges } from './results.js';
 import { everyJob } from './useKeptForDesign.js';
-import { findingsOf } from './findings.js';
+import { findingsOf, ofState } from './findings.js';
 import type { Look } from './model.js';
 import { partName } from './partName.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-/** The findings of the one combination on view; put `runner` on the page. */
-export function useCheckHere({ design, coverage }: ReadyWorkspace, look: Look, viewport: Viewport) {
+/** The findings of the one combination on view; put `runner` on the page. `scoped`: the panel also has
+    a Screen side, which lists what is said of the whole screen. */
+export function useCheckHere(
+  { design, coverage, direction }: ReadyWorkspace,
+  look: Look,
+  viewport: Viewport,
+  scoped = !direction,
+) {
   const { screen, state, profile, skin } = look;
   const job = useMemo(
     () => jobOf({ screen, state, profile, skin, viewport }),
@@ -34,14 +40,13 @@ export function useCheckHere({ design, coverage }: ReadyWorkspace, look: Look, v
   const result = useJobResult(design.versionId, job);
   return {
     result,
-    findings: useMemo(
-      () =>
-        findingsOf(jobs, new Map(result ? [[job.key, result]] : [])).map((f) => ({
-          ...f,
-          part: f.anchors[0] && partName(design, f.anchors[0], profile),
-        })),
-      [design, profile, jobs, job, result],
-    ),
+    findings: useMemo(() => {
+      const found = findingsOf(jobs, new Map(result ? [[job.key, result]] : []));
+      return (scoped ? ofState(found) : found).map((f) => ({
+        ...f,
+        part: f.anchors[0] && partName(design, f.anchors[0], profile),
+      }));
+    }, [design, profile, scoped, jobs, job, result]),
     // Leave time to step through states without starting a check at every stop.
     runner: failed ? null : <CheckRunner design={design} jobs={jobs} still={1000} />,
   };

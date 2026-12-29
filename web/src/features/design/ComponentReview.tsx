@@ -238,7 +238,12 @@ function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
   return (
     <>
       <Top {...{ workspace, screen, page, view, reviewing }} />
-      <main id="design-main" ref={zoom.rootRef} className={`rv-main dz-stage ${chrome.classOf(talking, scrolls)}`}>
+      <main
+        id="design-main"
+        ref={zoom.rootRef}
+        className={`rv-main dz-stage ${chrome.classOf(talking, scrolls)}`}
+        data-top={(page.sheet && !zoom.panned) || undefined}
+      >
         <h1 className="sr-only">{`${workspace.answer.project.name}: ${said}`}</h1>
         <ComponentStage
           key={page.key}

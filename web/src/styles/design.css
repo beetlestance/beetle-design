@@ -100,7 +100,8 @@
   flex: 1;
   display: flex;
   justify-content: safe center;
-  align-items: flex-start;
+  /* A board stands in the middle, from the top once it is taller. */
+  align-items: safe center;
   min-width: 0;
   min-height: 0;
 }
