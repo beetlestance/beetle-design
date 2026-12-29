@@ -161,11 +161,20 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   stood to its new place and size (`components/boardMoves.ts`); a screenshot on view is drawn back to
   the handle. Between two versions, Swipe and Difference are drawn unseen and come in over the pair
   (`Keep` with `fades`).
+- **A board that fills the stage changes in one frame** (`features/design/FilledStage.tsx`: Stylesheet
+  pages, component pages and sheets). Another page is drawn out of sight over the one on view, which
+  stays as it was; the two change places once the new one has its size and scale (no change for four
+  frames, at most 1.5 s), at once, as a screen's states do. A component page also draws anew this way
+  for another room (a panel opened or closed) or viewport: the old drawing is held where it was, then
+  the new one goes to its box. A Stylesheet page keeps its frame for another room, and with it where
+  its long page was scrolled. Such a board is never stretched: where its shape changes it moves by
+  `translate` and a clip uncovers what grows (`resize` in `boardMoves.ts`). With reduced motion it
+  only changes places.
 - **An artboard goes where it is laid out.** After a press that changes its place or size (Fit, Width,
   1:1, + and −, a viewport, a panel, Show labels, focus mode, Full screen, a way of comparing), and
   when one view or stage takes another's place (Compare entered or left, the other side of the
-  project), a live page or screenshot grows or shrinks from where it was, by transform alone: no frame
-  is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
+  project), a live page or screenshot grows or shrinks from where it was, by transform alone (but for
+  one that fills the stage and changes its shape, above): no frame is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
   `boardMoves.ts`). The keys for these move it too. Pinch and wheel zoom stay under the fingers.
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).

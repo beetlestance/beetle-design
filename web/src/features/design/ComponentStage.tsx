@@ -6,6 +6,7 @@ import { useBoardSteps } from './useBoardSteps.js';
 import { notesOf, SheetHeads, useReveal, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
+import { fills, type Filled } from './FilledStage.js';
 import { boardOf, cellOf, EDGE, partsOf, rootOfKind, sectionOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { InspectOverlay } from './InspectOverlay.js';
@@ -38,6 +39,8 @@ export interface ComponentStageProps {
   inspected?: PartInspecting | undefined;
   /** Where the component is compared with itself at another version. */
   compared?: Compared | undefined;
+  /** The room, where FilledStage measures it. */
+  fit?: Filled | undefined;
 }
 
 export interface Fitted {
@@ -152,7 +155,9 @@ function useShared(compared: Compared | undefined, own: { fit: number; down: Rea
 /** The page drawn, its scale and its place on the stage. */
 function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const { staged, look, viewport, zoom } = props;
-  const { ref, room, wide } = useFit(viewport.width, viewport.height, props.compared?.across);
+  const own = useFit(viewport.width, viewport.height, props.compared?.across);
+  const { ref } = own;
+  const { room, wide } = props.fit ?? own;
   const setting = useSettingOf(props, room);
   const sections = staged.sheet === undefined ? [] : staged.groups.map((_, n) => sectionOf(n));
   const kinds = staged.kinds.map((_, k) => cellOf(k));
@@ -234,6 +239,10 @@ function Outlines(props: {
   return inspect && inspected && <InspectOverlay {...at} inspect={inspect} name={inspected.subject.name} />;
 }
 
+/** `data-unsettled` until the frame has said where its drawings are. */
+const unsettled = (failed: unknown, rects: Record<string, Rect[]>) =>
+  (failed === undefined && Object.keys(rects).length === 0) || undefined;
+
 export function ComponentStage(props: ComponentStageProps) {
   const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale } = props;
   const inspect = whileOn(props.inspected);
@@ -263,6 +272,8 @@ export function ComponentStage(props: ComponentStageProps) {
         <div
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={at.width / scale}
+          {...fills(props.fit)}
+          data-unsettled={unsettled(failed, rects)}
           style={{ width: at.width, height: at.height }}
         >
           <div

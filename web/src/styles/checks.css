@@ -252,6 +252,17 @@
 .kept > .dz-kept.is-coming {
   inset: 0;
 }
+/* A board that fills the stage (features/design/FilledStage): the old drawing stays, held where it
+   was, over the room the next one is drawn in. */
+.dz-stage.is-panned > .kept.is-filled {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.kept.is-filled > .dz-kept.is-held {
+  position: absolute;
+  inset: 0;
+}
 .ck-pane {
   display: flex;
   flex-direction: column;

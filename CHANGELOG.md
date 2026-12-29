@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Stylesheet pages, component pages and sheets no longer flicker: the drawing on view stays until the next one is
+  ready at its final size, then changes in one frame. Opening or closing a panel moves them once, without stretching.
+
 ## 0.97.1
 
 - Removing a project answers once it is gone from the list, and its files are deleted afterwards; a large project
