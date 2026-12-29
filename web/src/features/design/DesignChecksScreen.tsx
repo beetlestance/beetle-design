@@ -187,7 +187,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           problems={problems}
           states={states}
           pending={!plan.finished || !inUse.done || !ofComponents || rows.some((r) => isGoing(r.result))}
-          run={<DesignRun workspace={workspace} rows={rows} />}
+          run={<DesignRun workspace={workspace} rows={rows} of={params.get('of')} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={
             <>

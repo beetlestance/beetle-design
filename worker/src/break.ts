@@ -1,5 +1,13 @@
 import type { Channel } from '@beetle-design/contracts/render';
-import { profileOf, runScreen, type Control, type Run, type ScreenContent, type Unit } from '../../web/renderer.js';
+import {
+  perState,
+  profileOf,
+  runScreen,
+  type Control,
+  type Run,
+  type ScreenContent,
+  type Unit,
+} from '../../web/renderer.js';
 import { measurements, measurementKey } from './measurements.js';
 import { surfaceKey, type Session } from './surface.js';
 import { count, timed } from './meter.js';
@@ -28,7 +36,8 @@ async function content(session: Session, at: Screen) {
 async function readContent(session: Session, { design, screen }: Screen) {
   const c = await session.browser.read(design, 'content', screen.id);
   const states = new Map(c.states.map(([k, s]) => [k, screen.states.find((state) => state.id === s.id)!]));
-  const value = { ...c, states, at: new Map(c.at), alike: new Map(c.alike), navigation: new Set(c.navigation) };
+  const read = { ...c, states, at: new Map(c.at), alike: new Map(c.alike), navigation: new Set(c.navigation) };
+  const value = perState(design, screen, profileOf(screen), read);
   contents.set(screen, new WeakRef(value));
   return value;
 }

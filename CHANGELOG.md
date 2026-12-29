@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.91.4
+
+- **Break UI** runs again. Since 0.91.3 every screen's run ended at once with "Break UI was interrupted".
+- Screens a run could not try are one line for each reason, which opens on their names. When none could be, the
+  run no longer says which browser it was tried in.
+- With a screen chosen in Checks, Break UI is that screen's: what it says, its button and its run.
+
 ## 0.91.3
 
 - **Break UI** tries screens kept as folders. It tried only the content that `content.schema.json` describes, so

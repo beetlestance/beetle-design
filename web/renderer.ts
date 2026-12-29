@@ -4,5 +4,5 @@ export { planOf, type Unit, type Drawing } from './src/features/design/changed/p
 export { ANSWER_MS } from './src/features/design/changed/eyes.js';
 export type * as Driver from './driver.js';
 export { runScreen, type Control } from './src/features/design/breaking/run.js';
-export { profileOf, type ScreenContent } from './src/features/design/breaking/screen.js';
+export { perState, profileOf, type ScreenContent } from './src/features/design/breaking/screen.js';
 export type { Run } from './src/features/design/breaking/results.js';

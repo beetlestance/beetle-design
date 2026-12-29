@@ -45,16 +45,26 @@ export function screenContent(design: Design, screen: ScreenDef, profile: string
       return [name, folder ? stateFor(design, folder, field, shown) : (shown[0] as StateDef)];
     }),
   );
-  const content: ScreenContent = {
+  return perState(design, screen, profile, {
     fixture,
     states,
     at,
     ...marksOn(design, screen),
     fields: [...all.values()].filter((f) => states.has(f.name)),
-    // A flat screen has one content for every state.
-    in: () => content,
-  };
-  if (folder) content.in = onState(design, folder, content);
+  });
+}
+
+/** Adds `in`. The worker reads the rest in its browser page and adds this itself: a function does not
+    cross from the one to the other. */
+export function perState(
+  design: Design,
+  screen: ScreenDef,
+  profile: string,
+  known: Omit<ScreenContent, 'in'>,
+): ScreenContent {
+  // A flat screen has one content for every state.
+  const content: ScreenContent = { ...known, in: () => content };
+  if (design.folders?.pages[screen.id]) content.in = onState(design, { screen, profile }, content);
   return content;
 }
 
