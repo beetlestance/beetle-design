@@ -12,6 +12,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   nobody can make says "no way there". A running flow that cannot be walked keeps its goal and steps.
 - After a press leaves a screen, the caption says the way taken and Back says where it goes.
 - `design approve` and `approve_parts` take `interactions`; `design ways` lists them.
+- Matrix: a new revision's small pictures are twice as wide, so large tiles are sharp on a high-density display.
+  Revisions already here keep the ones they have.
 
 ## 0.97.2
 
