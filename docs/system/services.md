@@ -62,6 +62,9 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
   (`PutObject` with `x-amz-checksum-sha256` up to 16 MiB, else multipart of 8 MiB parts),
   check the stored size, then record the blob. An object already there at that size is not
   written again. A failure answers 500, records nothing and keeps the staged file.
+- **A design's files** (`application/design.ts`): 48 at once, each `HeadObject`, then `PutObject` with its checksum where
+  it is missing. Once the version names them, only those that were there already are looked at again: one written just
+  now is too new for the sweep.
 - **Reads**: `HeadObject`, ranged and streamed `GetObject`. An image is served with one
   `GetObject`, which gives its length and bytes; the type is read from its first bytes, and a 304
   reads nothing from the store. **Removal** deletes objects nothing names; a missing object is not
@@ -387,8 +390,9 @@ The worker asks for blob contents only on an input miss. A marked preview locate
 element once, scrolls if needed and returns up to 32 outline rectangles. When the page
 moves, the worker keys the scrolled PNG separately and replaces the frame before its next draw.
 
-A different fingerprint can still match only for paint geometry differences with identical
-text, roles, interactions and paint instructions. Both pages must fit the viewport without nested scrolling. At most
+A fingerprint has a `visible` and a `guard` part ([what counts](web.md#approvals-and-what-can-be-seen)). Pages
+with equal `visible` parts are the same; with different ones their screenshots are compared only where
+the `guard` parts are equal, else they differ. At most
 256 RGBA channel values may differ, each by at most 2 out of 255. Missing drawings produce
 no verdict. The worker ships Noto and Liberation fonts and draws
 text without hinting, so that lines are as wide as in a reader's browser. Platform-specific system fonts

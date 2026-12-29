@@ -2,7 +2,7 @@
    checkpoints hold only what changed since the version it started from. */
 import { changedSince, withChanges } from '../domain/direction.js';
 import type { DesignText } from '../domain/design.js';
-import { differingScreens } from '../domain/screen-pair.js';
+import { differingSteps } from '../domain/screen-pair.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignFileRef, DesignVersion } from '../ports/design-store.js';
 import type { Direction, DirectionRefusal, DirectionStore } from '../ports/direction-store.js';
@@ -17,6 +17,7 @@ import {
   withoutFiles,
   type DesignDeps,
 } from './design.js';
+import { inTurns } from './in-turns.js';
 
 export interface WorkspaceDeps extends DesignDeps {
   directions: DirectionStore;
@@ -90,9 +91,11 @@ export async function storeInDirection(
     new Map(start.value.files.map((f) => [f.path, f.sha256])),
     new Map(stored.map((f) => [f.path, f.sha256])),
   );
-  const differs = differingScreens(
-    new Map(start.value.files.map((f) => [f.path, f.text])),
-    new Map(next.files.map((f) => [f.path, f.text])),
+  const differs = await inTurns(
+    differingSteps(
+      new Map(start.value.files.map((f) => [f.path, f.text])),
+      new Map(next.files.map((f) => [f.path, f.text])),
+    ),
   );
   const changed = new Set(changes.map((c) => c.path));
   const written = stored.filter((f) => changed.has(f.path));

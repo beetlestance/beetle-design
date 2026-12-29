@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
+import { filtered, type Choice, type TreeScreen } from '../../components/screenRows.js';
 import type { RailSection } from '../../components/RailSections.js';
 import { Name } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
@@ -102,13 +103,31 @@ function stepsOf(flows: Flow[], running: Running | undefined, onPick: (id: strin
   };
 }
 
+/** The flows that start at or go through a state the choice lists. */
+function chosenFlows(design: Design, flows: Flow[], { screens, choice }: Pick<Listing, 'screens' | 'choice'>) {
+  if (choice === 'all') return flows;
+  const listed = new Set(filtered(screens, choice).flatMap(({ id, states }) => states.map((s) => `${id}.${s.key}`)));
+  const holds = (written: string) => {
+    const place = placeOf(design, written);
+    return place !== undefined && listed.has(`${place.screen.id}.${place.state.id}`);
+  };
+  return flows.filter((f) => [f.start, ...(f.steps ?? [])].some(holds));
+}
+
+interface Listing {
+  /** The screens' rows, which say what the choice lists. */
+  screens: TreeScreen[];
+  choice: Choice;
+  query: string;
+  running: Running | undefined;
+  onPick: (id: string) => void;
+}
+
 /** The section and the way through it; none for a design without flows. */
-export function flowSection(
-  design: Design,
-  { query, running, onPick }: { query: string; running: Running | undefined; onPick: (id: string) => void },
-) {
-  const flows = design.flows.filter((f) => placeOf(design, f.start));
-  if (flows.length === 0) return undefined;
+export function flowSection(design: Design, { query, running, onPick, ...listing }: Listing) {
+  const all = design.flows.filter((f) => placeOf(design, f.start));
+  if (all.length === 0) return undefined;
+  const flows = chosenFlows(design, all, listing);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = flows.filter((f) => words.every((w) => f.name.toLowerCase().includes(w)));
   const section: RailSection = {
@@ -128,7 +147,7 @@ export function flowSection(
         </ul>
         {found.length === 0 && (
           <Message small>
-            <p>{`No flow is named “${query.trim()}”.`}</p>
+            <p>{flows.length === 0 ? 'No flow goes through a listed state.' : `No flow is named “${query.trim()}”.`}</p>
           </Message>
         )}
       </>

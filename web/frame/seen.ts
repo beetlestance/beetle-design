@@ -1,25 +1,20 @@
-/* What a reader gets of the page, as one list, so that two versions of a screen can be held against
-   each other without pixels (a sandboxed frame has none to give): what paints and where, each word
-   and how it is set, pictures, controls with their values, and the roles and names a reader is told.
-   Markup that draws nothing (a wrapper, a class, an id) is not in it, so a screen rebuilt from
-   components that looks and reads the same is the same. What cannot be judged is put in, because a
-   missed difference is worse than an extra one. Raise COMPARE_RUN (contracts/src/results.ts) when
-   what is listed changes. */
+/* What can be seen of the page, so that two versions of a screen can be told apart by what a person
+   would see: the picture and the words. Given as `<visible>:<guard>`, two fingerprints. `visible`
+   lists all that draws: what paints and where, each word and how it is set, pictures, controls with
+   their values. Equal ones are the same page. `guard` (seen-guard.ts) holds what a screenshot cannot
+   settle; where it is equal the worker compares pixels, and where it is not the pages differ. Roles,
+   labels, text for a screen reader alone, rules for hover and focus, the pointer, and markup that
+   draws nothing (a wrapper, a class, an id) are not in it. Raise COMPARE_RUN
+   (contracts/src/results.ts) when what is listed changes. */
 import { Boxes } from './seen-boxes.js';
 import { fingerprint } from './hash.js';
-import { interactionStyles, type Interactions } from './seen-interactions.js';
+import { readBoxes } from './seen-interactions.js';
 import { paintOf, pseudoOf, textStyle } from './seen-paint.js';
-import { semanticsOf, pictureOf } from './seen-content.js';
-
-interface Area {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
+import { pictureOf } from './seen-content.js';
+import { guardLines, screen, shownIn, bothOf, type Area, type Guard, type Sight } from './seen-guard.js';
 
 /** What an ancestor does to all that is inside it. */
-interface Around {
+interface Around extends Sight {
   /** What it cuts to; undefined where nothing is cut. */
   clip: Area | undefined;
   /** Opacity, filters, transforms, blending and the lines drawn under text. */
@@ -27,11 +22,12 @@ interface Around {
 }
 
 interface Going {
-  scrollable: boolean;
+  /** How many boxes that scroll have been walked into. */
+  scrollers: number;
   x: number;
   y: number;
   out: { push: (line: string) => void };
-  interactions: Interactions;
+  guard: Guard;
   range: Range;
   boxes: Boxes;
 }
@@ -113,13 +109,6 @@ function measure(el: Element, style: CSSStyleDeclaration) {
 }
 type Box = ReturnType<typeof measure>;
 
-const bothOf = (a: Area, b: Area): Area => ({
-  left: Math.max(a.left, b.left),
-  right: Math.min(a.right, b.right),
-  top: Math.max(a.top, b.top),
-  bottom: Math.min(a.bottom, b.bottom),
-});
-
 function cutting({ rect, x, y }: Box, was: Clip): Clip {
   if (!x && !y) return was;
   return bothOf(was ?? EVERYWHERE, {
@@ -139,20 +128,29 @@ function clippedBy(el: Element, box: Box, was: Clip): Clip {
   return bothOf(clip ?? EVERYWHERE, { ...EVERYWHERE, left: rect.left - back.x, top: rect.top - back.y });
 }
 
-function within(el: Element, box: Box, around: Around): Around {
-  // What is placed out of the flow is not cut by the boxes of the flow it left.
+const overflows = (el: Element) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+
+function within(el: Element, box: Box, around: Around, moving: boolean): Around {
+  // What is placed out of the flow is not cut by the boxes of the flow it left, and what a box
+  // scrolls into view is not lost to the boxes around it.
   const position = box.style.position;
-  const loose = position === 'absolute' || position === 'fixed';
+  const loose = moving || position === 'absolute' || position === 'fixed';
   const own = effectsOf(box.style);
   return {
     clip: clippedBy(el, box, loose ? undefined : around.clip),
     effects: own ? `${around.effects}[${own}]` : around.effects,
+    view: shownIn(el, box.style, box.rect, around.view),
+    moves: around.moves || moving,
   };
 }
 
-/** A box a pixel or two high or wide that cuts all inside: text for a screen reader alone. */
+/** A placed box a pixel or two high and wide that cuts all inside: text for a screen reader alone. */
 const spoken = (el: Element, box: Box) =>
-  box.x && box.y && (el as HTMLElement).offsetWidth <= 2 && (el as HTMLElement).offsetHeight <= 2;
+  box.x &&
+  box.y &&
+  box.style.position !== 'static' &&
+  (el as HTMLElement).offsetWidth <= 2 &&
+  (el as HTMLElement).offsetHeight <= 2;
 
 const WORD = /\S+/g;
 
@@ -165,26 +163,48 @@ function words(node: Text, set: string, around: Around, going: Going) {
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && !cutAway(r, around.clip));
     if (rects.length === 0) continue;
     const at = rects.map((r) => `${boxOf(r, going)}${cutTo(r, around.clip)}`).join(' ');
-    out.push(`t ${match[0]} ${at} ${set}${around.effects}`);
+    const line = `t ${match[0]} ${at} ${set}${around.effects}`;
+    out.push(line);
+    going.guard.keep(`w ${match[0]} ${at}`);
+    going.guard.drawn(line, rects, around);
   }
 }
 
-/** What the element itself draws or says. */
-function own(el: Element, { rect, style, visible }: Box, around: Around, going: Going) {
-  const box = boxOf(rect, going);
-  const said = semanticsOf(el);
-  if (said) going.out.push(`s ${said} ${box}`);
+/* A generated box can lie away from its element: placed, moved, pulled out by a margin, or a
+   marker beside it. */
+const ASIDE = /position:(absolute|fixed|relative|sticky)|transform:|margin:[^;]*-|^q::marker/;
+
+/** What the element itself draws. A box that scrolls can hold its generated boxes out of view. */
+function own(el: Element, { rect, style, visible }: Box, around: Around, moving: boolean, going: Going) {
   if (!visible || cutAway(rect, around.clip)) return;
-  const at = `${box}${cutTo(rect, around.clip)}${around.effects}`;
-  const paint = paintOf(el, style);
-  if (paint && rect.width > 0 && rect.height > 0) going.out.push(`p ${at} ${paint}`);
+  const at = `${boxOf(rect, going)}${cutTo(rect, around.clip)}${around.effects}`;
+  const draw = (line: string) => {
+    going.out.push(line);
+    going.guard.drawn(line, [rect], around);
+  };
+  const paint = paintOf(style);
+  if (paint && rect.width > 0 && rect.height > 0) draw(`p ${at} ${paint}`);
   const picture = pictureOf(el, style);
-  if (picture) going.out.push(`i ${at} ${picture}`);
-  for (const pseudo of pseudoOf(el, style, going.boxes.generated.needed(el))) going.out.push(`${pseudo} ${at}`);
-  for (const rule of going.interactions(el, style)) going.out.push(`h ${at} ${rule}`);
+  if (picture) draw(`i ${at} ${picture}`);
+  for (const pseudo of pseudoOf(el, style, going.boxes.generated.needed(el))) {
+    const line = `${pseudo} ${at}`;
+    draw(line);
+    if (moving || ASIDE.test(pseudo)) going.guard.keep(line);
+  }
 }
 
 const SKIPPED = new Set(['head', 'script', 'style', 'template', 'noscript']);
+
+/** A drawing's insides are read with its picture; those of text for a screen reader are not seen. */
+const opens = (el: Element, box: Box) => el.localName !== 'svg' && !spoken(el, box) && el.firstChild !== null;
+
+/** How the boxes around cut what scrolls: its insides are listed as scrolling brings them. */
+function cutScroller({ rect }: Box, { clip }: Around, going: Going) {
+  const cut = cutTo(rect, clip);
+  if (cut) going.out.push(`c ${boxOf(rect, going)}${cut}`);
+}
+
+const PLACED = new Set(['absolute', 'fixed', 'sticky']);
 
 function walk(el: Element, around: Around, going: Going) {
   if (SKIPPED.has(el.localName)) return;
@@ -192,14 +212,14 @@ function walk(el: Element, around: Around, going: Going) {
   const style = getComputedStyle(el);
   if (style.display === 'none') return;
   const box = measure(el, style);
-  if (!going.scrollable && box.scroll) {
-    going.scrollable = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
-  }
-  own(el, box, around, going);
-  // A drawing's insides are read with its picture.
-  if (el.localName === 'svg') return;
-  if (spoken(el, box)) return void going.out.push(`sr ${el.textContent.replace(/\s+/g, ' ').trim()}`);
-  if (el.firstChild) inner(el, box, within(el, box, around), going);
+  const moving = box.scroll && overflows(el);
+  own(el, box, around, moving, going);
+  if (moving) cutScroller(box, around, going);
+  const before = going.scrollers;
+  if (moving) going.scrollers += 1;
+  if (opens(el, box)) inner(el, box, within(el, box, around, moving), going);
+  // What holds nothing that scrolls can lie over what does.
+  if (PLACED.has(style.position) && going.scrollers === before) going.guard.cover(box.rect);
 }
 
 /** The element's children and its text. */
@@ -243,9 +263,6 @@ export function seenHash(): string {
   )
     throw new Error('Incomplete drawing');
 
-  // Only box coordinates of painted decorations may be noise. Preserve the
-  // exact text, controls, interactions, clipping and paint instructions.
-  const guard = fingerprint();
   const hash = fingerprint();
   let first = true;
   const out = {
@@ -253,21 +270,23 @@ export function seenHash(): string {
       if (!first) hash.append('\n');
       first = false;
       hash.append(line);
-      guard.append(JSON.stringify(line.replace(/^p -?\d+,-?\d+,\d+,\d+ /, 'p ')));
     },
   };
   const boxes = new Boxes();
+  readBoxes(boxes);
+  const guard = guardLines();
   const going: Going = {
-    scrollable: false,
+    scrollers: 0,
     x: window.scrollX,
     y: window.scrollY,
     out,
+    guard,
     boxes,
-    interactions: interactionStyles(boxes),
     range: document.createRange(),
   };
-  walk(document.documentElement, { clip: undefined, effects: '' }, going);
-  const root = document.documentElement;
-  const fits = !going.scrollable && root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight;
-  return [hash.value(), guard.value(), fits ? 'yes' : 'no'].join(':');
+  const page = document.documentElement;
+  const view = screen();
+  const moves = page.scrollWidth > page.clientWidth || page.scrollHeight > page.clientHeight;
+  walk(page, { clip: undefined, effects: '', view, moves }, going);
+  return `${hash.value()}:${guard.value()}`;
 }

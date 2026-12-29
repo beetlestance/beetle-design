@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.95.0
+
+- **An approval now ends only when a person could see a difference**: in the picture or in the words shown. A change
+  of roles, labels, screen reader text, hover or focus styles, the pointer, wrapper order or how a drawing is
+  grouped no longer ends it. Pages that scroll are compared by their pixels too.
+- A change to something scrolled out of view in a panel is now noticed where a box around the panel hides overflow.
+- After upgrading, versions are compared again as they are asked for.
+- The server keeps answering other requests while the operations of a large save are applied, and
+  while the screens a direction's checkpoint changes are worked out.
+- A save with many operations on large files is applied about a third faster.
+- Saving a design with many new files in bucket storage takes half the requests, more of them at a time, and may
+  take up to five minutes instead of one before the connection is given up.
+- The left panel's filter applies to **Flows** too: it lists the flows that go through a state the filter lists.
+
 ## 0.94.0
 
 - **Replay** in Play slides from the page before as the move did, where it could skip straight to the new page.

@@ -5,7 +5,16 @@
 import { fileHolding, flatPath, idsBeside } from '@beetle-design/contracts/folders';
 import type { DesignOperationsRequest } from '@beetle-design/contracts';
 import { designPathPattern, type DesignProblem } from './design.js';
-import { elementsOf, ensureIds, insert, MarkupError, move, remove, setAttribute } from './design-html.js';
+import {
+  ensureIds,
+  insert,
+  MarkupError,
+  move,
+  rememberingParse,
+  remove,
+  setAttribute,
+  type elementsOf,
+} from './design-html.js';
 import { partsOf, screensPlacing } from './handoff-parts.js';
 
 export type DesignOperation = DesignOperationsRequest['operations'][number];
@@ -175,7 +184,8 @@ function markup(files: Map<string, string>, path: string, edit: (text: string) =
 }
 
 type Args = { [K in keyof DesignOperation]-?: NonNullable<DesignOperation[K]> };
-type Handlers = { [K in keyof Args]: (files: Map<string, string>, arg: Args[K]) => string };
+type Parse = typeof elementsOf;
+type Handlers = { [K in keyof Args]: (files: Map<string, string>, arg: Args[K], parse: Parse) => string };
 
 function replaceOnce(files: Map<string, string>, { file: asked, old, new: next }: Args['replace']): string {
   const file = fileHolding(files, asked, '');
@@ -193,24 +203,24 @@ const handlers: Handlers = {
     setJson(files, 'tokens.json', skin === 'all' ? ['all', name] : ['skins', skin, name], value ?? undefined);
     return 'tokens.json';
   },
-  setAttribute: (files, { file: asked, id, name, value }) => {
+  setAttribute: (files, { file: asked, id, name, value }, parse) => {
     const file = holding(files, asked, [id]);
-    markup(files, file, (t) => setAttribute(t, id, name, value));
+    markup(files, file, (t) => setAttribute(t, id, name, value, parse));
     return file;
   },
-  insert: (files, { file: asked, target, at, html }) => {
+  insert: (files, { file: asked, target, at, html }, parse) => {
     const file = holding(files, asked, [target]);
-    markup(files, file, (t) => insert(t, target, at, html));
+    markup(files, file, (t) => insert(t, target, at, html, parse));
     return file;
   },
-  move: (files, { file: asked, id, target, at }) => {
+  move: (files, { file: asked, id, target, at }, parse) => {
     const file = holding(files, asked, [id, target]);
-    markup(files, file, (t) => move(t, id, target, at));
+    markup(files, file, (t) => move(t, id, target, at, parse));
     return file;
   },
-  remove: (files, { file: asked, id }) => {
+  remove: (files, { file: asked, id }, parse) => {
     const file = holding(files, asked, [id]);
-    markup(files, file, (t) => remove(t, id));
+    markup(files, file, (t) => remove(t, id, parse));
     return file;
   },
   replace: replaceOnce,
@@ -235,37 +245,41 @@ const handlers: Handlers = {
   },
 };
 
-function apply(files: Map<string, string>, op: DesignOperation): string {
+function apply(files: Map<string, string>, op: DesignOperation, parse: Parse): string {
   const [name, arg] = Object.entries(op)[0] as [keyof Handlers, never];
-  return handlers[name](files, arg);
+  return handlers[name](files, arg, parse);
 }
 
 /** The new ids of elements an operation put into a file, found by comparing ids before and after. */
-const idsIn = (text: string | undefined) =>
-  new Set(text === undefined ? [] : elementsOf(text).flatMap((e) => (e.id ? [e.id] : [])));
+const idsIn = (text: string, parse: Parse) => new Set(parse(text).flatMap((e) => (e.id ? [e.id] : [])));
 
-/** Applies one operation; an insert or a new file gets its ids now, so the answer can name them. */
-/** Gives ids to the elements of a markup file; answers every id it then has. */
-function idsAfterEnsuring(files: Map<string, string>, path: string, random: () => number): Set<string> {
-  const text = files.get(path);
-  if (text === undefined || !path.endsWith('.html')) return new Set();
-  const withIds = ensureIds(text, random, idsBeside(files, path)).text;
-  files.set(path, withIds);
-  return idsIn(withIds);
+/** The files being edited, with what one application of operations reads them with. */
+interface Draft {
+  files: Map<string, string>;
+  random: () => number;
+  /** Most operations change a file the one before read, so each text is parsed once. */
+  parse: Parse;
 }
 
-function applyOne(
-  files: Map<string, string>,
-  op: DesignOperation,
-  random: () => number,
-): { path: string; ids: string[] } {
+/** Gives ids to the elements of a markup file; answers every id it then has. */
+function idsAfterEnsuring({ files, random, parse }: Draft, path: string): Set<string> {
+  const text = files.get(path);
+  if (text === undefined || !path.endsWith('.html')) return new Set();
+  const withIds = ensureIds(text, random, idsBeside(files, path), parse).text;
+  files.set(path, withIds);
+  return idsIn(withIds, parse);
+}
+
+/** Applies one operation; an insert or a new file gets its ids now, so the answer can name them. */
+function applyOne(draft: Draft, op: DesignOperation): { path: string; ids: string[] } {
+  const { files, parse } = draft;
   const { insert: into } = op;
   const target = into ? fileHolding(files, into.file, into.target) : op.writeFile?.file;
-  if (target === undefined) return { path: apply(files, op), ids: [] };
+  if (target === undefined) return { path: apply(files, op, parse), ids: [] };
   // Elements already there get their ids first, so the answer names only what was inserted.
-  const known = idsAfterEnsuring(files, target, random);
-  const path = apply(files, op);
-  return { path, ids: [...idsAfterEnsuring(files, path, random)].filter((id) => !known.has(id)) };
+  const known = idsAfterEnsuring(draft, target);
+  const path = apply(files, op, parse);
+  return { path, ids: [...idsAfterEnsuring(draft, path)].filter((id) => !known.has(id)) };
 }
 
 /** The problem an operation's refusal names; anything else is not the caller's fault. */
@@ -280,36 +294,42 @@ function problemOf(e: unknown, operation: number, op: DesignOperation): DesignPr
 
 /** Gives ids in a markup file; markup an operation left misshapen keeps its text, and the
     design's checks then refuse it. */
-function giveIds(files: Map<string, string>, path: string, random: () => number): void {
+function giveIds({ files, random, parse }: Draft, path: string): void {
   const text = files.get(path);
   if (text === undefined || !path.endsWith('.html')) return;
   try {
-    files.set(path, ensureIds(text, random, idsBeside(files, path)).text);
+    files.set(path, ensureIds(text, random, idsBeside(files, path), parse).text);
   } catch (e) {
     if (!(e instanceof MarkupError)) throw e;
   }
 }
 
 /** Applies every operation in order; then gives each element without an id one. Refuses at the
-    first operation that cannot apply, naming it. */
-export function applyOperations(
+    first operation that cannot apply, naming it. It pauses after each operation and file, so that
+    whoever runs it may let other work in. */
+export function* operationSteps(
   base: ReadonlyMap<string, string>,
   operations: readonly DesignOperation[],
   random: () => number,
-): { ok: true; edited: Edited } | { ok: false; problems: DesignProblem[] } {
+): Generator<void, { ok: true; edited: Edited } | { ok: false; problems: DesignProblem[] }> {
   const files = new Map(base);
+  const draft: Draft = { files, random, parse: rememberingParse() };
   const touched = new Set<string>();
   const inserted: Edited['inserted'] = [];
   for (const [index, op] of operations.entries()) {
     try {
-      const { path, ids } = applyOne(files, op, random);
+      const { path, ids } = applyOne(draft, op);
       touched.add(path);
       for (const id of ids) inserted.push({ operation: index, file: path, id });
     } catch (e) {
       return { ok: false, problems: [problemOf(e, index, op)] };
     }
+    yield;
   }
-  for (const path of touched) giveIds(files, path, random);
+  for (const path of touched) {
+    giveIds(draft, path);
+    yield;
+  }
   return { ok: true, edited: { files, touched, inserted } };
 }
 
