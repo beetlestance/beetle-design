@@ -96,7 +96,7 @@ function mergedOf(design: Design, names: readonly string[]): Content {
 /** What a screen reads in a profile, in one of its states; the first without one. */
 export function contentAt(design: Design, screen: string, profile: string, state?: string): Content | undefined {
   const page = pageAt(design, screen, state);
-  if (!page) return design.fixtures[profile];
+  if (!page) return design.boards?.[screen]?.fixture ?? design.fixtures[profile];
   return mergedOf(design, page.content[profile] ?? Object.values(page.content)[0] ?? []);
 }
 
@@ -118,7 +118,10 @@ export function readBy(design: Design, screen: string, profile: string) {
     with other screens or the screen's own. A copy per state would not fit in the worker's browser. */
 export function contentsOf(design: Design, screen: string, profile: string) {
   const pages = Object.values(design.folders?.pages[screen] ?? {});
-  if (pages.length === 0) return { all: design.fixtures[profile], shared: [design.fixtures[profile]], own: [] };
+  if (pages.length === 0) {
+    const content = design.boards?.[screen]?.fixture ?? design.fixtures[profile];
+    return { all: content, shared: [content], own: [] };
+  }
   const names = [...new Set(pages.flatMap((page) => page.content[profile] ?? []))];
   const mine = (name: string) => name.startsWith(`fixtures/${screen}~`);
   const read = (name: string) => mergedOf(design, [name]);

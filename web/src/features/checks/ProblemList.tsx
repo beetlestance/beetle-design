@@ -18,6 +18,7 @@ interface ListProps {
   list: Problem[];
   states: number;
   components?: number | undefined;
+  pages?: number | undefined;
   /** The one screen on view. */
   screen: ScreenRef | undefined;
   /** Said in place of "No problems" where not everything was looked at. */
@@ -33,16 +34,18 @@ interface ListProps {
 }
 
 function headingOf(props: ListProps): string {
-  const { here, states, components, screen } = props;
+  const { here, states, components, screen, pages } = props;
+  // A design without screens has no states: what was looked at is its components' pages.
+  const looked = states === 0 && pages ? counted(pages, 'component') : counted(states, 'state');
   if (here.length === 0) {
-    if (props.pending) return `Checking ${screen?.title ?? counted(states, 'state')}`;
+    if (props.pending) return `Checking ${screen?.title ?? looked}`;
     const unread = props.unread?.(screen);
     if (unread !== undefined) return unread;
   }
   const found = here.length === 0 ? 'No problems' : counted(here.length, 'problem');
   if (screen !== undefined) return `${found} on ${screen.title}`;
   const besides = components ? ` and ${counted(components, 'component')}` : '';
-  return `${found} in ${counted(states, 'state')}${besides}`;
+  return `${found} in ${looked}${besides}`;
 }
 
 function Chips({ here, shown, onShow }: ListProps) {

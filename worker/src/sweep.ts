@@ -1,9 +1,9 @@
 /** Run missing Checks and Styles in use after comparisons finish. */
 import type { Channel } from '@beetle-design/contracts/render';
 import type { DesignResults } from '@beetle-design/contracts';
-import { ANSWER_MS, type Unit } from '../../web/renderer.js';
+import { ANSWER_MS, isBoard, type Unit } from '../../web/renderer.js';
 import { identify } from './inputs.js';
-import { run, measure, checkNames } from './analysis.js';
+import { run, measure, checkNames, withParts } from './analysis.js';
 import { version, drawPreview, reusePreview, type Target } from './preview.js';
 import { count, timed, checkWidth } from './meter.js';
 import type { Session } from './surface.js';
@@ -55,7 +55,8 @@ async function nextBatch(sessions: Session[], group: Group, pending: Job[], offs
   const answers = await Promise.allSettled(
     pending.slice(offset, offset + width).map(({ at, colourOnly }, index) => {
       const lane = sessions[index]!;
-      return lane.exclusive(() => measure(lane, at, colourOnly, true));
+      // Only a screen's drawing is a side of a comparison.
+      return lane.exclusive(() => measure(lane, at, colourOnly, !isBoard(at.screen.id)));
     }),
   );
   sessions[0]!.signal.throwIfAborted();
@@ -131,9 +132,12 @@ export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise
   const session = await open();
   const sessions = [session, await open('secondary')];
   for (const screen of design.screens) count('states', screen.states.length);
-  for (const screen of design.screens)
+  // The screens, then the components drawn from their samples, each on its own page.
+  const parts = await session.exclusive(() => withParts(session, design));
+  const checked = [design, parts].flatMap((of) => of.screens.map((screen) => ({ design: of, screen })));
+  for (const { design: of, screen } of checked)
     for (const profile of screen.profiles) {
-      const group = { design, screen, profile, serial: false };
+      const group = { design: of, screen, profile, serial: false };
       const stamp = await session.exclusive(() => identify(session, group, profile));
       let jobs: Job[] = [];
       for (const next of checks(session, group, stamp)) {

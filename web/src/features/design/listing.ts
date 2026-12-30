@@ -30,6 +30,8 @@ import { copiesIn } from './componentCopies.js';
 import { readComponents } from './componentRead.js';
 import { componentIndex } from './componentUses.js';
 import { findingsOf } from './findings.js';
+import { boardComponent, withBoards } from './boards.js';
+import { boardsOf } from './sampleBoards.js';
 import type { Design, ScreenDef } from './model.js';
 import { addUp, drawingsOf, type ReadingOf } from './stylesInUse/adding.js';
 import { styleProblems } from './stylesInUse/problems.js';
@@ -62,8 +64,10 @@ const loadedFrom = (design: Design, combos: Combination[], kept: Kept) =>
 /** Every name under which something the list is made of may be kept. */
 export function keptNames(design: Design): string[] {
   const jobs = everyJob(design);
+  const parts = withBoards(design, boardsOf(design));
   return [
     ...new Set([
+      ...everyJob(parts).map((job) => checkName(parts, job)),
       ...combinationsOf(design).map((combo) => loadName(design, combo)),
       ...jobs.map((job) => checkName(design, job)),
       ...jobs.filter((job) => readsStyles(design, job)).map((job) => styleName(design, job)),
@@ -89,6 +93,25 @@ function answersOf(design: Design, kept: Kept) {
 }
 
 type Answers = ReturnType<typeof answersOf>;
+
+/** What was found on the components' own pages, and the components with a page not yet checked. */
+function pagesOf(design: Design, kept: Kept) {
+  const parts = withBoards(design, boardsOf(design));
+  const jobs = everyJob(parts);
+  const results = new Map(
+    jobs.flatMap((job) => {
+      const found = kept.get(checkName(parts, job));
+      return found ? [[job.key, found.result as CheckResult] as const] : [];
+    }),
+  );
+  const plan = { jobs, results, findings: findingsOf(jobs, results) };
+  const open = jobs.filter((job) => !results.has(job.key)).map((job) => boardComponent(job.screen.id));
+  return {
+    problems: checkProblems(parts, plan, { combos: [], results: new Map() }),
+    pages: parts.screens.length,
+    unchecked: [...new Set(open)],
+  };
+}
 
 /** The states, and their screens, of which something was never found. */
 function uncheckedOf(design: Design, { all, coverage, plan }: Answers, readingOf: ReadingOf) {
@@ -178,14 +201,22 @@ function entryOf(design: Design, problem: Entry): ChecksList['problems'][number]
   };
 }
 
+/** The words of the page's own heading (checks/ProblemList.tsx). */
+function summaryOf(problems: number, { states, components, pages }: Record<'states' | 'components' | 'pages', number>) {
+  const found = problems ? counted(problems, 'problem') : 'No problems';
+  const looked = states === 0 && pages ? counted(pages, 'component') : counted(states, 'state');
+  return `${found} in ${looked}${components ? ` and ${counted(components, 'component')}` : ''}`;
+}
+
 export function listChecks(design: Design, kept: Kept, { ways, sorting }: Said): ChecksList {
   const answers = answersOf(design, kept);
   const { coverage, plan } = answers;
   const readingOf: ReadingOf = (job) => kept.get(styleName(design, job))?.result as ReturnType<ReadingOf> | undefined;
   const rows = rowsOf(design, (screen) => breakResult(design, screen, kept), sorting);
+  const parts = pagesOf(design, kept);
   const listed: Listed = {
     ways: wayProblems(design, ways),
-    checks: checkProblems(design, plan, coverage),
+    checks: [...checkProblems(design, plan, coverage), ...parts.problems],
     breaks: breakProblems(design, rows),
     components: componentsOf(design),
     styles: stylesOf(design, plan, coverage, readingOf),
@@ -199,9 +230,11 @@ export function listChecks(design: Design, kept: Kept, { ways, sorting }: Said):
     dropped: Math.max(0, problems.length - MOST),
     states,
     components,
-    // The words of the page's own heading.
-    summary: `${problems.length ? counted(problems.length, 'problem') : 'No problems'} in ${counted(states, 'state')}${components ? ` and ${counted(components, 'component')}` : ''}`,
-    unchecked: uncheckedOf(design, answers, readingOf),
+    summary: summaryOf(problems.length, { states, components, pages: parts.pages }),
+    unchecked: {
+      ...uncheckedOf(design, answers, readingOf),
+      ...(parts.unchecked.length > 0 && { components: parts.unchecked }),
+    },
     untried,
   };
 }

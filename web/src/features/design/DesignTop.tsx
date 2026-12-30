@@ -17,7 +17,7 @@ import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
 import { AgainstPick } from './AgainstPick.js';
-import { titleOf } from './model.js';
+import { screenUnder, titleOf } from './model.js';
 import { keyOf, VIEWS, type View } from './views.js';
 import { carried, checksPath, designPath, screenPath, useQueryChange } from './view.js';
 import { inAddress, versionLabel, type NamedVersion, type Version } from './versions.js';
@@ -25,8 +25,8 @@ import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, checks: checksPath };
 
-const entryOf = (design: Workspace['design']) =>
-  design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
+/** The screen Review opens on; none before the design is read, and in one without screens. */
+const entryOf = (design: Workspace['design']) => (design ? screenUnder(design).id : undefined);
 
 /** Opens a view, keeping the version, skin, viewport and profile; Review on the entry screen. */
 function useGo(workspace: Workspace, screen: string | undefined, state: string | undefined) {
@@ -35,8 +35,7 @@ function useGo(workspace: Workspace, screen: string | undefined, state: string |
   const { project, design } = workspace;
   return (view: View) => {
     if (view !== 'review') return void navigate(PATHS[view](project) + carried(params));
-    const entry = screen ?? entryOf(design);
-    const to = entry ? screenPath(project, entry) : designPath(project);
+    const to = screenPath(project, screen ?? entryOf(design));
     void navigate(to + carried(params, state === undefined ? {} : { state }));
   };
 }
@@ -60,11 +59,9 @@ function useCompare(workspace: Workspace, screen: string | undefined) {
   const navigate = useNavigate();
   const { project, design, answer } = workspace;
   return (version: Version, against: Version) => {
-    const to = screen ?? entryOf(design);
-    if (!to) return;
     const over = { component: params.get('component') ?? undefined, style: params.get('style') ?? undefined };
     const next = { ...over, version: inAddress(answer, version), against: against.id };
-    void navigate(screenPath(project, to) + carried(params, next));
+    void navigate(screenPath(project, screen ?? entryOf(design)) + carried(params, next));
   };
 }
 

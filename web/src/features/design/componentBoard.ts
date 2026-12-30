@@ -217,6 +217,8 @@ export interface Layout {
   /** The page's pixels to one that is seen, where Fit draws it below 1:1: names keep their size at
       Fit. A zoom does not change it, so the drawings keep their rows and places. */
   room: number;
+  /** Without the names under the kinds: the checks read the component alone. */
+  bare?: boolean;
   /** What each heading of a sheet says after the name. */
   notes?: string[] | undefined;
 }
@@ -232,8 +234,8 @@ const type = (size: number, line: number, room: number) =>
   `white-space:nowrap`;
 
 /** A kind's cell: the drawing, and its name under it where there is more than one. */
-function cell(staged: Boarded, k: number, { widest, room }: Layout): string {
-  const label = labelOf(staged, k);
+function cell(staged: Boarded, k: number, { widest, room, bare }: Layout): string {
+  const label = bare ? '' : labelOf(staged, k);
   // A sheet's cell holds what its component would put over the page (frame/shown.ts).
   const alone = staged.sheet === undefined;
   const [mark, holds] = alone ? ['', ''] : [' data-bd-cell', 'contain:layout;'];

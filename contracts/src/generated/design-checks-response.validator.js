@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designChecksResponse = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-checks-response.schema.json","title":"DesignChecksResponse","description":"What Checks lists for a version, the worst first, from the version's files and the results already kept: nothing is drawn for this answer. Where unchecked.states is over 0 the list is incomplete.","type":"object","additionalProperties":false,"required":["version","summary","states","components","problems","dropped","unchecked","untried"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"summary":{"type":"string","maxLength":200,"description":"The page's heading, such as 4 problems in 5 states."},"states":{"type":"integer","minimum":0,"description":"States the version has."},"components":{"type":"integer","minimum":0,"description":"Components nothing uses."},"problems":{"type":"array","maxItems":5000,"items":{"type":"object","additionalProperties":false,"required":["severity","kind","title","where","places"],"properties":{"severity":{"enum":["broken","error","warning"]},"kind":{"type":"string","maxLength":40,"description":"What found it, such as Accessibility or Break UI."},"title":{"type":"string","maxLength":1000},"where":{"type":"string","maxLength":1000,"description":"Its screen, states and places, in the page's words."},"places":{"type":"integer","minimum":0,"description":"Places the page offers to look at it in."},"screen":{"type":"string","maxLength":40,"description":"Left out for what is on no screen."},"address":{"type":"object","description":"An element by file and id, or a file and line.","additionalProperties":false,"required":["file"],"properties":{"file":{"type":"string","maxLength":200},"id":{"type":"string","maxLength":300},"line":{"type":"integer","minimum":1}}}}}},"dropped":{"type":"integer","minimum":0,"description":"Problems beyond the 5000 listed."},"unchecked":{"type":"object","additionalProperties":false,"required":["states","screens"],"description":"States, and their screens, with no kept result yet. Opening Checks in a browser finishes them.","properties":{"states":{"type":"integer","minimum":0},"screens":{"type":"array","maxItems":500,"items":{"type":"string","maxLength":40}}}},"untried":{"type":"array","maxItems":500,"description":"Screens with content Break UI could try and has not; its findings on them are not known.","items":{"type":"string","maxLength":40}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-checks-response.schema.json","title":"DesignChecksResponse","description":"What Checks lists for a version, the worst first, from the version's files and the results already kept: nothing is drawn for this answer. Where unchecked.states is over 0 the list is incomplete.","type":"object","additionalProperties":false,"required":["version","summary","states","components","problems","dropped","unchecked","untried"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"summary":{"type":"string","maxLength":200,"description":"The page's heading, such as 4 problems in 5 states."},"states":{"type":"integer","minimum":0,"description":"States the version has."},"components":{"type":"integer","minimum":0,"description":"Components nothing uses."},"problems":{"type":"array","maxItems":5000,"items":{"type":"object","additionalProperties":false,"required":["severity","kind","title","where","places"],"properties":{"severity":{"enum":["broken","error","warning"]},"kind":{"type":"string","maxLength":40,"description":"What found it, such as Accessibility or Break UI."},"title":{"type":"string","maxLength":1000},"where":{"type":"string","maxLength":1000,"description":"Its screen, states and places, in the page's words."},"places":{"type":"integer","minimum":0,"description":"Places the page offers to look at it in."},"screen":{"type":"string","maxLength":40,"description":"Left out for what is on no screen."},"address":{"type":"object","description":"An element by file and id, or a file and line.","additionalProperties":false,"required":["file"],"properties":{"file":{"type":"string","maxLength":200},"id":{"type":"string","maxLength":300},"line":{"type":"integer","minimum":1}}}}}},"dropped":{"type":"integer","minimum":0,"description":"Problems beyond the 5000 listed."},"unchecked":{"type":"object","additionalProperties":false,"required":["states","screens"],"description":"States, and their screens, with no kept result yet. Opening Checks in a browser finishes them.","properties":{"states":{"type":"integer","minimum":0},"screens":{"type":"array","maxItems":500,"items":{"type":"string","maxLength":40}},"components":{"type":"array","maxItems":2000,"items":{"type":"string","maxLength":40},"description":"Components with a sample whose own page is not checked yet."}}},"untried":{"type":"array","maxItems":500,"description":"Screens with content Break UI could try and has not; its findings on them are not known.","items":{"type":"string","maxLength":40}}}};
 const pattern4 = new RegExp("^[0-9a-f]{32}$", "u");
 const func1 = __ucs2length;
 
@@ -612,7 +612,7 @@ vErrors.push(err49);
 errors++;
 }
 for(const key3 in data17){
-if(!((key3 === "states") || (key3 === "screens"))){
+if(!(((key3 === "states") || (key3 === "screens")) || (key3 === "components"))){
 const err50 = {instancePath:instancePath+"/unchecked",schemaPath:"#/properties/unchecked/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err50];
@@ -699,9 +699,11 @@ vErrors.push(err56);
 errors++;
 }
 }
-}
-else {
-const err57 = {instancePath:instancePath+"/unchecked",schemaPath:"#/properties/unchecked/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data17.components !== undefined){
+let data21 = data17.components;
+if(Array.isArray(data21)){
+if(data21.length > 2000){
+const err57 = {instancePath:instancePath+"/unchecked/components",schemaPath:"#/properties/unchecked/properties/components/maxItems",keyword:"maxItems",params:{limit: 2000},message:"must NOT have more than 2000 items"};
 if(vErrors === null){
 vErrors = [err57];
 }
@@ -710,12 +712,12 @@ vErrors.push(err57);
 }
 errors++;
 }
-}
-if(data.untried !== undefined){
-let data21 = data.untried;
-if(Array.isArray(data21)){
-if(data21.length > 500){
-const err58 = {instancePath:instancePath+"/untried",schemaPath:"#/properties/untried/maxItems",keyword:"maxItems",params:{limit: 500},message:"must NOT have more than 500 items"};
+const len2 = data21.length;
+for(let i2=0; i2<len2; i2++){
+let data22 = data21[i2];
+if(typeof data22 === "string"){
+if(func1(data22) > 40){
+const err58 = {instancePath:instancePath+"/unchecked/components/" + i2,schemaPath:"#/properties/unchecked/properties/components/items/maxLength",keyword:"maxLength",params:{limit: 40},message:"must NOT have more than 40 characters"};
 if(vErrors === null){
 vErrors = [err58];
 }
@@ -724,12 +726,9 @@ vErrors.push(err58);
 }
 errors++;
 }
-const len2 = data21.length;
-for(let i2=0; i2<len2; i2++){
-let data22 = data21[i2];
-if(typeof data22 === "string"){
-if(func1(data22) > 40){
-const err59 = {instancePath:instancePath+"/untried/" + i2,schemaPath:"#/properties/untried/items/maxLength",keyword:"maxLength",params:{limit: 40},message:"must NOT have more than 40 characters"};
+}
+else {
+const err59 = {instancePath:instancePath+"/unchecked/components/" + i2,schemaPath:"#/properties/unchecked/properties/components/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err59];
 }
@@ -739,8 +738,9 @@ vErrors.push(err59);
 errors++;
 }
 }
+}
 else {
-const err60 = {instancePath:instancePath+"/untried/" + i2,schemaPath:"#/properties/untried/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err60 = {instancePath:instancePath+"/unchecked/components",schemaPath:"#/properties/unchecked/properties/components/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err60];
 }
@@ -752,7 +752,7 @@ errors++;
 }
 }
 else {
-const err61 = {instancePath:instancePath+"/untried",schemaPath:"#/properties/untried/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err61 = {instancePath:instancePath+"/unchecked",schemaPath:"#/properties/unchecked/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err61];
 }
@@ -762,14 +762,65 @@ vErrors.push(err61);
 errors++;
 }
 }
-}
-else {
-const err62 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.untried !== undefined){
+let data23 = data.untried;
+if(Array.isArray(data23)){
+if(data23.length > 500){
+const err62 = {instancePath:instancePath+"/untried",schemaPath:"#/properties/untried/maxItems",keyword:"maxItems",params:{limit: 500},message:"must NOT have more than 500 items"};
 if(vErrors === null){
 vErrors = [err62];
 }
 else {
 vErrors.push(err62);
+}
+errors++;
+}
+const len3 = data23.length;
+for(let i3=0; i3<len3; i3++){
+let data24 = data23[i3];
+if(typeof data24 === "string"){
+if(func1(data24) > 40){
+const err63 = {instancePath:instancePath+"/untried/" + i3,schemaPath:"#/properties/untried/items/maxLength",keyword:"maxLength",params:{limit: 40},message:"must NOT have more than 40 characters"};
+if(vErrors === null){
+vErrors = [err63];
+}
+else {
+vErrors.push(err63);
+}
+errors++;
+}
+}
+else {
+const err64 = {instancePath:instancePath+"/untried/" + i3,schemaPath:"#/properties/untried/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err64];
+}
+else {
+vErrors.push(err64);
+}
+errors++;
+}
+}
+}
+else {
+const err65 = {instancePath:instancePath+"/untried",schemaPath:"#/properties/untried/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err65];
+}
+else {
+vErrors.push(err65);
+}
+errors++;
+}
+}
+}
+else {
+const err66 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err66];
+}
+else {
+vErrors.push(err66);
 }
 errors++;
 }

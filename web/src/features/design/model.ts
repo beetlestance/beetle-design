@@ -60,6 +60,8 @@ export interface Design {
   motion: string;
   schema: Record<string, unknown>;
   components: Record<string, string>;
+  /** Of the components' pages as the checks have them (boards.ts): each page's content. */
+  boards?: Record<string, { component: string; fixture: Record<string, unknown>; kinds: string[] }>;
   /** By component, what only its own page draws it from. */
   samples: Record<string, Sample>;
   html: Record<string, string>;

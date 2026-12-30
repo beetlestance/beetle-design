@@ -175,7 +175,7 @@ function operations(call: ReturnType<typeof driverCall>) {
     return result as Awaited<ReturnType<(typeof Driver)[K]>>;
   }
 
-  async function read<K extends 'stamp' | 'coverage' | 'content'>(
+  async function read<K extends 'stamp' | 'coverage' | 'content' | 'boards'>(
     data: Parameters<typeof Driver.select>[0],
     method: K,
     ...args: Parameters<(typeof Driver)[K]>

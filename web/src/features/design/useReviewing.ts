@@ -244,8 +244,8 @@ function requestOf(
   text: string,
 ) {
   return {
-    screen: at.screen.id,
-    state: at.state.id,
+    // Nothing is under a part where the design has no screen.
+    ...(at.screen.id !== '' && { screen: at.screen.id, state: at.state.id }),
     version: design.versionId,
     ...(at.page?.said(hit) ?? {
       ...onComponentSaid(at, hit.file),
@@ -261,12 +261,13 @@ const ON_SCREEN: readonly Panel[] = ['comments', 'checks', 'gone', 'none'];
 const ON_COMPONENT: readonly Panel[] = ['uses', 'comments', 'gone', 'none'];
 const ON_PAGE: readonly Panel[] = ['comments', 'gone', 'none'];
 
-/** What is on the stage, which says which panels there are. */
-type On = 'screen' | 'component' | 'page';
+/** What is on the stage, which says which panels there are. A component of a design without screens
+    is `unused`: nothing can use it, so it has no uses. */
+type On = 'screen' | 'component' | 'unused' | 'page';
 
 function panelsOn(on: On, comparing: boolean): readonly Panel[] {
   if (on === 'page') return ON_PAGE;
-  const panels = on === 'component' ? ON_COMPONENT : ON_SCREEN;
+  const panels = { screen: ON_SCREEN, component: ON_COMPONENT, unused: ON_PAGE }[on];
   return comparing ? [...panels, 'changes'] : panels;
 }
 
@@ -320,7 +321,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const bare = (at.run && !composing) || at.inspect === true;
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
-  const own = usePanel(on);
+  const own = usePanel(on === 'component' && design.screens.length === 0 ? 'unused' : on);
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
 
   const close = () => {

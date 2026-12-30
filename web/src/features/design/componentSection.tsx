@@ -132,7 +132,7 @@ export function useComponentRows({ design, project }: ReadyWorkspace) {
     const states = statesUnder(review, partsOfPage(page));
     const row = componentRow(page, {
       // Said only of a component alone.
-      screens: index?.get(page.names[0] ?? '')?.screens.length,
+      screens: design.screens.length > 0 ? index?.get(page.names[0] ?? '')?.screens.length : undefined,
       waiting: page.names.map((name) => waiting.get(name)),
       changed: states > 0 || page.names.some((name) => since?.components?.has(name) === true),
       stand: standTogether(standsOf(review, partsOfPage(page))),

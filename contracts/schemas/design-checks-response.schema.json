@@ -59,7 +59,13 @@
       "description": "States, and their screens, with no kept result yet. Opening Checks in a browser finishes them.",
       "properties": {
         "states": { "type": "integer", "minimum": 0 },
-        "screens": { "type": "array", "maxItems": 500, "items": { "type": "string", "maxLength": 40 } }
+        "screens": { "type": "array", "maxItems": 500, "items": { "type": "string", "maxLength": 40 } },
+        "components": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": { "type": "string", "maxLength": 40 },
+          "description": "Components with a sample whose own page is not checked yet."
+        }
       }
     },
     "untried": {
