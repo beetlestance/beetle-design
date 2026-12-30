@@ -13,6 +13,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A font stack that starts with a dash, such as `-apple-system`, is the token's in Checks and Styles in use, no longer
   "not one of the fonts". Every state is checked anew.
 - A Stylesheet page draws in a design that has no `fixtures/<profile>.json`, in place of "This state does not load".
+- The `create_design` tool says how the files are laid out today.
 
 ## 0.103.0
 
