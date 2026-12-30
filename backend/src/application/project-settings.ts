@@ -1,7 +1,7 @@
 /* A project's settings: its name and the largest text its screens are tried with. Reading takes a
    role on the project, changing them its Admin; each change and its audit row are one transaction.
    Right to left is the design's own and is only read. */
-import { roleOn } from '../domain/access.js';
+import { allows, roleOn } from '../domain/access.js';
 import { DEFAULT_LARGEST_TEXT, isOwnProjectId, visibleName, type LargestText } from '../domain/project.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { ProjectStore } from '../ports/project-store.js';
@@ -78,7 +78,7 @@ export function changeSettings(deps: AccessDeps, asked: Editor, id: string, chan
     const editor = editorNow(state, asked);
     const project = state.projects.find((p) => p.id === id);
     if (!project) return refused(noProject());
-    if (roleOn(editor.standing, id) !== 'admin') return refused(forbidden());
+    if (!allows(roleOn(editor.standing, id), 'manage')) return refused(forbidden());
     if (isOwnProjectId(id))
       return refused(fail(409, 'example_project', 'The settings of an example cannot be changed.'));
     const name = change.name === undefined ? project.name : visibleName(change.name, nameLimit);
