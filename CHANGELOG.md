@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.100.0
+
+- What loads while Home is still sliding to a project now moves in with the view and fades in, instead of
+  appearing in place.
+- On both Matrices, the cells now glide to their new size and place for −, +, Fit and their keys; a pinch still
+  follows the fingers, and nothing moves with reduced motion.
+
 ## 0.99.2
 
 - A board smaller than its stage stays in the middle while it is pinched. Since 0.99.0 it followed the pointer and

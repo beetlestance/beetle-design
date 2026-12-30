@@ -1,6 +1,7 @@
 /* Matrix, the design's entry: a section per screen with its state rows, skins × viewports across,
    for one content profile. Sizes, zoom and surround stand in the toolbar above the grid. */
 import { WindowRows } from '../../components/WindowRows.js';
+import { movingCells } from '../../components/boardMoves.js';
 import { useSides } from '../sides/context.js';
 import { linesOf, type Line } from './matrixLines.js';
 import { memo, useCallback, useMemo, useState, useLayoutEffect, type RefObject } from 'react';
@@ -62,7 +63,6 @@ interface RowSaid extends Stood {
 
 /** What is said of each state, by `screen/state`. */
 type Said = ReadonlyMap<string, RowSaid>;
-
 const saidOf = (said: Said, screen: ScreenDef, state: StateDef) => said.get(`${screen.id}/${state.id}`) as RowSaid;
 
 /** Under a state's name: what was found, where it stands, its open comments, and whether it loads. */
@@ -306,7 +306,7 @@ const MATRIX_BOARDS = { stage: '.dz-mx', boxes: '.dz-cell[data-w]', middle: fals
 /** A zoom is a share of the tallest viewport's own pixels. */
 function useMatrixZoom(design: Design) {
   const zoom = useBoardZoom('matrix', MATRIX_BOARDS);
-  useReviewKeys(zoom.keys);
+  useReviewKeys(Object.fromEntries(Object.entries(zoom.keys).map(([key, act]) => [key, act && movingCells(act)])));
   const reference = Math.max(...design.file.viewports.map((v) => v.height));
   const fit = CELL_HEIGHT / reference;
   const height = zoom.scaleOf({ scale: fit, wide: fit }) * reference;
@@ -318,9 +318,9 @@ function useMatrixZoom(design: Design) {
 
 const scaleOf = (zoom: BoardZoom): Scale => ({
   fitted: zoom.free === undefined && zoom.size === 'fit',
-  onFit: () => zoom.choose('fit'),
-  onSmaller: () => zoom.step(-1),
-  onLarger: () => zoom.step(1),
+  onFit: movingCells(() => zoom.choose('fit')),
+  onSmaller: movingCells(() => zoom.step(-1)),
+  onLarger: movingCells(() => zoom.step(1)),
 });
 
 interface MatrixProps {
