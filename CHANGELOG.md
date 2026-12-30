@@ -3,6 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.101.3
+
+- The version menu closes at once when a version is chosen. It could vanish, show again and vanish.
+
 ## 0.101.2
 
 - A version chosen in the version menu is selected at once, with the bar that says the design is opening. The
