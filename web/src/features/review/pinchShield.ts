@@ -51,5 +51,11 @@ export function pinchShield(root: HTMLElement) {
     frame.contentWindow?.postMessage({ bd: 1, type: 'tapped', x, y } satisfies PinchToFrame, '*');
   };
 
-  return { on, off, moved, clicked };
+  /** A plain scroll the shield took: it is no pinch, so the frame has the pointer again. */
+  const scrolled = (event: WheelEvent) => {
+    const frame = under(event);
+    if (frame instanceof HTMLIFrameElement) frame.removeAttribute('data-settling');
+  };
+
+  return { on, off, moved, clicked, scrolled };
 }

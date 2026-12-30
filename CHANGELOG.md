@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A screen taller than its window scrolls without stopping: a scroll no longer counts as the page drawn anew, which took
+  the pointer from it for a moment each time.
+
 ## 0.103.0
 
 Project settings and removing a person. **Database migration to schema 26 (PostgreSQL 17): back up first.**

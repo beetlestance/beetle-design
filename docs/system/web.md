@@ -971,7 +971,9 @@ After a pinch over a live page, the viewer keeps the pointer from its frame unti
 (`features/design/useSettling.ts`). The browser goes by a pinch's first event to decide whether the
 pinch is the page's, and a pinch over a frame new or just drawn at another size was seen to go to the
 browser, though the frame cancels every one: the whole window was magnified. The viewer's own page keeps
-such a pinch. A click made meanwhile is passed on to the frame (`tapped`). Keeping the page from
+such a pinch. A click made meanwhile is passed on to the frame (`tapped`), and a plain scroll gives the
+frame the pointer again at once, so a page taller than its window scrolls. A page counts as drawn anew only
+when what it draws differs: what it is sent is made again with every render. Keeping the page from
 zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
 every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
 message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere
