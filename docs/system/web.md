@@ -599,6 +599,11 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
 
 A version's files are kept by its id and never asked for again while something shows or compares
 them. Design files expire after 45 seconds of inactivity and partial previews after 15 seconds.
+The text of the last six versions read is kept longer (`design/missingFiles.ts`, 16 million characters at
+most, a file they share counted once): one of them opens without a request, and another version is asked for by
+what it does not share with the last. With nothing kept, a version read in the background waits for the one
+being opened, so that the two do not share a slow line. A page opened anew starts from the version the
+browser has whole in its cache; its id is kept as `beetle-design.whole-version.<project>`.
 The app keeps at most two idle, previously observed heavy queries across design versions,
 directions, previews and screenshot revisions. Coverage answers belong to their parsed design.
 The browser retains result indexes for three inactive projects and protects pending reads and writes.

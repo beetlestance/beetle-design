@@ -2,12 +2,14 @@
    caller registers these inside the browser scope); Viewers read too. */
 import { checkDesignPreviewRequest, type DesignPreviewRequest } from '@beetle-design/contracts';
 import { renderPreview } from '../../application/render-preview.js';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { missingFiles } from '../../application/missing-files.js';
 import { readDesign } from '../../application/design.js';
-import { readFiles, type WorkspaceDeps } from '../../application/direction-files.js';
+import { readFiles, readManifest, type WorkspaceDeps } from '../../application/direction-files.js';
 import { peopleOf, type Directory } from '../../domain/people.js';
 import { directionRefusal, placeOf } from './design-http.js';
+import { holds } from './holds.js';
 import { projectPathPattern } from './params.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -20,6 +22,14 @@ const authors = (versions: readonly { by: string }[]) =>
     .filter((by) => /^(user:[0-9a-f]{16}|token:[a-z0-9-]{1,40}|service:[a-z0-9-]{1,40})$/.test(by));
 
 const versionId = /^[0-9a-f]{32}$/;
+
+/** What an answer of a version's files is made of: the version, whose name can change, and the one
+    whose files are left out. */
+const filesTag = (version: object, since: unknown) =>
+  `"${createHash('sha256')
+    .update(JSON.stringify([version, since ?? null]))
+    .digest('hex')
+    .slice(0, 32)}"`;
 
 export function designRoutes(
   app: FastifyInstance,
@@ -69,15 +79,24 @@ export function designRoutes(
       const refused = directionRefusal(request);
       if (refused) return reply.code(400).send(refused);
       const place = placeOf(request);
-      const { since, markup } = request.query as { since?: unknown; markup?: unknown };
+      const { since } = request.query as { since?: unknown };
+      const manifest = await readManifest(deps, place, request.params.version);
+      if (!manifest.ok)
+        return reply.code(manifest.failure.status).send(error(manifest.failure.error, manifest.failure.message));
+      // A browser keeps the files and asks each time whether it still may read them, which a 304 says.
+      const tag = filesTag(manifest.value.version, since);
+      const kept = () => reply.header('Cache-Control', 'private, no-cache').header('ETag', tag);
+      if (holds(request.headers['if-none-match'], tag)) return kept().code(304).send();
       if (since !== undefined && place.direction === undefined) {
-        const result = await missingFiles(deps, place.project, request.params.version, since, markup === '1');
+        const result = await missingFiles(deps, place.project, request.params.version, since);
         if (!result.ok)
           return reply.code(result.failure.status).send(error(result.failure.error, result.failure.message));
+        kept();
         return result.value;
       }
       const read = await readFiles(deps, place, request.params.version);
       if (!read.ok) return reply.code(read.failure.status).send(error(read.failure.error, read.failure.message));
+      kept();
       return read.value;
     },
   );

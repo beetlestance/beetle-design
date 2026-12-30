@@ -150,9 +150,11 @@ function written({ model }: Read): Written[] {
   return out;
 }
 
-/** The states a rule is the one that holds in. */
-const holdsIn = (read: Read, { press, rule }: Written) =>
-  spotsOf(read).filter((spot) => rulesIn(read.model, spot).get(press) === rule);
+/** The states a rule is the one that holds in. Each state's rules are put together once, for all. */
+function holding(read: Read) {
+  const held = spotsOf(read).map((spot) => ({ spot, rules: rulesIn(read.model, spot) }));
+  return ({ press, rule }: Written) => held.flatMap(({ spot, rules }) => (rules.get(press) === rule ? [spot] : []));
+}
 
 /** The places a rule takes from a state, other than that state. */
 const leadsTo = (read: Read, rule: Rule, spot: Spot): string[] =>
@@ -175,9 +177,10 @@ function rulesFound(read: Read) {
   const unused: WayFinding[] = [];
   const led = new Set<string>();
   const lines = new Map<string, ReturnType<typeof jsonLines>>();
+  const holdsIn = holding(read);
   for (const one of written(read)) {
     const { press, rule, path } = one;
-    const from = holdsIn(read, one).filter((spot) => rule.by || draws(read, spot, press));
+    const from = holdsIn(one).filter((spot) => rule.by || draws(read, spot, press));
     for (const spot of from) for (const place of leadsTo(read, rule, spot)) led.add(place);
     if (from.length > 0 || rule.by) continue;
     const line = lines.get(path) ?? jsonLines(read.files.get(path) ?? '');

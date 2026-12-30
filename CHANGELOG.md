@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.101.1
+
+- Changing the version of a design is quick on a slow connection. The page asks only for the files that differ
+  from a version it has read; for a design kept in folders it had been downloading all of them each time. The
+  version you choose is downloaded before the one it is compared with, one you were just on opens without a
+  download, and the browser keeps the files between visits.
+- The server no longer stops for about a second to work out a version's interactions the first time it is opened.
+
 ## 0.101.0
 
 - Play: **Approve flow** approves every interaction and state of the running flow that still waits, after one
