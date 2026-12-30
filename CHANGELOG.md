@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.105.0
+
+A design starts with its foundation: tokens and components, screens later. No database change.
+
+- A design may have no screens, and `entry` in `design.json` is optional. Review, Matrix, Checks, comparison,
+  approvals, comments, the Home card and the handoff work without one.
+- A component or pattern may hold a sample beside its template and style (`<template data-sample>`,
+  `<script type="application/json" data-sample>`). Its page shows the plain use and each option once, and Checks reads
+  that page. It is on no screen, and a change to it ends no approval.
+- A component's page shows up to 200 kinds, so an icon set shows its icons; it showed 12.
+- `design checks` also lists what is on the sampled components' pages, and says which are not checked. `read_outline`
+  lists under `unsampled` the components without a sample.
+- Comments on a component or the Stylesheet may name no screen and state.
+
 ## 0.104.0
 
 What Checks finds, from the command line. No database change.

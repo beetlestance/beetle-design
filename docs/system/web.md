@@ -609,7 +609,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
 ## Designs (`features/design`)
 
 A design project's card on [Home](#home-featureshome) requests a scaled PNG of the first
-screen when visible. The worker selects the desktop viewport and the app's theme when available.
+screen when visible (of the first sampled component's page where there is
+[no screen](designs.md#a-design-without-screens)). The worker selects the desktop viewport and the app's theme when available.
 Home needs no design files for the picture. Home, Matrix and Checks request private
 images through the same [preview service](services.md). Cached previews can arrive
 while another image is being drawn. A finding that needs a different scroll position
@@ -1203,6 +1204,13 @@ stepping between states. Checks groups outstanding requests by viewport.
 
 ### Checks
 
+Besides the screens' states, each component with a sample is checked on its own page, in every theme, viewport of the
+design and content, as a screen of one state that only the checks see (`boards.ts`, `sampleBoards.ts`). A finding there
+is said once for a component and option ("Button · Outline"), in Checks and in `design checks`. Text, contrast,
+accessibility and token findings apply; the structure, sideways scrolling, cut off and overlap findings and the rules
+about an element's required parent (`aria-required-parent`, `listitem`, `dlitem`) do not, as the page is not a screen's
+layout.
+
 For comparisons and Checks the worker binds the whole inert template, then reduces inactive
 `data-when` branches before inserting them in the live document (`frame/state-page.ts`).
 It compiles dependencies from all themes and media rules for the version. A branch keeps
@@ -1611,6 +1619,16 @@ again** and **Not decided** are as for states. The panel's
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
+Without screens the Screens section says 0 and "No screens yet", there is no Flows section, rows say nothing of use
+and a component has no Uses tab. `/design/screens`, with no screen id, is Review's address then; the component or
+Stylesheet page shown is in the query as ever, so reload, back, copied links and the version menu work, and either kind
+of version can be switched to from the other.
+
+A component with a [sample](designs.md#samples) is drawn from it, on its own page and on a sheet: the plain use, then
+each option once, its name under it (`componentSample.ts`). One without is drawn from its uses on the screens, else
+bare. Its uses on screens stay listed in Uses. The page is live: hover, focus and press show as the browser gives them;
+in Comment a click also starts a comment there.
+
 A component marked [`data-piece`](designs.md#components) has no row, no place in the top bar's menu
 and no Checks warning (`listedComponents`), and Inspect passes it over for the component around it.
 A link to a comment on one still puts it on the stage.
@@ -1625,7 +1643,7 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   search also finds it by a component's name, and the row then goes to that component. Previous and
   next step over a sheet as one.
 - **Stage**: each component's name over a thin rule, its kinds beside each other under it, each
-  kind's name under its drawing (`boardOf`), at most 12 kinds of each. The components stand side by
+  kind's name under its drawing (`boardOf`), at most 200 kinds of each. The components stand side by
   side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
   sized against Fit's scale, so they take their room and read at their own size when Fit draws the
   sheet below 1:1; a component alone names its kinds the same way. A zoom scales the page as it
@@ -1657,7 +1675,7 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
-each kind the design's screens use, at most 12, and how many more; where there is more than one,
+each kind of its sample, else each the design's screens use, at most 200, and how many more; where there is more than one,
 each with its name under it. A kind is what a use's properties change of the look: those that the shared styles or
 the component's own select on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
