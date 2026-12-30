@@ -1,12 +1,21 @@
 /* The frame's part of a pinch (pinch-protocol.ts). */
-import { browsersGesture, browsersWheel, movedOn, type Pinched } from './pinch-protocol.js';
+import { browsersGesture, browsersWheel, movedOn, type Pinched, type PinchToFrame } from './pinch-protocol.js';
+import { pressAt } from './press-at.js';
 
 /** Safari's pinch: not in the DOM typings. */
 type GestureEvent = Event & Pick<MouseEvent, 'clientX' | 'clientY' | 'screenX' | 'screenY'> & { scale: number };
 
 /** The browser has magnified the viewer's page (pinch-protocol.ts). */
 let magnified = false;
-export const magnifies = (on: boolean) => void (magnified = on);
+
+/** What the viewer says of a pinch. A click it took is made here, with the release Inspect hears. */
+export function ofPinch(message: PinchToFrame) {
+  if (message.type === 'magnified') magnified = message.on;
+  else
+    pressAt(message.x, message.y, (under) =>
+      under.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 })),
+    );
+}
 
 /** A pinch over the page must not zoom the browser: it is cancelled here and told to the viewer,
     which zooms the board. A pinch out of a magnified page and a plain two-finger scroll are left

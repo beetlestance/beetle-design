@@ -854,12 +854,12 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   "Interactive" (on variants, after the variant's name), except on a place the flow being played leads to.
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
-- For a flow with [steps](designs.md#prototype), the step it is at, such as "2 of 3", and **Show me** (`n`); after
+- For a flow with [steps](designs.md#prototype), the step it is at, such as "2 of 3", and **Hint** (`n`); after
   the last a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
   after "Interactive". The count follows the last step reached, and a flow with a step nobody can make has none; its
   step says "no way there". Steps made say "tried" unless approved: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
-  count has moved). Show me is a switch: on, it stays on for the steps after, until it is switched off, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
+  count has moved). Hint is a switch: on, it stays on for the steps after, until it is switched off, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
   everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
@@ -919,10 +919,14 @@ is live. Sending it leaves Play.
 
 A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. While a pinch lasts, the
 point it began on stays under the pointer even where the stage cannot scroll that far, as when a board
-shrinks below the stage's size: the browser sends a trackpad's pinch to the page it began on, and once
-the pointer is no longer over that page nothing cancels the pinch, so the browser magnifies the whole
-window. The board slides back to its place once the pointer moves (`features/review/heldBoard.ts`; from
-a live page, the frame's `freed`). Keeping the page from
+shrinks below the stage's size. The board slides back to its place once the pointer moves
+(`features/review/heldBoard.ts`).
+
+After a pinch over a live page, the viewer keeps the pointer from its frame until it moves
+(`features/review/pinchShield.ts`). The browser goes by a pinch's first event to decide whether the
+pinch is the page's, and a second pinch over a frame just drawn at another size was seen to go to the
+browser, though the frame cancels every one: the whole window was magnified. The viewer's own page keeps
+such a pinch. A click made before the pointer moves is passed on to the frame (`tapped`). Keeping the page from
 zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
 every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
 message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere

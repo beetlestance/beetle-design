@@ -15,7 +15,7 @@ import {
 import { isStyleReading } from './styles-protocol.js';
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
 import { MOTION_ANSWERS, MOTION_COMMANDS, type MotionFromFrame, type MotionToFrame } from './motion-protocol.js';
-import type { PinchToFrame, Pinched } from './pinch-protocol.js';
+import { PINCH_COMMANDS, type PinchToFrame, type Pinched } from './pinch-protocol.js';
 import { ARRIVING, PLAY_ANSWERS, type Arriving, type PlayFromFrame } from './play-protocol.js';
 import * as shape from './shapes.js';
 import { TEXT_MAX, type Shape } from './shapes.js';
@@ -306,7 +306,7 @@ const PAGE: Shape = {
 const COMMANDS: Record<ToFrame['type'], Shape> = {
   ...PART_COMMANDS,
   ...MOTION_COMMANDS,
-  magnified: { on: (v) => typeof v === 'boolean' },
+  ...PINCH_COMMANDS,
   load: { payload: (v) => shape.isRecord(v) && shape.matches(v, PAGE), shared: isSharedRef },
   rects: { key: Number.isInteger, anchors: shape.isAnchors },
   elements: { key: Number.isInteger },
