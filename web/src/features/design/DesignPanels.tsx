@@ -12,13 +12,13 @@ import type { ReviewView } from './DesignReview.js';
 import type { BreakLook } from './breakUi/useBreakLook.js';
 import { GoneComments } from './GoneComments.js';
 import { InspectPanel } from './InspectPanel.js';
-import { screenSubject, shownId } from './inspectSubject.js';
+import { screenSubject } from './inspectSubject.js';
 import type { Inspecting } from './useInspect.js';
 import { movedFrom } from './movesInto.js';
 import { MotionPanel } from './MotionPanel.js';
 import { aheadSaid } from './moveAhead.js';
 import { inspectRows, type Named } from './motionRows.js';
-import { partName } from './partName.js';
+import { lineName } from './partName.js';
 import type { MotionHere } from './motionHere.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
@@ -141,8 +141,7 @@ export function DesignPanels(props: PanelsProps) {
   const { whole, approval } = scoped;
   // Inspect has the panel while it is on.
   const panel = panelOf(inspect.on, motion?.mode === 'play' && motion.tab, reviewing.panel);
-  const named = (part: Anchor) =>
-    partName(workspace.design, part, view.look.profile.id, screen.id) ?? `el:${shownId(part.id)}`;
+  const named = (part: Anchor) => lineName(workspace.design, part, view.look.profile.id, screen.id);
   return (
     <ApprovingContext.Provider value={footOf({ run: view.run, playing: props.playing }, scoped, workspace, reviewing)}>
       {panel === 'inspect' && <Inspected {...props} named={named} />}
