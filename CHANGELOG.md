@@ -3,6 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.99.1
+
+- Play: **Show me** is now called **Hint**.
+
 ## 0.99.0
 
 - Pinching over a board near its edge no longer zooms the whole window. The board used to shrink away from under the

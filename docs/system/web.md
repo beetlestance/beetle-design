@@ -854,12 +854,12 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   "Interactive" (on variants, after the variant's name), except on a place the flow being played leads to.
 - **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
   Back, Restart, the steps and Leave full screen. It is the app's own, not the browser's full screen.
-- For a flow with [steps](designs.md#prototype), the step it is at, such as "2 of 3", and **Show me** (`n`); after
+- For a flow with [steps](designs.md#prototype), the step it is at, such as "2 of 3", and **Hint** (`n`); after
   the last a tick and **Done** (`features/design/{usePlayGuide,steps,PlayRings}.ts*`). The caption adds "Goal: <goal>"
   after "Interactive". The count follows the last step reached, and a flow with a step nobody can make has none; its
   step says "no way there". Steps made say "tried" unless approved: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
-  count has moved). Show me is a switch: on, it stays on for the steps after, until it is switched off, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
+  count has moved). Hint is a switch: on, it stays on for the steps after, until it is switched off, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
   everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,

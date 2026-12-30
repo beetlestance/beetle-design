@@ -78,7 +78,7 @@
   box-shadow: none;
 }
 
-/* A flow's steps: how far, Show me and Done; the rings over the page. */
+/* A flow's steps: how far, Hint and Done; the rings over the page. */
 .play-steps {
   display: inline-flex;
   flex: none;
