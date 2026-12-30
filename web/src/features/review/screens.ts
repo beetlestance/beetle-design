@@ -27,6 +27,10 @@ const lookOf = ({ pairing }: Sides, shot: Shot | undefined, wanted: string | und
   };
 };
 
+/** The case's screenshot at the skin and viewport looked at, where it has one. */
+export const sameLook = (model: ReviewModel, item: Case, now: Shot | undefined) =>
+  now && model.shotsOf(item.id).find((s) => s.skin === now.skin && s.viewport === now.viewport);
+
 /** Opens a state, keeping the skin and viewport looked at where it has them. */
 export function useOpenUnit(model: ReviewModel, sel: Selection) {
   const sides = useSides();
@@ -36,8 +40,6 @@ export function useOpenUnit(model: ReviewModel, sel: Selection) {
       return;
     }
     if (!item) return;
-    const now = sel.shot;
-    const same = now && model.shotsOf(item.id).find((s) => s.skin === now.skin && s.viewport === now.viewport);
-    sel.show({ case: item.id, shot: same?.id });
+    sel.show({ case: item.id, shot: sameLook(model, item, sel.shot)?.id });
   };
 }

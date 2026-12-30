@@ -155,7 +155,8 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   together (`components/pictures.ts`). One already seen is there at once.
 - **A screenshot on the stage is never blank** (`features/review/usePictureLoad.ts`, `SteadyPicture.tsx`): going to
   another of the same size, the first stays until the second is decoded; its thumbnail comes over it after 400 ms.
-  Any other shows its thumbnail until then.
+  Any other shows its thumbnail until then. Once it is there, the screenshots a step away are fetched and
+  decoded, the next one first (`useNeighbours.ts`), so Previous and Next draw at once.
 - What both views have stays through the slide: the path, the top right bar, the bottom bar and the
   two side panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`), over the views,
   clipped by the surface as it grows. One only one view has comes or goes by itself. A second press
@@ -431,7 +432,9 @@ picked its groups stand closer, to keep one line). The limits are in
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
   warnings) and missing screenshots (broken; a state missing in every theme and size is one place).
   Under the list, folded: not scanned, changed in run,
-  not captured, known issues, not in the case list, no board, no screenshot and not in the design.
+  not captured, known issues, not in the case list, no board (only where the upload has design pictures or
+  the case names one), no screenshot and not in the design. Where nothing was found but not every
+  screenshot was scanned, the heading says that, never "No problems".
   `view=findings` and `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a
   `finding=` or `cell=` link opens its problem or screen.
 
@@ -1838,7 +1841,8 @@ copies that location. `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), a
 `/api/v1/projects/{p}/events` unbuffered, uncompressed and left open while it speaks (90 s of
 quiet ends it). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
-same); any other path, `/consent` included, is the app's.
+same); any other path, `/consent` included, is the app's. The access log has each request's path without its
+query, and its time: `took` in all, `backend` until the backend had answered, `first` until it began to.
 
 ## Docs site
 

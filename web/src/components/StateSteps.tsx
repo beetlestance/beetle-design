@@ -13,6 +13,8 @@ export interface Steps {
   /** The names of the states before and after; without one that way is off. */
   previous?: string | undefined;
   next?: string | undefined;
+  /** The keys of the states after and before, for what is loaded ahead of a step. */
+  beside?: readonly (string | undefined)[] | undefined;
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
   noun?: 'state' | 'component' | 'page' | 'place' | 'flow' | 'interaction' | undefined;

@@ -106,9 +106,11 @@ function leftGroups(model: ReviewModel): GroupSpec[] {
   const unlisted = model.cases
     .filter((c) => c.status === 'unlisted')
     .map((c) => caseEntry(model, c, plural(model.shotsOf(c.id).length, 'shot')));
-  // An unlisted case has no line to name a board, so it is counted under its own group, not here.
+  // An unlisted case has no line to name a board, so it is counted under its own group, not here. An
+  // upload without any design picture was not made to be compared with them.
+  const drawn = model.cases.some((c) => model.hasBoard(c.id));
   const noBoard = model.cases
-    .filter((c) => list && c.status !== 'unlisted' && !model.hasBoard(c.id))
+    .filter((c) => list && c.status !== 'unlisted' && !model.hasBoard(c.id) && (drawn || c.board))
     .map((c) =>
       caseEntry(model, c, c.board ? `Board ${c.board} not in the bundle` : 'No design picture was uploaded with it.'),
     );
