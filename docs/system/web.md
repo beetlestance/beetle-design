@@ -971,7 +971,9 @@ After a pinch over a live page, the viewer keeps the pointer from its frame unti
 (`features/design/useSettling.ts`). The browser goes by a pinch's first event to decide whether the
 pinch is the page's, and a pinch over a frame new or just drawn at another size was seen to go to the
 browser, though the frame cancels every one: the whole window was magnified. The viewer's own page keeps
-such a pinch. A click made meanwhile is passed on to the frame (`tapped`). Keeping the page from
+such a pinch. A click made meanwhile is passed on to the frame (`tapped`), and a plain scroll gives the
+frame the pointer again at once, so a page taller than its window scrolls. A page counts as drawn anew only
+when what it draws differs: what it is sent is made again with every render. Keeping the page from
 zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
 every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
 message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere
@@ -1302,12 +1304,15 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 
   - The first three are measured on the drawing, in each state (`frame/checks/built.ts`), one for a rule and a
     screen, told by the state that has the most. What the worker left out of its smaller page is counted in
-    (`spared` in `state-page.ts`), so the numbers are those of the page a browser gets.
+    (`spared` in `state-page.ts`), so the numbers are those of the page a browser gets. A picture is judged by
+    the `loading` the design writes: those the frame fetches to measure them stay lazy to the check
+    (`frame/fetched.ts`).
   - The others are read from the files as saved (`features/design/structure/`), one for a rule and a file, with
     its first 6 lines and a link to the source. At most 20 files of each are listed, with a line counting the rest.
   - "Matches nothing" is said only when a class, or a tag with its classes, is on no element the rule could
     style. States, attributes and how elements stand to each other are not judged, so some dead
-    rules are not found.
+    rules are not found. A component's `<style>` is asked of its own file's elements; one in a screen's file, of
+    the screen's files and every component, pattern and layout they place.
   - The files are read once for a version, in the browser, in the same turns as Components. The drawing's
     part is one walk of the page in each full check.
 - One line per rule and element of a screen; a value no token gives is one line for all its

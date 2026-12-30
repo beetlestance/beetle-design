@@ -80,7 +80,7 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   const left = browsersWheel(magnified);
   const shield = pinchShield(at.documentElement);
   const onWheel = (event: WheelEvent) => {
-    if (!event.ctrlKey && !event.metaKey) return;
+    if (!event.ctrlKey && !event.metaKey) return shield.scrolled(event);
     if (left(event)) return;
     const target = taken(event);
     const point = { x: event.clientX, y: event.clientY };

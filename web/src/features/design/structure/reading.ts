@@ -1,5 +1,6 @@
 /* A design's files as the rules read them (rules.ts): what each file writes, and what is known only
    of all of them together. */
+import { usedBy } from '@beetle-design/contracts/attributes';
 import type { Files } from '@beetle-design/contracts/folder-files';
 import { compoundsOf, declarationsOf, listOf, readStyle, type Compound, type Rule } from './css.js';
 import { readMarkup, type Node } from './markup.js';
@@ -56,11 +57,46 @@ function sourceOf(path: string, text: string): Source {
   return { path, nodes: read.nodes, rules, reach: undefined };
 }
 
-/** `styles/` is one sheet for every page; a component's own styles only its elements. */
+/** A screen's own file, with its id; a component kept in a screen's folder is none. */
+const SCREEN = /^screens\/([^/]+?)(?:\.html$|\/(?!components\/))/;
+const screenOf = (path: string) => (isMarkup(path) ? SCREEN.exec(path)?.[1] : undefined);
+
+/** These elements and those of every component, pattern and layout placed by them, one in another. */
+function withPlaced(nodes: readonly Node[], parts: ReadonlyMap<string, readonly Node[]>): Node[] {
+  const all = [...nodes];
+  const placed = new Set<string>();
+  // The loop reaches what is added to the list as it goes.
+  for (const node of all) {
+    const name = usedBy(node.tag);
+    if (name === undefined || placed.has(name)) continue;
+    placed.add(name);
+    for (const inner of parts.get(name) ?? []) all.push(inner);
+  }
+  return all;
+}
+
+/** By screen, what its page can draw: its files and what they place. */
+function pagesOf(sources: readonly Source[]): Map<string, Reach> {
+  const parts = new Map<string, Node[]>();
+  const own = new Map<string, Node[]>();
+  for (const { path, nodes } of sources) {
+    const screen = screenOf(path);
+    if (screen !== undefined) own.set(screen, [...(own.get(screen) ?? []), ...nodes]);
+    else if (isMarkup(path)) parts.set(nameOf(path), nodes);
+  }
+  return new Map([...own].map(([screen, nodes]) => [screen, reachOf(withPlaced(nodes, parts))]));
+}
+
+/** `styles/` is one sheet for every page and a component's own styles only its elements; a style a
+    screen writes reaches the whole page it draws (web/frame/scoped.ts). */
 function sheets(sources: readonly Source[], everywhere: Reach, used: (name: string) => boolean) {
-  for (const source of sources)
+  const pages = pagesOf(sources);
+  for (const source of sources) {
+    const screen = screenOf(source.path);
     if (!isMarkup(source.path)) source.reach = everywhere;
+    else if (screen !== undefined) source.reach = pages.get(screen);
     else if (used(nameOf(source.path))) source.reach = reachOf(source.nodes);
+  }
 }
 
 function firsts(sources: readonly Source[]) {

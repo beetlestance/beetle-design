@@ -82,7 +82,8 @@ function drawingFor(props: StageProps & { reads: ArtContent }, html: string) {
     state,
     profile: look.profile.id,
     skin: look.skin.id,
-    ...(content && { fixture: { ...content, ...reads.content } }),
+    // The board is no screen, and a design need not have content for the profile.
+    fixture: { ...content, ...reads.content },
     pin,
     inspect: props.inspected?.inspect.on === true,
   });

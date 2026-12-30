@@ -8,6 +8,7 @@
    (contracts/src/results.ts) when what is listed changes. */
 import { Boxes } from './seen-boxes.js';
 import { fingerprint } from './hash.js';
+import { fetchNow } from './fetched.js';
 import { readBoxes } from './seen-interactions.js';
 import { paintOf, pseudoOf, textStyle } from './seen-paint.js';
 import { pictureOf } from './seen-content.js';
@@ -243,7 +244,7 @@ export async function picturesReady(): Promise<void> {
     .filter((image) => !image.complete)
     .map((image) => {
       // A lazy picture outside what is shown is never asked for.
-      image.loading = 'eager';
+      fetchNow(image);
       return new Promise((done) => {
         image.addEventListener('load', done, { once: true });
         image.addEventListener('error', done, { once: true });
