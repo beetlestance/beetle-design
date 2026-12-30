@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { MenuButton } from '../../components/Menu.js';
+import { snap } from '../../components/motion.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { Guide, useGuide } from '../review/Guide.js';
 import { DESIGN_STEPS } from './guideSteps.js';
@@ -45,6 +46,8 @@ function useVersionPick(workspace: Workspace) {
   const [, change] = useQueryChange();
   return (version: Version) => {
     const chosen = inAddress(workspace.answer, version);
+    // Drawing a whole design holds the page up, and a menu caught fading by it would flash back.
+    snap();
     change({ version: chosen, compare: undefined, direction: undefined, one: undefined }, false);
   };
 }
