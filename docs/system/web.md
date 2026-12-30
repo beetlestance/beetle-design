@@ -1311,7 +1311,8 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
     its first 6 lines and a link to the source. At most 20 files of each are listed, with a line counting the rest.
   - "Matches nothing" is said only when a class, or a tag with its classes, is on no element the rule could
     style. States, attributes and how elements stand to each other are not judged, so some dead
-    rules are not found.
+    rules are not found. A component's `<style>` is asked of its own file's elements; one in a screen's file, of
+    the screen's files and every component, pattern and layout they place.
   - The files are read once for a version, in the browser, in the same turns as Components. The drawing's
     part is one walk of the page in each full check.
 - One line per rule and element of a screen; a value no token gives is one line for all its
