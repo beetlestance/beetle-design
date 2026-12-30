@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designAnalysisRequest = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-analysis-request.schema.json","title":"DesignAnalysisRequest","description":"Select a saved screen for worker analysis.","type":"object","additionalProperties":false,"required":["kind","screen"],"properties":{"screen":{"type":"string","minLength":1,"maxLength":200},"state":{"type":"string","minLength":1,"maxLength":200},"profile":{"type":"string","minLength":1,"maxLength":200},"skin":{"type":"string","minLength":1,"maxLength":200},"viewport":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","enum":["check","coverage","break","board"]},"colourOnly":{"type":"boolean"},"fixture":{"type":"object","additionalProperties":true},"conditions":{"type":"array","maxItems":2,"items":{"type":"string","enum":["text200","rtl"]}},"width":{"type":"integer","minimum":1,"maximum":8000},"height":{"type":"integer","minimum":1,"maximum":8000}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-analysis-request.schema.json","title":"DesignAnalysisRequest","description":"Select a saved screen for worker analysis.","type":"object","additionalProperties":false,"required":["kind","screen"],"properties":{"screen":{"type":"string","minLength":1,"maxLength":200},"state":{"type":"string","minLength":1,"maxLength":200},"profile":{"type":"string","minLength":1,"maxLength":200},"skin":{"type":"string","minLength":1,"maxLength":200},"viewport":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","enum":["check","coverage","break","board"]},"largestText":{"description":"Break UI: the project's largest text, when it is not 200.","enum":[100,130,150]},"colourOnly":{"type":"boolean"},"fixture":{"type":"object","additionalProperties":true},"conditions":{"type":"array","maxItems":2,"items":{"type":"string","enum":["text130","text150","text200","rtl"]}},"width":{"type":"integer","minimum":1,"maximum":8000},"height":{"type":"integer","minimum":1,"maximum":8000}}};
 const func1 = Object.prototype.hasOwnProperty;
 const func2 = __ucs2length;
 
@@ -248,9 +248,10 @@ vErrors.push(err19);
 errors++;
 }
 }
-if(data.colourOnly !== undefined){
-if(typeof data.colourOnly !== "boolean"){
-const err20 = {instancePath:instancePath+"/colourOnly",schemaPath:"#/properties/colourOnly/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(data.largestText !== undefined){
+let data6 = data.largestText;
+if(!(((data6 === 100) || (data6 === 130)) || (data6 === 150))){
+const err20 = {instancePath:instancePath+"/largestText",schemaPath:"#/properties/largestText/enum",keyword:"enum",params:{allowedValues: schema31.properties.largestText.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -260,12 +261,9 @@ vErrors.push(err20);
 errors++;
 }
 }
-if(data.fixture !== undefined){
-let data7 = data.fixture;
-if(data7 && typeof data7 == "object" && !Array.isArray(data7)){
-}
-else {
-const err21 = {instancePath:instancePath+"/fixture",schemaPath:"#/properties/fixture/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.colourOnly !== undefined){
+if(typeof data.colourOnly !== "boolean"){
+const err21 = {instancePath:instancePath+"/colourOnly",schemaPath:"#/properties/colourOnly/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -275,11 +273,12 @@ vErrors.push(err21);
 errors++;
 }
 }
-if(data.conditions !== undefined){
-let data8 = data.conditions;
-if(Array.isArray(data8)){
-if(data8.length > 2){
-const err22 = {instancePath:instancePath+"/conditions",schemaPath:"#/properties/conditions/maxItems",keyword:"maxItems",params:{limit: 2},message:"must NOT have more than 2 items"};
+if(data.fixture !== undefined){
+let data8 = data.fixture;
+if(data8 && typeof data8 == "object" && !Array.isArray(data8)){
+}
+else {
+const err22 = {instancePath:instancePath+"/fixture",schemaPath:"#/properties/fixture/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -288,11 +287,12 @@ vErrors.push(err22);
 }
 errors++;
 }
-const len0 = data8.length;
-for(let i0=0; i0<len0; i0++){
-let data9 = data8[i0];
-if(typeof data9 !== "string"){
-const err23 = {instancePath:instancePath+"/conditions/" + i0,schemaPath:"#/properties/conditions/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+}
+if(data.conditions !== undefined){
+let data9 = data.conditions;
+if(Array.isArray(data9)){
+if(data9.length > 2){
+const err23 = {instancePath:instancePath+"/conditions",schemaPath:"#/properties/conditions/maxItems",keyword:"maxItems",params:{limit: 2},message:"must NOT have more than 2 items"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -301,8 +301,11 @@ vErrors.push(err23);
 }
 errors++;
 }
-if(!((data9 === "text200") || (data9 === "rtl"))){
-const err24 = {instancePath:instancePath+"/conditions/" + i0,schemaPath:"#/properties/conditions/items/enum",keyword:"enum",params:{allowedValues: schema31.properties.conditions.items.enum},message:"must be equal to one of the allowed values"};
+const len0 = data9.length;
+for(let i0=0; i0<len0; i0++){
+let data10 = data9[i0];
+if(typeof data10 !== "string"){
+const err24 = {instancePath:instancePath+"/conditions/" + i0,schemaPath:"#/properties/conditions/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -311,10 +314,8 @@ vErrors.push(err24);
 }
 errors++;
 }
-}
-}
-else {
-const err25 = {instancePath:instancePath+"/conditions",schemaPath:"#/properties/conditions/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(!((((data10 === "text130") || (data10 === "text150")) || (data10 === "text200")) || (data10 === "rtl"))){
+const err25 = {instancePath:instancePath+"/conditions/" + i0,schemaPath:"#/properties/conditions/items/enum",keyword:"enum",params:{allowedValues: schema31.properties.conditions.items.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err25];
 }
@@ -324,10 +325,9 @@ vErrors.push(err25);
 errors++;
 }
 }
-if(data.width !== undefined){
-let data10 = data.width;
-if(!(((typeof data10 == "number") && (!(data10 % 1) && !isNaN(data10))) && (isFinite(data10)))){
-const err26 = {instancePath:instancePath+"/width",schemaPath:"#/properties/width/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+}
+else {
+const err26 = {instancePath:instancePath+"/conditions",schemaPath:"#/properties/conditions/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -336,9 +336,11 @@ vErrors.push(err26);
 }
 errors++;
 }
-if((typeof data10 == "number") && (isFinite(data10))){
-if(data10 > 8000 || isNaN(data10)){
-const err27 = {instancePath:instancePath+"/width",schemaPath:"#/properties/width/maximum",keyword:"maximum",params:{comparison: "<=", limit: 8000},message:"must be <= 8000"};
+}
+if(data.width !== undefined){
+let data11 = data.width;
+if(!(((typeof data11 == "number") && (!(data11 % 1) && !isNaN(data11))) && (isFinite(data11)))){
+const err27 = {instancePath:instancePath+"/width",schemaPath:"#/properties/width/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -347,8 +349,9 @@ vErrors.push(err27);
 }
 errors++;
 }
-if(data10 < 1 || isNaN(data10)){
-const err28 = {instancePath:instancePath+"/width",schemaPath:"#/properties/width/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
+if((typeof data11 == "number") && (isFinite(data11))){
+if(data11 > 8000 || isNaN(data11)){
+const err28 = {instancePath:instancePath+"/width",schemaPath:"#/properties/width/maximum",keyword:"maximum",params:{comparison: "<=", limit: 8000},message:"must be <= 8000"};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -357,12 +360,8 @@ vErrors.push(err28);
 }
 errors++;
 }
-}
-}
-if(data.height !== undefined){
-let data11 = data.height;
-if(!(((typeof data11 == "number") && (!(data11 % 1) && !isNaN(data11))) && (isFinite(data11)))){
-const err29 = {instancePath:instancePath+"/height",schemaPath:"#/properties/height/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(data11 < 1 || isNaN(data11)){
+const err29 = {instancePath:instancePath+"/width",schemaPath:"#/properties/width/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
 if(vErrors === null){
 vErrors = [err29];
 }
@@ -371,9 +370,12 @@ vErrors.push(err29);
 }
 errors++;
 }
-if((typeof data11 == "number") && (isFinite(data11))){
-if(data11 > 8000 || isNaN(data11)){
-const err30 = {instancePath:instancePath+"/height",schemaPath:"#/properties/height/maximum",keyword:"maximum",params:{comparison: "<=", limit: 8000},message:"must be <= 8000"};
+}
+}
+if(data.height !== undefined){
+let data12 = data.height;
+if(!(((typeof data12 == "number") && (!(data12 % 1) && !isNaN(data12))) && (isFinite(data12)))){
+const err30 = {instancePath:instancePath+"/height",schemaPath:"#/properties/height/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -382,8 +384,9 @@ vErrors.push(err30);
 }
 errors++;
 }
-if(data11 < 1 || isNaN(data11)){
-const err31 = {instancePath:instancePath+"/height",schemaPath:"#/properties/height/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
+if((typeof data12 == "number") && (isFinite(data12))){
+if(data12 > 8000 || isNaN(data12)){
+const err31 = {instancePath:instancePath+"/height",schemaPath:"#/properties/height/maximum",keyword:"maximum",params:{comparison: "<=", limit: 8000},message:"must be <= 8000"};
 if(vErrors === null){
 vErrors = [err31];
 }
@@ -392,16 +395,26 @@ vErrors.push(err31);
 }
 errors++;
 }
-}
-}
-}
-else {
-const err32 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data12 < 1 || isNaN(data12)){
+const err32 = {instancePath:instancePath+"/height",schemaPath:"#/properties/height/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
 if(vErrors === null){
 vErrors = [err32];
 }
 else {
 vErrors.push(err32);
+}
+errors++;
+}
+}
+}
+}
+else {
+const err33 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err33];
+}
+else {
+vErrors.push(err33);
 }
 errors++;
 }

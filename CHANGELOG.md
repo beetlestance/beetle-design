@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.103.0
+
+Project settings. **Database migration to schema 26 (PostgreSQL 17): back up first.**
+
+- A project has a settings page, from **Settings** in its card's menu on Home and from its name in the top bar.
+  **General** renames it, moves it and removes it; **Checks** sets the largest text, 100, 130, 150 or 200 % (the
+  default), and shows whether the design is checked right to left. An Admin of the project changes them; everyone
+  else with a role reads them.
+- Break UI tries the project's largest text, and at 100 % no larger text. Results of another size stay apart;
+  those at 200 % are as before. No approval changes.
+- The card menu's button is named "More".
+
 ## 0.102.0
 
 - In Play, the right panel says when the state on view still waits, as "This state changed since v5", with

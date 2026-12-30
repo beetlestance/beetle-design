@@ -1,7 +1,7 @@
 /* Projects, revisions and images read from PostgreSQL; the same queries as
    adapters/sqlite/project-store.ts, with numbered parameters and quoted camelCase names. */
 import type pg from 'pg';
-import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
+import type { ProjectSettings, ProjectStore, RevisionDetail } from '../../ports/project-store.js';
 import { postgresProjectMove } from './project-move.js';
 import type { ImageRecord } from '../../domain/upload.js';
 import type { ProjectKind, ProjectListing, RevisionInfo } from '../../domain/project.js';
@@ -62,6 +62,8 @@ const q = {
   image: `SELECT sha256, width, height, thumbnail_sha256 AS thumb, thumbnail_width AS tw, thumbnail_height AS th
           FROM images WHERE sha256 = ANY($1::text[])`,
   project: 'SELECT id, name FROM projects WHERE id = $1',
+  settings:
+    'SELECT name, organisation_id AS organisation, kind, largest_text AS "largestText" FROM projects WHERE id = $1',
   owner: 'SELECT project_id AS project FROM revisions WHERE id = $1',
   count: 'SELECT count(*) AS n FROM revisions WHERE project_id = $1',
   cursor: 'SELECT created_at AS "createdAt", id FROM revisions WHERE project_id = $1 AND id = $2',
@@ -164,6 +166,7 @@ export function postgresProjectStore(pool: pg.Pool): ProjectStore {
       };
     },
     project: (projectId) => one<{ id: string; name: string }>(pool, q.project, [projectId]),
+    settings: (projectId) => one<ProjectSettings>(pool, q.settings, [projectId]),
     revisionInfo: async (projectId, revisionId) => {
       const row = await revisionRow(pool, projectId, revisionId);
       return row && { ...info(row), ...clearedOn(row), manifestSha256: row.manifest };

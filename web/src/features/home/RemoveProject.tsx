@@ -36,12 +36,20 @@ async function removed({ id, createdAt }: Project): Promise<void> {
   }
 }
 
-export function RemoveProject({ removing, onClose }: { removing: Removing; onClose: () => void }) {
+interface Props {
+  removing: Removing;
+  onClose: () => void;
+  /** First after a removal, for a page that shows the project to leave. */
+  onRemoved?: () => void | Promise<void>;
+}
+
+export function RemoveProject({ removing, onClose, onRemoved }: Props) {
   const { project, opener } = removing;
   const client = useQueryClient();
   const remove = useMutation({
     mutationFn: () => removed(project),
     onSuccess: async () => {
+      await onRemoved?.();
       await Promise.all([
         client.invalidateQueries({ queryKey: ['projects'] }),
         client.invalidateQueries({ queryKey: ['activity'] }),

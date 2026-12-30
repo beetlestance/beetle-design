@@ -12,7 +12,8 @@ import { transaction } from './transaction.js';
 const users = `SELECT actor, issuer, subject, name, email, verified, role, blocked, created_at AS createdAt,
   signed_in_at AS signedInAt FROM users`;
 const organisations = 'SELECT id, name, created_at AS createdAt FROM organisations ORDER BY created_at, id';
-const projects = 'SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id';
+const projects = `SELECT id, name, organisation_id AS organisation, largest_text AS "largestText"
+  FROM projects ORDER BY id`;
 const organisationGrants = 'SELECT holder, organisation, role FROM organisation_grants';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
   repeat_key AS repeatKey, count, owner FROM audit_events`;
@@ -55,6 +56,7 @@ function statements(db: DatabaseSync) {
     ),
     dropOrganisation: db.prepare('DELETE FROM organisations WHERE id = ?'),
     moveProject: db.prepare('UPDATE projects SET organisation_id = ? WHERE id = ?'),
+    setProject: db.prepare('UPDATE projects SET name = ?, largest_text = ? WHERE id = ?'),
     endAccount: db.prepare('DELETE FROM sessions WHERE account = ?'),
     endUnnamed: db.prepare('DELETE FROM sessions WHERE account IS NULL'),
     endSession: db.prepare('DELETE FROM sessions WHERE id = ?'),
@@ -167,7 +169,10 @@ function applyOrganisations(q: Statements, write: Write): void {
     const o = write.putOrganisation;
     q.putOrganisation.run(o.id, o.name, o.createdAt);
   } else if ('dropOrganisation' in write) q.dropOrganisation.run(write.dropOrganisation);
-  else if ('moveProject' in write) {
+  else if ('setProject' in write) {
+    const { project, name, largestText } = write.setProject;
+    q.setProject.run(name, largestText, project);
+  } else if ('moveProject' in write) {
     q.moveProject.run(write.moveProject.organisation, write.moveProject.project);
     q.dropProjectGrants.run(write.moveProject.project);
   }

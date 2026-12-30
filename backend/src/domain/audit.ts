@@ -14,6 +14,8 @@ export type AuditAction =
   | 'organisation_renamed'
   | 'organisation_deleted'
   | 'project_moved'
+  | 'project_renamed'
+  | 'project_text_changed'
   | 'session_ended'
   // Only rows from before organisations have these three.
   | 'invited'

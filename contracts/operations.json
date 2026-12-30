@@ -300,6 +300,23 @@
       "auth": "session + csrf; Admin of both organisations; 403 forbidden_role, 404 project_not_found, organisation_not_found, 409 same_organisation"
     },
     {
+      "name": "readProjectSettings",
+      "method": "GET",
+      "path": "/projects/{project}/settings",
+      "response": "project-settings-response",
+      "status": 200,
+      "auth": "session; any role on the project; 404 project_not_found"
+    },
+    {
+      "name": "changeProjectSettings",
+      "method": "PATCH",
+      "path": "/projects/{project}/settings",
+      "request": "project-settings-request",
+      "response": "project-settings-response",
+      "status": 200,
+      "auth": "session + csrf; the project's Admin; 403 forbidden_role, 404 project_not_found, 409 example_project"
+    },
+    {
       "name": "removeProject",
       "method": "DELETE",
       "path": "/projects/{project}",

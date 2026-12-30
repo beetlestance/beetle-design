@@ -182,3 +182,11 @@
 .set-note.is-fail {
   color: var(--color-fail);
 }
+/* A line to type in a settings row is as wide as the row's body. */
+.set-field {
+  box-sizing: border-box;
+  width: 100%;
+}
+.set-body > .seg {
+  width: fit-content;
+}

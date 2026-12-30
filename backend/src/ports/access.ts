@@ -1,6 +1,7 @@
 /* People, organisations, grants and the audit list (decision 022, stage 3). Every change reads the
    state and writes what follows from it in one transaction, so an access change and its audit row
    commit together and no change is planned on state another one has replaced. */
+import type { LargestText } from '../domain/project.js';
 import type { AccessState, Grant, Organisation, ProjectRole, User } from '../domain/access.js';
 import type { AuditEvent, AuditQuery } from '../domain/audit.js';
 import type { ServiceAccount } from '../domain/machines.js';
@@ -22,6 +23,7 @@ export type Write =
   | { dropOrganisation: string }
   /** Puts a project in another organisation and drops every role held on it alone. */
   | { moveProject: { project: string; organisation: string } }
+  | { setProject: { project: string; name: string; largestText: LargestText } }
   /** Ends every session of these accounts (null: sessions from before accounts). */
   | { endSessions: (string | null)[] }
   | { endSession: string }

@@ -384,6 +384,12 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
     operations: ['useDirection', 'useDirectionPicks', 'removeDirection'],
   },
   {
+    words: 'project-settings',
+    page: '/',
+    about: 'A project’s name and checks',
+    operations: ['readProjectSettings', 'changeProjectSettings'],
+  },
+  {
     words: 'remove',
     page: '/',
     about: 'Removing a project or a refused upload',

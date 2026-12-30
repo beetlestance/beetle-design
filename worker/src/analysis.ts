@@ -1,7 +1,7 @@
 import { coverage, validated, identify } from './inputs.js';
 import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf, profileOf, type Unit } from '../../web/renderer.js';
+import { drawingOf, profileOf, sizedDesign, type Unit } from '../../web/renderer.js';
 import { preparePreview, reusePreview, version, type Target } from './preview.js';
 import { digest } from './images.js';
 import { surface, surfaceKey, type Session } from './surface.js';
@@ -119,7 +119,8 @@ export async function run(session: Session, data: Unit['to']['design'], q: Desig
 export async function analysis(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
   const query = checkDesignAnalysisRequest(job[2]);
   if (!query.ok) throw new Error('Invalid request');
-  const data = await version(wire, JSON.stringify([job[3], job[1], job[4]]));
+  const read = await version(wire, JSON.stringify([job[3], job[1], job[4]]));
+  const data = sizedDesign(read, query.value.largestText);
   const session = await open();
   const answer = await run(session, data, query.value, wire);
   await wire.send(answer);

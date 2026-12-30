@@ -9,7 +9,7 @@ React Router 7, TanStack Query 5, Motion (`motion`), Geist from `@fontsource-var
   markup, into one inert document, and a component's source parsed once; `scoped.ts`, a component's own style; and `patch.ts`, which changes only the text where a
   load allows it)
   and the same with the checks (`check.ts`, `checks/`, axe-core; `checks/look.ts` is Break UI's,
-  `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare, and `paint.ts` what else it paints; `visible.ts` what of an element is seen, for outlines. The web build inlines the live runtime into
+  `fix/` finds a cause and tries CSS; `conditions.ts` is larger text and right to left); `measure.ts` says how each element is drawn, for Compare, and `paint.ts` what else it paints; `visible.ts` what of an element is seen, for outlines. The web build inlines the live runtime into
   `frame/index.html`. The worker build inlines the checks into its isolated frame.
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`, `upgrade.ts`),
@@ -91,6 +91,9 @@ React Router 7, TanStack Query 5, Motion (`motion`), Geist from `@fontsource-var
 - `features/installation`: Installation's General, Members, Service accounts, Tokens and
   Audit tabs (`member-data.ts` holds the members' reads, writes and wording,
   `machine-data.ts` the service accounts'; `Screenshots.tsx` which screenshots are kept).
+- `features/project-settings`: `/projects/:project/settings`, its General and Checks tabs; Move and Remove are
+  Home's dialogs, `components/ProjectName.tsx` the top bar's link to it, `features/design/textSize.ts` how the
+  largest text reaches Break UI and the Content menu.
 - `features/organisation`: `/organisations/:id`, its Members and General tabs (`data.ts` holds its reads
   and writes). `app/organisations.ts` keeps the organisation open on Home; `components/OrgSwitcher.tsx`
   is the switcher in the top bar, `components/NoAccess.tsx` what a person with no role sees.

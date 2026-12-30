@@ -109,6 +109,9 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`PUT ${project}/members/:id`]: manage,
   [`DELETE ${project}/members/:id`]: manage,
   [`DELETE ${project}`]: manage,
+  // A project's settings: anyone with a role on it reads them, its Admin changes them.
+  [`GET ${project}/settings`]: declare('read', 'project'),
+  [`PATCH ${project}/settings`]: manage,
   // Lists and images across projects: each shows only what the caller sees.
   'GET /api/v1/projects': declare('read', 'route', 'read'),
   'GET /api/v1/blobs/:sha256': declare('read', 'route', 'read'),

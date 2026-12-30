@@ -95,7 +95,7 @@ function Outcome({ move }: { move?: ProjectMoveResponse | undefined }) {
 }
 
 /** Moves once; the card leaves with the organisation it was in, so focus goes to the heading. */
-function useConfirm({ project }: Moving, target: string, onClose: () => void) {
+function useConfirm({ moving: { project }, onClose, onMoved }: Props, target: string) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const changed = useOrganisationsChanged();
@@ -105,7 +105,7 @@ function useConfirm({ project }: Moving, target: string, onClose: () => void) {
     try {
       await sendJson('POST', pathOf(project), { organisation: target });
       await changed();
-      onClose();
+      (onMoved ?? onClose)();
     } catch (error) {
       setProblem(problemOf(error));
       setBusy(false);
@@ -114,11 +114,19 @@ function useConfirm({ project }: Moving, target: string, onClose: () => void) {
   return { busy, problem, submit };
 }
 
-export function MoveProject({ moving, onClose }: { moving: Moving; onClose: () => void }) {
+interface Props {
+  moving: Moving;
+  onClose: () => void;
+  /** After a move, in place of closing. */
+  onMoved?: () => void;
+}
+
+export function MoveProject(props: Props) {
+  const { moving, onClose } = props;
   const { project, opener, targets } = moving;
   const [target, setTarget] = useState(targets[0]?.id ?? '');
   const move = useMove(project, target);
-  const { busy, problem, submit } = useConfirm(moving, target, onClose);
+  const { busy, problem, submit } = useConfirm(props, target);
   const first = useRef<HTMLDivElement>(null);
   const needsOwner = move.data?.needsOwner ?? [];
   // A move nobody here may make offers no choice and no Move: it says why, and closes.

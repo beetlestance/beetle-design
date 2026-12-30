@@ -2,7 +2,7 @@
    fills these; the screens only read them. */
 import { singular, wordsOf, type Schema } from '@beetle-design/contracts';
 import type { DesignSortRequest } from '@beetle-design/contracts';
-import type { Anchor } from '../../../../frame/protocol.js';
+import type { Anchor, Condition } from '../../../../frame/protocol.js';
 import type { Use } from './rounds.js';
 import type { SetId } from './sets.js';
 import type { Fixture } from './fixture.js';
@@ -11,7 +11,7 @@ export type Level = 'broken' | 'ugly' | 'fragile';
 export const LEVELS: readonly Level[] = ['broken', 'ugly', 'fragile'];
 
 /** What a screen is looked at under, besides the design's sizes. */
-export type ConditionId = '320' | 'text200' | 'rtl';
+export type ConditionId = '320' | Condition;
 
 /* A place a screen is looked at is named by a string: a viewport's id, '320', or a condition at a
    viewport, "text200@phone". A viewport's id has no "@". */

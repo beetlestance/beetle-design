@@ -1,11 +1,10 @@
 /* Home's projects: the title, search, quick chips and the cards, or why there is none. */
 import { WindowRows } from '../../components/WindowRows.js';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { SessionResponse } from '@beetle-design/contracts';
-import { roleOn, useAccount, type Organisation } from '../../app/account.js';
+import { roleOn, useAccount } from '../../app/account.js';
 import { useKept } from '../design/kept.js';
 import { ProjectCard } from './ProjectCard.js';
-import type { Project } from './projectGroups.js';
+import { targetsOf, type Project } from './projectGroups.js';
 import { MoveProject, type Moving } from './MoveProject.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
 import { counted, filters, under, type Filter } from './tally.js';
@@ -55,13 +54,6 @@ function HomeBar({ projects, query, filter, onQuery, onFilter, action }: BarProp
       {action && <div className="home-action">{action}</div>}
     </div>
   );
-}
-
-/** Where a project may go: moving takes an Admin of the organisation it is in and of another. */
-function targetsOf(session: SessionResponse | undefined, project: Project): Organisation[] {
-  const admin = session?.organisations.filter((o) => o.role === 'admin') ?? [];
-  if (!admin.some((o) => o.id === project.organisation)) return [];
-  return admin.filter((o) => o.id !== project.organisation);
 }
 
 /** The cards, most recent activity first, with the Move and Remove dialogs. */

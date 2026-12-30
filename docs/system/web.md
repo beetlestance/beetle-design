@@ -58,8 +58,9 @@ neither.
   and starts no coverage pass. Screenshot cards use a lazy image for the first pictured case.
   The server picks the theme and redirects to the thumbnail blob. Screenshots count
   states. Its version and date show on hover and focus, and on touch stand under the status.
-  The menu has **Move to another organisation**, for an Admin of its organisation and of
-  another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
+  Whoever may move or remove it has a menu (**More**): **Settings**
+  ([project settings](#project-settings-featuresproject-settings)), **Move to another organisation**, for an Admin of
+  its organisation and of another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
   another role or lose access; where only the Owner may move it, it says why and Move stays off.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
   to check, something not decided or an approval not yet compared with the version the card shows;
@@ -270,6 +271,21 @@ Roles (`app/account.ts`): Home shows Add project and uploads to an organisation'
 Viewer's review draws no write control, and `c`, `a` and `r` say read only in Review's status
 line; no chip names a role. A
 project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
+
+### Project settings (`features/project-settings`)
+
+`/projects/{p}/settings`, tabs by `?tab=`, for anyone with a role on the project. It opens from **Settings** in the
+card's menu and from the project's name in a project's top bar, which is a link to it.
+
+- **General:** the name, with **Save** (off while unchanged); the organisation, with Home's **Move** dialog for whom
+  Home offers it; **Remove**, Home's dialog, for the project's Admin. After a move or a removal, Home.
+- **Checks:** **Largest text**, 100, 130, 150 or 200 %, saved as it is picked and returned to the saved value if
+  saving fails; **Right to left**, on or off as the design's `design.json` says, not editable here. A project
+  without a design has no Checks tab, and so no tabs.
+
+Who is not the project's Admin reads the values as words. An [example's](uploads.md#sample) name and largest text
+cannot be changed by anyone; its move and removal are as on Home. The largest text is the project's, not a
+version's: it applies to every version, makes none and changes no approval.
 
 Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--color-field-line` (hover `--field-edge-hover`), and a 1.5 px ink ring on focus, on the boundary, with no outline outside it; in forced-colours mode an outline inside the box draws both. A line to type in (`.vw-input`, `.im-input`) is the design's one text box, on `--field-surface`; Home's search, on the page itself, and the comment box fill with `--color-float`.
 
@@ -1306,8 +1322,10 @@ folder, from the state's content)
 ([sets](designs.md#content-kinds-and-sets)) without running anything (a content of the design's own,
 other than its first, with one of these names is listed once, in that set's place, and drawn from the
 design), and after a line **Text at
-200 %**, **Right to left** (when `design.json` says `rtl`) and **320 px**, which can be on together
-(`?at=text200,rtl,320`; `link.ts`). 320 px draws the screen as tall as the narrowest viewport is for
+200 %** (at the [project's largest text](#project-settings-featuresproject-settings): 130 or 150 % where set so, none at
+100 %), **Right to left** (when `design.json` says `rtl`) and **320 px**, which can be on together
+(`?at=text200,rtl,320`, or `text130`, `text150`; a link naming another size than the project's ignores it;
+`link.ts`). 320 px draws the screen as tall as the narrowest viewport is for
 its width. `profile` stays the design's own. The caption names the set and the conditions. Picking a size in the dock clears the three conditions; a
 condition turned on after that is shown at that size.
 
@@ -1347,6 +1365,8 @@ them. An old `?try=` link opens the screen as designed.
   that screen's. Screens that could not be tried are one folded line for each reason. What breaks is listed with the other
   problems, one for each finding. A screen that could not be tried is named. One screen is broken
   from Review's Findings.
+- A result is of one text size: at another of the project's sizes the screen is not tried yet. A result at
+  200 % is named as before the setting.
 - Results are [kept](#kept-results); what a person says of a break is stored
   person answers.
 
@@ -1370,7 +1390,7 @@ fixtures. The viewer reads progress as newline-delimited JSON. Stop cancels the 
 and retains the last progress locally. Only a completed screen is saved.
 
 1. **Places** (`places.ts`): every viewport of the design and 320 px, then every viewport again with
-   text at 200 % and, for an `rtl` design, right to left (`text200@phone`). The page as designed at a
+   text at the project's largest (200 % unless set otherwise, none at 100 %) and, for an `rtl` design, right to left (`text200@phone`). The page as designed at a
    viewport is drawn once and is what both conditions there are compared with. A finding says the
    sizes of a condition when it does not show at all of them: "text at 200 % (phone)". With two
    viewports, the narrower wider than 320 px, there are 5 places (7 with `rtl`); with three, 7 (10).
@@ -1497,7 +1517,8 @@ rule could change a verdict.
 
 Three things the Break UI run and the live screens ask of the frame.
 
-**Conditions.** A load may name `conditions`: `text200` (every element's computed font size doubled,
+**Conditions.** A load may name `conditions`: `text130`, `text150` or `text200` (every element's computed font size
+multiplied,
 and a line height given in `px` or `rem`; boxes stay, as with a browser's text-only zoom; `conditions.ts`)
 and `rtl` (`dir="rtl"` on the document). Both pages apply them, so a live screen can be looked at in
 them. They are undone exactly before the next drawing, and a load with other conditions draws again.

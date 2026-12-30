@@ -1,5 +1,5 @@
 import type { FileEntry } from '../domain/bundle.js';
-import type { ProjectListing, RevisionInfo } from '../domain/project.js';
+import type { LargestText, ProjectKind, ProjectListing, RevisionInfo } from '../domain/project.js';
 import type { RevisionRef } from '../domain/review-anchors.js';
 import type { ImageRecord } from '../domain/upload.js';
 
@@ -11,6 +11,13 @@ export interface RevisionDetail {
   revision: RevisionInfo & { design?: { id: string; name: string }; cleared?: string };
   manifestSha256: string;
   files: Pick<FileEntry, 'path' | 'sha256'>[];
+}
+
+export interface ProjectSettings {
+  name: string;
+  organisation: string;
+  kind: ProjectKind;
+  largestText: LargestText;
 }
 
 /** What moving a project did: `missing` when the project is unknown, `taken` when the new id is
@@ -30,6 +37,8 @@ export interface ProjectStore {
   images(sha256s: readonly string[]): Promise<Map<string, ImageRecord>>;
   /** The project's id and name; undefined when unknown. */
   project(projectId: string): Promise<{ id: string; name: string } | undefined>;
+  /** What a project's settings page shows; undefined when unknown. */
+  settings(projectId: string): Promise<ProjectSettings | undefined>;
   /** A revision without its file list, by id or `latest`; undefined when the project has no such revision. */
   revisionInfo(
     projectId: string,

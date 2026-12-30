@@ -100,9 +100,12 @@ Organisations hold projects; every project is in exactly one. An installation ha
 | --- | --- | --- |
 | Owner | the installation | Everything; the only one who gives, changes or removes Admin anywhere |
 | Admin | the installation | Everything on every organisation and project, except Admin roles and blocking an Admin: settings, any token, the members list, organisations, audit |
-| Admin | an organisation or a project | Upload, import and edit designs; use and remove directions; remove the project; manage its Reviewers and Viewers. An organisation's Admin also renames it, creates projects in it and manages its members |
+| Admin | an organisation or a project | Upload, import and edit designs; use and remove directions; rename the project, set its checks and remove it; manage its Reviewers and Viewers. An organisation's Admin also renames it, creates projects in it and manages its members |
 | Reviewer | an organisation or chosen projects | Comment, resolve, reopen and decide |
 | Viewer | an organisation or chosen projects | Read and export comments |
+
+Every role on a project reads its [settings](web.md#project-settings-featuresproject-settings); its Admin changes them
+(browser session only).
 
 - A role on an organisation covers its projects, later ones too. When several roles apply to a
   project, the highest counts.
@@ -326,7 +329,7 @@ provider still signs the person in, and a local installation's Owner approves on
 
 ## Audit
 
-Sign-ins, first sign-ins, refusals, sign-outs, access and organisation changes, project moves, project and direction removals and token events go to
+Sign-ins, first sign-ins, refusals, sign-outs, access and organisation changes, project moves, renames and settings, project and direction removals and token events go to
 `audit_events`, which nothing edits. An access change and its row commit in one transaction. A
 refused sign-in is stored without the email: only an HMAC of it, keyed with the OIDC client
 secret, to count repeats within 24 hours in one row. Token rows record creation, revocation,

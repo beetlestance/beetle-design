@@ -32,6 +32,8 @@ const actions: Record<Event['action'], string> = {
   organisation_renamed: 'Renamed an organisation',
   organisation_deleted: 'Deleted an organisation',
   project_moved: 'Moved a project',
+  project_renamed: 'Renamed a project',
+  project_text_changed: 'Changed a project’s largest text',
   invited: 'Invited',
   rule_added: 'Added a domain',
   rule_removed: 'Removed a rule',

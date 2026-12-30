@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
+import type { ProjectSettings, ProjectStore, RevisionDetail } from '../../ports/project-store.js';
 import { sqliteProjectMove } from './project-move.js';
 import type { ImageRecord } from '../../domain/upload.js';
 import type { ProjectKind, ProjectListing, RevisionInfo } from '../../domain/project.js';
@@ -64,6 +64,9 @@ function statements(db: DatabaseSync) {
        FROM images WHERE sha256 = ?`,
     ),
     project: db.prepare('SELECT id, name FROM projects WHERE id = ?'),
+    settings: db.prepare(
+      'SELECT name, organisation_id AS organisation, kind, largest_text AS "largestText" FROM projects WHERE id = ?',
+    ),
     owner: db.prepare('SELECT project_id AS project FROM revisions WHERE id = ?'),
     count: db.prepare('SELECT COUNT(*) AS n FROM revisions WHERE project_id = ?'),
     cursor: db.prepare('SELECT created_at AS createdAt, id FROM revisions WHERE project_id = ? AND id = ?'),
@@ -159,6 +162,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
       };
     },
     project: async (projectId) => q.project.get(projectId) as { id: string; name: string } | undefined,
+    settings: async (projectId) => q.settings.get(projectId) as ProjectSettings | undefined,
     revisionInfo: async (projectId, revisionId) => {
       const row = revisionRow(q, projectId, revisionId);
       return row && { ...info(row), ...clearedOn(row), manifestSha256: row.manifest };

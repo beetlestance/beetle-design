@@ -27,6 +27,8 @@ export const countsText = (findings: readonly Finding[]) =>
 
 const CONDITIONS: Record<ConditionId, string> = {
   '320': '320 px',
+  text130: 'text at 130\u00a0%',
+  text150: 'text at 150\u00a0%',
   text200: 'text at 200\u00a0%',
   rtl: 'right to left',
 };
@@ -54,7 +56,8 @@ const widestFirst = ({ file }: Design) => [...file.viewports].sort((a, b) => b.w
 /** The conditions among these places, each once: alone when it shows at every size, else with the
     sizes it shows at. */
 function under(sizes: Viewport[], places: readonly string[]): string[] {
-  return (['text200', 'rtl'] as const).flatMap((condition) => {
+  // A result's places name only the text size it was tried at.
+  return (['text130', 'text150', 'text200', 'rtl'] as const).flatMap((condition) => {
     const at = sizes.filter((v) => places.includes(placeUnder(condition, v.id)));
     if (at.length === 0) return [];
     const name = CONDITIONS[condition];

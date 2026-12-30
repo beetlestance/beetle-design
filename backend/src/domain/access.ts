@@ -3,6 +3,7 @@
    organisation, which covers its projects, later ones too, or on single projects in it; on a
    project the highest of those that apply counts. Someone with no role signs in and sees
    nothing. */
+import type { LargestText } from './project.js';
 
 export type ProjectRole = 'admin' | 'reviewer' | 'viewer';
 export type Role = 'owner' | ProjectRole;
@@ -34,6 +35,8 @@ export interface Organisation {
 
 /** A project and the organisation it is in. */
 export interface ProjectRef {
+  /** Read with the access state, where a setting's change is planned. */
+  largestText?: LargestText;
   id: string;
   name: string;
   organisation: string;

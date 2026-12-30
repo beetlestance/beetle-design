@@ -163,6 +163,8 @@ function Unknown({ result }: { result: ScreenResult }) {
 
 const AT: Record<ConditionId, string> = {
   '320': 'At 320 px',
+  text130: 'With text at 130 %',
+  text150: 'With text at 150 %',
   text200: 'With text at 200 %',
   rtl: 'Read right to left',
 };

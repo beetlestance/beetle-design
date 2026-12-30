@@ -12,7 +12,8 @@ import { changed, one, rows, transaction, type Sql } from './sql.js';
 const users = `SELECT actor, issuer, subject, name, email, verified, role, blocked, created_at AS "createdAt",
   signed_in_at AS "signedInAt" FROM users`;
 const organisations = 'SELECT id, name, created_at AS "createdAt" FROM organisations ORDER BY created_at, id';
-const projects = 'SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id';
+const projects = `SELECT id, name, organisation_id AS organisation, largest_text AS "largestText"
+  FROM projects ORDER BY id`;
 const organisationGrants = 'SELECT holder, organisation, role FROM organisation_grants';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
   repeat_key AS "repeatKey", count, owner FROM audit_events`;
@@ -123,6 +124,9 @@ async function applyOrganisations(sql: Sql, write: Write): Promise<void> {
     );
   } else if ('dropOrganisation' in write) {
     await sql.query('DELETE FROM organisations WHERE id = $1', [write.dropOrganisation]);
+  } else if ('setProject' in write) {
+    const { project, name, largestText } = write.setProject;
+    await sql.query('UPDATE projects SET name = $1, largest_text = $2 WHERE id = $3', [name, largestText, project]);
   } else if ('moveProject' in write) {
     const { project, organisation } = write.moveProject;
     await sql.query('UPDATE projects SET organisation_id = $1 WHERE id = $2', [organisation, project]);

@@ -31,7 +31,12 @@ interface On {
   play?: Play;
 }
 
-const UNDER: Record<Condition, string> = { text200: 'Text at 200 %', rtl: 'Right to left' };
+const UNDER: Record<Condition, string> = {
+  text130: 'Text at 130 %',
+  text150: 'Text at 150 %',
+  text200: 'Text at 200 %',
+  rtl: 'Right to left',
+};
 
 /** What the caption ends in during Play: the flow's goal, and that the place is not drawn for the one
     viewed as. */
