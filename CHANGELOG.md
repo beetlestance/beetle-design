@@ -5,7 +5,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## 0.103.0
 
-Project settings. **Database migration to schema 26 (PostgreSQL 17): back up first.**
+Project settings and removing a person. **Database migration to schema 26 (PostgreSQL 17): back up first.**
 
 - A project has a settings page, from **Settings** in its card's menu on Home and from its name in the top bar.
   **General** renames it, moves it and removes it; **Checks** sets the largest text, 100, 130, 150 or 200 % (the
@@ -14,6 +14,9 @@ Project settings. **Database migration to schema 26 (PostgreSQL 17): back up fir
 - Break UI tries the project's largest text, and at 100 % no larger text. Results of another size stay apart;
   those at 200 % are as before. No approval changes.
 - The card menu's button is named "More".
+- The Owner and installation Admins can **Remove** a person with no access, or a blocked one, on Installation's
+  Members; blocked people have their own list at its end. Comments and decisions keep the name, and the person is
+  added again with no access at their next sign-in.
 - The agents' skill opens with where each file goes: the folders of a design, one part or component a file, and what
   to write for a new screen, state, component or word. Its editing examples and the MCP tools' hints name those
   files too; they named one file for a whole screen, `screens/inbox.html`, which a design no longer has.

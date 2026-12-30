@@ -19,7 +19,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/installation` | Admin | Access, origin, provider, owner, which [screenshots are kept](services.md#old-screenshots) and their bytes |
 | `GET`, `PUT /api/v1/installation/screenshots` | Admin | `{ versions, bytes }` that clearing would take now; `{ keep: "newest" \| "all" }`, 204 |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
-| `GET /api/v1/members`, `PATCH /api/v1/members/{id}` | Admin | Everyone who has signed in, those with no access first; `{ installation: "admin" \| null }` (Owner only) or `{ blocked }` |
+| `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | Everyone who has signed in and is not removed, those with no access first; `{ installation: "admin" \| null }` (Owner only) or `{ blocked }`. `DELETE` removes someone with no access (204): 409 `has_access` or `own_account`, 403 `owner_only`, 404 `member_not_found` |
 | `GET /api/v1/organisations` | Token or session | The organisations the caller sees, with their role, project count and, for its Admin, people; `create` |
 | `POST /api/v1/organisations`, `DELETE …/{o}` | Admin | Create; delete an empty one (409 `organisation_not_empty`, `last_organisation`) |
 | `PATCH /api/v1/organisations/{o}` | Organisation Admin | Rename |

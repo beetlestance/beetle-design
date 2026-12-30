@@ -39,6 +39,7 @@ const actions: Record<Event['action'], string> = {
   rule_removed: 'Removed a rule',
   role_changed: 'Changed a role',
   member_removed: 'Removed a member',
+  person_removed: 'Removed a person',
   member_blocked: 'Blocked a member',
   member_allowed: 'Allowed again',
   project_removed: 'Removed a project',

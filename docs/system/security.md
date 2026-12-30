@@ -324,6 +324,11 @@ provider still signs the person in, and a local installation's Owner approves on
 - **Blocking** (installation) takes every role, ends the person's sessions and revokes their
   tokens in one transaction; unblocking gives nothing back. Only the Owner blocks an Admin of
   anything. Removing from an organisation takes the roles there and leaves the person signed in.
+- **Removing a person** (installation; the Owner and Admins) is only for someone with no access,
+  the blocked included; never the Owner or oneself. In one transaction it ends their sessions,
+  revokes any tokens, clears the block and marks their row removed, so they are in no list, lookup
+  or count. The row stays, so comments, decisions and audit rows keep their name. The next sign-in
+  adds them again as new: no role, a new first-seen time.
 - **Upgrading** from a release before organisations is done by release 0.95.0, which puts every
   project into one, "My organisation", and gives nobody more than they had.
 

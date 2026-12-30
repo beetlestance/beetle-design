@@ -1,7 +1,8 @@
 /* Every operation of the API has a command: the build stops when one has none, or a command names
    an operation or an argument that is not there. */
 import { operations } from '@beetle-design/contracts';
-import { commands, inBrowser, ownCommands } from './commands.js';
+import { commands, ownCommands } from './commands.js';
+import { inBrowser } from './in-browser.js';
 
 export function uncovered(): string[] {
   const named = [

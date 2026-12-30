@@ -94,7 +94,12 @@
   grid-template-columns: minmax(0, 1.4fr) 180px minmax(0, 1.6fr) 120px 110px;
 }
 .ac-wait {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 130px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 200px;
+}
+/* Remove and the action beside it stay on one line. */
+.ac-wait .ac-acts {
+  flex-wrap: nowrap;
+  gap: var(--space-4);
 }
 .page h2.ac-h2.is-first {
   margin-top: 0;
@@ -287,7 +292,7 @@
     grid-template-columns: minmax(200px, 2fr) 176px minmax(0, 1fr) 92px 96px;
   }
   .ac-wait {
-    grid-template-columns: minmax(200px, 1fr) minmax(0, 1.2fr) 130px;
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 1.2fr) 200px;
   }
   .ac-audit {
     grid-template-columns: 112px 112px 52px 168px minmax(0, 1fr);

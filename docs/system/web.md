@@ -222,8 +222,10 @@ Installation (`/installation`, `features/installation`, Owner and installation A
   (this browser alone, or with others a list of them all, each with when it signed in and ends and
   the others with **Sign out**; and **Sign out everywhere**). A local installation says that there
   is no sign-in.
-- **Members:** everyone who has signed in, those with no access yet first, with **Give access**
-  (organisation, role, projects); installation Admin is given by the Owner only, and asks first where
+- **Members:** everyone who has signed in and is not removed. Those with no access yet come first,
+  with **Remove** and **Give access** (organisation, role, projects); the blocked come last, under
+  **Blocked** with their count (only when there are any), with **Remove** and **Allow again**.
+  **Remove** asks first. Installation Admin is given by the Owner only, and asks first where
   the person loses roles by it (making an Admin clears them; removing Admin leaves no access and
   revokes their tokens); **Block** asks
   first. A local installation shows the message **Network only**.

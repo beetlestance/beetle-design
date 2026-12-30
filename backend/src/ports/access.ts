@@ -11,6 +11,9 @@ import type { NewSession } from './sessions.js';
 
 export type Write =
   | { putUser: User }
+  /** Marks the person removed: no role, not blocked, and left out of the access state until they
+      sign in again, which `putUser` records. */
+  | { removeUser: string }
   /** Replaces every single-project grant of the holder. */
   | { setGrants: { holder: string; grants: Omit<Grant, 'holder'>[] } }
   /** The holder's role on a whole organisation; null takes it away. */
@@ -50,13 +53,13 @@ export interface Change<T> {
 export type FullState = AccessState & { machines: ServiceAccount[] };
 
 export interface AccessStore {
-  /** Everything, with live sessions counted at `now`. */
+  /** Everything, with live sessions counted at `now`; removed people are not in it. */
   state(now: string): Promise<FullState>;
   /** One person, their grants, the organisations and the projects: what a request needs. */
   stateFor(actor: string): Promise<AccessState>;
   /** Oldest first. */
   organisations(): Promise<Organisation[]>;
-  /** Every person who has signed in; names stay after removal. */
+  /** Every person who has signed in, the removed too: their names stay. */
   users(): Promise<User[]>;
   owner(): Promise<User | undefined>;
   /** Plans a change from the state and applies it, both inside one transaction. */

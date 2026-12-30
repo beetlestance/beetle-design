@@ -23,6 +23,7 @@ export type AuditAction =
   | 'rule_removed'
   | 'role_changed'
   | 'member_removed'
+  | 'person_removed'
   | 'member_blocked'
   | 'member_allowed'
   | 'project_removed'

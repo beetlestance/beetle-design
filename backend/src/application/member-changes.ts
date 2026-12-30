@@ -51,7 +51,7 @@ export const done = <T>(value: T, writes: Write[] = []): Change<Outcome<T>> => (
 });
 export const refused = <T>(result: Outcome<T>): Change<Outcome<T>> => ({ writes: [], result });
 
-const noMember = () => fail(404, 'member_not_found', 'No such member; they may be removed already.');
+export const noMember = () => fail(404, 'member_not_found', 'No such member; they may be removed already.');
 const notAddable = () => fail(404, 'member_not_found', 'That person cannot be added.');
 export const noOrganisation = () => fail(404, 'organisation_not_found', 'No such organisation.');
 export const forbidden = () => fail(403, 'forbidden_role', 'Your role cannot do that here.');
@@ -268,7 +268,7 @@ const withoutGrants = (state: AccessState, user: User): AccessState => ({
 });
 
 /** Ends the person's sessions, with the audit row when there were any. */
-function signOutWrites(deps: AccessDeps, { state, editor, target }: Patching): Write[] {
+export function signOutWrites(deps: AccessDeps, { state, editor, target }: Patching): Write[] {
   const ended = state.sessions[target.actor] ?? 0;
   const writes: Write[] = [{ endSessions: [target.actor] }];
   if (ended === 0) return writes;

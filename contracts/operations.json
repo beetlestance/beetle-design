@@ -170,6 +170,13 @@
       "auth": "session + csrf; Owner or installation Admin; installation is the Owner's alone and only the Owner blocks an Admin (403 owner_only); 404 member_not_found"
     },
     {
+      "name": "removeMember",
+      "method": "DELETE",
+      "path": "/members/{member}",
+      "status": 204,
+      "auth": "session + csrf; Owner or installation Admin; only someone with no access, which the blocked are (409 has_access, 409 own_account; 403 owner_only for the Owner); 404 member_not_found"
+    },
+    {
       "name": "listProjectMembers",
       "method": "GET",
       "path": "/projects/{project}/members",

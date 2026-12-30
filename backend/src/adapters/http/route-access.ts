@@ -82,6 +82,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'PUT /api/v1/installation/screenshots': admin,
   'GET /api/v1/members': admin,
   'PATCH /api/v1/members/:id': admin,
+  'DELETE /api/v1/members/:id': admin,
   // Organisations: everyone lists the ones they see; the installation's Owner and Admins make and
   // delete them; each one's Admins name it and manage its members.
   'GET /api/v1/organisations': declare('signed-in', 'none', 'read'),

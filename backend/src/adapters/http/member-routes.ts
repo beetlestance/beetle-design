@@ -4,6 +4,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkMemberRequest, checkProjectMemberRequest } from '@beetle-design/contracts';
 import { changeMember, changeProjectMember } from '../../application/member-changes.js';
+import { removeMember } from '../../application/member-removal.js';
 import { installationMembers, projectMembers } from '../../application/member-views.js';
 import { projectPathPattern } from './params.js';
 import { answer, invalid, invalidBody, personPattern, state, type MemberRoutesDeps } from './member-http.js';
@@ -29,6 +30,12 @@ function membersRoutes(app: FastifyInstance, deps: MemberRoutesDeps): void {
     const outcome = await changeMember(deps, deps.editorOf(request), id, body.value);
     if (!outcome.ok) return answer(reply, outcome);
     return reply.send((await listed(request)).find((member) => member.id === id));
+  });
+
+  app.delete<ById>('/api/v1/members/:id', async (request, reply) => {
+    const { id } = request.params;
+    if (!personPattern.test(id)) return invalid(reply, 'Name a member by their id.');
+    return answer(reply, await removeMember(deps, deps.editorOf(request), id), 204);
   });
 }
 
