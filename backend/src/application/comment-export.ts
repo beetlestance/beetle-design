@@ -1,34 +1,35 @@
-/* Comment export (decision 021): the comments a reviewer may export while reviewing one revision,
-   and the Markdown report of a selection. Both read the review as review.json does and write
-   nothing, so the review and its version stay as they are. */
+/* Comment export (decision 021): the comments a reviewer may export while reviewing one revision
+   of the screenshots, or one version of the design (design-comment-export.ts), and the Markdown
+   report of a selection. Both read the review and write nothing, so it stays as it is. */
 import {
   exportable,
   exportReport,
   maxExported,
+  screenshotSide,
   type ExportItem,
   type ExportList,
   type ExportReport,
 } from '../domain/comment-export.js';
-import { historyOf } from '@beetle-design/contracts';
 import { exportPlaces, type ExportPlaces, type ShotPlace } from '../domain/export-places.js';
-import { hasMarkup } from '../domain/export-text.js';
-import { legacyOwner, peopleOf } from '../domain/people.js';
+import { legacyOwner } from '../domain/people.js';
 import type { ReviewComment } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import { boundedCache } from './bounded-cache.js';
+import { designExportSource, type DesignExportDeps } from './design-comment-export.js';
+import { caseRank, listOf, textsOfComment, type ExportSource } from './export-source.js';
 import { readReview, type ReviewDeps } from './review.js';
 
-export interface ExportDeps extends ReviewDeps {
-  /** The stable export reference of a comment id (`BD-` and a fixed-length digest of the id). */
-  reference: (commentId: string) => string;
+export interface ExportDeps extends Omit<ReviewDeps, 'blobs' | 'runtime'>, DesignExportDeps {
   /** The installation's origin, where the report's links lead. */
   origin: string;
 }
 
-/** The list, and every item of it in the review's case order. */
-interface ExportSource {
-  list: ExportList;
-  ordered: ExportItem[];
+/** What is under review: a revision of the screenshots (the default, the latest), or with `version`
+    or `direction`, the design or a direction of it. */
+export interface ExportOf {
+  revision?: string | undefined;
+  version?: string | undefined;
+  direction?: string | undefined;
 }
 
 /* Manifests never change, so what export reads of them is kept by hash, bounded by shot count. */
@@ -57,16 +58,6 @@ interface Context {
 /** The shot's skin and viewport labels: from the revision the comment was made on, else the one under review. */
 const labelsOf = (place: ShotPlace | undefined) => ({ skin: place?.skin ?? null, viewport: place?.viewport ?? null });
 
-/** What was done with the comment since it was made. */
-function historyListed(comment: Found['comment']) {
-  const history = historyOf<NonNullable<ReviewComment['history']>[number]>(comment).map(({ kind, by, text }) => ({
-    kind,
-    ...(by !== undefined && { by }),
-    ...(text !== undefined && { text }),
-  }));
-  return history.length > 0 ? { history } : {};
-}
-
 /** A comment as export lists it: where it was made, and what its link can and cannot open. */
 function itemOf({ caseId, comment }: Found, context: Context): ExportItem {
   const label = context.labels.get(comment.revision);
@@ -83,18 +74,10 @@ function itemOf({ caseId, comment }: Found, context: Context): ExportItem {
     status: comment.status,
     by: comment.by ?? legacyOwner,
     text: comment.text,
-    ...historyListed(comment),
+    ...textsOfComment(comment),
     removedRevision: removed,
     missingCapture: !removed && own?.case !== caseId,
-    plainText: [comment.text, ...historyOf(comment).map((step) => step.text ?? '')].some(hasMarkup),
   };
-}
-
-/** Cases in the revision under review in its section order; any other case after them, by id. */
-function caseRank(order: readonly string[]) {
-  const rank = new Map(order.map((id, index) => [id, index]));
-  return (a: string, b: string) =>
-    (rank.get(a) ?? order.length) - (rank.get(b) ?? order.length) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
 /** Each revision of the project that an exportable comment was made on, read from its manifest. */
@@ -107,7 +90,7 @@ async function ownPlaces(deps: ExportDeps, projectId: string, found: readonly Fo
   return own;
 }
 
-async function exportSource(deps: ExportDeps, projectId: string, revisionId: string): Promise<Outcome<ExportSource>> {
+async function shotSource(deps: ExportDeps, projectId: string, revisionId: string): Promise<Outcome<ExportSource>> {
   const review = await readReview(deps, projectId, revisionId);
   if (!review.ok) return review;
   const project = await deps.projects.project(projectId);
@@ -130,33 +113,25 @@ async function exportSource(deps: ExportDeps, projectId: string, revisionId: str
   const byCase = caseRank(context.current.caseOrder);
   // A stable sort: within a case, comments keep the review's own order.
   const ordered = found.sort((a, b) => byCase(a.caseId, b.caseId)).map((f) => itemOf(f, context));
-  const actors = ordered.flatMap((item) => [item.by, ...(item.history ?? []).flatMap((step) => step.by ?? [])]);
-  const list: ExportList = {
-    project,
-    revision: { id: revision.id, label: revision.label },
-    current: ordered.filter((item) => item.revision.id === revision.id),
-    earlier: ordered.filter((item) => item.revision.id !== revision.id),
-    excluded,
-    people: peopleOf(actors, await deps.directory(actors)),
-  };
-  return { ok: true, value: { list, ordered } };
+  const side = screenshotSide({ origin: deps.origin, project: projectId });
+  const asked = { project, revision: { id: revision.id, label: revision.label }, excluded, side };
+  return { ok: true, value: { list: await listOf(deps, ordered, asked), ordered, side } };
 }
 
-/** The comments that may be exported while reviewing the revision, and how many may not. */
-export async function listExport(
-  deps: ExportDeps,
-  projectId: string,
-  revisionId: string,
-): Promise<Outcome<ExportList>> {
-  const source = await exportSource(deps, projectId, revisionId);
+function sourceOf(deps: ExportDeps, project: string, { revision, version, direction }: ExportOf) {
+  if (version === undefined && direction === undefined) return shotSource(deps, project, revision ?? 'latest');
+  return designExportSource(deps, { project, direction }, { version: version ?? 'head', origin: deps.origin });
+}
+
+/** The comments that may be exported while reviewing that side, and how many may not. */
+export async function listExport(deps: ExportDeps, projectId: string, of: ExportOf): Promise<Outcome<ExportList>> {
+  const source = await sourceOf(deps, projectId, of);
   return source.ok ? { ok: true, value: source.value.list } : source;
 }
 
-export interface ExportRequest {
-  revision: string;
+export interface ExportRequest extends ExportOf {
   comments: readonly string[];
 }
-
 /** The Markdown report of the named comments; every one must be open or reopened in the project. */
 export async function previewExport(
   deps: ExportDeps,
@@ -165,7 +140,7 @@ export async function previewExport(
 ): Promise<Outcome<ExportReport>> {
   if (request.comments.length > maxExported)
     return fail(400, 'invalid_request', `A report holds at most ${maxExported} comments.`);
-  const source = await exportSource(deps, projectId, request.revision);
+  const source = await sourceOf(deps, projectId, request);
   if (!source.ok) return source;
   const known = new Set(source.value.ordered.map((item) => item.id));
   const refused = request.comments.filter((id) => !known.has(id));
@@ -173,8 +148,8 @@ export async function previewExport(
     return fail(
       400,
       'comments_not_exportable',
-      `Only open and reopened comments of this project can be exported; ${refused.length === 1 ? 'this one is' : 'these are'} not: ${refused.slice(0, 3).join(', ')}${refused.length > 3 ? ', …' : ''}.`,
+      `Only open and reopened comments of what is under review can be exported; ${refused.length === 1 ? 'this one is' : 'these are'} not: ${refused.slice(0, 3).join(', ')}${refused.length > 3 ? ', …' : ''}.`,
     );
-  const links = { origin: deps.origin, project: projectId };
-  return { ok: true, value: exportReport(source.value.list, source.value.ordered, new Set(request.comments), links) };
+  const { list, ordered, side } = source.value;
+  return { ok: true, value: exportReport(list, ordered, new Set(request.comments), side) };
 }

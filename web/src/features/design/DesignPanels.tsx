@@ -8,6 +8,7 @@ import { personOf } from '../../app/people.js';
 import { ChecksPanel } from './ChecksPanel.js';
 import { DesignComments } from './DesignComments.js';
 import { DesignComposer } from './DesignComposer.js';
+import { DesignExport } from './DesignExport.js';
 import type { ReviewView } from './DesignReview.js';
 import type { BreakLook } from './breakUi/useBreakLook.js';
 import { GoneComments } from './GoneComments.js';
@@ -154,6 +155,7 @@ export function DesignPanels(props: PanelsProps) {
       {checked.runner}
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
       <Asked reviewing={reviewing} approval={approval} playing={props.playing} />
+      <DesignExport workspace={workspace} reviewing={reviewing} />
       {reviewing.writing.draft && (
         <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
       )}

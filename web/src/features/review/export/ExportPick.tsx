@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { personOf, type People } from '../../../app/people.js';
 import { Icon } from '../../../components/Icon.js';
 import type { ExportItem, ExportList } from './data.js';
+import type { Words } from './words.js';
 
 const STATUS: Record<ExportItem['status'], string> = { open: 'Open', reopened: 'Reopened' };
 
@@ -24,7 +25,7 @@ export interface Names {
 const whereOf = (item: ExportItem, by: string, version: string | undefined) =>
   [
     by,
-    item.skin !== null && item.viewport !== null ? `${item.skin} · ${item.viewport}` : `shot ${item.shot}`,
+    item.skin !== null && item.viewport !== null ? `${item.skin} · ${item.viewport}` : `shot ${item.shot ?? ''}`,
     item.pin && `pin ${item.pin.x}, ${item.pin.y}`,
     version,
   ]
@@ -95,10 +96,11 @@ const countOf = (items: readonly ExportItem[], chosen: ReadonlySet<string>) =>
 interface ListProps {
   list: ExportList;
   picking: Picking;
+  words: Words;
   names: Names;
 }
 
-function Earlier({ list, picking, names }: ListProps) {
+function Earlier({ list, picking, words, names }: ListProps) {
   const { earlier } = list;
   if (earlier.length === 0) return null;
   return (
@@ -111,20 +113,20 @@ function Earlier({ list, picking, names }: ListProps) {
           onClick={() => picking.setEarlierOpen(!picking.earlierOpen)}
         >
           <Icon name={picking.earlierOpen ? 'down' : 'next'} />
-          From earlier revisions
+          {words.others}
         </button>
         <span className="ex-dim">{`${countOf(earlier, picking.chosen)} of ${earlier.length}`}</span>
       </div>
       {picking.earlierOpen ? (
         <ByCase items={earlier} earlier picking={picking} people={list.people} names={names} />
       ) : (
-        <p className="ex-quiet">Not included unless you choose them: they were made on an older screenshot.</p>
+        <p className="ex-quiet">{words.whyLeft}</p>
       )}
     </>
   );
 }
 
-function Current({ list, picking, names }: ListProps) {
+function Current({ list, picking, words, names }: ListProps) {
   const { current } = list;
   const n = countOf(current, picking.chosen);
   const all = n < current.length;
@@ -148,28 +150,28 @@ function Current({ list, picking, names }: ListProps) {
       {current.length > 0 ? (
         <ByCase items={current} earlier={false} picking={picking} people={list.people} names={names} />
       ) : (
-        <p className="ex-quiet">None of them were made on this revision.</p>
+        <p className="ex-quiet">{`None of them were made on this ${words.noun}.`}</p>
       )}
     </>
   );
 }
 
-export function ExportPick({ list, picking, names }: ListProps) {
+export function ExportPick({ list, picking, words, names }: ListProps) {
   const excluded = `${list.excluded} fixed or resolved ${list.excluded === 1 ? 'comment is' : 'comments are'} never exported.`;
   if (list.current.length === 0 && list.earlier.length === 0)
     return (
       <>
         <div className="ex-empty">
           <b>No open or reopened comments</b>
-          <span>{`Nothing in ${list.project.name} is waiting for a fix, so there is nothing to export.`}</span>
+          <span>{words.empty(list.project.name)}</span>
         </div>
         <p className="ex-quiet">{excluded}</p>
       </>
     );
   return (
     <>
-      <Current list={list} picking={picking} names={names} />
-      <Earlier list={list} picking={picking} names={names} />
+      <Current {...{ list, picking, words, names }} />
+      <Earlier {...{ list, picking, words, names }} />
       <p className="ex-quiet">{excluded}</p>
     </>
   );

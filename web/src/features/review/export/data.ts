@@ -13,14 +13,22 @@ export type ExportList = CommentExportResponse;
 export type ExportItem = ExportList['current'][number];
 export type ExportReport = CommentExportReport;
 
+/** What is under review: a revision of the screenshots, or a version of the design or of the
+    direction named. */
+export type ExportOf = { revision: string } | { version: string; direction?: string };
+
+/** The same side, at the version the list answered. */
+export const at = (of: ExportOf, id: string): ExportOf =>
+  'revision' in of ? { revision: id } : { ...of, version: id };
+
 const exportPath = (project: string) => `/projects/${encodeURIComponent(project)}/comment-export`;
 
 /** The list, read again each time the dialog opens: the review may have changed since. */
-export function useExportList(project: string, revision: string) {
+export function useExportList(project: string, of: ExportOf) {
+  const query = new URLSearchParams(of).toString();
   return useQuery({
-    queryKey: ['comment-export', project, revision],
-    queryFn: () =>
-      getJson(`${exportPath(project)}?revision=${encodeURIComponent(revision)}`, checkCommentExportResponse),
+    queryKey: ['comment-export', project, query],
+    queryFn: () => getJson(`${exportPath(project)}?${query}`, checkCommentExportResponse),
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -30,10 +38,10 @@ export function useExportList(project: string, revision: string) {
 /** The report of the chosen comments. It is a POST, so it carries the session's CSRF token; it
     changes nothing. While a new selection's report is on its way the last one stays on screen,
     marked as a placeholder so nothing copies it. */
-export function useExportReport(project: string, revision: string, chosen: readonly string[]) {
+export function useExportReport(project: string, of: ExportOf, chosen: readonly string[]) {
   const comments = [...chosen].sort();
   return useQuery({
-    queryKey: ['comment-export-report', project, revision, comments],
+    queryKey: ['comment-export-report', project, of, comments],
     queryFn: async () =>
       write(
         exportPath(project),
@@ -41,7 +49,7 @@ export function useExportReport(project: string, revision: string, chosen: reado
           method: 'POST',
           csrf: await csrfToken(),
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ revision, comments }),
+          body: JSON.stringify({ ...of, comments }),
         },
         checkCommentExportReport,
       ),

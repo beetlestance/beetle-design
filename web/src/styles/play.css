@@ -89,6 +89,19 @@
   font-size: var(--font-size-12);
   white-space: nowrap;
 }
+.play-show {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--type-body);
+  cursor: pointer;
+}
 .play-done {
   color: var(--color-ink);
   font-weight: 600;

@@ -10,6 +10,7 @@ import { KeepPictures } from '../../components/AsItWas.js';
 import { useContext, useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import { useChangedHere } from './changed/context.js';
 import type { Verdict } from './changed/useChanged.js';
 import { labelOfId } from './versions.js';
@@ -326,6 +327,15 @@ export function DesignComments(
     <SidePanel className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
+        <button
+          type="button"
+          className="icon-btn panel-x"
+          aria-label="Export comments"
+          onClick={reviewing.exporting.openExport}
+          {...tip('Export comments (e)')}
+        >
+          <Icon name="export" />
+        </button>
         <button
           type="button"
           className="icon-btn panel-x"

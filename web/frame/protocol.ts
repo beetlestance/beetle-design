@@ -367,6 +367,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   seen: { key: Number.isInteger, hash: (v) => v === null || shape.isShort(v) },
   moved: { key: Number.isInteger },
   wheel: { delta: shape.isWithin, mode: (v) => v === 0 || v === 1 || v === 2, x: shape.isWithin, y: shape.isWithin },
+  freed: { x: shape.isWithin, y: shape.isWithin },
   gesture: {
     start: (v) => typeof v === 'boolean',
     scale: (v) => shape.isWithin(v) && Number(v) > 0,

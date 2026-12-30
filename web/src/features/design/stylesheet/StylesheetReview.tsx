@@ -6,6 +6,7 @@ import { useReviewKeys } from '../../review/useReviewKeys.js';
 import { TalkButtons } from '../../sides/TalkButtons.js';
 import { ComparePart } from '../CompareButton.js';
 import { DesignComments } from '../DesignComments.js';
+import { DesignExport } from '../DesignExport.js';
 import { DesignComposer } from '../DesignComposer.js';
 import { DesignRailOf, useDesignList } from '../DesignRail.js';
 import { DesignTop } from '../DesignTop.js';
@@ -83,6 +84,7 @@ export function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspac
           named={(anchor) => namedOn(page, anchor)}
         />
       )}
+      <DesignExport workspace={workspace} reviewing={reviewing} />
     </>
   );
 }

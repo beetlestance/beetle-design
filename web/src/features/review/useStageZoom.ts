@@ -4,11 +4,12 @@
    Width and 1:1 (the stored size) snap back, and another case opens at the stored size. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { moving } from '../../components/boardMoves.js';
+import { heldBoards } from './heldBoard.js';
 import type { KeyMap } from './useReviewKeys.js';
 import { useMiddle } from './useMiddle.js';
 import { usePinch, type Point } from './usePinch.js';
 import type { Size, ViewPrefs } from './useViewPrefs.js';
-import { anchorOf, anchorShift, clampZoom, stepZoom, wheelZoom, type Anchor } from './zoom.js';
+import { anchorOf, clampZoom, stepZoom, wheelZoom, type Anchor } from './zoom.js';
 
 /** What a screen's pinch zooms: the area a pinch must be over, which also scrolls, and the boards in
     it. A board's own width is `data-w`, or its figure's `--w`. */
@@ -110,7 +111,8 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const [zoomed, setZoomed] = useState<Zoomed>();
   const live = useRef<Zoomed | undefined>(undefined);
-  const pending = useRef<{ index: number; anchor: Anchor } | null>(null);
+  const pending = useRef<{ index: number; anchor: Anchor; pinched: boolean } | null>(null);
+  const [held] = useState(heldBoards);
   const gesture = useRef<{ at: Point; base: number } | null>(null);
   const zoom = zoomed && zoomed.caseId === caseId ? zoomed.k : undefined;
   /** The factor of the latest event, before React has drawn it; undefined at a preset size. */
@@ -121,12 +123,13 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
   const boxesNow = () => [...(stageNow()?.querySelectorAll<HTMLElement>(boards.boxes) ?? [])];
 
   /** Zooms to `to(factor now)`, keeping the image point under `at` where it is. */
-  const zoomAt = (at: Point, to: (k: number) => number) => {
+  const zoomAt = (at: Point, to: (k: number) => number, pinched = true) => {
     const boxes = boxesNow();
     const target = under(boxes, at, boards.boxes);
     if (!target) return;
     const now = liveK() ?? scaleOf(target);
-    pending.current = { index: boxes.indexOf(target), anchor: anchorOf(at.x, at.y, target.getBoundingClientRect()) };
+    const anchor = anchorOf(at.x, at.y, target.getBoundingClientRect());
+    pending.current = { index: boxes.indexOf(target), anchor, pinched };
     live.current = { k: clampZoom(to(now)), caseId };
     setZoomed(live.current);
   };
@@ -138,10 +141,10 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
     const stage = root?.ownerDocument.querySelector<HTMLElement>(boards.stage);
     const box = p ? stage?.querySelectorAll<HTMLElement>(boards.boxes)[p.index] : undefined;
     if (!p || !stage || !box) return;
-    const { dx, dy } = anchorShift(p.anchor, box.getBoundingClientRect());
-    stage.scrollLeft += dx;
-    stage.scrollTop += dy;
-  }, [zoomed, root, boards]);
+    held.put(stage, box, p);
+  }, [zoomed, root, boards, held]);
+  // Another page is not held where the one before was.
+  useLayoutEffect(() => held.drop, [caseId, held]);
 
   // A panel or dialog drawn inside the stage is not the stage.
   const onStage = (target: Element) =>
@@ -163,16 +166,18 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
       middle.release();
       zoomAt(g.at, () => g.base * scale);
     },
+    onFreed: held.free,
   });
 
   const reset = useCallback(() => {
     live.current = undefined;
     setZoomed(undefined);
+    held.drop();
     middle.again();
-  }, [middle.again]);
+  }, [middle.again, held]);
   const step = (dir: 1 | -1) => {
     const stage = stageNow();
-    if (stage) zoomAt(middleOf(stage), (k) => stepZoom(k, dir));
+    if (stage) zoomAt(middleOf(stage), (k) => stepZoom(k, dir), false);
   };
   const style = zoom === undefined ? undefined : ({ '--zoom': zoom } as CSSProperties);
   const shown = useShownScale(root, boards);

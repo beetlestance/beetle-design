@@ -183,7 +183,7 @@ the screen against an earlier version, the implementation or its
 
 ## Export comments
 
-This is for screenshot projects. To take open feedback to a pull request or an issue, choose the **Export comments** icon
+This section is about screenshots; a design's comments are exported the same way. To take open feedback to a pull request or an issue, choose the **Export comments** icon
 at the top of the right panel's **Comments** tab, or press `e`. The open and reopened comments made on the
 revision you are reviewing are chosen; comments from earlier revisions are under **From
 earlier revisions**, chosen only if you tick them, since they were made on an older
@@ -199,6 +199,11 @@ recognise it in a later report, and a link that opens that comment in Beetle Des
 revision it was made on. People need access to this installation to open the links. A comment
 whose revision is gone is exported without a link. Mentions, links and images in a comment
 are kept as plain text, so the report notifies nobody.
+
+A design's **Comments** tab has the same icon and key. It lists the design's open and reopened
+comments, grouped by screen and state, component or Stylesheet page; those made on the version on
+screen are chosen, and the others are under **From other versions**. On a variant it lists that
+variant's. In a project with both, each side exports only its own comments.
 
 ## Keys
 

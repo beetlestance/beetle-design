@@ -33,7 +33,7 @@ import type { DesignHand } from './against/DesignTalking.js';
 import { DesignVersionInPath } from './against/VersionPick.js';
 import { comparingOf } from './comparingDock.js';
 import { sizeEndsZoom, useStageZoom, type Boards } from './useStageZoom.js';
-import { ExportDialog } from './export/ExportDialog.js';
+import { ShotExport } from './export/ShotExport.js';
 import { useLayers } from './useLayers.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
@@ -295,7 +295,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
       {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
-      {layers.exportOpen && <ExportDialog project={project} model={model} {...layers.exportDialog} />}
+      {layers.exportOpen && <ShotExport project={project} model={model} {...layers.exportDialog} />}
     </div>
   );
 }
