@@ -15,6 +15,7 @@ export function useInteractionList(workspace: ReadyWorkspace, play: Play | undef
   const { picked, tried, pickRow, pickScreen } = play;
   const screens = interactionRows({
     design: workspace.design,
+    variant: workspace.direction !== undefined,
     items,
     picked,
     tried,

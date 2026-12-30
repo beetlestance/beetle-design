@@ -651,7 +651,8 @@ put back as it was leaves the list. The design's `versions`, head, approvals, ha
 and project list never read these tables.
 
 **The same routes** as the design's, with `?direction=<id>`: `versions/{v}/files`, `outline`,
-`elements`, `search`, `versions/{v}/changes`, `operations`, `locks`, `review` and `comments`. `v`,
+`elements`, `search`, `versions/{v}/changes`, `versions/{v}/ways`, `operations`, `locks`, `review` and
+`comments`. `v`,
 `base` and a comment's `version` are then checkpoints of the direction, with the same `head_moved`
 rule, and locks are its own. `changes` compares a first checkpoint with the start version, and
 `against` also takes a version of the design. Every other design route refuses `direction` with 400

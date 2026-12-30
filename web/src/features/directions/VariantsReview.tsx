@@ -335,6 +335,7 @@ export function VariantsReview(props: Props) {
             <VariantsRail
               {...{ workspace, view, directions, reviewing }}
               variant={view.focus === TODAY ? undefined : variant.workspace?.design}
+              played={variant.workspace}
               current={at.state}
               playing={view.run ? play : undefined}
               picked={Object.keys(picking.picks)}

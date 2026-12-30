@@ -3,6 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.100.0
+
+- A variant's Play now lists that variant's interactions, as a design's does, without approving them.
+
 ## 0.99.2
 
 - A board smaller than its stage stays in the middle while it is pinched. Since 0.99.0 it followed the pointer and
