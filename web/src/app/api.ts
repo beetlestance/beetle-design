@@ -117,6 +117,22 @@ export async function getJson<T>(path: string, check: Check<T>, signal?: AbortSi
   return checked((await getWithSession(path, signal)).body, check);
 }
 
+/** What the browser kept of one /api/v1 path, without asking the installation; undefined when it
+    kept nothing that still reads. */
+export async function getKept<T>(path: string, check: Check<T>): Promise<T | undefined> {
+  try {
+    const response = await fetch(`/api/v1${path}`, {
+      cache: 'only-if-cached',
+      mode: 'same-origin',
+      headers: { accept: 'application/json' },
+    });
+    const read = response.ok ? check(await response.json()) : undefined;
+    return read?.ok ? read.value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** GETs one /api/v1 path that answers a file, with the name the installation gives it. */
 export async function getFile(path: string): Promise<{ file: Blob; name: string }> {
   let response: Response;

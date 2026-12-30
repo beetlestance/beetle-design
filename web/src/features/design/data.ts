@@ -6,7 +6,7 @@ import { checkDesignResponse, type DesignResponse } from '@beetle-design/contrac
 import { getJson, notFound } from '../../app/api.js';
 import { useLive } from '../live/useLive.js';
 import { historyRead } from './backgroundReads.js';
-import { readVersionFiles, rememberFiles } from './missingFiles.js';
+import { readVersionFiles } from './missingFiles.js';
 import { parseDesign } from './model.js';
 
 export const pathOf = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
@@ -35,21 +35,19 @@ export function useDesign(project: string, live: boolean | 'off' = true) {
   });
 }
 
-/** A version nothing shows or compares is let go after this long: its files and all read from them
-    are large. */
+/** A version nothing shows or compares is let go after this long: all that is read from its files
+    is large. Their text is kept a little longer (./missingFiles). */
 const FILES_KEPT_MS = 45_000;
 
 /** A version's files, parsed: they never change. */
 export const filesQuery = (project: string, version: string | undefined, background = true) => ({
   queryKey: ['design-files', project, version],
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const read = () => readVersionFiles(project, `${pathOf(project)}/versions/${version}/files`, signal);
+    const filesOf = (id: string) => `${pathOf(project)}/versions/${id}/files`;
+    const read = () => readVersionFiles({ project, version: version ?? '', pathOf: filesOf }, background, signal);
     const answer = await (background ? historyRead(signal, read) : read());
     const parsed = parseDesign(answer);
-    if (parsed.ok) {
-      parsed.design.project = project;
-      rememberFiles(project, answer, parsed.design);
-    }
+    if (parsed.ok) parsed.design.project = project;
     return { version: answer.version, parsed };
   },
   enabled: version !== undefined,

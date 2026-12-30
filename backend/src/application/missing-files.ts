@@ -10,7 +10,6 @@ export async function missingFiles(
   project: string,
   id: string,
   since: unknown,
-  markup: boolean,
 ): Promise<Outcome<DesignFilesResponse>> {
   if (!versionPattern.test(id) || typeof since !== 'string' || !/^[a-f0-9]{32}$/.test(since))
     return fail(400, 'invalid_request', 'Need a version and a base version id.');
@@ -18,7 +17,7 @@ export async function missingFiles(
   const target = await deps.designs.version(project, id);
   if (!target) return fail(404, 'version_not_found', 'No such version of this design.');
   const base = await deps.designs.version(project, since);
-  const known = new Set(base?.files.filter((f) => !markup || f.path.endsWith('.html')).map((f) => f.sha256));
+  const known = new Set(base?.files.map((f) => f.sha256));
   const { files: manifest, ...version } = target;
   const reused: NonNullable<DesignFilesResponse['reused']> = [];
   const missing = manifest.filter(({ path, sha256 }) => {

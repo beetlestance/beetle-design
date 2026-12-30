@@ -538,7 +538,8 @@ project may also hold revisions of screenshots, its [implementation](#design-and
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
   memory by hash (16 MiB). With `?since=<version id>` on the main design the server sends
   each missing blob once and lists the other target paths and hashes under `reused`. The base
-  belongs to the same project. With `&markup=1` only HTML in the base is considered available.
+  belongs to the same project. The answer is
+  `private, no-cache` with a tag: a browser keeps it, and a 304 spares the download.
   The union is the target manifest, so removed paths disappear and a rename can reuse its blob.
   A missing base uses an empty manifest. Home previews and directions keep their own reads.
 

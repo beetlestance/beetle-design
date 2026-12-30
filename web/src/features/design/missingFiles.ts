@@ -1,46 +1,47 @@
-/* Reuse what a live query already owns. The browser can reclaim the raw response
-   immediately, then the parsed version. Neither is retained by this index. */
+/* The text of the versions read last, so that another version of the design is asked for by what it
+   does not share with one of them, and one of them not at all. Versions share the text of a file they
+   have in common, so a few cost little more than one. */
 import { checkDesignFilesResponse, type DesignFilesResponse } from '@beetle-design/contracts';
-import { getJson } from '../../app/api.js';
-import type { Design } from './model.js';
+import { getJson, getKept } from '../../app/api.js';
 
-interface Base {
+/** As many versions as are kept, the one read last being the last. */
+const KEPT = 6;
+/** In characters, a file that several versions share being counted once. */
+const MOST_TEXT = 16_000_000;
+
+const kept = new Map<string, DesignFilesResponse>();
+/** By design, the reads under way. */
+const reading = new Map<string, Set<Promise<unknown>>>();
+
+interface Asked {
   project: string;
-  id: string;
-  raw: WeakRef<DesignFilesResponse>;
-  parsed: WeakRef<Design>;
-  markup: Map<string, string>;
-}
-let last: Base | undefined;
-
-export function rememberFiles(project: string, answer: DesignFilesResponse, design: Design) {
-  if (typeof WeakRef === 'undefined') return;
-  const markup = new Map<string, string>();
-  for (const file of answer.files) if (file.path.endsWith('.html')) markup.set(file.sha256, file.path);
-  last = { project, id: answer.version.id, raw: new WeakRef(answer), parsed: new WeakRef(design), markup };
+  version: string;
+  /** Where a version's files are read. */
+  pathOf: (version: string) => string;
 }
 
-function available(base: Base) {
-  const raw = base.raw.deref();
-  if (raw) return { markup: false, texts: new Map(raw.files.map((f) => [f.sha256, f.text])) };
-  const design = base.parsed.deref();
-  // The pages of a design kept as folders are made of its files, which are not kept.
-  if (!design || design.folders) return;
-  const texts = new Map<string, string>();
-  for (const [hash, path] of base.markup) {
-    const group = path.startsWith('components/') ? design.components : design.html;
-    const text = group[path.slice(path.indexOf('/') + 1, -5)];
-    if (typeof text === 'string') texts.set(hash, text);
-  }
-  if (texts.size) return { markup: true, texts };
+const keyOf = (project: string, id: string) => `${project}/${id}`;
+
+function tooMuch() {
+  const texts = new Map([...kept.values()].flatMap((a) => a.files.map((f) => [f.sha256, f.text.length] as const)));
+  return kept.size > KEPT || [...texts.values()].reduce((sum, n) => sum + n, 0) > MOST_TEXT;
 }
 
-function assemble(answer: DesignFilesResponse, texts: Map<string, string>): DesignFilesResponse | undefined {
+function keep(key: string, answer: DesignFilesResponse) {
+  kept.delete(key);
+  kept.set(key, answer);
+  while (kept.size > 0 && tooMuch()) kept.delete(kept.keys().next().value as string);
+}
+
+/** The version of this design read last. */
+const baseOf = (project: string) => [...kept].findLast(([key]) => key.startsWith(`${project}/`))?.[1];
+
+function assemble(answer: DesignFilesResponse, base: DesignFilesResponse): DesignFilesResponse | undefined {
   const { version, reused } = answer;
   if (!reused) return answer;
   const files = [...answer.files];
   if (files.length + reused.length > 2000) return;
-  for (const f of files) texts.set(f.sha256, f.text);
+  const texts = new Map([...base.files, ...files].map((f) => [f.sha256, f.text]));
   for (const ref of reused) {
     const text = texts.get(ref.sha256);
     if (text === undefined) return;
@@ -51,16 +52,76 @@ function assemble(answer: DesignFilesResponse, texts: Map<string, string>): Desi
   return { version, files };
 }
 
-export async function readVersionFiles(project: string, path: string, signal: AbortSignal) {
-  const base = last?.project === project ? last : undefined;
-  const known = base && available(base);
-  const read = (suffix: string) => getJson(path + suffix, checkDesignFilesResponse, signal);
-  if (base && known) {
-    const delta = await read(`?since=${base.id}${known.markup ? '&markup=1' : ''}`);
-    const assembled = assemble(delta, known.texts);
+/** The version of a design whose files the browser kept whole, so that a page opened anew starts
+    from it. */
+const wholeKey = (project: string) => `beetle-design.whole-version.${project}`;
+
+function noteWhole(project: string, version: string | undefined) {
+  try {
+    if (version) localStorage.setItem(wholeKey(project), version);
+    else localStorage.removeItem(wholeKey(project));
+  } catch {
+    // Storage is off or full: the next page asks for a version whole.
+  }
+}
+
+function notedWhole(project: string) {
+  try {
+    return localStorage.getItem(wholeKey(project));
+  } catch {
+    return null;
+  }
+}
+
+async function wholeOf({ project, version, pathOf }: Asked) {
+  const id = notedWhole(project);
+  // The one asked for itself: asking for it whole is answered from what the browser kept.
+  return id && id !== version ? getKept(pathOf(id), checkDesignFilesResponse) : undefined;
+}
+
+const lengthOf = (files: DesignFilesResponse['files']) => files.reduce((sum, f) => sum + f.text.length, 0);
+
+async function readMissing(asked: Asked, signal: AbortSignal) {
+  const { project, version, pathOf } = asked;
+  const read = (suffix: string) => getJson(pathOf(version) + suffix, checkDesignFilesResponse, signal);
+  const base = baseOf(project) ?? (await wholeOf(asked));
+  if (base) {
+    const answer = await read(`?since=${base.version.id}`);
+    const assembled = assemble(answer, base);
+    // Too little is shared by now: the next page opened anew asks for one whole again.
+    if (assembled && lengthOf(answer.files) * 2 > lengthOf(assembled.files)) noteWhole(project, undefined);
     if (assembled) return assembled;
   }
   const full = await read('');
   if (full.reused?.length) throw new Error('Missing files in the requested version.');
+  noteWhole(project, version);
   return full;
+}
+
+/** With nothing kept to compare with, a version read in the background lets the one being opened
+    arrive first: it is then asked for by what differs, and does not share the line with it. */
+async function afterOpening(project: string, signal: AbortSignal) {
+  // Reads that start together are all under way by the next task.
+  await new Promise((done) => setTimeout(done));
+  while (!baseOf(project) && reading.get(project)?.size) {
+    await Promise.allSettled(reading.get(project) ?? []);
+    signal.throwIfAborted();
+  }
+}
+
+export async function readVersionFiles(asked: Asked, background: boolean, signal: AbortSignal) {
+  const { project, version } = asked;
+  const key = keyOf(project, version);
+  if (background) await afterOpening(project, signal);
+  const known = kept.get(key);
+  const answered = known ? Promise.resolve(known) : readMissing(asked, signal);
+  const now = reading.get(project) ?? new Set();
+  reading.set(project, now.add(answered));
+  try {
+    const answer = await answered;
+    keep(key, answer);
+    return answer;
+  } finally {
+    now.delete(answered);
+  }
 }
