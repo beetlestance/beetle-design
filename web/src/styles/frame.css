@@ -297,8 +297,10 @@
   transform-origin: 0 0;
   color-scheme: normal;
 }
-/* After a pinch over a page, until the pointer moves (pinchShield.ts). */
+/* After a pinch over a page, until the pointer moves, and while a page is new or changes its size
+   (pinchShield.ts). */
 .dz-iframe.is-inert,
+.dz-iframe[data-settling],
 :root[data-pinched] .dz-iframe {
   pointer-events: none;
 }

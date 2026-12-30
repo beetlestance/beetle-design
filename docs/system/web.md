@@ -917,16 +917,16 @@ is live. Sending it leaves Play.
 
 ### Zoom
 
-A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. While a pinch lasts, the
-point it began on stays under the pointer even where the stage cannot scroll that far, as when a board
-shrinks below the stage's size. The board slides back to its place once the pointer moves
-(`features/review/heldBoard.ts`).
+A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. The
+point under the pointer stays there as far as the stage scrolls; a board smaller than its stage keeps
+to the middle through the pinch.
 
 After a pinch over a live page, the viewer keeps the pointer from its frame until it moves
-(`features/review/pinchShield.ts`). The browser goes by a pinch's first event to decide whether the
-pinch is the page's, and a second pinch over a frame just drawn at another size was seen to go to the
+(`features/review/pinchShield.ts`), and from a frame just put up or resized for 1.5 s
+(`features/design/useSettling.ts`). The browser goes by a pinch's first event to decide whether the
+pinch is the page's, and a pinch over a frame new or just drawn at another size was seen to go to the
 browser, though the frame cancels every one: the whole window was magnified. The viewer's own page keeps
-such a pinch. A click made before the pointer moves is passed on to the frame (`tapped`). Keeping the page from
+such a pinch. A click made meanwhile is passed on to the frame (`tapped`). Keeping the page from
 zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
 every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
 message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere

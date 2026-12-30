@@ -1,4 +1,5 @@
-/* After a pinch over a live page, the viewer takes the pointer from its frame until it moves. The
+/* After a pinch over a live page, the viewer takes the pointer from its frame until it moves, and
+   from a frame just put up or resized for a moment (../design/useSettling.ts). The
    browser asks only a pinch's first event whether the page wants the pinch. A frame in a process of
    its own, just drawn at another size, can fail to answer for the next pinch, and the browser then
    magnifies the whole window. The viewer's own page always answers. A pinch under way stays with the
@@ -22,18 +23,25 @@ export function pinchShield(root: HTMLElement) {
     return at;
   };
 
-  /** Whether the pointer has moved on. */
-  const moved = ({ clientX, clientY }: MouseEvent): boolean => {
-    if (!at || Math.hypot(clientX - at.x, clientY - at.y) <= NUDGE) return false;
-    off();
-    return true;
+  /** The frame has the pointer again once it moves on. */
+  const moved = ({ clientX, clientY }: MouseEvent) => {
+    if (at && Math.hypot(clientX - at.x, clientY - at.y) > NUDGE) off();
   };
 
-  /** A click before the pointer moved is the frame's: it is made there. */
-  const clicked = (event: MouseEvent) => {
-    if (!at) return;
+  /** What a click would reach without the shield. */
+  const under = ({ clientX, clientY }: MouseEvent): Element | null => {
+    const settling = [...document.querySelectorAll('iframe[data-settling]')];
+    if (!at && settling.length === 0) return null;
     off();
-    const frame = document.elementFromPoint(event.clientX, event.clientY);
+    for (const frame of settling) frame.removeAttribute('data-settling');
+    const found = document.elementFromPoint(clientX, clientY);
+    for (const frame of settling) frame.setAttribute('data-settling', '');
+    return found;
+  };
+
+  /** A click the shield took is the frame's: it is made there. */
+  const clicked = (event: MouseEvent) => {
+    const frame = under(event);
     if (!(frame instanceof HTMLIFrameElement) || frame.offsetWidth === 0) return;
     event.preventDefault();
     event.stopPropagation();
