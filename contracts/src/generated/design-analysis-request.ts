@@ -49,6 +49,14 @@ export const designAnalysisRequestSchema = {
         "board"
       ]
     },
+    "largestText": {
+      "description": "Break UI: the project's largest text, when it is not 200.",
+      "enum": [
+        100,
+        130,
+        150
+      ]
+    },
     "colourOnly": {
       "type": "boolean"
     },
@@ -62,6 +70,8 @@ export const designAnalysisRequestSchema = {
       "items": {
         "type": "string",
         "enum": [
+          "text130",
+          "text150",
           "text200",
           "rtl"
         ]

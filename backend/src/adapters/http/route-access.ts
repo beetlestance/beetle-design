@@ -82,6 +82,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'PUT /api/v1/installation/screenshots': admin,
   'GET /api/v1/members': admin,
   'PATCH /api/v1/members/:id': admin,
+  'DELETE /api/v1/members/:id': admin,
   // Organisations: everyone lists the ones they see; the installation's Owner and Admins make and
   // delete them; each one's Admins name it and manage its members.
   'GET /api/v1/organisations': declare('signed-in', 'none', 'read'),
@@ -109,6 +110,9 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`PUT ${project}/members/:id`]: manage,
   [`DELETE ${project}/members/:id`]: manage,
   [`DELETE ${project}`]: manage,
+  // A project's settings: anyone with a role on it reads them, its Admin changes them.
+  [`GET ${project}/settings`]: declare('read', 'project'),
+  [`PATCH ${project}/settings`]: manage,
   // Lists and images across projects: each shows only what the caller sees.
   'GET /api/v1/projects': declare('read', 'route', 'read'),
   'GET /api/v1/blobs/:sha256': declare('read', 'route', 'read'),

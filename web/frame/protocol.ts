@@ -50,8 +50,8 @@ export interface LoadPayload extends Arriving {
   conditions?: Condition[];
 }
 
-/** Text twice as large (the text itself, not the page zoomed), and right to left. */
-export const CONDITIONS = ['text200', 'rtl'] as const;
+/** Text at 130, 150 or 200 % (the text itself, not the page zoomed), and right to left. */
+export const CONDITIONS = ['text130', 'text150', 'text200', 'rtl'] as const;
 export { CHECKS, FINDINGS_MAX, SEVERITIES, TEXT_MAX };
 export type { CheckName, CheckWanted, FrameFinding, Severity };
 

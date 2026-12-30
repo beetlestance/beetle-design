@@ -1,5 +1,6 @@
 /* Designs (D2): reading a design's versions and a version's files, and storing a new version.
    A version's files are checked as a whole (domain/design.ts) before any of them is stored. */
+import { DEFAULT_LARGEST_TEXT } from '../domain/project.js';
 import { describeProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
@@ -53,7 +54,10 @@ export async function readDesign(deps: DesignDeps, projectId: string): Promise<O
   const head = versions[0];
   if (!head) return missing();
   const editing = deps.locks?.held(projectId, deps.runtime.now()) ?? [];
-  return { ok: true, value: { project, head, versions, total, editing } };
+  // Said only when it is not the default.
+  const largestText = await deps.designs.largestText(projectId);
+  const named = largestText === DEFAULT_LARGEST_TEXT ? project : { ...project, largestText };
+  return { ok: true, value: { project: named, head, versions, total, editing } };
 }
 
 /* File texts by hash: versions share most files, and a blob never changes. */

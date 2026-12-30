@@ -2,6 +2,7 @@
    at under (`at`) and the finding that is open (`break`). The design's own content stays `profile`. */
 import type { Condition } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
+import { textCondition } from '../textSize.js';
 import { lookOf, type Change } from '../view.js';
 import type { SetId } from '../breaking/sets.js';
 import { partsOfPlace, placeUnder, type ConditionId, type Finding, type FindingPage } from '../breaking/findings.js';
@@ -15,14 +16,16 @@ export const CONTENT_SETS: readonly { id: SetId; label: string; says: string }[]
 
 export const setIn = (params: URLSearchParams) => CONTENT_SETS.find((s) => s.id === params.get('content'))?.id;
 
-const CHOICES: readonly { id: ConditionId; label: string }[] = [
-  { id: 'text200', label: 'Text at 200 %' },
-  { id: 'rtl', label: 'Right to left' },
-  { id: '320', label: '320 px' },
-];
-
-/** The conditions that can be chosen: right to left only where the design supports it. */
-export const conditionChoices = ({ file }: Design) => CHOICES.filter((c) => c.id !== 'rtl' || file.rtl === true);
+/** The conditions that can be chosen: the project's larger text, none at 100 %, right to left only
+    where the design supports it, and 320 px. */
+export function conditionChoices(design: Design): { id: ConditionId; label: string }[] {
+  const text = textCondition(design);
+  return [
+    ...(text ? [{ id: text, label: `Text at ${design.largestText ?? 200} %` }] : []),
+    ...(design.file.rtl === true ? [{ id: 'rtl' as const, label: 'Right to left' }] : []),
+    { id: '320', label: '320 px' },
+  ];
+}
 
 /** The conditions on, any number together: `at=text200,rtl`. */
 export function conditionsIn(design: Design, params: URLSearchParams): ConditionId[] {

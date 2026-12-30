@@ -1,11 +1,12 @@
-/* The Members tab: everyone who has signed in. Those with no access yet come first, each with Give
-   access; below, the others with their installation role, their organisations and Block. */
+/* The Members tab: everyone who has signed in and is not removed. Those with no access yet come
+   first, each with Remove and Give access; then the others with their installation role, their
+   organisations and Block; last the blocked, with Remove and Allow again. */
 import { useState } from 'react';
-import { sendJson } from '../../app/api.js';
+import { deletePath, sendJson } from '../../app/api.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { GiveAccess, type Giving } from './GiveAccess.js';
 import { memberLabel, problemOf, useAccessChange, useMembers, type Member } from './member-data.js';
-import { MemberRow, WaitingRow, type MemberActions } from './MemberRow.js';
+import { BlockedRow, MemberRow, WaitingRow, type MemberActions } from './MemberRow.js';
 
 const patch = (member: Member, change: { installation: 'admin' | null } | { blocked: boolean }) =>
   sendJson('PATCH', `/members/${encodeURIComponent(member.id)}`, change);
@@ -45,6 +46,44 @@ function Block({ blocking, onClose, onDone }: { blocking: Blocking; onClose: () 
 }
 
 type Say = (said: string) => void;
+
+/** A blocked person loses the block with the row; one with no access is only signed out. */
+function Remove({ removing, onClose, onDone }: { removing: Blocking; onClose: () => void; onDone: Say }) {
+  const { member, opener } = removing;
+  const change = useAccessChange(async () => {
+    await deletePath(`/members/${encodeURIComponent(member.id)}`);
+    return `Removed ${memberLabel(member)}.`;
+  });
+  const confirm = async () => {
+    const said = await change.run(undefined).catch(() => undefined);
+    if (said === undefined) return;
+    onDone(said);
+    onClose();
+  };
+  return (
+    <ConfirmDialog
+      title={`Remove ${memberLabel(member)}?`}
+      confirm="Remove"
+      busyLabel="Removing"
+      busy={change.busy}
+      problem={change.problem}
+      onConfirm={() => void confirm()}
+      onCancel={onClose}
+      returnFocus={() => (opener.isConnected ? opener : document.querySelector('main h1'))}
+    >
+      {member.status === 'blocked' ? (
+        <>
+          <p>
+            They leave this list and are no longer blocked. If they sign in again, they are listed here with no access.
+          </p>
+          <p>Comments and decisions are kept, under their name.</p>
+        </>
+      ) : (
+        <p>They are signed out and leave this list. If they sign in again, they are listed here with no access.</p>
+      )}
+    </ConfirmDialog>
+  );
+}
 
 interface Changing {
   member: Member;
@@ -97,6 +136,7 @@ function useMemberActions(say: Say) {
   const [giving, setGiving] = useState<Giving>();
   const [blocking, setBlocking] = useState<Blocking>();
   const [changing, setChanging] = useState<Changing>();
+  const [removing, setRemoving] = useState<Blocking>();
   const roles = useAccessChange(changeRole);
   const allowing = useAccessChange(async (member: Member) => {
     await patch(member, { blocked: false });
@@ -111,10 +151,15 @@ function useMemberActions(say: Say) {
       void roles.run(asked).then(say, () => undefined);
     },
     block: (member, opener) => setBlocking({ member, opener }),
+    remove: (member, opener) => {
+      say('');
+      setRemoving({ member, opener });
+    },
     allow: (member) => void allowing.run(member).then(say, () => undefined),
   };
   const problem = roles.problem || allowing.problem;
-  return { actions, problem, giving, setGiving, blocking, setBlocking, changing, setChanging };
+  const dialogs = { giving, setGiving, blocking, setBlocking, changing, setChanging, removing, setRemoving };
+  return { actions, problem, ...dialogs };
 }
 
 const waits = (member: Member) =>
@@ -139,7 +184,7 @@ function Waiting({ members, actions }: { members: readonly Member[]; actions: Me
 
 function Everyone(props: { members: readonly Member[]; owner: boolean; actions: MemberActions }) {
   return (
-    <ul className="hp-list" aria-label="Everyone with access or blocked">
+    <ul className="hp-list" aria-label="Everyone with access">
       <li className="ac-row ac-all ac-th" aria-hidden="true">
         <span>Person</span>
         <span>Installation</span>
@@ -151,6 +196,22 @@ function Everyone(props: { members: readonly Member[]; owner: boolean; actions: 
         <MemberRow key={member.id} member={member} owner={props.owner} actions={props.actions} />
       ))}
     </ul>
+  );
+}
+
+function Blocked({ members, actions }: { members: readonly Member[]; actions: MemberActions }) {
+  if (members.length === 0) return null;
+  return (
+    <>
+      <h2 className="ac-h2">
+        Blocked <span className="dim">{members.length.toLocaleString()}</span>
+      </h2>
+      <ul className="hp-list" aria-label="Blocked">
+        {members.map((member) => (
+          <BlockedRow key={member.id} member={member} actions={actions} />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -167,6 +228,44 @@ function Help({ provider, unverified }: { provider: string; unverified: boolean 
 }
 
 const isUnverified = (member: Member) => !member.emailVerified && member.email !== null;
+
+function Lists({ members, owner, actions }: { members: readonly Member[]; owner: boolean; actions: MemberActions }) {
+  const active = members.filter((member) => member.status !== 'blocked');
+  return (
+    <>
+      <Waiting members={active.filter(waits)} actions={actions} />
+      <Everyone members={active.filter((member) => !waits(member))} owner={owner} actions={actions} />
+      <Blocked members={members.filter((member) => member.status === 'blocked')} actions={actions} />
+    </>
+  );
+}
+
+function Dialogs({
+  state,
+  owner,
+  onDone,
+}: {
+  state: ReturnType<typeof useMemberActions>;
+  owner: boolean;
+  onDone: Say;
+}) {
+  return (
+    <>
+      {state.giving && (
+        <GiveAccess giving={state.giving} owner={owner} onClose={() => state.setGiving(undefined)} onDone={onDone} />
+      )}
+      {state.changing && (
+        <RoleChange changing={state.changing} onClose={() => state.setChanging(undefined)} onDone={onDone} />
+      )}
+      {state.blocking && (
+        <Block blocking={state.blocking} onClose={() => state.setBlocking(undefined)} onDone={onDone} />
+      )}
+      {state.removing && (
+        <Remove removing={state.removing} onClose={() => state.setRemoving(undefined)} onDone={onDone} />
+      )}
+    </>
+  );
+}
 
 /** The lists and their dialogs. `owner`: the viewer of this page is the Owner. */
 export function Members({ owner, provider }: { owner: boolean; provider: string }) {
@@ -187,18 +286,9 @@ export function Members({ owner, provider }: { owner: boolean; provider: string 
         </p>
       )}
       {!owner && <p className="ac-help is-over">Only the Owner gives or removes the Admin role.</p>}
-      <Waiting members={members.filter(waits)} actions={state.actions} />
-      <Everyone members={members.filter((member) => !waits(member))} owner={owner} actions={state.actions} />
+      <Lists members={members} owner={owner} actions={state.actions} />
       <Help provider={provider} unverified={members.some(isUnverified)} />
-      {state.giving && (
-        <GiveAccess giving={state.giving} owner={owner} onClose={() => state.setGiving(undefined)} onDone={setSaid} />
-      )}
-      {state.changing && (
-        <RoleChange changing={state.changing} onClose={() => state.setChanging(undefined)} onDone={setSaid} />
-      )}
-      {state.blocking && (
-        <Block blocking={state.blocking} onClose={() => state.setBlocking(undefined)} onDone={setSaid} />
-      )}
+      <Dialogs state={state} owner={owner} onDone={setSaid} />
     </>
   );
 }

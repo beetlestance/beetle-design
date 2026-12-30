@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { ProjectName } from '../../components/ProjectName.js';
 import { MenuButton } from '../../components/Menu.js';
 import { snap } from '../../components/motion.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -211,7 +212,7 @@ export function DesignTop(props: {
         <span className="crumb-sep" aria-hidden="true">
           /
         </span>
-        <span className="crumb-project">{workspace.answer.project.name}</span>
+        <ProjectName project={workspace.project} name={workspace.answer.project.name} />
         <Where
           {...{ workspace, screen, screens, go }}
           version={

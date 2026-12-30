@@ -19,12 +19,14 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/installation` | Admin | Access, origin, provider, owner, which [screenshots are kept](services.md#old-screenshots) and their bytes |
 | `GET`, `PUT /api/v1/installation/screenshots` | Admin | `{ versions, bytes }` that clearing would take now; `{ keep: "newest" \| "all" }`, 204 |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
-| `GET /api/v1/members`, `PATCH /api/v1/members/{id}` | Admin | Everyone who has signed in, those with no access first; `{ installation: "admin" \| null }` (Owner only) or `{ blocked }` |
+| `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | Everyone who has signed in and is not removed, those with no access first; `{ installation: "admin" \| null }` (Owner only) or `{ blocked }`. `DELETE` removes someone with no access (204): 409 `has_access` or `own_account`, 403 `owner_only`, 404 `member_not_found` |
 | `GET /api/v1/organisations` | Token or session | The organisations the caller sees, with their role, project count and, for its Admin, people; `create` |
 | `POST /api/v1/organisations`, `DELETE …/{o}` | Admin | Create; delete an empty one (409 `organisation_not_empty`, `last_organisation`) |
 | `PATCH /api/v1/organisations/{o}` | Organisation Admin | Rename |
 | `GET`, `POST /api/v1/organisations/{o}/members`, `PUT`, `DELETE …/{id}`, `POST …/members/lookup` | Organisation Admin | [Members](security.md#joining-and-members): `role` `admin`, `reviewer`, `viewer` or `chosen`, `projects` replacing single roles there; add by `email` (installation Admin also by `id`); lookup answers `{ addable }` (429 past 30 a minute). 409 `already_member`, `installation_admin`, `no_access_left`; 403 `owner_only` |
 | `GET`, `POST /api/v1/projects/{p}/move` | Admin of both organisations | `?organisation=` previews `{ from, to, gain, change, lose, needsOwner }`; `POST { organisation }` moves (204), dropping roles on the project alone; 403 `owner_only` while `needsOwner` is not empty (another's Admin role on the project alone, and you are not the Owner); 409 `same_organisation` |
+| `GET /api/v1/projects/{p}/settings` | Session | `{ name, organisation: { id, name }, largestText, design: { rtl } \| null }`; `largestText` is 100, 130, 150 or 200, `design` null without a design |
+| `PATCH /api/v1/projects/{p}/settings` | Project Admin | `{ name?, largestText? }`, at least one; the name trimmed, 1 to 120 visible characters. Answers the settings; 409 `example_project` for an example. A push, import or edit never renames a project |
 | `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project, with `organisationRole` and `projectRole`; set or take a role on this project alone (204), for someone already in its organisation (else 404 `member_not_found`) |
 | `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins and token rows |
 | `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's; each lists `revocable`; the Owner's tokens are the Owner's to revoke (403 `owner_token`) |
@@ -180,6 +182,6 @@ A signed-in project reader can send a `design-analysis-request` to
 `direction` query. Coverage selects a screen and profile. Check selects a state,
 profile, skin and viewport. Board selects a state, skin, profile, dimensions and
 optional fixture and conditions for temporary marks. These return `design-results`.
-Break selects one screen and streams one `design-results` per line as
+Break selects one screen, with `largestText` when the project's is not 200, and streams one `design-results` per line as
 `application/x-ndjson`. A completed run ends with state `done`. An interrupted
 stream leaves only local progress. The public results upload route is removed.

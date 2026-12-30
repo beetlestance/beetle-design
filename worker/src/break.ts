@@ -3,6 +3,7 @@ import {
   perState,
   profileOf,
   runScreen,
+  textSuffix,
   type Control,
   type Run,
   type ScreenContent,
@@ -123,7 +124,9 @@ export async function breakScreen(session: Session, at: Screen, wire?: Channel) 
     reason: null,
   };
   const page = pages(session, stamp);
-  const snapshot = () => validated([{ name: 'b|' + stamp, browser: 'Chromium renderer', result: { ...result } }]);
+  // Results are kept per text size; the drawings kept above are the same at every one.
+  const name = 'b|' + stamp + textSuffix(design);
+  const snapshot = () => validated([{ name, browser: 'Chromium renderer', result: { ...result } }]);
   let writing = false;
   const timer = setInterval(() => {
     if (!wire || writing || session.signal.aborted) return;
@@ -143,7 +146,7 @@ export async function breakScreen(session: Session, at: Screen, wire?: Channel) 
     });
     session.signal.throwIfAborted();
     result.state = 'done';
-    return validated([{ name: 'b|' + stamp, browser: 'Chromium renderer', result }]);
+    return validated([{ name, browser: 'Chromium renderer', result }]);
   } finally {
     clearInterval(timer);
     page.close();

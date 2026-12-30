@@ -1,8 +1,9 @@
 /* Where a screen is looked at: every size the design has and 320 px, then every size again with text
-   at 200 % and, when the design supports it, right to left. */
+   at the project's largest (not at 100 %) and, when the design supports it, right to left. */
 import type { Condition } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
 import type { Size } from '../changed/eyes.js';
+import { textCondition } from '../textSize.js';
 import { placeUnder } from './findings.js';
 
 export interface Place extends Size {
@@ -11,7 +12,9 @@ export interface Place extends Size {
   conditions: Condition[];
 }
 
-export function placesOf({ file }: Design): Place[] {
+export function placesOf(design: Design): Place[] {
+  const { file } = design;
+  const text = textCondition(design);
   const sorted = [...file.viewports].sort((a, b) => a.width - b.width);
   const narrow = sorted[0] as (typeof sorted)[number];
   const wide = sorted.at(-1) as (typeof sorted)[number];
@@ -25,5 +28,5 @@ export function placesOf({ file }: Design): Place[] {
   const all = [wide, ...(wide === narrow ? [] : [narrow]), ...between];
   const under = (condition: Condition) =>
     all.map((v): Place => ({ ...plain(v), id: placeUnder(condition, v.id), conditions: [condition] }));
-  return [...out, ...under('text200'), ...(file.rtl ? under('rtl') : [])];
+  return [...out, ...(text ? under(text) : []), ...(file.rtl ? under('rtl') : [])];
 }

@@ -12,6 +12,21 @@ export interface RevisionInfo {
 /** Screenshots: pushed bundles become revisions. Design: HTML and CSS files with internal versions (D2). */
 export type ProjectKind = 'screenshots' | 'design';
 
+/** The largest text a project's screens are tried with, in percent; 100 tries no larger text. */
+export const TEXT_SIZES = [100, 130, 150, 200] as const;
+export type LargestText = (typeof TEXT_SIZES)[number];
+export const DEFAULT_LARGEST_TEXT: LargestText = 200;
+
+// eslint-disable-next-line no-control-regex -- control characters are what it matches
+const invisible = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
+
+/** A name as sent: trimmed, 1 to `limit` visible characters; undefined when refused. */
+export function visibleName(sent: string, limit: number): string | undefined {
+  const name = sent.trim();
+  if (!name || invisible.test(name) || [...name].length > limit) return undefined;
+  return name;
+}
+
 /** A project is one product under review; each pushed bundle becomes one of its revisions. */
 export interface ProjectListing {
   id: string;

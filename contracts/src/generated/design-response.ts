@@ -26,6 +26,14 @@ export const designResponseSchema = {
         "name"
       ],
       "properties": {
+        "largestText": {
+          "description": "The project's largest text setting, when it is not 200.",
+          "enum": [
+            100,
+            130,
+            150
+          ]
+        },
         "id": {
           "type": "string",
           "minLength": 1,

@@ -24,6 +24,7 @@ import {
 } from '@beetle-design/contracts/interactions';
 import { contentAt, foldersOf, htmlOf, isLayer, type Folders } from './folders.js';
 import type { Condition, LoadPayload } from '../../../frame/protocol.js';
+import type { LargestText } from './textSize.js';
 
 export type { Actor, Flow };
 
@@ -47,6 +48,8 @@ export interface Design {
   /** The project whose results are kept for it (results.ts). */
   project?: string;
   direction?: string;
+  /** The project's largest text, when it is not 200 (textSize.ts). */
+  largestText?: LargestText;
   file: DesignFile;
   screens: ScreenDef[];
   tokens: LoadPayload['tokens'];
@@ -237,7 +240,7 @@ export interface Look {
   /** Content shown instead of the profile's: a set's, or a finding's. Drawn as it is: it was made over
       what the state reads. */
   fixture?: Record<string, unknown> | undefined;
-  /** Text twice as large, or right to left. */
+  /** Larger text, or right to left. */
   conditions?: Condition[] | undefined;
 }
 

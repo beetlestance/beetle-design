@@ -29,6 +29,20 @@
   font-weight: var(--weight-strong);
   white-space: nowrap;
 }
+/* The name opens the project's settings; its ground reaches past the words without moving them. */
+a.crumb-project {
+  display: block;
+  height: 36px;
+  margin: 0 calc(-1 * var(--space-6));
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  color: inherit;
+  line-height: 36px;
+  text-decoration: none;
+}
+a.crumb-project:hover {
+  background: var(--color-hover);
+}
 .crumb-name {
   font-weight: var(--weight-strong);
   white-space: nowrap;

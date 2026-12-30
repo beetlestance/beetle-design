@@ -9,6 +9,7 @@ import type { Design, ScreenDef } from '../model.js';
 
 import { askFor, keptUnder, useKeptChanges } from '../results.js';
 import { stampOf } from '../stamp.js';
+import { textSuffix } from '../textSize.js';
 
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
 import { placesOf } from './places.js';
@@ -42,7 +43,7 @@ let going = 0;
 let changes = 0;
 const listeners = new Set<() => void>();
 
-const stampFor = (design: Design, screen: ScreenDef) => stampOf(design, screen, profileOf(screen));
+const stampFor = (design: Design, screen: ScreenDef) => stampOf(design, screen, profileOf(screen)) + textSuffix(design);
 
 const nameOf = (stamp: string) => `b|${stamp}`;
 
@@ -93,7 +94,13 @@ async function go(job: Job) {
     put(job, { state: 'running' });
     const stop = new AbortController();
     job.close = () => stop.abort();
-    const { results } = await analyse(job.design, { kind: 'break', screen: job.screen.id }, stop.signal, (partial) => {
+    const { largestText } = job.design;
+    const asked = {
+      kind: 'break' as const,
+      screen: job.screen.id,
+      ...(largestText && largestText !== 200 ? { largestText } : {}),
+    };
+    const { results } = await analyse(job.design, asked, stop.signal, (partial) => {
       const progress = partial.results.find((r) => r.name === nameOf(job.stamp));
       if (progress) put(job, progress.result as unknown as Run);
     });
@@ -202,7 +209,12 @@ export function useContents(design: Design | undefined, now = false): boolean {
   return design !== undefined && (done === design || worked(design));
 }
 
-const SAID: Record<Condition, string> = { text200: 'text at 200\u00a0%', rtl: 'right to left' };
+const SAID: Record<Condition, string> = {
+  text130: 'text at 130\u00a0%',
+  text150: 'text at 150\u00a0%',
+  text200: 'text at 200\u00a0%',
+  rtl: 'right to left',
+};
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 /** One line of what is tried, and the places looked at. */

@@ -11,6 +11,7 @@ import {
   type ProjectRole,
   type Standing,
 } from '../domain/access.js';
+import { visibleName } from '../domain/project.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import { auditOf, revocationOfLost, type AccessDeps, type Editor } from './access-deps.js';
 import { done, forbidden, noOrganisation, organisationRefusal, refused } from './member-changes.js';
@@ -18,15 +19,7 @@ import { organisationMembers } from './member-views.js';
 import { editorNow } from './tokens.js';
 
 const nameLimit = 60;
-// eslint-disable-next-line no-control-regex -- control characters are what it matches
-const invisible = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
-
-/** A name as sent: trimmed, 1 to 60 visible characters; undefined when refused. */
-function organisationName(sent: string): string | undefined {
-  const name = sent.trim();
-  if (!name || invisible.test(name) || [...name].length > nameLimit) return undefined;
-  return name;
-}
+const organisationName = (sent: string) => visibleName(sent, nameLimit);
 
 const badName = () => fail(400, 'invalid_request', `Name the organisation in 1 to ${nameLimit} visible characters.`);
 
