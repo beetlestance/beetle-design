@@ -1,6 +1,7 @@
 /* How much a browser builds for a state, by the limits of Lighthouse's DOM size audit, and the pictures it
    loads that nobody sees (web.dev, lazy loading). The worker draws a page without what is hidden in it
    (state-page.ts), so what it left out is counted in. */
+import { writtenLazy } from '../fetched.js';
 import { spared } from '../state-page.js';
 import type { Problem } from './problem.js';
 
@@ -13,7 +14,7 @@ interface Built {
   pictures: HTMLImageElement[];
 }
 
-const isFetched = (img: HTMLImageElement) => img.hasAttribute('src') && img.loading !== 'lazy';
+const isFetched = (img: HTMLImageElement) => img.hasAttribute('src') && !writtenLazy(img);
 
 function measure(): Built {
   const out: Built = { elements: 0, pictures: [] };

@@ -7,6 +7,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - A screen taller than its window scrolls without stopping: a scroll no longer counts as the page drawn anew, which took
   the pointer from it for a moment each time.
+- Checks no longer says, now and then, that a picture already written `loading="lazy"` is loaded while nobody sees it.
 
 ## 0.103.0
 

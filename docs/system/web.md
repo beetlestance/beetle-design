@@ -1304,7 +1304,9 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 
   - The first three are measured on the drawing, in each state (`frame/checks/built.ts`), one for a rule and a
     screen, told by the state that has the most. What the worker left out of its smaller page is counted in
-    (`spared` in `state-page.ts`), so the numbers are those of the page a browser gets.
+    (`spared` in `state-page.ts`), so the numbers are those of the page a browser gets. A picture is judged by
+    the `loading` the design writes: those the frame fetches to measure them stay lazy to the check
+    (`frame/fetched.ts`).
   - The others are read from the files as saved (`features/design/structure/`), one for a rule and a file, with
     its first 6 lines and a link to the source. At most 20 files of each are listed, with a line counting the rest.
   - "Matches nothing" is said only when a class, or a tag with its classes, is on no element the rule could

@@ -2,6 +2,8 @@
    marked `data-bd-cell`, with no screen around it: what a state would open is shown where it
    stands, and what would stand over the page is set into its cell. */
 
+import { fetchNow } from './fetched.js';
+
 const AWAY = new Set(['fixed', 'absolute']);
 
 /** How an element lays its children out, as far as its other properties tell while it is hidden. */
@@ -105,7 +107,7 @@ function written(image: HTMLImageElement) {
     none written) gets the cell's. */
 function artwork(cell: HTMLElement, el: Element) {
   const images = [...cell.querySelectorAll('img')];
-  for (const image of images) image.loading = 'eager';
+  images.forEach(fetchNow);
   if (hollow(el)) (el as SVGSVGElement).style.setProperty('display', 'none', 'important');
   if (!(el instanceof HTMLElement)) return;
   // Without a box of its own it could be neither measured nor pinned; it then stands at the size
