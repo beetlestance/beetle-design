@@ -365,7 +365,7 @@ function useFrameLink(props: LiveFrameProps) {
 function Frame(props: LiveFrameProps & { onLeft: () => void }) {
   const { width, height, scale, title, inert = false, onLeft } = props;
   const { frame, link } = useFrameLink(props);
-  useSettling(frame, inert, [width, height, scale, props.payload.run || props.payload]);
+  useSettling(frame, inert, props);
   const loads = useRef(0);
   const before = useRef(false);
   // It said it was ready while its view was off the page, and nobody heard: start it again.

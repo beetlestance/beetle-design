@@ -18,7 +18,7 @@ export const designCreateRequestSchema = {
       "type": "array",
       "minItems": 4,
       "maxItems": 2000,
-      "description": "Needs design.json, tokens.json, states.json, content.schema.json, a fixture for each profile and a file for each screen; 256 KiB a file, 4 MiB together.",
+      "description": "Needs design.json, tokens.json, content.schema.json and a folder for each screen: screens/<id>/index.html and states.json, with views/, dialogs/, components/ and data/ beside them. Words go in locales/en/, and fixtures/<profile>.json only where profiles differ; 256 KiB a file, 4 MiB together.",
       "items": {
         "type": "object",
         "additionalProperties": false,

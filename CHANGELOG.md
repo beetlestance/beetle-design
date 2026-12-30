@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.103.1
+
+Tall screens scroll, and three wrong Checks findings are gone. No database change.
+
+- A screen taller than its window scrolls without stopping: a scroll no longer counts as the page drawn anew, which took
+  the pointer from it for a moment each time.
+- Checks no longer says, now and then, that a picture already written `loading="lazy"` is loaded while nobody sees it.
+- "A rule that matches nothing" is no longer said of a screen's own style that styles an element of a component,
+  pattern or layout on that screen.
+- A font stack that starts with a dash, such as `-apple-system`, is the token's in Checks and Styles in use, no longer
+  "not one of the fonts". Every state is checked anew, and a Break UI run is run again.
+- A Stylesheet page draws in a design that has no `fixtures/<profile>.json`, in place of "This state does not load".
+- The `create_design` tool says how the files are laid out today.
+
 ## 0.103.0
 
 Project settings and removing a person. **Database migration to schema 26 (PostgreSQL 17): back up first.**
