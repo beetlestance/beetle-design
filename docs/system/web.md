@@ -847,6 +847,11 @@ what [the installation found](designs.md#approving-interactions) a control for.
 
 In a flow the Screens list is of states again, and the flow's steps are what is done ("Choose the task"), each
 marked as its interaction is. Approve is for the interaction of the step just made or about to be made.
+Above it (`features/design/useFlowApproval.ts`) stands how many of the flow's interactions and states wait, with
+**Approve flow**, which asks once, saying how many of each and how many open comments stay open. When none waits
+it says "Flow approved", with **Undo flow** for what the last such action approved in it; interactions approved
+one at a time keep only their own Undo. A flow that cannot be walked, a version that takes no approval, a variant
+and a Viewer have no such line; a state that does not load is left out, and the flow is then not approved.
 
 While Play is on, a bar floats above its button (`features/design/{usePlay,PlayControls}.ts*`,
 [FloatingBar](#shared-look)) with:
@@ -1675,8 +1680,9 @@ In a design's Review the sections are Screens, Flows, Components and Stylesheet.
 its steps, named by their places, done or now; its row says how far it has come ("2 of 3") or
 "done", and a press folds the steps. A step is only said, not pressed. A step's mark is its state's,
 as under Screens (walked is said in words only), and every flow's row has the mark of the states it
-goes through by a screen's rule: approved only when every one is, else changes, then fixed, else not
-decided. A flow that cannot be walked is never marked approved. A flow has no approval of its own.
+goes through and the interactions its steps make (`flowStanding.ts`), by a screen's rule: approved only when every
+one is, else changes, then fixed, else not decided. A flow that cannot be walked is never marked approved. A flow
+has no approval of its own.
 Previous and next, and `j`/`k`, go from flow to flow. The search finds a flow by name; the filter
 leaves the flows that start at or go through a state it lists, and previous and next go through
 those; a step it lists carries its state's word for why (such as **changed**), and the other steps

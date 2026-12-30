@@ -68,7 +68,7 @@ function panelOf(inspecting: boolean, moving: boolean, panel: Reviewing['panel']
 }
 
 /** What Approve asks first: about the open comments of a state or an interaction, or before it
-    approves a whole screen. */
+    approves a whole screen or flow. */
 function Asked(props: {
   reviewing: Reviewing;
   approval: Scoped['approval'];
@@ -77,6 +77,17 @@ function Asked(props: {
   const { reviewing, approval, playing } = props;
   const confirm = playing && playing.confirm.open > 0 ? playing.confirm : reviewing.confirm;
   const returnFocus = () => document.querySelector<HTMLElement>('.ap-foot .btn');
+  const flow = playing?.flow;
+  if (flow?.asked)
+    return (
+      <ApproveDialog
+        open={0}
+        flow={flow.asked}
+        onApprove={flow.save}
+        onCancel={flow.cancel}
+        returnFocus={returnFocus}
+      />
+    );
   if (approval.asking)
     return (
       <ApproveDialog
