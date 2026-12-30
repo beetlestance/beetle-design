@@ -1,6 +1,7 @@
 /* Comment export (decision 021): which comments may leave the installation, and the one Markdown
-   report they become. Pure: the same list and selection give the same bytes, so the report has no
-   time; each comment names its author as the list's people directory does (decision 022). */
+   report they become, of screenshots or of a design (design-export.ts). Pure: the same list and
+   selection give the same bytes, so the report has no time; each comment names its author as the
+   list's people directory does (decision 022). */
 import type { CommentExportReport, CommentExportResponse } from '@beetle-design/contracts';
 import { plainInline, quotedLines } from './export-text.js';
 import type { Status } from './review.js';
@@ -19,6 +20,17 @@ export const maxExported = 1000;
 
 const STATUS: Record<ExportItem['status'], string> = { open: 'Open', reopened: 'Reopened' };
 
+/** How a report of screenshots and one of a design differ. */
+export interface ReportSide {
+  /** What the heading and the notes call what is under review. */
+  noun: 'revision' | 'version' | 'variant';
+  /** What makes two comments' versions the same one. */
+  same: (revision: ExportItem['revision']) => string;
+  /** The heading over a case's comments. */
+  heading: (caseId: string) => string;
+  link: (item: ExportItem) => string | undefined;
+}
+
 /** Where a report's links lead: the installation's origin and the project. */
 export interface ExportLinks {
   origin: string;
@@ -31,21 +43,22 @@ export interface ExportLinks {
 export function linkOf(item: ExportItem, links: ExportLinks): string | undefined {
   if (item.removedRevision) return undefined;
   const query = new URLSearchParams({ revision: item.revision.id, case: item.case });
-  if (!item.missingCapture) query.set('shot', item.shot);
+  if (!item.missingCapture && item.shot !== undefined) query.set('shot', item.shot);
   query.set('comment', item.id);
   return `${links.origin}/projects/${encodeURIComponent(links.project)}/review?${query.toString()}`;
 }
 
+export const screenshotSide = (links: ExportLinks): ReportSide => ({
+  noun: 'revision',
+  same: (revision) => revision.id,
+  heading: (caseId) => `\`${caseId}\``,
+  link: (item) => linkOf(item, links),
+});
+
 const where = (item: ExportItem) =>
   item.skin !== null && item.viewport !== null
     ? `${plainInline(item.skin)} · ${plainInline(item.viewport)}`
-    : `shot \`${item.shot}\``;
-
-function revisionNote(item: ExportItem, current: string): string | undefined {
-  if (item.revision.id === current) return undefined;
-  const label = `revision ${plainInline(item.revision.label)}`;
-  return item.removedRevision ? `${label} (removed)` : label;
-}
+    : `shot \`${item.shot ?? ''}\``;
 
 /** An actor's display name: from the list's people directory, else the owner. */
 export const authorOf = (list: Pick<ExportList, 'people'>, { by }: { by?: string }): string =>
@@ -63,18 +76,25 @@ const historyLines = (item: ExportItem, list: ExportList): string[] =>
 
 interface ItemContext {
   list: ExportList;
-  links: ExportLinks;
+  side: ReportSide;
 }
 
-function itemLines(item: ExportItem, { list, links }: ItemContext): string[] {
-  const link = linkOf(item, links);
+function revisionNote(item: ExportItem, { list, side }: ItemContext): string | undefined {
+  if (side.same(item.revision) === side.same(list.revision)) return undefined;
+  const label = `${side.noun} ${plainInline(item.revision.label)}`;
+  return item.removedRevision ? `${label} (removed)` : label;
+}
+
+function itemLines(item: ExportItem, context: ItemContext): string[] {
+  const { list, side } = context;
+  const link = side.link(item);
   const bits = [
     `**${item.ref}**`,
     STATUS[item.status],
     where(item),
     item.pin && `pin ${item.pin.x}, ${item.pin.y}`,
     `by ${plainInline(authorOf(list, item))}`,
-    revisionNote(item, list.revision.id),
+    revisionNote(item, context),
     link && `[Open in Beetle Design](${link})`,
   ].filter((bit): bit is string => typeof bit === 'string');
   const lines = [`- ${bits.join(' · ')}`];
@@ -88,21 +108,21 @@ function itemLines(item: ExportItem, { list, links }: ItemContext): string[] {
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-function countLine(items: readonly ExportItem[], current: string): string {
-  const revisions = new Map(items.map((item) => [item.revision.id, item.revision.label]));
-  const only = revisions.size === 1 && revisions.has(current);
+function countLine(items: readonly ExportItem[], { list, side }: ItemContext): string {
+  const revisions = new Map(items.map((item) => [side.same(item.revision), item.revision.label]));
+  const only = revisions.size === 1 && revisions.has(side.same(list.revision));
   const labels = [...revisions.values()].map(plainInline);
-  const from = only ? '' : `, from ${revisions.size === 1 ? 'revision' : 'revisions'} ${labels.join(', ')}`;
+  const from = only ? '' : `, from ${side.noun}${revisions.size === 1 ? '' : 's'} ${labels.join(', ')}`;
   return `${plural(items.length, 'comment')}, open and reopened${from}.`;
 }
 
 /** The report's Markdown: a heading, the count, then each case (in the list's order) with its comments. */
-export function reportMarkdown(list: ExportList, items: readonly ExportItem[], links: ExportLinks): string {
-  const current = list.revision.id;
+export function reportMarkdown(list: ExportList, items: readonly ExportItem[], side: ReportSide): string {
+  const context = { list, side };
   const lines = [
-    `## Design review: ${plainInline(list.project.name)}, revision ${plainInline(list.revision.label)}`,
+    `## Design review: ${plainInline(list.project.name)}, ${side.noun} ${plainInline(list.revision.label)}`,
     '',
-    countLine(items, current),
+    countLine(items, context),
     'The links open Beetle Design and need access to it.',
   ];
   let heading: string | undefined;
@@ -110,9 +130,9 @@ export function reportMarkdown(list: ExportList, items: readonly ExportItem[], l
     if (item.case !== heading) {
       heading = item.case;
       if (lines.at(-1) !== '') lines.push('');
-      lines.push(`### \`${item.case}\``, '');
+      lines.push(`### ${side.heading(item.case)}`, '');
     }
-    lines.push(...itemLines(item, { list, links }));
+    lines.push(...itemLines(item, context));
   }
   while (lines.at(-1) === '') lines.pop();
   return `${lines.join('\n')}\n`;
@@ -140,7 +160,7 @@ function removedWarnings(items: readonly ExportItem[]): Warning[] {
 
 function missingWarnings(items: readonly ExportItem[]): Warning[] {
   const missing = items.filter((i) => i.missingCapture && !i.removedRevision);
-  return grouped(missing, (i) => `${i.revision.id}\u0000${i.shot}`).map((group) => {
+  return grouped(missing, (i) => `${i.revision.id}\u0000${i.shot ?? ''}`).map((group) => {
     const links = group.length === 1 ? 'Its link opens' : 'Their links open';
     return {
       tone: 'warn',
@@ -172,11 +192,11 @@ export function exportReport(
   list: ExportList,
   ordered: readonly ExportItem[],
   chosen: ReadonlySet<string>,
-  links: ExportLinks,
+  side: ReportSide,
 ): ExportReport {
   const items = ordered.filter((item) => chosen.has(item.id));
   return {
-    markdown: reportMarkdown(list, items, links),
+    markdown: reportMarkdown(list, items, side),
     comments: items.length,
     cases: new Set(items.map((item) => item.case)).size,
     warnings: reportWarnings(items),

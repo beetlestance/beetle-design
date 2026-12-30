@@ -509,7 +509,7 @@
       "path": "/projects/{project}/comment-export?revision={revision}",
       "response": "comment-export-response",
       "status": 200,
-      "auth": "session; revision is an id or latest"
+      "auth": "session or token with read; revision (an id or latest) for screenshots, or version (an id or head) and direction for the design's comments"
     },
     {
       "name": "previewCommentExport",

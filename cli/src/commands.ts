@@ -95,7 +95,12 @@ export const commands: readonly Command[] = [
     ifMatch: true,
     about: 'Replaces review.json',
   },
-  { words: 'comments', operation: 'listCommentExport', query: ['revision'], about: 'Open comments on screenshots' },
+  {
+    words: 'comments',
+    operation: 'listCommentExport',
+    query: ['revision', 'version', 'direction'],
+    about: 'Open comments on screenshots; with --version or --direction, on the design',
+  },
   {
     words: 'comments report',
     operation: 'previewCommentExport',

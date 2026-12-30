@@ -7,7 +7,7 @@ export const commentExportResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comment-export-response.schema.json",
   "title": "CommentExportResponse",
-  "description": "The comments a reviewer may export from a project while reviewing one revision: open and reopened comments made on that revision (current) and on any other (earlier), each list grouped by case in the review's case order, and how many fixed or resolved comments are left out.",
+  "description": "The comments a reviewer may export from a project while reviewing one revision of its screenshots, or one version of its design: open and reopened comments made on it (current) and on any other (earlier), each list grouped by case in the review's order, and how many fixed or resolved comments are left out. For a design, a revision is a design version and its label the version's name; a direction's label is the direction's name.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -123,7 +123,6 @@ export const commentExportResponseSchema = {
         "id",
         "ref",
         "case",
-        "shot",
         "revision",
         "skin",
         "viewport",
@@ -144,16 +143,47 @@ export const commentExportResponseSchema = {
           "pattern": "^BD-[0-9a-f]{10}$"
         },
         "case": {
+          "description": "What the comments are grouped by. A screenshot's case id; in a design, screen.state, component:<name> or stylesheet:<page>.",
           "$ref": "#/$defs/id"
         },
         "shot": {
+          "description": "The screenshot, for a screenshot's comment only.",
           "$ref": "#/$defs/id"
+        },
+        "at": {
+          "description": "For a design's comment only: the screen, state and look it was made on, as ids.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "screen",
+            "state",
+            "skin",
+            "viewport",
+            "profile"
+          ],
+          "properties": {
+            "screen": {
+              "$ref": "#/$defs/id"
+            },
+            "state": {
+              "$ref": "#/$defs/id"
+            },
+            "skin": {
+              "$ref": "#/$defs/id"
+            },
+            "viewport": {
+              "$ref": "#/$defs/id"
+            },
+            "profile": {
+              "$ref": "#/$defs/id"
+            }
+          }
         },
         "revision": {
           "$ref": "#/$defs/revision"
         },
         "skin": {
-          "description": "The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot.",
+          "description": "The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot. In a design, the theme's label in the version under review, else its id.",
           "oneOf": [
             {
               "type": "null"

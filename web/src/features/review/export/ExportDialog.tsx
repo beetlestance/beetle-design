@@ -5,16 +5,24 @@ import { useId, useRef, useState } from 'react';
 import { copyText, saveFile } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
-import type { ReviewModel } from '../model.js';
-import { useRevisionName } from '../revisions.js';
-import { unitsOf, useScreenGroups } from '../screens.js';
-import { reportFileName, useExportList, useExportReport, type ExportItem, type ExportList } from './data.js';
+import {
+  at,
+  reportFileName,
+  useExportList,
+  useExportReport,
+  type ExportItem,
+  type ExportList,
+  type ExportOf,
+} from './data.js';
 import { ExportPick, type Names, type Picking } from './ExportPick.js';
 import { ExportPreview, type View } from './ExportPreview.js';
+import type { Words } from './words.js';
 
 export interface ExportDialogProps {
   project: string;
-  model: ReviewModel;
+  of: ExportOf;
+  words: Words;
+  names: Names;
   onClose: () => void;
   returnFocus: () => HTMLElement | null;
 }
@@ -101,13 +109,13 @@ const problemOf = (query: { isError: boolean; isFetching: boolean; error: Error 
   query.isError && !query.isFetching ? query.error?.message : undefined;
 
 /** What the dialog shows and does: the list, the choice, its report, and copy and download. */
-function useExport(project: string, revision: string) {
+function useExport(project: string, of: ExportOf) {
   const [note, setNote] = useState<Note>();
-  const listQuery = useExportList(project, revision);
+  const listQuery = useExportList(project, of);
   const list = listQuery.data;
   const picking = usePicking(list, () => setNote(undefined));
   const chosen = chosenOf(list, picking.chosen);
-  const reportQuery = useExportReport(project, list?.revision.id ?? revision, list ? [...picking.chosen] : []);
+  const reportQuery = useExportReport(project, list ? at(of, list.revision.id) : of, list ? [...picking.chosen] : []);
   const ready = reportQuery.data && !reportQuery.isPlaceholderData && chosen.length > 0;
   const report = ready ? reportQuery.data : undefined;
   const fileName = list ? reportFileName(list.project.id, list.revision) : '';
@@ -133,21 +141,11 @@ function useExport(project: string, revision: string) {
 
 type Flow = ReturnType<typeof useExport>;
 
-/** The names the review uses: "v2" for a revision, "Inbox · default" for a case. */
-function useNames(model: ReviewModel): Names {
-  const version = useRevisionName(model.project.id);
-  const units = unitsOf(useScreenGroups(model));
-  return {
-    version: (revision) => version(revision.id, revision.label),
-    case: (id) => units.find((u) => u.item?.id === id)?.name ?? id,
-  };
-}
-
-function PickPane({ flow, names }: { flow: Flow; names: Names }) {
+function PickPane({ flow, words, names }: { flow: Flow; words: Words; names: Names }) {
   const { listQuery, list } = flow;
   return (
     <section className="ex-pick" aria-label="Comments to export">
-      {list && <ExportPick list={list} picking={flow.picking} names={names} />}
+      {list && <ExportPick list={list} picking={flow.picking} words={words} names={names} />}
       {listQuery.isPending && (
         <p role="status" className="ex-quiet">
           Reading the comments
@@ -166,17 +164,17 @@ function PickPane({ flow, names }: { flow: Flow; names: Names }) {
   );
 }
 
-function countLine({ list, chosen, report }: Flow): string {
+function countLine({ list, chosen, report }: Flow, group: Words['group']): string {
   if (!list || (chosen.length > 0 && !report)) return 'Preparing';
   if (chosen.length === 0) return 'Nothing to export';
   const cases = new Set(chosen.map((item) => item.case)).size;
-  return `${plural(chosen.length, 'comment')} in ${plural(cases, 'case')}`;
+  return `${plural(chosen.length, 'comment')} in ${plural(cases, group)}`;
 }
 
-function Foot({ flow }: { flow: Flow }) {
+function Foot({ flow, group }: { flow: Flow; group: Words['group'] }) {
   return (
     <div className="ex-foot">
-      <span className="ex-dim">{countLine(flow)}</span>
+      <span className="ex-dim">{countLine(flow, group)}</span>
       <button type="button" className="btn ghost" disabled={!flow.report} onClick={flow.download}>
         Download .md
       </button>
@@ -187,12 +185,11 @@ function Foot({ flow }: { flow: Flow }) {
   );
 }
 
-export function ExportDialog({ project, model, onClose, returnFocus }: ExportDialogProps) {
+export function ExportDialog({ project, of, words, names, onClose, returnFocus }: ExportDialogProps) {
   const titleId = useId();
   const close = useRef<HTMLButtonElement>(null);
   const [view, setView] = useState<View>('markdown');
-  const flow = useExport(project, model.revision.id);
-  const names = useNames(model);
+  const flow = useExport(project, of);
   const { list } = flow;
   return (
     <Dialog
@@ -207,7 +204,9 @@ export function ExportDialog({ project, model, onClose, returnFocus }: ExportDia
       <div className="ex-top">
         <div>
           <h2 id={titleId}>Export comments</h2>
-          <p className="ex-sub">{list ? `${list.project.name} · revision ${names.version(list.revision)}` : project}</p>
+          <p className="ex-sub">
+            {list ? `${list.project.name} · ${words.noun} ${names.version(list.revision)}` : project}
+          </p>
         </div>
         <button
           ref={close}
@@ -221,18 +220,19 @@ export function ExportDialog({ project, model, onClose, returnFocus }: ExportDia
         </button>
       </div>
       <div className="ex-body">
-        <PickPane flow={flow} names={names} />
+        <PickPane flow={flow} words={words} names={names} />
         <ExportPreview
           view={view}
           onView={setView}
           list={list}
+          holds={words.holds}
           chosen={flow.chosen.length}
           report={flow.report}
           problem={flow.problem}
         />
       </div>
       <NoteBox note={flow.note} n={flow.chosen.length} fileName={flow.fileName} onDownload={flow.download} />
-      <Foot flow={flow} />
+      <Foot flow={flow} group={words.group} />
     </Dialog>
   );
 }

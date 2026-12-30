@@ -12,6 +12,7 @@ import { ChangesShell, LooksList, type Looked } from './ChangesPanel.js';
 import type { ComponentPage } from './componentSheets.js';
 import { variantSaid, type ComponentIndex, type ComponentUses, type Kind } from './componentUses.js';
 import { DesignComments } from './DesignComments.js';
+import { DesignExport } from './DesignExport.js';
 import { DesignComposer } from './DesignComposer.js';
 import { GoneComments } from './GoneComments.js';
 import { titleOf } from './model.js';
@@ -161,6 +162,7 @@ export function ComponentPanel(props: {
         </ChangesShell>
       )}
       {writing.draft && <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />}
+      <DesignExport workspace={workspace} reviewing={reviewing} />
     </>
   );
 }

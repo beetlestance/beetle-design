@@ -859,7 +859,7 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   after "Interactive". The count follows the last step reached, and a flow with a step nobody can make has none; its
   step says "no way there". Steps made say "tried" unless approved: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
-  count has moved). Show me stays on for the steps after, until it is pressed again, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
+  count has moved). Show me is a switch: on, it stays on for the steps after, until it is switched off, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
   everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
@@ -917,7 +917,12 @@ is live. Sending it leaves Play.
 
 ### Zoom
 
-A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. Keeping the page from
+A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. While a pinch lasts, the
+point it began on stays under the pointer even where the stage cannot scroll that far, as when a board
+shrinks below the stage's size: the browser sends a trackpad's pinch to the page it began on, and once
+the pointer is no longer over that page nothing cancels the pinch, so the browser magnifies the whole
+window. The board slides back to its place once the pointer moves (`features/review/heldBoard.ts`; from
+a live page, the frame's `freed`). Keeping the page from
 zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
 every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
 message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere

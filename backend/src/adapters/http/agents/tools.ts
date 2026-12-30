@@ -23,7 +23,7 @@ import { allows, type Need, type Standing } from '../../../domain/access.js';
 import { bestRole, type TokenPermission } from '../../../domain/tokens.js';
 import { screenPattern, versionPattern } from '../design-http.js';
 import { namedVersionPattern } from '../handoff-routes.js';
-import { directionPattern, projectPathPattern, revisionIdPattern } from '../params.js';
+import { directionPattern, projectPathPattern } from '../params.js';
 import { declarationOf } from '../route-access.js';
 
 export interface Parameter {
@@ -172,12 +172,11 @@ const reads: AgentTool[] = [
     name: 'read_comments_report',
     operation: 'listCommentExport',
     description:
-      'Review comments of a screenshot project (not a design). Without comments: the open and reopened ones. With their ids: a Markdown report of them.',
+      'Review comments to fix, of a project’s screenshots or of its design, never both at once. Without version or direction: the screenshots’. With version (head or a version id) or direction: the design’s, or that direction’s. Without comments: the open and reopened ones. With their ids: a Markdown report of them.',
     query: {
-      revision: {
-        schema: text('A revision id, or latest (the default).', { pattern: revisionIdPattern.source }),
-        default: 'latest',
-      },
+      revision: { schema: text('Screenshots: a revision id, or latest (the default).'), optional: true },
+      version: { schema: text('Design: a version id, or head, instead of revision.'), optional: true },
+      direction,
     },
     alternative: { argument: 'comments', operation: 'previewCommentExport', body: commentExportRequestSchema },
   },

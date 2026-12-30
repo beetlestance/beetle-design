@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.99.0
+
+- Pinching over a board near its edge no longer zooms the whole window. The board used to shrink away from under the
+  pointer, and the browser then took the pinch for itself; now it stays under the pointer until the pointer moves.
+- Play: **Show me** is a switch, so that it shows whether it is on.
+- Export comments now covers a design's comments: the same icon and `e` on a design's Comments tab, variants
+  included. The API, the CLI (`comments --version head`) and `read_comments_report` take `version` or `direction`.
+
 ## 0.98.2
 
 - A screenshot no longer flickers as it loads, in Review and in Compare with design. The one before it, or its
