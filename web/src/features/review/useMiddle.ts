@@ -3,6 +3,11 @@
    element. A stage that says `data-top` is read from its top. */
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
+/** The stage of the screen `root` is in: its root, round it or in it. Not the first on the page: the
+    view before can still be there, hidden and without a size. */
+export const stageOf = (root: HTMLElement, selector: string) =>
+  root.closest<HTMLElement>(selector) ?? root.querySelector<HTMLElement>(selector);
+
 interface Kept {
   held: boolean;
   /** Where it was last put, and the sizes it was put for; undefined until it has been. */
@@ -33,7 +38,7 @@ export function useMiddle(root: HTMLElement | null, selector: string | undefined
     of.current = id;
     if (!root || selector === undefined) return undefined;
     const put = () => {
-      const stage = root.ownerDocument.querySelector<HTMLElement>(selector);
+      const stage = stageOf(root, selector);
       if (stage) keep(stage, kept.current);
     };
     const resized = new ResizeObserver(put);
