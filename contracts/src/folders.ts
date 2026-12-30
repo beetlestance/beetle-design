@@ -15,6 +15,7 @@ import {
   statesOf,
   unionOf,
 } from './folder-files.js';
+import { type Sample, SAMPLED, sampleOf, type Stripped, withoutSample, writtenLine } from './sample.js';
 
 export { fileHolding, idsBeside, isBase64, type FolderState } from './folder-files.js';
 
@@ -72,6 +73,9 @@ interface Folded {
   lines: Map<string, Line[]>;
   states: Map<string, FolderState[]>;
   pages: Map<string, string>;
+  /** By component, its sample, and by flat path where the sample's lines were. */
+  samples: Map<string, Sample>;
+  cuts: Map<string, Stripped['cuts']>;
 }
 
 const folds = new WeakMap<Files, Folded>();
@@ -104,17 +108,36 @@ function unlisted(path: string, text: string): string {
   return text.replace(/<template\b/, `<template data-piece="${own ? 'screen' : 'layout'}"`);
 }
 
-function fold(files: Files): Files {
+/** A component's file as every page but its own reads it, its sample kept beside. */
+function plain(folded: Folded, path: string, place: string, text: string): string {
+  const name = SAMPLED.exec(path)?.[1];
+  const sample = name === undefined ? undefined : sampleOf(text);
+  if (!sample) return text;
+  const { text: rest, cuts } = withoutSample(text);
+  folded.samples.set(name as string, {
+    ...sample,
+    ...(sample.markup !== undefined && { markup: readable(folded.source, sample.markup) }),
+  });
+  folded.cuts.set(place, cuts);
+  return rest;
+}
+
+function readFiles(files: Files, out: Map<string, string>, folded: Folded): void {
   const language = languageOf(files);
-  const out = new Map<string, string>();
-  const folded: Folded = { source: files, from: new Map(), lines: new Map(), states: new Map(), pages: new Map() };
   for (const [path, text] of files) {
     const place = placeOf(path, language);
     if (place === undefined) continue;
-    const read = path.endsWith('.html') ? readable(files, text) : text;
+    const read = path.endsWith('.html') ? readable(files, plain(folded, path, place, text)) : text;
     out.set(place, unlisted(path, read));
     if (place !== path) folded.from.set(place, path);
   }
+}
+
+function fold(files: Files): Files {
+  const out = new Map<string, string>();
+  const maps = { from: new Map(), lines: new Map(), states: new Map(), pages: new Map() };
+  const folded: Folded = { source: files, ...maps, samples: new Map(), cuts: new Map() };
+  readFiles(files, out, folded);
   const entries: Record<string, unknown> = {};
   for (const screen of screenFolders(files)) {
     const states = statesOf(files, screen);
@@ -134,9 +157,11 @@ function fold(files: Files): Files {
 export function flatOf(files: Files): Files {
   const known = flats.get(files);
   if (known) return known;
-  // One without a screen's folder is one already read, or has no screen. What is read as written
+  // One already read has `states.json`, which no design's own files do. What is read as written
   // stays in a screen's folder, and says nothing of that.
-  const unread = [...files.keys()].some((path) => /^screens\/[^/]+\//.test(path) && !AS_WRITTEN.test(path));
+  const unread =
+    (files.has('design.json') && !files.has('states.json')) ||
+    [...files.keys()].some((path) => /^screens\/[^/]+\//.test(path) && !AS_WRITTEN.test(path));
   const flat = unread ? fold(files) : files;
   flats.set(files, flat);
   return flat;
@@ -145,12 +170,16 @@ export function flatOf(files: Files): Files {
 /** Where a line of the flat design was written. */
 export function writtenAt(flat: Files, path: string, line?: number): { path: string; line?: number } {
   const folded = folds.get(flat);
-  const as = line === undefined ? {} : { line };
+  const cuts = folded?.cuts.get(path);
+  const as = line === undefined ? {} : { line: cuts ? writtenLine(cuts, line) : line };
   const screen = /^screens\/(.+)\.html$/.exec(path)?.[1] ?? '';
   const lines = folded?.lines.get(screen);
   if (lines) return (line === undefined ? undefined : lines[line - 1]) ?? { path: `screens/${screen}/index.html` };
   return { path: folded?.from.get(path) ?? path, ...as };
 }
+
+/** The samples of a design's components, by name, which only their own pages draw. */
+export const samplesOf = (flat: Files): ReadonlyMap<string, Sample> => folds.get(flat)?.samples ?? new Map();
 
 /** The states of a screen kept as a folder; undefined for any other. */
 export const folderStates = (flat: Files, screen: string) => folds.get(flat)?.states.get(screen);

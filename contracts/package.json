@@ -13,6 +13,7 @@
     "./folders": "./src/folders.ts",
     "./folder-files": "./src/folder-files.ts",
     "./links": "./src/links.ts",
+    "./sample": "./src/sample.ts",
     "./interactions": "./src/interactions.ts",
     "./data-path": "./src/data-path.ts",
     "./preview": "./src/preview.ts",
