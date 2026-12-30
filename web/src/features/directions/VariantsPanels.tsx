@@ -6,6 +6,7 @@ import { ApprovingContext, type Approving } from '../../components/ApproveFoot.j
 import { DesignChecks } from '../design/DesignChecks.js';
 import { DesignComments } from '../design/DesignComments.js';
 import { DesignComposer } from '../design/DesignComposer.js';
+import { DesignExport } from '../design/DesignExport.js';
 import { GoneComments } from '../design/GoneComments.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import type { CheckedHere } from '../design/useChecks.js';
@@ -65,6 +66,7 @@ export function VariantsPanels(props: {
       {reviewing.writing.draft && (
         <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
       )}
+      <DesignExport workspace={workspace} reviewing={reviewing} />
     </ApprovingContext.Provider>
   );
 }

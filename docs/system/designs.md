@@ -765,8 +765,9 @@ query parameters plus the request schema from `contracts/`.
   the skill tells agents not to choose.
 - A tool is listed when the token has the permission and the person's role (or the service
   account) allows it on some project; the call is checked on the project it names.
-- `read_comments_report` is [comment export](comment-export.md), for screenshot projects:
-  without `comments` it lists them, with their ids it answers the Markdown report.
+- `read_comments_report` is [comment export](comment-export.md): the screenshots' comments, or
+  with `version` or `direction` the design's. Without `comments` it lists them, with their ids it
+  answers the Markdown report.
 - `read_handoff` answers `handoff.json`, or with `path` one of its files. The skill says how to build from one.
 - Uploads, imports and the handoff's .zip are HTTP only.
 

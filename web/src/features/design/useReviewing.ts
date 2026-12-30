@@ -6,6 +6,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { thisBrowser } from '../../app/browser.js';
 import { useResolvedPin } from '../../components/resolved.js';
+import { useExportDialog } from '../review/export/useExportDialog.js';
 import { commentsFor, type Shown } from './commentsHere.js';
 import { decisionFor } from './decision.js';
 import { useApproval } from './useApproval.js';
@@ -312,6 +313,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(drafts, at);
+  const exporting = useExportDialog();
   /** A comment being written on a paused move of Play: the page takes it as in Comment. */
   const composing = at.run && writing.draft !== undefined;
   // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.
@@ -361,6 +363,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   return {
     ...comments,
     ...approval,
+    exporting,
     selected,
     select,
     writing,

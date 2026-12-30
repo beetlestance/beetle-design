@@ -10,6 +10,7 @@ import { TalkButtons } from '../sides/TalkButtons.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { useViewPrefs } from '../review/useViewPrefs.js';
 import { DesignComments } from './DesignComments.js';
+import { DesignExport } from './DesignExport.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { DesignTop } from './DesignTop.js';
 import { cellSize } from './MatrixCell.js';
@@ -89,7 +90,12 @@ function Commented(props: Props & { look: Look; screen: ScreenDef }) {
     />
   );
   const panel = expanded && <DesignComments {...{ workspace, reviewing }} component="absent" />;
-  return <Shown {...props} talk={{ buttons, panel }} />;
+  return (
+    <>
+      <Shown {...props} talk={{ buttons, panel }} />
+      <DesignExport workspace={workspace} reviewing={reviewing} />
+    </>
+  );
 }
 
 export function NotInDesign({ workspace, unit }: Props) {

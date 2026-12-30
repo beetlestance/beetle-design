@@ -10,6 +10,8 @@ interface PreviewProps {
   view: View;
   onView: (view: View) => void;
   list: ExportList | undefined;
+  /** What the report holds of each comment. */
+  holds: string;
   /** How many comments are chosen. */
   chosen: number;
   /** The report of the chosen comments, once it is ready. */
@@ -39,13 +41,13 @@ function Waiting({ list, chosen, problem }: Pick<PreviewProps, 'list' | 'chosen'
   );
 }
 
-function Report({ report, view }: { report: ExportReport; view: View }) {
+function Report({ report, view, holds }: { report: ExportReport; view: View; holds: string }) {
   const n = report.comments;
   return (
     <>
       <p className="ex-leaves">
         <b>What leaves Beetle Design: </b>
-        {`only this text, when you paste it. ${n} ${n === 1 ? 'comment' : 'comments'}: their text, author, case and shot names, pin points and links. No screenshots, no other comments.`}
+        {`only this text, when you paste it. ${n} ${n === 1 ? 'comment' : 'comments'}: ${holds}. No screenshots, no other comments.`}
       </p>
       {report.warnings.length > 0 && (
         <ul className="ex-warns" aria-label="Warnings">
@@ -94,7 +96,7 @@ export function ExportPreview(props: PreviewProps) {
           }))}
         />
       </div>
-      {report ? <Report report={report} view={view} /> : <Waiting {...props} />}
+      {report ? <Report report={report} view={view} holds={props.holds} /> : <Waiting {...props} />}
     </section>
   );
 }

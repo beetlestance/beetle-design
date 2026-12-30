@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Choice } from '../../components/screenRows.js';
+import { useExportDialog } from './export/useExportDialog.js';
 
 const focused = () => (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
@@ -45,8 +46,7 @@ export function useLayers() {
   const [side, setSide] = useState(true);
   const [filter, setFilter] = useState<Choice>('all');
   const [focus, setFocus] = useState(false);
-  const [exportOpen, setExport] = useState(false);
-  const opener = useRef<HTMLElement | null>(null);
+  const exporting = useExportDialog();
   return {
     ...right,
     side,
@@ -60,15 +60,6 @@ export function useLayers() {
       right.setPanel(undefined);
     },
     clearForGuide: () => setFocus(false),
-    exportOpen,
-    openExport: () => {
-      opener.current = focused();
-      setExport(true);
-    },
-    /** Closing gives focus back to the element that opened Export comments, while it is still on the page. */
-    exportDialog: {
-      onClose: () => setExport(false),
-      returnFocus: () => (opener.current?.isConnected ? opener.current : null),
-    },
+    ...exporting,
   };
 }

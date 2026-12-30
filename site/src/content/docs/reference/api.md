@@ -281,6 +281,12 @@ its `ref`, case, shot, revision (`id`, `label`), skin and viewport labels, `pin`
 link opens the case without the shot) and `plainText` (a mention, link or image is kept as
 plain text). `people` names each author, as in the review file.
 
+For a design's comments, send `?version=v` (a version id or `head`) instead of `revision`, and
+`direction` for a direction's. The list has the same shape: `revision` is the version (its `label`
+is the version's name), `case` is `screen.state`, `component:<name>` or `stylesheet:<page>`, there
+is no `shot`, and `at` has the screen, state, theme, viewport and profile. The `POST` body takes
+`version` and `direction` the same way.
+
 `POST /api/v1/projects/{p}/comment-export` with a token, or the CSRF header, and
 
 ```json
