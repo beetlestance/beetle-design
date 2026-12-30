@@ -144,6 +144,9 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   side. A change that has no side, such as Compare or the other side of the project, comes in over the
   old one in place. A slide waits at most 250 ms for its view to draw, one in place 600 ms (`drawn.ts`:
   no `data-pending`), and never for a picture.
+- What a view draws while it is still sliding in, as when a project Home opens is still loading, goes with
+  the view and comes in once, as a late picture does. A bar both views have stays where both have it
+  (`glide.ts`).
 - A view left behind is kept, hidden and with its effects stopped (React's `Activity`), so going back
   finds it as it was, scrolled where it was. A live page that missed its frame's word while it was
   hidden is asked again, or started again (`LiveFrame.tsx`).
@@ -180,6 +183,9 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   project), a live page or screenshot grows or shrinks from where it was, by transform alone (but for
   one that fills the stage and changes its shape, above): no frame is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
   `boardMoves.ts`). The keys for these move it too. Pinch and wheel zoom stay under the fingers.
+- **The Matrix's cells** go to their new size and place for −, +, Fit and their keys, on both sides: those
+  in view alone, by transform, from where they are seen (`movingCells` in `boardMoves.ts`). A pinch or
+  Ctrl/⌘ + wheel stays under the fingers. Names and row heights take the new size at once.
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
 - A panel opened or closed by a press comes or goes, one opened by a comment's pin or a finding's
@@ -192,7 +198,7 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   draws the surface growing or shrinking behind them, so nothing is cut or stretched. The strip of
   the names slides out from under the bar and back, and the right panel, the board, a Review's screenshots
   and the Matrix make room with it, each moving to its new place.
-- Keyboard shortcuts switch at once, except that an artboard goes to its new place and size. With
+- Keyboard shortcuts switch at once, except that an artboard or a Matrix cell goes to its new place and size. With
   reduced motion nothing moves.
 
 ## Chrome and Installation
