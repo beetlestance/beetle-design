@@ -651,6 +651,11 @@ html:has(.dz-stage.surround-light:not(.is-kept *)),
     left: 264px;
     width: auto;
   }
+  /* Play's controls and the slider of Opacity float over the bottom bar: the panel ends above them,
+     so its foot is never covered. */
+  .rv.dz:has(> .dz-stage):has(.bar-float) .rv-comments {
+    bottom: calc(var(--panel-bottom) + 56px);
+  }
   .rv.dz:has(> .dz-stage.is-norail) .rv-comments {
     left: var(--space-edge);
   }
