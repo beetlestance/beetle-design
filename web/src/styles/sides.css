@@ -201,10 +201,6 @@ button.dz-back {
 .sd-pinned {
   position: relative;
 }
-.sd-shot {
-  display: block;
-  width: 100%;
-}
 .sd-over {
   position: absolute;
   inset: 0;

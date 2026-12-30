@@ -9,6 +9,8 @@ import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
 import { drawingOf, type Design, type Drawing } from '../../design/model.js';
 import { SwipeHandle } from '../compare/SwipeHandle.js';
 import type { Picture } from '../model.js';
+import { SteadyPicture } from '../SteadyPicture.js';
+import { usePictureLoad } from '../usePictureLoad.js';
 import type { DesignSide } from './useAgainst.js';
 import type { WithDesign } from './useWithDesign.js';
 import { useBoardMoves } from '../../../components/boardMoves.js';
@@ -98,12 +100,15 @@ function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
 
 /** `takes`: with its pins, where the screenshot stands by itself. The box is the picture's own size,
     since a taller design makes its frame taller. */
-const Shot = ({ drawn, takes = false }: { drawn: Drawn; takes?: boolean }) => (
-  <div className="sd-pinned">
-    <img className="sd-shot" src={drawn.picture?.src} alt={drawn.alt} draggable={false} />
-    {takes && drawn.pins}
-  </div>
-);
+function Shot({ drawn, picture, takes = false }: { drawn: Drawn; picture: Picture; takes?: boolean }) {
+  const load = usePictureLoad(picture);
+  return (
+    <div className="sd-pinned" style={{ aspectRatio: `${picture.width} / ${picture.height}` }}>
+      <SteadyPicture load={load} alt={drawn.alt} />
+      {takes && drawn.pins}
+    </div>
+  );
+}
 
 /** The screenshot over the design, right of the handle or see-through. */
 function Over({ drawn, comparing }: { drawn: Drawn; comparing: WithDesign }) {
@@ -116,7 +121,7 @@ function Over({ drawn, comparing }: { drawn: Drawn; comparing: WithDesign }) {
         data-over="shot"
         style={swiping ? { clipPath: `inset(0 0 0 ${handle.at}%)` } : { opacity }}
       >
-        <Shot drawn={drawn} />
+        {drawn.picture && <Shot drawn={drawn} picture={drawn.picture} />}
       </div>
       {swiping && <SwipeHandle handle={handle} left="Design" right="Implementation" />}
     </>
@@ -185,7 +190,7 @@ function ShotFigure({ way, drawn, implementationCaption, look, missing }: StageP
         </span>
       </figcaption>
       <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} data-board="shot" data-w={drawn.width} style={size}>
-        {drawn.picture ? <Shot drawn={drawn} takes /> : missing}
+        {drawn.picture ? <Shot drawn={drawn} picture={drawn.picture} takes /> : missing}
       </div>
     </figure>
   );
