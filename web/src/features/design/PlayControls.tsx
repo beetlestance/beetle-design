@@ -115,7 +115,7 @@ function ActorPick({ play }: { play: Play }) {
 /** How far through the flow's steps, and the way to the next; at the last, that it is done. */
 function Steps({ play }: { play: Play }) {
   const settings = useShortcutSettings();
-  const { count, showMe } = play.guide;
+  const { count, showing, showMe } = play.guide;
   if (!count) return null;
   if (count.done)
     return (
@@ -130,8 +130,9 @@ function Steps({ play }: { play: Play }) {
       <button
         type="button"
         className="btn ghost"
+        aria-pressed={showing}
         aria-keyshortcuts={ariaKey('n', settings)}
-        {...tip('Show the next step (n)')}
+        {...tip(showing ? 'Stop showing the steps (n)' : 'Show each next step (n)')}
         onClick={showMe}
       >
         Show me

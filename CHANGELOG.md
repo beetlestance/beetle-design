@@ -8,6 +8,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A screenshot no longer flickers as it loads, in Review and in Compare with design. The one before it, or its
   small picture, stays until it is ready to draw; before, the stage was empty for a moment on each side of the
   small picture.
+- Play: **Show me** stays on. Pressed once, it rings what to press at each step of the flow, until it is pressed again.
+- Motion: long names of states no longer make the panel scroll sideways.
+- Motion: dragging the line, or Replay, no longer shows the screen before for a moment as it starts.
 
 ## 0.98.1
 

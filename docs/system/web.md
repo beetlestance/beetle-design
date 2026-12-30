@@ -859,7 +859,7 @@ While Play is on, a bar floats above its button (`features/design/{usePlay,PlayC
   after "Interactive". The count follows the last step reached, and a flow with a step nobody can make has none; its
   step says "no way there". Steps made say "tried" unless approved: arriving at any later step moves it on, leaving the path or going
   back does not lower it, and Restart, choosing a flow or View as starts it again (Restart also at the start, once the
-  count has moved). Show me rings the control that leads to the next step, as the actor would get there, scrolling to
+  count has moved). Show me stays on for the steps after, until it is pressed again, the flow is done or Play is left. It rings the control that leads to the next step, as the actor would get there, scrolling to
   it where it is out of view; where the page has none, the one that leads back to the last step reached, else
   everything that can be pressed. The ring stays while the place does. A press that does nothing rings everything that
   can be pressed for 1.6 s. Nothing is blocked. The live frame says what can be pressed (`presses`, `nowhere`,
@@ -884,8 +884,10 @@ transform, or a measured box off by a pixel or two), custom properties alone, an
 a part both pages have (`motion-{facts,moving,named}.ts`).
 
 Above the list are Replay (`y` too, with the panel shut or not; Pause while it plays), repeat, the speed (1×, ½×,
-¼×, which the next moves go at too) and a line to drag. The open row is what they play. Values are read only. A move between screens that has ended is played again from the page before, drawn at rest with its
-pictures, so that the first Replay looks as the later ones do (`frame/motion-play.ts`).
+¼×, which the next moves go at too) and a line to drag. The open row is what they play. Values are read only. A move between
+screens is kept once it has ended, so that the line has it at once, until the pointer comes to rest on the page or
+presses it (`frame/motion-{run,rest}.ts`). One that is gone, as after the frame is resized, is made again from the page before,
+drawn at rest with its pictures, so that the first Replay looks as the later ones do (`frame/motion-play.ts`).
 
 In Inspect the same tools and list are a **Motion** section above the chosen part's values: **On
 hover**, **On press**, **On enter** (an `animation` the part has) and **On change** (a transition that
@@ -897,9 +899,9 @@ The facts come from the frame, which reads them from the Web Animations API
 (`web/frame/motion*.ts`, messages in `motion-protocol.ts`): `motion` after a press or a load that
 moved something, or in answer to `motion-of`; `motion-do` plays, pauses and seeks; `motion-at` says
 where the line is, and the viewer draws it from there without rendering again. A move between
-screens is a view transition, which ends with its motion: playing it again draws the page before and
-moves to the page after once more, and a paused animation keeps it while the line is dragged. Using
-the page lets go of it (that press does nothing else while the move is held). Nothing is polled and
+screens is a view transition, which would end with its motion: a paused animation keeps it, so that
+the line can be dragged without the page before being drawn again. Using the page lets go of it
+(that press does nothing else while the line holds the move part way). Nothing is polled and
 nothing is done outside Play and Inspect. For a reader who asks for reduced motion nothing plays by
 itself; the facts are the design's, and the tools still play when asked.
 

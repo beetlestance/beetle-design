@@ -4,6 +4,7 @@ import type { Page } from './motion-gather.js';
 import { motionOf, type Recipes } from './motion-of.js';
 import { playIn } from './motion-play.js';
 import type { MotionFromFrame, MotionToFrame } from './motion-protocol.js';
+import { restIn } from './motion-rest.js';
 import { runner, type Doing } from './motion-run.js';
 
 export type { Page };
@@ -54,6 +55,8 @@ export function motionIn(stage: Stage) {
     return play.loading(next);
   }
 
+  // Before the listeners that hear a press or let go.
+  restIn(run.resting, play.release);
   document.addEventListener('click', play.pressed, true);
   // The tools' hold on a move is let go as soon as the page is used.
   document.addEventListener('pointerdown', () => shown()?.payload.run && play.release(), true);
