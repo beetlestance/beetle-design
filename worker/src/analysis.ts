@@ -1,7 +1,7 @@
 import { coverage, validated, identify } from './inputs.js';
 import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf, profileOf, sizedDesign, type Unit } from '../../web/renderer.js';
+import { drawingOf, isBoard, profileOf, sizedDesign, withBoards, type Unit } from '../../web/renderer.js';
 import { preparePreview, reusePreview, version, type Target } from './preview.js';
 import { digest } from './images.js';
 import { surface, surfaceKey, type Session } from './surface.js';
@@ -14,10 +14,12 @@ function settings({ design, screen, profile, skin, viewport }: Target) {
   const { skins, viewports } = design.file;
   const wide = viewports.reduce((a, b) => (b.width > a.width ? b : a)).id === viewport.id;
   const colourOnly = skin !== skins[0]?.id;
+  // A component's own page is checked, and is no screen: nothing is read of its styles or content.
+  const onScreen = !isBoard(screen.id);
   return {
     colourOnly,
-    styles: wide && profile === screen.profiles[0],
-    baseline: !colourOnly && profile === profileOf(screen),
+    styles: onScreen && wide && profile === screen.profiles[0],
+    baseline: onScreen && !colourOnly && profile === profileOf(screen),
   };
 }
 function loaded(stamp: string, id: string, reason: string | null) {
@@ -96,7 +98,13 @@ export async function measure(session: Session, at: Target, colourOnly: boolean,
   return batch;
 }
 
-export async function run(session: Session, data: Unit['to']['design'], q: DesignAnalysisRequest, wire?: Channel) {
+/** The design with the pages of its sampled components as its screens (web's boards.ts). */
+export async function withParts(session: Session, design: Unit['to']['design']) {
+  return withBoards(design, await session.browser.read(design, 'boards'));
+}
+
+export async function run(session: Session, design: Unit['to']['design'], q: DesignAnalysisRequest, wire?: Channel) {
+  const data = isBoard(q.screen) ? await session.exclusive(() => withParts(session, design)) : design;
   const screen = data.screens.find((s) => s.id === q.screen);
   if (!screen) throw new Error('Missing screen');
   const at = { design: data, screen };

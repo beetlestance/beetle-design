@@ -42,6 +42,8 @@ function Picture({ project, comment, version: called }: Props) {
     [ref],
   );
   const { version, state, screen, look, element } = comment;
+  // Made where there was no screen: there is no picture of one to show.
+  if (screen === undefined || state === undefined) return null;
   const to = { version, state, comment: comment.id, panel: 'comments' };
   const title = `${titleOf(screen)} as it was in ${called}`;
   const path =

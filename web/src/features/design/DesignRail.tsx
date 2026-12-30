@@ -256,6 +256,7 @@ export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: List
       {...tree}
       of={workspace.project}
       choices={CHOICES}
+      none={workspace.design.screens.length === 0 ? 'No screens yet' : undefined}
       selects={<Selects workspace={workspace} />}
       foot={
         <>

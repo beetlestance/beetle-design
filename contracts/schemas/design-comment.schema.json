@@ -5,8 +5,8 @@
   "description": "One comment on a design, pinned to an element of a version; the installation sets id, status, at, by, resolution stamps, reopenedAt, reopenedBy, resolvedAt, resolvedBy and history.",
   "type": "object",
   "additionalProperties": false,
-  "dependentRequired": { "variant": ["component"] },
-  "required": ["id", "screen", "state", "version", "element", "look", "text", "status", "at", "by"],
+  "dependentRequired": { "variant": ["component"], "screen": ["state"], "state": ["screen"] },
+  "required": ["id", "version", "element", "look", "text", "status", "at", "by"],
   "properties": {
     "id": {
       "type": "string",

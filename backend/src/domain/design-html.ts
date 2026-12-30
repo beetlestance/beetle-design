@@ -258,6 +258,17 @@ export function markupOf(text: string, id: string): { line: number; markup: stri
   return { line: el.line, markup: text.slice(el.start, el.end) };
 }
 
+/** The `<script>` that holds a sample's content: data, which nothing runs. */
+const isSampleData = (el: Element) =>
+  el.tag === 'script' &&
+  !el.parent &&
+  el.attrs.get('type') === 'application/json' &&
+  el.attrs.has('data-sample') &&
+  [...el.attrs.keys()].every((name) => name === 'type' || name === 'data-sample');
+
+const inSample = (el: Element): boolean =>
+  el.attrs.has('data-sample') || (el.parent !== undefined && inSample(el.parent));
+
 /** Gives every element that can be pointed at and has no `data-id` a short one, unique in the file and none of `beside`;
     answers the text and the ids it gave, in document order. */
 export function ensureIds(
@@ -268,9 +279,9 @@ export function ensureIds(
 ): { text: string; given: string[] } {
   const elements = wellShaped(text, parse);
   const taken = new Set([...beside, ...elements.flatMap((e) => (e.id ? [e.id] : []))]);
-  // A component's <template> is a wrapper, not an element of the design.
+  // A component's <template> is a wrapper, not an element of the design, and nor is its sample.
   const missing = elements.filter(
-    (e) => e.tag !== 'template' && !UNPOINTED_TAGS.has(e.tag) && (!e.id || !idPattern.test(e.id)),
+    (e) => e.tag !== 'template' && !UNPOINTED_TAGS.has(e.tag) && !inSample(e) && (!e.id || !idPattern.test(e.id)),
   );
   if (!missing.length) return { text, given: [] };
   const fresh = () => {
@@ -313,7 +324,7 @@ const unsafeTags = new Set([
   'form',
 ]);
 function elementProblem(el: Element): string | undefined {
-  if (unsafeTags.has(el.tag)) return `<${el.tag}>`;
+  if (unsafeTags.has(el.tag) && !isSampleData(el)) return `<${el.tag}>`;
   for (const [name, value] of el.attrs) {
     if (isEventHandler(name)) return `the ${name} handler on <${el.tag}>`;
     if (isScriptUrl(value)) return `a script URL in ${name} on <${el.tag}>`;

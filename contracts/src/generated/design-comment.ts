@@ -13,12 +13,16 @@ export const designCommentSchema = {
   "dependentRequired": {
     "variant": [
       "component"
+    ],
+    "screen": [
+      "state"
+    ],
+    "state": [
+      "screen"
     ]
   },
   "required": [
     "id",
-    "screen",
-    "state",
     "version",
     "element",
     "look",

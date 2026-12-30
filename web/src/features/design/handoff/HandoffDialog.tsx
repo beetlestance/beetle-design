@@ -25,7 +25,9 @@ function useChoice(project: string, version: string) {
   const rest = screens.length - approved.length;
   // With everything approved there is nothing more to include.
   const all = included && rest > 0;
-  return { query, screens, chosen: all ? screens : approved, rest, all, setIncluded };
+  // A design with no screens hands off its tokens, components and assets: nothing waits for approval.
+  const bare = query.data !== undefined && screens.length === 0 && query.data.leftOut.length === 0;
+  return { query, screens, chosen: all ? screens : approved, rest, all, setIncluded, bare };
 }
 
 type Choice = ReturnType<typeof useChoice>;
@@ -133,7 +135,7 @@ function Agent({ prompt }: { prompt: string | undefined }) {
 }
 
 function Body({ choice, version, onChange }: { choice: Choice; version: string; onChange: () => void }) {
-  const { query, chosen, all } = choice;
+  const { query, chosen, all, bare } = choice;
   const handoff = query.data;
   if (query.isError)
     return (
@@ -151,26 +153,29 @@ function Body({ choice, version, onChange }: { choice: Choice; version: string; 
     );
   return (
     <div className="ho-body">
-      <Screens choice={choice} version={version} onChange={onChange} />
+      {!bare && <Screens choice={choice} version={version} onChange={onChange} />}
       <StillOpen handoff={handoff} screens={chosen} />
       <section>
         <h3>In the .zip</h3>
         <p className="ho-p">
-          A README, every screen live in one page (no sign-in), data, tokens, schema, states, fixtures and markup.
+          {bare
+            ? 'A README, tokens, components, styles and assets. The design has no screens yet.'
+            : 'A README, every screen live in one page (no sign-in), data, tokens, schema, states, fixtures and markup.'}
         </p>
       </section>
       <Notes handoff={handoff} screens={chosen} />
-      <Agent prompt={chosen.length > 0 ? promptOf(handoff, all) : undefined} />
+      <Agent prompt={chosen.length > 0 || bare ? promptOf(handoff, all) : undefined} />
     </div>
   );
 }
 
 function footLine(choice: Choice, download: ReturnType<typeof useDownload>, version: string): string {
-  const { query, screens, chosen, all } = choice;
+  const { query, screens, chosen, all, bare } = choice;
   if (!query.data) return '';
   if (download.isError) return `Not downloaded. ${download.error.message}`;
   if (download.isPending) return 'Making the .zip';
   if (download.isSuccess) return `Downloaded ${download.data}.`;
+  if (bare) return 'Tokens, components and assets.';
   if (chosen.length === 0) return `No screen is approved at ${version}. Approve one, or include them.`;
   const of = `${chosen.length} of ${plural(screens.length, 'screen')}`;
   return all ? `${of}, approved or not.` : `${of} ${chosen.length === 1 ? 'is' : 'are'} approved at ${version}.`;
@@ -181,7 +186,8 @@ function FootButton(props: { choice: Choice; download: ReturnType<typeof useDown
   const { choice, download, describedBy } = props;
   const { query } = choice;
   const failed = query.isError;
-  const blocked = failed ? query.isFetching : choice.chosen.length === 0 || download.isPending;
+  const nothing = choice.chosen.length === 0 && !choice.bare;
+  const blocked = failed ? query.isFetching : nothing || download.isPending;
   const act = () => (failed ? void query.refetch() : download.mutate(choice.all));
   return (
     <button

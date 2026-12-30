@@ -21,7 +21,8 @@ function totals({ summary, problems, unchecked }: DesignChecksResponse): string 
   const of = (severity: Problem['severity']) => problems.filter((p) => p.severity === severity).length;
   const broken = of('broken') ? `${of('broken')} broken, ` : '';
   const line = `${summary}: ${broken}${count(of('error'), 'error')}, ${count(of('warning'), 'warning')}`;
-  return unchecked.states ? `Incomplete, not all states are checked. So far: ${line}` : line;
+  if (unchecked.states) return `Incomplete, not all states are checked. So far: ${line}`;
+  return unchecked.components ? `Incomplete, not all component pages are checked. So far: ${line}` : line;
 }
 
 function notes({ dropped, unchecked, untried }: DesignChecksResponse): string[] {
@@ -29,6 +30,12 @@ function notes({ dropped, unchecked, untried }: DesignChecksResponse): string[] 
     ...(unchecked.states
       ? [
           `${count(unchecked.states, 'state')} not checked yet, on ${named(unchecked.screens)}. ` +
+            'Opening Checks in a browser finishes them.',
+        ]
+      : []),
+    ...(unchecked.components
+      ? [
+          `The pages of ${named(unchecked.components)} are not checked yet. ` +
             'Opening Checks in a browser finishes them.',
         ]
       : []),

@@ -194,7 +194,7 @@ function rulesFound(read: Read) {
 function unreached(read: Read, led: Set<string>, ways: { flows: Flow[]; actors: Actor[] }): Unreached[] {
   const entry = (JSON.parse(read.files.get('design.json') ?? '{}') as { entry?: string }).entry;
   const named = [
-    entry,
+    entry ?? spotsOf(read)[0]?.screen,
     ...ways.flows.map((f) => f.start),
     ...ways.actors.flatMap((a) => [a.start, ...Object.values(a.instead ?? {})]),
   ];

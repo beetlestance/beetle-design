@@ -13,11 +13,15 @@ export const designCommentRequestSchema = {
   "dependentRequired": {
     "variant": [
       "component"
+    ],
+    "screen": [
+      "state"
+    ],
+    "state": [
+      "screen"
     ]
   },
   "required": [
-    "screen",
-    "state",
     "version",
     "element",
     "look",
@@ -25,6 +29,7 @@ export const designCommentRequestSchema = {
   ],
   "properties": {
     "screen": {
+      "description": "With state, where the comment was made. A comment on a component or the Stylesheet of a design without screens has neither.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
     },

@@ -412,8 +412,6 @@ export const designHandoffResponseSchema = {
         "required": [
           "n",
           "id",
-          "screen",
-          "state",
           "madeOn",
           "element",
           "look",

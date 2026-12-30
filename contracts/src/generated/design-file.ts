@@ -7,12 +7,11 @@ export const designFileSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-file.schema.json",
   "title": "DesignFile",
-  "description": "A design's design.json: its name, entry screen, skins, viewports and content profiles. Ids are lower case, digits and hyphens.",
+  "description": "A design's design.json: its name, entry screen if it has screens, skins, viewports and content profiles. Ids are lower case, digits and hyphens.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "name",
-    "entry",
     "skins",
     "viewports",
     "profiles"
@@ -24,7 +23,8 @@ export const designFileSchema = {
       "maxLength": 120
     },
     "entry": {
-      "$ref": "#/$defs/id"
+      "$ref": "#/$defs/id",
+      "description": "The screen a design opens on: a screen it has. The first one when left out."
     },
     "skins": {
       "type": "array",

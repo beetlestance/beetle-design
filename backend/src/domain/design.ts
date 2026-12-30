@@ -14,12 +14,14 @@ import {
 import { flatOf, writtenAt } from '@beetle-design/contracts/folders';
 import { BACK } from '@beetle-design/contracts/links';
 import { EARLIER_FORMAT, inEarlierFormat } from '@beetle-design/contracts/attributes';
+import { sampleBlocks } from '@beetle-design/contracts/sample';
 import pkg from '../../package.json' with { type: 'json' };
 import { styleLineRules } from './css-rules.js';
 import { markupProblems as parsedMarkupProblems, type Element } from './design-html.js';
 import { partProblems } from './design-parts.js';
 import { folderProblems } from './folder-checks.js';
 import { linkProblems } from './links.js';
+import { sampleProblems } from './sample-checks.js';
 import { readingOf, type Reading } from './design-reading.js';
 import type { Files } from './handoff-parts.js';
 
@@ -121,8 +123,18 @@ function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): 
   for (const path of required) if (!has(path)) problems.push({ path, message: 'is missing' });
 }
 
+/** A sample's content is in a script element that nothing runs: it is read as data. */
+function withoutData(file: DesignText): DesignText {
+  const data = sampleBlocks(file.text).filter((b) => b.kind === 'data');
+  const text = data.reduceRight(
+    (all, { from, to }) => all.slice(0, from) + all.slice(from, to).replace(/[^\n]/g, '') + all.slice(to),
+    file.text,
+  );
+  return { path: file.path, text };
+}
+
 const markupFindings = (file: DesignText, parse: (text: string) => Element[]): Finding[] => [
-  ...lineFindings(file, unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts'),
+  ...lineFindings(withoutData(file), unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts'),
   ...parsedMarkupProblems(file.text, parse).map((p) => ({ ...p, capped: false })),
 ];
 
@@ -175,7 +187,7 @@ function referenceProblems(files: readonly DesignText[], parsed: Parsed, problem
   const { design, tokens, states } = parsed;
   const screens = new Set(files.flatMap((f) => /^screens\/([^/]+?)\/index\.html$/.exec(f.path)?.[1] ?? []));
   const profiles = new Set(design.profiles.map((p) => p.id));
-  if (!screens.has(design.entry))
+  if (design.entry !== undefined && !screens.has(design.entry))
     problems.push({ path: 'design.json', message: `entry screen ${design.entry} has no file` });
   for (const skin of design.skins)
     if (!tokens.skins[skin.id]) problems.push({ path: 'tokens.json', message: `has no values for skin ${skin.id}` });
@@ -238,6 +250,7 @@ export function* designChecks(
   if (design && tokens && states) referenceProblems(files, { design, tokens, states }, problems);
   yield;
   if (problems.length === 0) yield* folderProblems({ files: written, reading }, problems);
+  if (problems.length === 0) sampleProblems(files, reading, problems);
   // Read only when every file parses.
   if (problems.length === 0) yield* readProblems(flat, problems, reading);
   return problems.slice(0, 50);

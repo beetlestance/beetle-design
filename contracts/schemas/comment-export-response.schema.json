@@ -84,7 +84,7 @@
           "description": "For a design's comment only: the screen, state and look it was made on, as ids.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["screen", "state", "skin", "viewport", "profile"],
+          "required": ["skin", "viewport", "profile"],
           "properties": {
             "screen": { "$ref": "#/$defs/id" },
             "state": { "$ref": "#/$defs/id" },

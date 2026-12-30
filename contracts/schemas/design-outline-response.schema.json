@@ -232,6 +232,12 @@
         }
       }
     },
+    "unsampled": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": { "type": "string" },
+      "description": "The components and patterns without a sample: give each one, so that its page shows it with its options."
+    },
     "patterns": {
       "type": "array",
       "items": {

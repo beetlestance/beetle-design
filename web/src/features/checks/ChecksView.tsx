@@ -30,6 +30,8 @@ export interface ChecksProps<P extends Problem> {
   states: number;
   /** And components with a problem of their own, for "… and 1 component". */
   components?: number | undefined;
+  /** Components drawn on their own pages, said where there are no states. */
+  pages?: number | undefined;
   /** Not everything was looked at yet. */
   pending?: boolean | undefined;
   /** The heading in place of "No problems", where not everything was looked at. */
@@ -88,7 +90,8 @@ const filling = (pending: boolean | undefined, problems: readonly unknown[]) =>
   (pending && problems.length === 0) || undefined;
 
 export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
-  const { screens, problems, states, components, pending, run, notes, foot, nothing, onScreen, show, former } = props;
+  const { screens, problems, states, components, pages, pending, run, notes, foot, nothing, onScreen, show, former } =
+    props;
   const [params, change] = useQueryChange();
   useFormer(former);
   const of = screens.find((s) => s.id === params.get('of'));
@@ -118,7 +121,7 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
     <>
       {rail}
       <ProblemList
-        {...{ here, list, states, components, pending, run, notes, foot, shown }}
+        {...{ here, list, states, components, pages, pending, run, notes, foot, shown }}
         screen={of}
         unread={props.unread}
         chosen={chosen?.key}

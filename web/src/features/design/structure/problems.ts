@@ -1,5 +1,6 @@
 /* What Checks says of how a design's files are written (docs/system/web.md#checks): one warning for a
    rule and a file, with how often and the first few places. */
+import { blankSample } from '@beetle-design/contracts/sample';
 import { counted, type Problem } from '../../checks/problems.js';
 import { isPiece, type ComponentIndex } from '../componentUses.js';
 import { COMPONENTS_ROW, type Spot } from '../componentFiles.js';
@@ -109,8 +110,12 @@ function capped(rule: string, found: StructureProblem[]): StructureProblem[] {
 export function* readStructure(design: Design, index: ComponentIndex): Generator<undefined, StructureProblem[]> {
   const files = sourceOf(design);
   if (!files) return [];
-  const uses = (name: string) => isPiece(design, name) || (index.get(name)?.screens.length ?? 1) > 0;
-  const reading = yield* read(files, uses);
+  // A component is judged where it is drawn: on screens, or on its own page from its sample.
+  const drawn = (name: string) => design.screens.length === 0 || Object.hasOwn(design.samples, name);
+  const uses = (name: string) => drawn(name) || isPiece(design, name) || (index.get(name)?.screens.length ?? 1) > 0;
+  // A sample's words are content, which the rules for markup say nothing of.
+  const unsampled = new Map([...files].map(([path, text]) => [path, blankSample(text)]));
+  const reading = yield* read(unsampled, uses);
   const found: RuleFinding[] = [];
   for (const source of reading.sources) {
     found.push(...findingsIn(source, reading));

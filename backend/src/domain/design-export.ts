@@ -29,7 +29,7 @@ function linkOf(item: ExportItem, links: ExportLinks, direction: string | undefi
   query.set('profile', at.profile);
   query.set('skin', at.skin);
   query.set('vp', at.viewport);
-  query.set('state', at.state);
+  if (at.state !== undefined) query.set('state', at.state);
   query.set('comment', item.id);
   query.set('panel', 'comments');
   if (direction === undefined && name !== undefined) {
@@ -37,7 +37,7 @@ function linkOf(item: ExportItem, links: ExportLinks, direction: string | undefi
     query.set(kind === 'component' ? 'component' : 'style', name);
   }
   const project = encodeURIComponent(links.project);
-  return `${links.origin}/projects/${project}/design/screens/${encodeURIComponent(at.screen)}?${query.toString()}`;
+  return `${links.origin}/projects/${project}/design/screens${at.screen === undefined ? '' : `/${encodeURIComponent(at.screen)}`}?${query.toString()}`;
 }
 
 /** Versions are told apart by name, so that a draft's checkpoints are one version, as the version

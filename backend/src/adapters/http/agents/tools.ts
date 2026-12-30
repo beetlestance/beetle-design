@@ -101,7 +101,7 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description:
-      'A design read small. Without screen: each screen’s state ids; components, patterns and layouts by name, file and root element id; classes, tokens, motion names, content keys, the design’s own interactions, the flows with their addresses and the actors. With screen, that screen alone: the files that write it and their elements by id (with a use’s component and data, and what it says was pressed), its own components among them, its interactions, the flows that start or end on it, with their steps, and what each actor sees or is taken to there. read_element answers a component’s markup from its file and id. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
+      'A design read small. Without screen: each screen’s state ids; components, patterns and layouts by name, file and root element id; unsampled, the components and patterns without a sample; classes, tokens, motion names, content keys, the design’s own interactions, the flows with their addresses and the actors. With screen, that screen alone: the files that write it and their elements by id (with a use’s component and data, and what it says was pressed), its own components among them, its interactions, the flows that start or end on it, with their steps, and what each actor sees or is taken to there. read_element answers a component’s markup from its file and id. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
     query: {
       screen: { schema: text('A screen id: that screen’s details instead of the whole design.'), optional: true },
       version,
@@ -215,7 +215,7 @@ const edits: AgentTool[] = [
     name: 'create_design',
     operation: 'createDesign',
     description:
-      'Creates a design from its files as version v1: in a new project (Owner or Admin), or in a screenshot project that has no design. A request is at most 1 MiB: start small and add screens with edit_design. Use the folder layout: screens/<id>/index.html, views/, dialogs/, data/, states.json (a record per state) and interactions.json; locales/en/<id>.json, layouts/<name>.html, components/<name>.html, patterns/<name>.html, assets/. One part or component a file.',
+      'Creates a design from its files as version v1: in a new project (Owner or Admin), or in a screenshot project that has no design. A request is at most 1 MiB: start small and add to it with edit_design. A design needs no screen: begin with tokens and components, each component with a sample in its file (<template data-sample>, <script type="application/json" data-sample>), and never make a screen only to show components. Use the folder layout: screens/<id>/index.html, views/, dialogs/, data/, states.json (a record per state) and interactions.json; locales/en/<id>.json, layouts/<name>.html, components/<name>.html, patterns/<name>.html, assets/. One part or component a file.',
     body: designCreateRequestSchema,
   },
   {
