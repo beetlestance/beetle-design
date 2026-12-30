@@ -20,6 +20,9 @@ const instructions =
   'Make a design with create_design. ' +
   'Build with tokens first (values, then roles such as radius.control that styles use), then components with common ' +
   'names (button, text-field, switch; variant, tone and size say how one differs), then patterns, layouts and screens. ' +
+  'Give each component a sample in its file (<template data-sample> with uses of itself, <script type="application/json" ' +
+  'data-sample> with their content), so its page shows each option without a screen. A design needs no screen: never ' +
+  'make one only to show components. ' +
   'A design is folders: screens/<id>/index.html with views/, dialogs/, data/, states.json and interactions.json, ' +
   'words in locales/en/, components/<name>.html, patterns/<name>.html (the product’s own shared pieces), ' +
   'layouts/<name>.html, pictures in assets/. One part or component a file, its CSS with it. ' +
