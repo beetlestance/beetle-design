@@ -8,7 +8,7 @@ import { sampleContent, SAMPLE_KEYS, sampleKinds } from './componentSample.js';
 import { templateRoot, variantSaid, type ComponentUses, type Kind, type Sample } from './componentUses.js';
 import { elementIn } from './elements.js';
 import { screenUnder, titleOf, type Design, type ScreenDef, type StateDef } from './model.js';
-import { defaultState } from './usePlay.js';
+import { defaultState } from './places-named.js';
 
 /** The page's own name; no screen of a design can take it. */
 const PAGE = 'bd component';
