@@ -33,6 +33,9 @@ export const strays = ({ spot }: Placed, states: string[], state: string) =>
 
 const hasScreen = (design: Design, id: string) => design.screens.some((s) => s.id === id);
 
+/** The screen and state a comment was made on; empty for one made where there was no screen. */
+const madeAt = ({ screen = '', state = '' }: DesignComment) => ({ screen, state });
+
 /** A comment on a component is on its file, whatever becomes of the screen its drawing came from:
     where a fix in that file says, else where it was made. One whose component is gone is gone. */
 function onComponent(design: Design, comment: DesignComment, component: string): Placed {
@@ -45,15 +48,14 @@ function onComponent(design: Design, comment: DesignComment, component: string):
     : tagOf(design, element) === undefined
       ? 'element'
       : undefined;
-  return { comment, spot: { screen: comment.screen, state: comment.state, element }, moved: false, lacks };
+  return { comment, spot: { ...madeAt(comment), element }, moved: false, lacks };
 }
 
 /** A comment on the Stylesheet stays on its token or motion; one whose token or motion is gone is
     gone. */
 function onStyle(design: Design, comment: DesignComment, style: NonNullable<DesignComment['style']>): Placed {
-  const { screen, state, element } = comment;
   const lacks = styleHeld(design, style) ? undefined : ('screen' as const);
-  return { comment, spot: { screen, state, element }, moved: false, lacks };
+  return { comment, spot: { ...madeAt(comment), element: comment.element }, moved: false, lacks };
 }
 
 /** The element a fix names. One that is the element the comment is on leaves it on its row. */
@@ -73,7 +75,8 @@ function onItsScreen(design: Design, comment: DesignComment): Placed {
     const now = fixedAt(comment, element, moved);
     return { comment, spot: { screen, state, element: now }, moved, lacks: undefined };
   }
-  const { screen, state, element } = comment;
+  const { element } = comment;
+  const { screen, state } = madeAt(comment);
   const lacks = !hasScreen(design, screen) ? 'screen' : tagOf(design, element) === undefined ? 'element' : undefined;
   return { comment, spot: { screen, state, element }, moved: false, lacks };
 }

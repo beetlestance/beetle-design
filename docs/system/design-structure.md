@@ -71,6 +71,23 @@ markup, or kept in `screens/<id>/components/`.
 - A menu or message a component draws is opened: give its address, `"open": "m1/menu"`.
 - Never add hidden HTML for a state.
 
+## Samples
+
+Draw from the foundation up: tokens, then components, then patterns, layouts and screens. A component says in its own
+file how its page shows it, so no screen is ever made only to show components; a design may have
+[none](designs.md#a-design-without-screens).
+
+```html
+<template>…the component…</template>
+<template data-sample>
+  <ui-button><span slot="label">Save</span></ui-button>
+</template>
+<script type="application/json" data-sample>{ "field": { "label": "Name", "value": "" } }</script>
+<style>…</style>
+```
+
+Both sample blocks are optional. [What they may hold](designs.md#samples).
+
 ## What the format needs
 
 Saving refuses what breaks these.

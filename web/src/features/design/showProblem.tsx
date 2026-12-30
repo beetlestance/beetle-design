@@ -12,12 +12,13 @@ import type { ComponentProblem } from './componentProblems.js';
 import type { Spot } from './componentFiles.js';
 import type { StructureProblem } from './structure/problems.js';
 import { resultOf } from './checkStore.js';
+import { boardComponent, isBoard } from './boards.js';
 import type { StyleProblem } from './stylesInUse/problems.js';
 import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
 import { LivePicture, SavedPicture } from './LivePicture.js';
 import { contentOfAll } from './folders.js';
-import { drawingOf, stateName, titleOf, type Design } from './model.js';
+import { screenUnder, drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
@@ -46,7 +47,32 @@ function Part({ design, anchor, profile, screen }: PartProps) {
   return <PartName said={onPart(partName(design, anchor, profile, screen), anchor.id)} id={anchor.id} />;
 }
 
+/** A component's finding on its own page, and the way to the component in Review. */
+function showBoard({ workspace, params, boards, results }: At, finding: Finding, place: string): Shown {
+  const job = finding.seen.find((j) => j.key === place) ?? (finding.seen[0] as Finding['seen'][number]);
+  const { screen, state, profile, skin, viewport } = job;
+  const found = resultOf(results, job)?.findings.find((f) => f.rule === finding.rule && f.message === finding.message);
+  const anchor = found?.anchor ?? finding.anchors[0];
+  const component = boardComponent(screen.id);
+  return {
+    at: `${screen.title} · ${job.viewport.label}`,
+    picture: (
+      <LivePicture
+        key={job.key}
+        drawing={drawingOf(boards, { screen, state, profile, skin })}
+        viewport={viewport}
+        anchor={anchor ?? undefined}
+        title={`${screen.title} component, with the part marked`}
+      />
+    ),
+    to:
+      screenPath(workspace.project, screenUnder(workspace.design).id) +
+      carried(params, { list: 'components', component, skin }),
+  };
+}
+
 function showCheck(at: At, finding: Finding, place: string): Shown {
+  if (isBoard(finding.screen.id)) return showBoard(at, finding, place);
   const { design } = at.workspace;
   const job = finding.seen.find((j) => j.key === place) ?? (finding.seen[0] as Finding['seen'][number]);
   const { screen, state, profile, skin, viewport } = job;
@@ -99,7 +125,7 @@ function showUnused({ workspace, params }: At, component: string): Shown {
   return {
     at: `${title} · on no screen`,
     picture: <LivePicture drawing={drawing} viewport={board} anchor={undefined} title={`${title} component`} />,
-    to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component }),
+    to: screenPath(project, screenUnder(design).id) + carried(params, { list: 'components', component }),
   };
 }
 
@@ -158,7 +184,7 @@ function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown 
         title={`${title} alone, with the part marked`}
       />
     ),
-    to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component: name }),
+    to: screenPath(project, screenUnder(design).id) + carried(params, { list: 'components', component: name }),
   };
 }
 

@@ -169,19 +169,31 @@ function elementListed(c: DesignComment, { screen, element }: ReturnType<typeof 
   return { file: element.file, id: element.id, ...(stays && row && { row }) };
 }
 
+/** The screen and state a comment is on; neither for one on a component of a design without screens. */
+const onState = ({ screen, state }: { screen?: string | undefined; state?: string | undefined }) =>
+  screen !== undefined && state !== undefined ? { screen, state } : undefined;
+
+/** What an open or fixed comment has beyond that: a fix not yet confirmed, and the move it is about. */
+const fixListed = (source: HandoffSource, c: DesignComment) => ({
+  ...(c.status === 'fixed' && c.resolution && { fixedIn: source.names.get(c.resolution.version)?.name ?? null }),
+  ...(c.move && { move: c.move }),
+});
+
 /** A comment as the handoff lists it: where it is now, with a link that opens it there. */
 function listedComment(source: HandoffSource, c: DesignComment, n: number): HandoffData['comments'][number] {
   const nameOf = (id: string) => source.names.get(id)?.name ?? null;
   const { skin, viewport, profile, browser } = c.look;
   const spot = spotOf(c);
   const { screen, state } = spot;
+  const place = onState(spot);
   const version = c.resolution?.place ? c.resolution.version : c.version;
-  const at = { version, state, skin, vp: viewport, profile, panel: 'comments', comment: c.id };
+  const at = { version, ...(state !== undefined && { state }), skin, vp: viewport, profile, panel: 'comments' };
+  const query = new URLSearchParams({ ...at, comment: c.id, ...offScreenQuery(c) }).toString();
+  const link = `${pageOf(source)}${screen === undefined ? '' : `/${screen}`}?${query}`;
   return {
     n,
     id: c.id,
-    screen,
-    state,
+    ...place,
     ...(c.component !== undefined && { component: c.component }),
     ...(c.variant !== undefined && { variant: c.variant }),
     ...(c.style && { style: c.style }),
@@ -189,11 +201,10 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     element: elementListed(c, spot),
     look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
     status: c.status as 'open' | 'reopened' | 'fixed',
-    ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),
-    ...(c.move && { move: c.move }),
+    ...fixListed(source, c),
     text: c.text,
     ...historyListed(source, c),
-    link: `${pageOf(source)}/${screen}?${new URLSearchParams({ ...at, ...offScreenQuery(c) }).toString()}`,
+    link,
   };
 }
 
@@ -202,7 +213,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
 function commentsOf(source: HandoffSource, screens: ReadonlySet<string>, components: ReadonlySet<string>) {
   const here = (c: DesignComment) => {
     if (c.style) return true;
-    return c.component === undefined ? screens.has(spotOf(c).screen) : components.has(componentFile(c.component));
+    return c.component === undefined ? screens.has(spotOf(c).screen ?? '') : components.has(componentFile(c.component));
   };
   const left = source.comments.filter((c) => c.status !== 'resolved' && here(c));
   const listed = left.slice(0, handoffLimits.comments).map((c, i) => listedComment(source, c, i + 1));
@@ -273,7 +284,12 @@ export function handoffOf(source: HandoffSource): HandoffParts {
   const left = read.filter((r) => !included.includes(r)).map((r) => r.screen);
   const ids = new Set(included.map((r) => r.screen.id));
   const look = 'state={state}&skin={skin}&vp={viewport}&profile={profile}';
-  const components = new Set(included.flatMap(({ parts }) => [...parts.components]));
+  // A design without screens is handed off for its tokens, components and assets, all of them.
+  const components = new Set(
+    read.length === 0
+      ? [...source.files.keys()].filter((path) => path.startsWith('components/'))
+      : included.flatMap(({ parts }) => [...parts.components]),
+  );
   return {
     components,
     data: {

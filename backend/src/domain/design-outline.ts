@@ -4,6 +4,7 @@
 import { flatOf } from '@beetle-design/contracts/folders';
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
 import { PRESS_ATTR, PROP_PREFIX, TEXT_ATTR, textKeyOf, usedBy } from '@beetle-design/contracts/attributes';
+import { sampleBlocks, withoutSample } from '@beetle-design/contracts/sample';
 import { interactionsOf } from '@beetle-design/contracts/interactions';
 import { elementsOf, type Element } from './design-html.js';
 import { actorsOf, flowsOf } from './links.js';
@@ -105,9 +106,19 @@ function componentsIn(files: ReadonlyMap<string, string>, folder: string) {
     .sort()
     .filter((p) => p.startsWith(`${folder}/`) && p.endsWith('.html'))
     .map((file) => {
-      const root = summaries(files.get(file) ?? '')[0]?.id;
+      const root = summaries(withoutSample(files.get(file) ?? '').text)[0]?.id;
       return { name: file.slice(file.lastIndexOf('/') + 1, -'.html'.length), file, ...(root && { id: root }) };
     });
+}
+
+/** The components and patterns without a sample: their pages show them only as screens use them. */
+const unsampledIn = (files: ReadonlyMap<string, string>, listed: readonly { name: string; file: string }[]) =>
+  listed.filter(({ file }) => sampleBlocks(files.get(file) ?? '').length === 0).map(({ name }) => name);
+
+/** The screen the design opens on: the one it names, else its first. */
+function entryIn(design: Record<string, unknown>, screens: readonly { id: string }[]) {
+  const entry = typeof design.entry === 'string' ? design.entry : screens[0]?.id;
+  return entry === undefined ? {} : { entry };
 }
 
 function screenEntry(id: string, said: unknown) {
@@ -139,14 +150,18 @@ export function outline({ version, files, editing, flowsAt }: Asked): DesignOutl
   const tokens = rec(parse(files.get('tokens.json')));
   const styles = [...files.keys()].sort().filter((p) => p.startsWith('styles/') && p.endsWith('.css'));
   const [patterns, layouts] = [componentsIn(files, 'patterns'), componentsIn(files, 'layouts')];
+  const components = componentsIn(files, 'components');
+  const unsampled = unsampledIn(files, [...components, ...patterns]);
+  const screens = screensIn(flat).map((name) => screenEntry(name, states[name]));
   return {
     version,
-    entry: typeof design.entry === 'string' ? design.entry : '',
+    ...entryIn(design, screens),
     skins: ids(design.skins),
     viewports: ids(design.viewports),
     profiles: ids(design.profiles),
-    screens: screensIn(flat).map((name) => screenEntry(name, states[name])),
-    components: componentsIn(files, 'components'),
+    screens,
+    components,
+    ...(unsampled.length > 0 && { unsampled }),
     ...(patterns.length > 0 && { patterns }),
     ...(layouts.length > 0 && { layouts }),
     styles: styles.map((file) => ({ file, classes: classesOf(files.get(file) ?? '') })),

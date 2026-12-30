@@ -58,6 +58,7 @@ import { unstamp } from './frame/expand.js';
 import { openTargets } from './frame/address.js';
 import { reasonOf, NO_TARGET } from './frame/render.js';
 import { parseMarkup, parseComponent } from './src/features/design/markup.js';
+import { boardsOf } from './src/features/design/sampleBoards.js';
 import { keptNames as namesOf, listChecks as listOf, type Said } from './src/features/design/listing.js';
 import type { DesignResults } from '@beetle-design/contracts';
 
@@ -107,6 +108,8 @@ function reasonsOn(screen: ScreenDef, states: StateDef[], profile: string) {
   const targets = openTargets(root, payload.screenPath);
   return states.map(({ open }) => reason ?? (open === null || targets.has(open) ? null : NO_TARGET(open)));
 }
+/** The pages of the components with a sample, which only a browser can put together. */
+export const boards = () => boardsOf(design);
 export const check = (wanted: CheckWanted) => frame.check(wanted);
 export const look = () => frame.look();
 export const explain = (wanted: Wanted[]) => frame.explain(wanted);

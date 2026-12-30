@@ -119,7 +119,7 @@ function fillProblems({ path }: Source, use: Element, offered: ReadonlySet<strin
   }
 }
 
-function useProblems(source: Source, use: Element, slots: ReadonlyMap<string, Set<string>>, say: Say) {
+export function useProblems(source: Source, use: Element, slots: ReadonlyMap<string, Set<string>>, say: Say) {
   const data = use.attrs.get('data');
   if (data !== undefined && !isDataPath(data))
     say(source.path, use.line, `has data="${data}", which is not a content key such as menus.screens`);

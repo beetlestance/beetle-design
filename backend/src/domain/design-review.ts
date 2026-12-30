@@ -37,8 +37,8 @@ export function statesOf(files: ReadonlyMap<string, string>, screen: string): st
     drawing it was made on took its content from; with `style`, on the Stylesheet, and they say only
     where it was made from. */
 export interface Spot {
-  screen: string;
-  state: string;
+  screen?: string | undefined;
+  state?: string | undefined;
   element: { file: string; id: string };
   component?: string | undefined;
   style?: StyleSpot | undefined;
@@ -63,17 +63,26 @@ function elementProblem(files: ReadonlyMap<string, string>, comment: Spot): Desi
   if (text === undefined) return problem('is not in this version');
   if (elementsOf(text).some((e) => e.id === id)) return undefined;
   // In a screen, also what its components draw.
-  if (file.startsWith('screens/') && partsOf(files, comment.screen).addresses.has(id)) return undefined;
+  if (file.startsWith('screens/') && partsOf(files, comment.screen ?? '').addresses.has(id)) return undefined;
   return problem(`has no element ${id} in this version`);
 }
 
 /** Why a comment cannot be pinned where it says, in the files of its version. */
+/** The screen and state it names are in the version. One on a component or the Stylesheet may name
+    none, as in a design without screens. */
+function placeProblems(files: ReadonlyMap<string, string>, comment: Spot): DesignProblem[] {
+  const { screen, state, component, style } = comment;
+  const say = (message: string) => [{ path: 'states.json', message }];
+  if (screen === undefined)
+    return onAScreen({ component, style }) ? say('a comment on a screen names the screen and state') : [];
+  const states = statesOf(files, screen);
+  if (!states) return say(`has no screen ${screen}`);
+  return states.includes(state ?? '') ? [] : say(`screen ${screen} has no state ${state}`);
+}
+
 export function anchorProblems(files: ReadonlyMap<string, string>, comment: Spot): DesignProblem[] {
-  const states = statesOf(files, comment.screen);
-  if (!states) return [{ path: 'states.json', message: `has no screen ${comment.screen}` }];
-  const problems: DesignProblem[] = [];
-  if (!states.includes(comment.state))
-    problems.push({ path: 'states.json', message: `screen ${comment.screen} has no state ${comment.state}` });
+  const problems = placeProblems(files, comment);
+  if (problems[0]?.message.startsWith('has no screen')) return problems;
   const element = comment.style
     ? styleProblem(files, comment.style, comment.element.file)
     : elementProblem(files, comment);
@@ -220,7 +229,7 @@ export function missingIn(
 ): 'screen' | 'element' | undefined {
   if (comment.style) return styled(comment.style) ? undefined : 'element';
   if (comment.component !== undefined) return componentMissing(elements, comment);
-  const { screen, element } = spotOf(comment);
+  const { screen = '', element } = spotOf(comment);
   if (!screens.has(screen)) return 'screen';
   if (elements(element.file).has(element.id)) return undefined;
   return element.file === `screens/${screen}.html` && drawn(screen).has(element.id) ? undefined : 'element';

@@ -28,6 +28,8 @@ async function axeNotice() {
 
 const frame = await inlineScript('frame/worker.ts', await axeNotice());
 const driver = await inlineScript('driver.ts');
+// It runs in a bare page: a library that reads `process`, such as React, would stop it before it starts.
+if (/\bprocess\.env\b/.test(driver.code)) throw new Error('web/driver.ts imports code that is not for a bare page');
 // The page is titled and names its language, so the checks do not report the renderer's own page.
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Design frame</title><meta http-equiv="Content-Security-Policy" content="${closedPolicy([frame])}"><body><script>${frame.code}</script></body>`;
 await writeFile('dist/worker/driver.js', driver.code + '\n;beetleDesignFrame.start(' + JSON.stringify(html) + ');');

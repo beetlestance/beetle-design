@@ -135,6 +135,15 @@ export const designChecksResponseSchema = {
             "type": "string",
             "maxLength": 40
           }
+        },
+        "components": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": "Components with a sample whose own page is not checked yet."
         }
       }
     },

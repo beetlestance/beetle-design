@@ -31,7 +31,7 @@ function unused(component: string): ComponentProblem {
 
 function problemsOf(design: Design, index: ComponentIndex, copied: Copy[]): ComponentProblem[] {
   const idle = [...index]
-    .filter(([name, uses]) => uses.screens.length === 0 && !isPiece(design, name))
+    .filter(([name, uses]) => design.screens.length > 0 && uses.screens.length === 0 && !isPiece(design, name))
     .map(([name]) => unused(name));
   const copies = copied.flatMap(({ component, screen, id, ids }): ComponentProblem[] => {
     const at = design.screens.find((s) => s.id === screen);

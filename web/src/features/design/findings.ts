@@ -3,6 +3,7 @@
    every element that has it. */
 import { anchorKey, SEVERITIES, type FrameFinding, type Revealed } from '../../../frame/protocol.js';
 import { resultOf, type CheckJob, type Results } from './checkJobs.js';
+import { isBoard, kindAt } from './boards.js';
 import type { Design, ScreenDef } from './model.js';
 import { onPart } from './partName.js';
 
@@ -16,6 +17,20 @@ export interface Finding extends FrameFinding {
   /** The first element in words, where the design was read for it. */
   part?: string | undefined;
 }
+
+/** What a check says that comes of a component standing alone on its page, or of the page's own
+    layout: none of it is so where the component is used. */
+const OF_A_PAGE: ReadonlySet<string> = new Set(['Structure', 'Overflow', 'Clipping', 'Overlap']);
+const NEEDS_A_PARENT: ReadonlySet<string> = new Set(['aria-required-parent', 'listitem', 'dlitem']);
+
+/** On a component's page a finding is said once for each kind of it. */
+function keyOn({ id }: ScreenDef, f: FrameFinding): string {
+  const kind = isBoard(id) && f.anchor ? kindAt(f.anchor.id) : undefined;
+  return kind === undefined ? keyOf(f) : `${f.rule}@bdk${kind}:${f.message}`;
+}
+
+const holds = ({ id }: ScreenDef, f: FrameFinding) =>
+  !isBoard(id) || !(OF_A_PAGE.has(f.check) || NEEDS_A_PARENT.has(f.rule));
 
 function keyOf(f: FrameFinding): string {
   if (f.check === 'Token drift' || f.check === 'Reduced motion') return `${f.rule}:${f.found}`;
@@ -34,7 +49,8 @@ function addAnchor(anchors: Revealed[], at: Revealed) {
 }
 
 function add(into: Map<string, Finding>, job: CheckJob, f: FrameFinding) {
-  const key = keyOf(f);
+  if (!holds(job.screen, f)) return;
+  const key = keyOn(job.screen, f);
   const id = `${job.screen.id}|${key}`;
   const seen = into.get(id);
   if (!seen) {

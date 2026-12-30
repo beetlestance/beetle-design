@@ -7,7 +7,7 @@ import {
   type DesignPreviewMarks,
 } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf } from '../../web/renderer.js';
+import { drawingOf, withBoards } from '../../web/renderer.js';
 import { clocked, count, timed } from './meter.js';
 import { design } from './inputs.js';
 import { address, surface, surfaceKey, type Session } from './surface.js';
@@ -38,6 +38,11 @@ function first(d: Version, theme: string) {
   const viewport = d.file.viewports.find((v) => v.id === 'desktop') ?? d.file.viewports[0];
   const skin = d.file.skins.find((s) => s.id === theme) ?? d.file.skins[0];
   return { screen, state, profile: screen.profiles[0], viewport, skin };
+}
+/** A design with no screens has its card drawn from the first component page. */
+async function shownOf(session: Session, d: Version, q: DesignPreviewRequest) {
+  if (q.screen !== undefined || d.screens.length > 0) return d;
+  return withBoards(d, await session.exclusive(() => session.browser.read(d, 'boards')));
 }
 function selected(d: Version, q: DesignPreviewRequest) {
   const screen = d.screens.find((s) => s.id === q.screen);
@@ -137,7 +142,7 @@ async function resolvePicture(wire: Channel, session: Session, job: unknown[], q
   const readOnly = job[4] === 'cached';
   if (readOnly && recent?.id !== id) return 'miss';
   const data = await version(wire, id);
-  const page = location(data, q);
+  const page = location(await shownOf(session, data, q), q);
   if (!page) return 'missing';
   if (!q.element) {
     const hit = linked(session, page, key, Number(q.width));

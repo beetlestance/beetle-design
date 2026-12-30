@@ -24,6 +24,7 @@ import { useInUse } from './stylesInUse/inUse.js';
 import { STYLES_ROW, styleProblems } from './stylesInUse/problems.js';
 import { StylesInUse } from './stylesInUse/StylesInUse.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
+import { useComponentChecks } from './useComponentChecks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
 import { WAYS_ROW } from './wayProblems.js';
@@ -152,6 +153,10 @@ const ownRows = (problems: readonly DesignProblem[]): ScreenRef[] =>
 const stillLooking = (waits: boolean[], rows: ReturnType<typeof useRows>) =>
   waits.includes(true) || rows.some((r) => isGoing(r.result));
 
+/** What was looked at: the states, and in a design without screens its components' pages. */
+const checkedSaid = (states: number, pages: number) =>
+  states === 0 && pages > 0 ? counted(pages, 'component') : counted(states, 'state');
+
 const waitsFor = (done: boolean) => (done ? undefined : true);
 
 export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace }) {
@@ -166,15 +171,17 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   const inUse = useInUse(design, plan, lookOf(design, params, useTheme()).skin.id);
   const ofStyles = useMemo(() => styleProblems(design, inUse), [design, inUse]);
   const ways = useWayProblems(workspace);
+  const parts = useComponentChecks(design);
   const problems: DesignProblem[] = listedProblems({
     ways: ways.problems,
-    checks: checkProblems(design, plan, plan.coverage),
+    checks: [...checkProblems(design, plan, plan.coverage), ...parts.problems],
     breaks: breakProblems(design, rows),
     components: ofComponents ?? [],
     styles: ofStyles,
   });
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
-  const at = { workspace, params, results: plan.results };
+  // A component's finding is looked at on its page, which the design with the pages added draws.
+  const at = { workspace, params, results: plan.results, boards: parts.design };
   const untried = rows.length > 0 && rows.every((r) => r.result.state === 'none');
   return (
     <>
@@ -182,7 +189,9 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
       <main id="design-main" className="ck" aria-label="Checks" data-pending={waitsFor(worked)}>
         <h1 className="sr-only">{`${workspace.answer.project.name}: Checks`}</h1>
         <p className="sr-only" role="status">
-          {plan.finished && inUse.done ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
+          {plan.finished && inUse.done && parts.finished
+            ? `Checked. ${counted(problems.length, 'problem')}.`
+            : 'Checking this version.'}
         </p>
         <ChecksView
           screens={[...screensOf(workspace, plan), ...ownRows(problems)]}
@@ -195,7 +204,8 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           components={ofComponents?.filter((p) => p.source === 'unused').length}
           problems={problems}
           states={states}
-          pending={stillLooking([!plan.finished, !inUse.done, !ofComponents, ways.pending], rows)}
+          pages={parts.pages}
+          pending={stillLooking([!plan.finished, !parts.finished, !inUse.done, !ofComponents, ways.pending], rows)}
           run={<DesignRun workspace={workspace} rows={rows} of={params.get('of')} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={
@@ -207,7 +217,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           }
           nothing={
             <Message art="empty" title="Nothing found">
-              <p>{`${counted(states, 'state')}, checked in ${foundIn(plan.results.values())}.`}</p>
+              <p>{`${checkedSaid(states, parts.pages)}, checked in ${foundIn(plan.results.values())}.`}</p>
               {untried && <p>{`Break all ${counted(rows.length, 'screen')} to try other content.`}</p>}
             </Message>
           }
@@ -222,6 +232,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
         />
       </main>
       {plan.runner}
+      {parts.runner}
     </>
   );
 }

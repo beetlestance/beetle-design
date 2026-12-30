@@ -6,7 +6,6 @@ import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { VariantsScreen } from '../directions/VariantsScreen.js';
-import { ComponentReview } from './ComponentReview.js';
 import { DesignCompare } from './DesignCompare.js';
 import { partOn, PartCompare } from './PartCompare.js';
 import { DesignControls } from './DesignControls.js';
@@ -19,7 +18,8 @@ import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
 import { useSides } from '../sides/context.js';
-import type { ScreenDef } from './model.js';
+import { screenUnder, type ScreenDef } from './model.js';
+import { inPlaceOf, Unscreened } from './inPlace.js';
 import { findingLink } from './breakUi/link.js';
 import { useBreakLook, type BreakLook } from './breakUi/useBreakLook.js';
 import { pageOf } from './breaking/store.js';
@@ -33,9 +33,6 @@ import { useReviewView, type ReviewView } from './useReviewView.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { FullPill } from './PlayControls.js';
 import { PanelTabs } from './PanelTabs.js';
-import { pageOfComponent, pagesOf } from './stylesheet/pages.js';
-import { toPage } from './stylesheet/section.js';
-import { StylesheetReview } from './stylesheet/StylesheetReview.js';
 
 export type { ReviewView };
 import { useReviewing, type Reviewing } from './useReviewing.js';
@@ -290,32 +287,6 @@ function ToState({ workspace, place }: { workspace: ReadyWorkspace; place: strin
   return <Navigate replace to={screenPath(workspace.project, screen) + carried(params, { state })} />;
 }
 
-/** The component the link puts on the stage, and the screen that stays under it. */
-function componentOver({ design }: ReadyWorkspace, screen: ScreenDef | undefined, name: string | null) {
-  const under = screen ?? design.screens.find((s) => s.id === design.file.entry);
-  return name !== null && under && Object.hasOwn(design.components, name) ? { name, screen: under } : undefined;
-}
-
-/** A Stylesheet page on the stage, or a component alone, in place of the screen under it. */
-function inPlaceOf(workspace: ReadyWorkspace, screen: ScreenDef | undefined, params: URLSearchParams) {
-  const { design, project } = workspace;
-  const under = screen ?? design.screens.find((s) => s.id === design.file.entry);
-  if (!under) return undefined;
-  const style = params.get('style');
-  if (style !== null && pagesOf(design, design.file.skins[0]?.id ?? '').length > 0)
-    return <StylesheetReview workspace={workspace} screen={under} page={style} />;
-  const over = componentOver(workspace, screen, params.get('component'));
-  if (!over) return undefined;
-  // Icons and artworks, and the comments on them, are on their page.
-  const piece = pageOfComponent(design, over.name);
-  if (piece) {
-    const { comment, panel, inspect } = Object.fromEntries(params);
-    const at = { ...toPage(piece), comment, panel, inspect };
-    return <Navigate replace to={screenPath(project, under.id) + carried(params, at)} />;
-  }
-  return <ComponentReview workspace={workspace} {...over} />;
-}
-
 /** One version against another: the screen, or the component or page the link puts over it. */
 function Comparing({ workspace, screen, against }: ScreenProps & { against: string }) {
   const [params] = useQueryChange();
@@ -334,10 +305,17 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   const unit = pairing?.unitOf(params.get('case') ?? '');
   if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
-  if (screen && against) return <Comparing {...{ workspace, screen, against }} />;
+  if (against && (screen || partOn(workspace.design, params)))
+    return <Comparing {...{ workspace, screen: screenUnder(workspace.design, id), against }} />;
   const other = inPlaceOf(workspace, screen, params);
-  if (other) return other;
+  return other ?? <OfScreen workspace={workspace} id={id} />;
+}
+
+/** The screen the address names; where it names none, what to show instead. */
+function OfScreen({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
+  const screen = workspace.design.screens.find((s) => s.id === id);
   if (screen) return <Screen workspace={workspace} screen={screen} />;
+  if (id === '' || workspace.design.screens.length === 0) return <Unscreened workspace={workspace} id={id} />;
   return <NoScreen workspace={workspace} id={id} />;
 }
 

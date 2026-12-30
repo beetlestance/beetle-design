@@ -14,6 +14,7 @@ import { SignIn } from '../../components/SignIn.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { DesignChecksScreen } from './DesignChecksScreen.js';
 import { DesignMatrix } from './DesignMatrix.js';
+import { NoMatrix } from './NoScreen.js';
 import { DesignReview } from './DesignReview.js';
 import { DesignTop } from './DesignTop.js';
 import { useDesign, useDesignFiles } from './data.js';
@@ -106,9 +107,18 @@ function Views({
 }) {
   return useRoutes(
     [
-      { index: true, element: <DesignMatrix workspace={workspace} position={position} /> },
+      {
+        index: true,
+        element:
+          workspace.design.screens.length > 0 ? (
+            <DesignMatrix workspace={workspace} position={position} />
+          ) : (
+            <NoMatrix workspace={workspace} />
+          ),
+      },
       { path: 'checks', element: <DesignChecksScreen workspace={workspace} /> },
-      { path: 'screens/:screen', element: <DesignReview workspace={workspace} /> },
+      // Without a screen, as a design that has none is reviewed.
+      { path: 'screens/:screen?', element: <DesignReview workspace={workspace} /> },
       { path: '*', element: <NotFound /> },
     ],
     location,
@@ -117,7 +127,7 @@ function Views({
 
 const viewAt = (pathname: string): View => {
   const [, under = ''] = /\/design\/?(.*)$/.exec(pathname) ?? [];
-  if (under.startsWith('screens/')) return 'review';
+  if (under.startsWith('screens')) return 'review';
   return under.startsWith('checks') ? 'checks' : 'matrix';
 };
 

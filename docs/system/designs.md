@@ -20,7 +20,7 @@ draw a version stored that way.
 
 | Path | Holds |
 | --- | --- |
-| `design.json` | Name, entry screen, optionally `screens` (the order of the screens), skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
+| `design.json` | Name, optionally the entry screen ([which may be left out](#a-design-without-screens)) and `screens` (the order of the screens), skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg`; a value may [point at another](#tokens-that-point) (`design-tokens`) |
 | `screens/<id>/states.json` | The profiles the screen claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-screen-states`) |
 | `interactions.json`, `screens/<id>/interactions.json` | Optional: where [presses](#prototype) lead, on every screen and on one (`design-interactions`, `design-screen-interactions`) |
@@ -36,6 +36,20 @@ Names are lower case, digits and hyphens, up to 40 characters.
 
 An element that shows a status is marked `data-tone="<name>"` and uses that tone's tokens
 (`color.<name>`, `color.<name>-*`); the viewer's [checks](web.md#checks) compare the two.
+
+### A design without screens
+
+A design may hold no screen: it is drawn from the foundation up, tokens first, then components, each with its
+[sample](#samples). Nothing is made up to stand for a screen.
+
+- `screens/` may be empty, and the last screen may be deleted. `entry` in `design.json` is optional: when given it names a
+  screen there is; a design with screens and no `entry` opens on its first.
+- Review opens on the first component page, else the Stylesheet's first page, else says "No screens yet". Matrix says the
+  same and leads to Review. A comment on a component or on the Stylesheet then names no screen and state.
+- [Checks](web.md#checks) reads the pages of the sampled components.
+- A [handoff](#handoff) has the tokens, every component, pattern and layout, the styles and the assets, with no
+  `preview.html`; there is nothing to approve first.
+- The Home card is the picture of the first sampled component's page, else says "No screens yet".
 
 ### Screens as folders
 
@@ -175,6 +189,34 @@ on its last part; a rule whose selector cannot take it, and any rule that is not
 is never joined as text, so nothing written in it can close the scope, and the frame's content
 security policy holds for it as for every style. Both runtime stamps (`data-bd-file`,
 `data-bd-data`) are removed from a design's own markup first.
+
+### Samples
+
+A component or pattern, a screen's own component too, may say in its own file how its page shows it, in two optional
+blocks beside its template and style:
+
+```html
+<template data-sample>
+  <ui-button><span slot="label" data-text="save"></span></ui-button>
+  <ui-button size="icon" aria="Close"><ui-icon kind="close" slot="icon"></ui-icon></ui-button>
+</template>
+<script type="application/json" data-sample>{ "save": "Save" }</script>
+```
+
+- The JSON object is all the content the sample's uses read, through `data-text`, `data` and lists. Nothing of the
+  screens' content is under it. Words may be written in the markup: a sample is on no screen.
+- The first use is the plain one. The page then draws each option once, not their combinations: the values the styles
+  select a `data-prop-…` by (or its presence), what the template shows by presence, the states set with
+  `data-attr-(disabled|checked|selected|open|aria-…)="prop:x"`, and each `data-kind`. `press`, `label`, `title`,
+  `placeholder`, `name`, `value`, `type`, `hidden` and `aria-label` are no options. A further use of the component in
+  the sample stands for the options it names, in place of the drawn one, for an option that needs other content.
+- At the top of the markup only uses of this component; their slots may hold other components, under the same rule about
+  patterns as the component. Saving refuses a second block of either kind, data that is not a JSON object, an unknown
+  component, slot, asset or token, and more than 32 KiB, with the file and line.
+- Only the component's page reads a sample, and [Checks](web.md#checks) and comparison read that page. Every other
+  reader gets the file without it (`contracts/src/sample.ts`): screens, Matrix, counts, "uses", the 2,000 limit, the
+  handoff's preview and `sync`. A change to a sample alone ends no approval and marks nothing Changed. The script is
+  parsed as data and never run. The files of a handoff and of a design folder keep it, as written.
 
 ### Per use
 
@@ -444,7 +486,7 @@ meanwhile is refused as any stale save is.
   fixtures and the content schema are JSON objects.
 - Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the
   problem names its place in the schema and the kinds there are.
-- References agree: the entry screen has a file, every profile a fixture, every skin token
+- References agree: the entry screen, when one is named, has a file, every profile a fixture, every skin token
   values, every screen a `states.json`, claimed profiles exist, state ids are unique per screen.
 - Styles, a component's `<style>` too, name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …)
   and define no custom property: values live in `tokens.json`.
@@ -795,7 +837,8 @@ needs, states that do not load), `handoff-readme.ts`, `handoff-preview.ts`; `app
 
 `v` is a version's name (`v3`) or id. `?screens=all` includes what is not approved. Any role on the project, or a token
 with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_named` for a checkpoint,
-`nothing_approved` for a file or the .zip with no approved screen (`handoff.json` still answers).
+`nothing_approved` for a file or the .zip of a design that has screens, none of them approved (`handoff.json` still
+answers). A design [without screens](#a-design-without-screens) is handed off whole.
 
 - A screen's `status` at this version is the first of: `changes` or `fixed` (its [status](review.md#status)); `changed`
   (a state was approved earlier and that did not carry; `at` the oldest such version, `changed` the files that differ

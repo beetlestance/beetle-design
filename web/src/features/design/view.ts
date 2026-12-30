@@ -27,8 +27,9 @@ export function carried(params: URLSearchParams, change: Change = {}): string {
 
 export const designPath = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 export const checksPath = (project: string) => `${designPath(project)}/checks`;
-export const screenPath = (project: string, screen: string) =>
-  `${designPath(project)}/screens/${encodeURIComponent(screen)}`;
+/** Review on a screen; without one, as in a design that has no screen, on its components. */
+export const screenPath = (project: string, screen: string | undefined) =>
+  `${designPath(project)}/screens${screen ? `/${encodeURIComponent(screen)}` : ''}`;
 
 const pick = <T extends { id: string }>(list: readonly T[], id: string | null, fallback?: string): T =>
   list.find((x) => x.id === id) ?? list.find((x) => x.id === fallback) ?? (list[0] as T);

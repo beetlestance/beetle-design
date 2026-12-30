@@ -138,7 +138,7 @@ function saidOfState(state: string, value: string): string | undefined {
   return value === 'true' || value === '' ? state : `${state}=${value}`;
 }
 
-interface Rules {
+export interface Rules {
   /** By component, what the shared styles and its own select: no other component's reach it. */
   selected: Map<string, Selected>;
   /** By component, what its own styles select. */
@@ -194,14 +194,14 @@ function saidOfProp([prop, value]: [string, string], rules: Rules, name: string)
 }
 
 /** What tells one use's look from another's: only what a style or an attribute of the look reads. */
-function variantOf(rules: Rules, name: string, props: ReadonlyMap<string, string>): string {
+export function variantOf(rules: Rules, name: string, props: ReadonlyMap<string, string>): string {
   const looks = [...props].sort().filter(([prop]) => !HIDES.has(prop));
   const said = looks.flatMap((prop) => saidOfProp(prop, rules, name) ?? []);
   return said.join(', ').slice(0, 200);
 }
 
 /** What a use says to the component: its attributes, and what it hands on with `prop:`. */
-function propsOf(use: Element, around: ReadonlyMap<string, string>): Map<string, string> {
+export function propsOf(use: Element, around: ReadonlyMap<string, string>): Map<string, string> {
   const props = new Map<string, string>();
   for (const { name, value } of use.attributes) {
     if (name.startsWith(ATTR_PREFIX)) {
@@ -326,7 +326,12 @@ function visit(b: Building, el: Element, at: Context): void {
   for (const child of el.children) visit(b, child, inside);
 }
 
-function build(design: Design, profile: string): ComponentIndex {
+const ruled = new WeakMap<Design, Rules>();
+
+/** What each component's styles, template and kinds select, read once for a version. */
+export function rulesFor(design: Design): Rules {
+  const known = ruled.get(design);
+  if (known) return known;
   const names = Object.keys(design.components);
   const styled = (name: string) => [design.css, design.components[name] ?? ''];
   const rules = {
@@ -336,6 +341,13 @@ function build(design: Design, profile: string): ComponentIndex {
     shown: new Map(names.map((name) => [name, shownBy(design.components[name] ?? '', ariaIn(styled(name)))])),
     kinds: new Map(names.map((name) => [name, new Set(kindsNamed(design.components[name] ?? ''))])),
   };
+  ruled.set(design, rules);
+  return rules;
+}
+
+function build(design: Design, profile: string): ComponentIndex {
+  const names = Object.keys(design.components);
+  const rules = rulesFor(design);
   const found: Building['found'] = new Map(names.map((name) => [name, { screens: new Map(), kinds: new Map() }]));
   const b: Building = { design, fixture: undefined, rules, found, placed: [] };
   for (const { id } of design.screens) {

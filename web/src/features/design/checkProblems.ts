@@ -3,6 +3,8 @@
 import type { Problem } from '../checks/problems.js';
 import { placesSaid, statesSaid } from '../checks/problems.js';
 import { resultOf, type CheckJob } from './checkJobs.js';
+import { isBoard, kindAt } from './boards.js';
+import { COMPONENTS_ROW } from './componentFiles.js';
 import { byColour, type Finding } from './findings.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import type { CheckedPlan } from './useChecks.js';
@@ -48,15 +50,28 @@ function whereOf(design: Design, finding: Finding): string {
   return [screen.title, statesSaid(seen.map((j) => stateName(j.state.id))), places].join(' · ');
 }
 
+/** A component's finding by its name and the option that has it: "Button · Outline". */
+function onPageSaid(design: Design, finding: Finding): string {
+  const board = design.boards?.[finding.screen.id];
+  const at = [...new Set(finding.anchors.flatMap((a) => kindAt(a.id) ?? []))];
+  const [only] = at;
+  const option = at.length === 1 && only !== undefined ? board?.kinds[only] : at.length > 1 && `${at.length} options`;
+  const places = whereOf(design, finding).split(' · ').slice(2);
+  return [finding.screen.title, option, ...places].filter(Boolean).join(' · ');
+}
+
+/** What is on no screen has a row of its own in Checks. */
+const rowOf = (screen: ScreenDef) => (isBoard(screen.id) ? COMPONENTS_ROW : screen.id);
+
 const checkProblem = (design: Design, finding: Finding): CheckProblem => ({
   source: 'check',
   finding,
   key: `${finding.screen.id}|${finding.key}`,
-  screen: finding.screen.id,
+  screen: rowOf(finding.screen),
   severity: finding.severity === 'error' ? 'error' : 'warning',
   kind: finding.check,
   title: finding.message,
-  where: whereOf(design, finding),
+  where: isBoard(finding.screen.id) ? onPageSaid(design, finding) : whereOf(design, finding),
   places: finding.seen.map((job) => ({ key: job.key, label: placeLabel(design, finding, job) })),
 });
 
@@ -89,11 +104,11 @@ const loadProblem = (load: Unloaded): CheckProblem => ({
   source: 'load',
   load,
   key: `${load.screen.id}|load:${load.state}`,
-  screen: load.screen.id,
+  screen: rowOf(load.screen),
   severity: 'broken',
   kind: 'Page does not load',
   title: `Does not load: ${load.reason}`,
-  where: `${load.screen.title} · ${stateName(load.state)} · in every theme and size`,
+  where: `${load.screen.title} · ${isBoard(load.screen.id) ? 'its page' : stateName(load.state)} · in every theme and size`,
   places: [{ key: 'all', label: 'Every theme and size' }],
 });
 

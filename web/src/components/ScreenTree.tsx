@@ -303,6 +303,8 @@ type TreeProps = LineProps & {
   sections?: Folding | undefined;
   /** At the end of the screens. */
   more?: More[] | undefined;
+  /** Said where there is no screen at all. */
+  none?: string | undefined;
   /** Whose folded groups are kept: the project. */
   of?: string | undefined;
   /** Given, the view holds what is searched, as for several sections; else the panel does. */
@@ -338,7 +340,7 @@ function useOwn(props: TreeProps, query: string) {
         screens={found}
         more={query.trim() ? [] : (props.more ?? [])}
         folds={folds}
-        empty={emptySaid(query, choice, since)}
+        empty={emptySaid(query, choice, since) ?? (screens.length === 0 ? props.none : undefined)}
         waiting={waitingSaid(choice, since)}
         of={of}
         cut={`${choice} ${query}`}

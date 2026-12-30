@@ -92,11 +92,12 @@ function PageUses(props: { page: ComponentPage; name: string; index: ComponentIn
 }
 
 /** Uses, Comments and, while comparing, Changes with how many there are. */
-function Tabs({ reviewing, changes }: { reviewing: Reviewing; changes: Looked | undefined }) {
+function Tabs(props: { reviewing: Reviewing; changes: Looked | undefined; used: boolean }) {
+  const { reviewing, changes, used } = props;
   const { panel, setPanel } = reviewing;
   return (
     <PanelTabs
-      uses
+      uses={used}
       tab={panel === 'uses' || panel === 'changes' ? panel : 'comments'}
       comments={unresolvedHere(reviewing)}
       findings={undefined}
@@ -143,7 +144,7 @@ export function ComponentPanel(props: {
   const { workspace, page, name, index, reviewing, elements, changes } = props;
   const { panel, setPanel, writing } = reviewing;
   const onClose = () => setPanel('none');
-  const tabs = <Tabs reviewing={reviewing} changes={changes} />;
+  const tabs = <Tabs reviewing={reviewing} changes={changes} used={workspace.design.screens.length > 0} />;
   return (
     <>
       {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
