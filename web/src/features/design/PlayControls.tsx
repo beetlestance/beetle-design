@@ -129,13 +129,15 @@ function Steps({ play }: { play: Play }) {
       <span role="status">{`${count.at} of ${count.of}`}</span>
       <button
         type="button"
-        className="btn ghost"
-        aria-pressed={showing}
+        role="switch"
+        className="play-show"
+        aria-checked={showing}
         aria-keyshortcuts={ariaKey('n', settings)}
-        {...tip(showing ? 'Stop showing the steps (n)' : 'Show each next step (n)')}
+        {...tip('Ring what to press at each step (n)')}
         onClick={showMe}
       >
         Show me
+        <span className="switch" aria-hidden="true" />
       </button>
     </span>
   );

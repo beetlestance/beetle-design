@@ -58,7 +58,7 @@ interface Links {
 /** `checked`, `looked` and `explained` are the check page's answers and `seen` the comparer's
     (changed/eyes.ts); a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained' | 'seen' | 'focused';
-type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' }>;
+type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'freed' | 'pressed' }>;
 type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | 'motion' | 'motion-at' | OfChecks }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
 
@@ -119,7 +119,7 @@ interface Heard {
   send: () => void;
 }
 
-const BY_HAND: readonly string[] = ['acted', 'wheel', 'gesture', 'pressed'] satisfies ByHand['type'][];
+const BY_HAND: readonly string[] = ['acted', 'wheel', 'gesture', 'freed', 'pressed'] satisfies ByHand['type'][];
 const isByHand = (message: FromFrame): message is ByHand => BY_HAND.includes(message.type);
 
 /** What the reader's hand did in the page. */
