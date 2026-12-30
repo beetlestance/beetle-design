@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.98.1
 
 - In a window under 1240 px, Play's controls and the Opacity slider no longer cover the panel's Approve button: the
   panel ends above them.
