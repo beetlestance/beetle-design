@@ -1078,8 +1078,12 @@ An interaction is one screen's click: a press of a screen and the screen it take
 `screen.press.to` (`contracts/src/interactions.ts`). One press that goes to two screens in two states is two
 interactions; an exit of one screen and the other's enter are one. It is approved and withdrawn at a named
 version through the parts' routes: `PUT /approvals` takes `interactions`, and `DELETE /approvals` takes
-`interactions=a,b`. A flow has no approval of its own, and an interaction that waits makes no screen or state
-less approved: Home, Matrix, flows and the handoff count states only.
+`interactions=a,b`. An interaction that waits makes no screen or state less approved: Home, Matrix and the
+handoff count states only.
+
+A flow has no approval of its own: it is approved while every interaction its steps make and every state it goes
+through is. Review's **Approve flow** sends those that wait in one request, `interactions` with `states`.
+Withdrawing takes back the states approved in the same action once no interaction of that action is left.
 
 `GET …/versions/{v}/ways` lists under `interactions` those whose control a state draws, and those with `by`,
 each with the states it can start in. The review answers `interactions`: each approved one as the version on view

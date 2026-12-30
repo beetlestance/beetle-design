@@ -105,27 +105,29 @@ export async function approveDesignParts(
   return { ok: true, value: { approvals: approvals.map(said) } };
 }
 
-/** The states approved in the same action as one of these parts, and not again since. */
+const actionOf = ({ decidedAt, decidedBy }: { decidedAt: string; decidedBy: string }) => `${decidedAt} ${decidedBy}`;
+
+/** The states approved in the same action as one of these parts, and not again since. With interactions, as when a
+    flow is approved, they go only once no interaction of that action is left. */
 async function approvedWith(deps: DesignReviewDeps, project: string, keys: readonly string[]) {
-  const { parts, decisions } = await deps.designReviews.read(project);
-  const actions = new Set(parts.filter((a) => keys.includes(partKey(a))).map((a) => `${a.decidedAt} ${a.decidedBy}`));
-  return decisions.filter((d) => d.state !== undefined && actions.has(`${d.decidedAt} ${d.decidedBy}`));
+  const { parts, interactions, decisions } = await deps.designReviews.read(project);
+  const named = [...parts, ...interactions].filter((a) => keys.includes(partKey(a)));
+  const actions = new Set(named.map(actionOf));
+  for (const kept of interactions) if (!keys.includes(partKey(kept))) actions.delete(actionOf(kept));
+  return decisions.filter((d) => d.state !== undefined && actions.has(actionOf(d)));
 }
 
 /** Withdraws the approvals of every part and interaction named, with the states approved in the same
-    action as a part; one without an approval is left as it is. */
+    action; one without an approval is left as it is. */
 export async function clearDesignApprovals(
   deps: DesignReviewDeps,
   project: string,
   request: Pick<DesignApprovalsRequest, 'components' | 'pages' | 'interactions'>,
 ): Promise<Outcome<undefined>> {
   if (!(await deps.designs.design(project))) return missing();
-  const parts = partsNamed(request);
-  const named = interactionsNamed(request).map((name) => ({ kind: 'interaction', name }));
-  if (parts.length + named.length === 0)
-    return fail(400, 'invalid_request', 'Name the components, pages or interactions.');
-  const keys = parts.map(partKey);
-  const states = keys.length > 0 ? await approvedWith(deps, project, keys) : [];
-  await deps.designReviews.clearParts(project, [...keys, ...named.map(partKey)], states);
+  const interactions = interactionsNamed(request).map((name) => ({ kind: 'interaction', name }));
+  const keys = [...partsNamed(request), ...interactions].map(partKey);
+  if (keys.length === 0) return fail(400, 'invalid_request', 'Name the components, pages or interactions.');
+  await deps.designReviews.clearParts(project, keys, await approvedWith(deps, project, keys));
   return { ok: true, value: undefined };
 }
