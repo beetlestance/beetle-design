@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.102.0
+
+- In Play, the right panel says when the state on view still waits, as "This state changed since v5", with
+  **Approve state**. Approving a flow does not approve a state the flow does not go through, and the panel said only
+  that the flow and the interaction were approved.
+
 ## 0.101.3
 
 - The version menu closes at once when a version is chosen. It could vanish, show again and vanish.

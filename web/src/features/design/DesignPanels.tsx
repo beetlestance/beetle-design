@@ -25,6 +25,7 @@ import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import type { InteractionApproval } from './useInteractionApproval.js';
+import { useStateInPlay } from './useStateInPlay.js';
 import type { Scoped } from './useScope.js';
 import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -52,12 +53,12 @@ function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving
 
 /** What the foot approves on the side on view; in Play, an interaction. */
 function footOf(
-  { run, playing }: { run: boolean; playing: InteractionApproval | undefined },
+  { run, playing }: { run: boolean; playing: Approving | undefined },
   { whole, approval }: Scoped,
   workspace: ReadyWorkspace,
   reviewing: Reviewing,
 ): Approving | undefined {
-  if (run) return playing?.approving;
+  if (run) return playing;
   return whole ? approval.approving : approvingOf(workspace, reviewing);
 }
 
@@ -154,8 +155,9 @@ export function DesignPanels(props: PanelsProps) {
   // Inspect has the panel while it is on.
   const panel = panelOf(inspect.on, motion?.mode === 'play' && motion.tab, reviewing.panel);
   const named = (part: Anchor) => lineName(workspace.design, part, view.look.profile.id, screen.id);
+  const playing = useStateInPlay(workspace, reviewing, props.playing);
   return (
-    <ApprovingContext.Provider value={footOf({ run: view.run, playing: props.playing }, scoped, workspace, reviewing)}>
+    <ApprovingContext.Provider value={footOf({ run: view.run, playing }, scoped, workspace, reviewing)}>
       {panel === 'inspect' && <Inspected {...props} named={named} />}
       {panel === 'motion' && motion && <Moving {...props} motion={motion} named={named} />}
       {panel === 'comments' && (
