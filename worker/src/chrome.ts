@@ -166,7 +166,8 @@ function operations(call: ReturnType<typeof driverCall>) {
       call(
         'function(method,args){return this[method](...JSON.parse(args))}',
         [method, JSON.stringify(args)],
-        method === 'check',
+        // A version's whole list is read in one go, which takes as long as a check may.
+        method === 'check' || method === 'listChecks',
       ),
     );
     if (method === 'check') parts('check', (result as { took?: Record<string, number> }).took);

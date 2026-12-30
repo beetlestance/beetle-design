@@ -27,6 +27,16 @@ async function saveAnalysis(deps: ResultDeps, project: string, message: unknown)
 }
 
 let active = 0;
+
+/** Takes a place among the renderer's jobs that someone waits for; the answer gives it back. */
+export function takePlace() {
+  if (active >= 8) throw new Error('Busy');
+  active++;
+  return () => {
+    active--;
+  };
+}
+
 export async function renderAnalysis(
   deps: WorkspaceDeps & ResultDeps,
   target: Place & { version: string },
@@ -34,8 +44,7 @@ export async function renderAnalysis(
   signal: AbortSignal,
   progress?: (chunk: string) => void,
 ) {
-  if (active >= 8) throw new Error('Busy');
-  active++;
+  const leave = takePlace();
   try {
     const manifest = await readManifest(deps, target, target.version);
     if (!manifest.ok) return manifest;
@@ -63,7 +72,7 @@ export async function renderAnalysis(
       socket.destroy();
     }
   } finally {
-    active--;
+    leave();
   }
 }
 

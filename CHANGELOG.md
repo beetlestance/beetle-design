@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.104.0
+
+What Checks finds, from the command line. No database change.
+
+- `beetle-design design checks [version]` lists what the Checks page lists, from what is already checked, and
+  says which states are not. It is also `GET …/design/versions/{version}/checks`, which a token may read.
+
 ## 0.103.1
 
 Tall screens scroll, and three wrong Checks findings are gone. No database change.

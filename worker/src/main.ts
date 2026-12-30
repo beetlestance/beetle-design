@@ -9,6 +9,7 @@ import { canOverlap, count, metered, spent, timed } from './meter.js';
 import { CheckTimeout, DRAWN_WITH, chrome } from './chrome.js';
 import { archive, digest } from './images.js';
 import { compare } from './compare.js';
+import { list } from './list.js';
 
 const socketPath = process.env.BEETLE_DESIGN_RENDER_SOCKET ?? '/run/render/compare.sock';
 const driver = readFileSync(new URL('./driver.js', import.meta.url), 'utf8');
@@ -222,6 +223,7 @@ function aboutOf([kind, version, query, project]: unknown[]) {
   const asked = (query ?? {}) as { kind?: string; screen?: string };
   if (kind === 'sweep') return { about: { kind: 'checks', project, version }, quiet: 1000 };
   if (kind === 'preview') return { about: { kind, project, version, screen: asked.screen }, quiet: 2000 };
+  if (kind === 'list') return { about: { kind, project, version }, quiet: 0 };
   if (kind === 'analysis') {
     const quiet = asked.kind === 'break' ? 0 : 2000;
     return { about: { kind: asked.kind, project, version, screen: asked.screen }, quiet };
@@ -235,7 +237,7 @@ function pageFor([kind, , query]: unknown[]): Request {
   const operation = (query as { kind?: unknown } | null)?.kind;
   if (kind === 'preview' || (kind === 'analysis' && operation === 'coverage')) return 'either';
   if (kind === 'analysis') return operation === 'break' ? 'secondary' : 'current';
-  return kind === 'sweep' ? 'current' : 'both';
+  return kind === 'sweep' || kind === 'list' ? 'current' : 'both';
 }
 
 let comparing = Promise.resolve();
@@ -258,6 +260,7 @@ async function run(socket: Socket) {
 async function serve(wire: Channel, open: (page?: Page) => Promise<Session>, job: unknown[], signal: AbortSignal) {
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
+  if (job[0] === 'list') return list(wire, open, job);
   if (job[0] === 'preview') {
     if (job[4] === 'cached') return preview(wire, open, job);
     if (serving) throw new Error('Busy');

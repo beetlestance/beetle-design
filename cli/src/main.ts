@@ -5,6 +5,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { dataOf, flagOf, requestOf, type Options } from './call.js';
 import { commands, type Command } from './commands.js';
 import { inBrowser } from './in-browser.js';
+import { designChecks } from './design-checks.js';
 import { createDesign, printFile, pullDesign, putFile } from './design-folder.js';
 import { Failure, wrong } from './failure.js';
 import { helpOf, overview, ownHelp, ownHelpOf } from './help.js';
@@ -15,7 +16,7 @@ import { sync } from './sync.js';
 import { originOf, projectFile, settings, type Settings } from './settings.js';
 import { update, versionNote } from './update.js';
 
-const flags = ['help', 'token', 'no-browser', 'dry-run', 'keep', 'no-wait'];
+const flags = ['help', 'token', 'no-browser', 'dry-run', 'keep', 'no-wait', 'json'];
 const values = [
   'server',
   'project',
@@ -53,6 +54,7 @@ const ownOptions: Readonly<Record<string, readonly string[]>> = {
   'design pull': ['version', 'direction'],
   'design cat': ['version', 'lines', 'direction'],
   'design put': ['message', 'agent', 'direction'],
+  'design checks': ['direction', 'json'],
   api: ['data'],
 };
 
@@ -169,6 +171,8 @@ const own: Readonly<Record<string, Own>> = {
       agent: textOf(options, 'agent'),
       direction: textOf(options, 'direction'),
     }),
+  'design checks': (at, [version], options) =>
+    designChecks(at, version ?? 'head', { direction: textOf(options, 'direction'), json: options.json === true }),
   api: (at, given, options) => api(at, given, textOf(options, 'data')),
 };
 

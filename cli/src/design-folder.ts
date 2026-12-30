@@ -35,13 +35,13 @@ const designPath = /^[a-z0-9.-]+(\/[a-z0-9.-]+){0,3}$/;
 const read = (bytes: Buffer, path: string, from: string) =>
   isBase64(path) ? bytes.toString('base64') : textOf(bytes, from);
 
-const projectOf = (at: Settings) => {
+export const projectOf = (at: Settings) => {
   if (!at.project) throw wrong('Name the project with --project, or run beetle-design init.');
   return `/projects/${encodeURIComponent(at.project)}/design`;
 };
 
 /** The query that names a direction, when the files are its and not the design's. */
-const inDirection = (direction: string | undefined) =>
+export const inDirection = (direction: string | undefined) =>
   direction === undefined ? '' : `?direction=${encodeURIComponent(direction)}`;
 
 const versionFiles = (at: Settings, version: string, direction: string | undefined) =>

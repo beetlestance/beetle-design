@@ -135,6 +135,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`GET ${design}/search`]: read,
   [`GET ${design}/versions/:version/changes`]: read,
   [`GET ${design}/versions/:version/ways`]: read,
+  // Put together by the renderer from kept results: it draws nothing.
+  [`GET ${design}/versions/:version/checks`]: read,
   [`GET ${design}/versions/:version/differs`]: read,
   [`GET ${design}/versions/:version/handoff`]: read,
   [`GET ${design}/versions/:version/handoff/files`]: read,

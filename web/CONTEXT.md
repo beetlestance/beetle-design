@@ -52,6 +52,9 @@ React Router 7, TanStack Query 5, Motion (`motion`), Geist from `@fontsource-var
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (worker requests), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel);
+  The list without a window: `listing.ts` puts together what Checks lists from a version's files and
+  kept results, for `driver.ts`, from the modules the page uses (`checkJobs.ts`, `combos.ts`,
+  `checkList.ts`, `componentRead.ts`, `breakUi/rowsOf.ts`, `stylesInUse/adding.ts`), which import no React;
   Checks' list, on both sides (`features/checks`): `ChecksView.tsx`, `ScreenRail.tsx`,
   `ProblemList.tsx`, `Detail.tsx`, `problems.ts`; its data from designs (`DesignChecksScreen.tsx`,
   `checkProblems.ts`, `breakUi/breakProblems.ts`, `showProblem.tsx`, `LivePicture.tsx`) and from

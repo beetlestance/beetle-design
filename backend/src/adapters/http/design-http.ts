@@ -44,6 +44,7 @@ const directed = new Set(
     'GET /versions/:version/changes',
     'GET /versions/:version/differs',
     'GET /versions/:version/ways',
+    'GET /versions/:version/checks',
     'POST /operations',
     'PUT /locks/:screen',
     'DELETE /locks/:screen',
