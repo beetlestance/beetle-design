@@ -88,13 +88,35 @@ function aimedAt(ring: Ring | undefined, at: string, aim: Aim | undefined): Ring
   return { at, way: 'aim', turn: (ring?.turn ?? 0) + 1, presses: [], press: aim.press, aim: aim.turn };
 }
 
-/** The rings asked for on the place on view; another place has none. */
-function useRing(at: string, on: boolean, aim: Aim | undefined) {
+/** Show me: chosen once, it is on for the steps after too, until it is chosen again or Play is left. */
+function useShowing(on: boolean) {
+  const [chosen, setChosen] = useState(false);
+  if (chosen && !on) setChosen(false);
+  return { showing: chosen && on, toggle: () => setChosen((was) => on && !was) };
+}
+
+/** The ring that should be there: the next step's where none is and `showing`, and none once it is over. */
+function dueAt(
+  ring: Ring | undefined,
+  at: string,
+  { current, showing, aimed }: { current: Ring | undefined; showing: boolean; aimed: boolean },
+): Ring | undefined {
+  if (showing && !current) return { at, way: 'next', turn: (ring?.turn ?? 0) + 1, presses: [] };
+  if (!showing && ring?.way === 'next') return undefined;
+  return current || aimed ? ring : undefined;
+}
+
+/** Whether there is a step to show: not at the end, nor before a step nobody presses. */
+const leadsOn = (stepping: Stepping | undefined) =>
+  stepping !== undefined && stepping.reached < stepping.places.length - 1 && stepFrom(stepping).itself === undefined;
+
+/** The rings asked for on the place on view; another place has none but the next step's, while
+    `showing`. */
+function useRing(at: string, { on, showing }: { on: boolean; showing: boolean }, aim: Aim | undefined) {
   const [ring, setRing] = useState<Ring>();
   const current = holding(ring, at, { on, aim });
-  if (ring && !current && !aim) setRing(undefined);
-  const aimed = aimedAt(ring, at, aim);
-  if (aimed) setRing(aimed);
+  const due = aimedAt(ring, at, aim) ?? dueAt(ring, at, { current, showing, aimed: aim !== undefined });
+  if (due !== ring) setRing(due);
   const turn = current?.way === 'all' ? current.turn : undefined;
   useEffect(() => {
     if (turn === undefined) return;
@@ -103,7 +125,8 @@ function useRing(at: string, on: boolean, aim: Aim | undefined) {
   }, [turn]);
   return {
     current,
-    ask: (way: 'next' | 'all') => setRing((was) => ({ ...was, at, way, turn: (was?.turn ?? 0) + 1, presses: [] })),
+    /** Everything that can be pressed, for a moment. */
+    askAll: () => setRing((was) => ({ ...was, at, way: 'all', turn: (was?.turn ?? 0) + 1, presses: [] })),
     heard: (presses: Press[]) => setRing((was) => was && { ...was, presses }),
   };
 }
@@ -151,6 +174,9 @@ function steppingOf({ playing, view, came, flow }: Asked, places: readonly Spot[
   return { model, actor, places, steps: flow?.steps ?? [], reached, here: playing.here, came };
 }
 
+const shownOf = (ring: Ring | undefined, picked: (presses: Press[]) => Press[]) =>
+  picked(ring?.presses ?? []).flatMap((p) => (p.off ? [] : p.rect));
+
 export function usePlayGuide(playing: Playing, asked: Omit<Asked, 'playing'>) {
   const all = { playing, ...asked };
   const { flow } = asked;
@@ -160,19 +186,20 @@ export function usePlayGuide(playing: Playing, asked: Omit<Asked, 'playing'>) {
   const reached = useReached(all, walked?.places);
   const stepping = steppingOf(all, walked?.places, reached);
   const on = stepping !== undefined;
-  const ring = useRing(`${here.screen}.${here.state}`, on, aim);
+  const { showing, toggle } = useShowing(on);
+  const ring = useRing(`${here.screen}.${here.state}`, { on, showing: showing && leadsOn(stepping) }, aim);
   const picked = ringedBy(ring.current, stepping);
   /** A press did nothing. */
-  const nowhere = () => on && ring.ask('all');
-  const frame: FrameGuide | undefined =
-    on || aim ? { ring: ring.current?.turn ?? 0, onNowhere: nowhere, onPresses: heardBy(ring, picked) } : undefined;
+  const nowhere = () => on && ring.askAll();
+  const frame: FrameGuide = { ring: ring.current?.turn ?? 0, onNowhere: nowhere, onPresses: heardBy(ring, picked) };
   return {
     ...saidOf(on ? walked : undefined, reached, flow),
     ...stepFrom(stepping),
-    showMe: () => stepping && reached < stepping.places.length - 1 && ring.ask('next'),
-    frame,
+    showing,
+    showMe: toggle,
+    frame: on || aim ? frame : undefined,
     nowhere,
-    rings: ring.current ? picked(ring.current.presses).flatMap((p) => (p.off ? [] : p.rect)) : [],
+    rings: shownOf(ring.current, picked),
   };
 }
 
