@@ -30,6 +30,7 @@ import {
 import { MatrixGrid, type GridProps } from './MatrixGrid.js';
 import { MatrixTools } from './MatrixTools.js';
 import { NoMatch } from './NoMatch.js';
+import { movingCells } from '../../../components/boardMoves.js';
 import { fitTile, stepFrom, tileOf } from './scale.js';
 import { useMatrixPinch } from './useMatrixPinch.js';
 import { useLoupe } from './useLoupe.js';
@@ -104,8 +105,8 @@ function useMatrixKeys(
 ) {
   const keys = useScreenGuide({
     ...screenKeys('matrix', go),
-    '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
-    '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
+    '-': movingCells(() => setPrefs({ scale: stepFrom(tile, -1) })),
+    '=': movingCells(() => setPrefs({ scale: stepFrom(tile, 1) })),
     g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
     '/': showSearch,
   });

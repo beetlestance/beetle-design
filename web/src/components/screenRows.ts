@@ -184,6 +184,7 @@ export const choiceIn = (screens: TreeScreen[], choice: Choice, since: Since | u
   choice === 'changed' && !since && countOf(screens, choice) === 0 ? 'all' : choice;
 
 interface Entry {
+  key: string;
   name: string;
   current: boolean;
   listed: boolean;
@@ -198,10 +199,14 @@ function entriesOf(screens: TreeScreen[], choice: Choice, query = ''): Entry[] {
     const states = new Set(found?.states.map((s) => s.key));
     const alone = found !== undefined && found.states.length === 0;
     const onState = screen.states.some((s) => s.current);
-    const own = { name: screen.title, current: screen.open && !onState, listed: alone, onPick: screen.onPick };
+    const own = {
+      ...{ key: screen.id, name: screen.title, onPick: screen.onPick },
+      ...{ current: screen.open && !onState, listed: alone },
+    };
     return [
       own,
       ...screen.states.map((s) => ({
+        key: s.key,
         name: `${screen.title} · ${s.title}`,
         current: s.current,
         listed: states.has(s.key),
@@ -227,6 +232,7 @@ export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolea
     narrowed: choice !== 'all' || query.trim() !== '',
     previous: previous?.name,
     next: next?.name,
+    beside: [next, previous].map((entry) => entry?.key),
     onStep: (by) => (by > 0 ? next : previous)?.onPick(),
   };
 }

@@ -39,6 +39,7 @@ import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
 import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
 import { useCaseList } from './useCaseList.js';
+import { useNeighbours } from './useNeighbours.js';
 import { casesOf, unitsOf, useOpenUnit, useScreenGroups } from './screens.js';
 import { useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
@@ -217,6 +218,7 @@ function stepsOf({ order, steps, list, shown }: Screen): Steps {
     total: order.units.length,
     previous: at > 0 ? order.units[at - 1]?.name : undefined,
     next: at < 0 ? undefined : order.units[at + 1]?.name,
+    beside: at < 0 ? [] : [order.units[at + 1]?.key, order.units[at - 1]?.key],
     onStep: steps.go,
   };
 }
@@ -334,6 +336,7 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
   const { model, sel, work, links, layers, guide, compare, against } = state;
   const removed = Boolean(!against.on && compare.active && compare.link.removed);
   const title = titleOf(order.units, steps.key, sel);
+  useNeighbours(model, sel.shot, order.units, stepsOf(screen).beside);
   // A comment of the whole screen's list may be on another state's screenshot.
   const showShot = (shot: Parameters<typeof sel.pickShot>[0]) =>
     shot.case === sel.item?.id ? sel.pickShot(shot) : sel.show({ case: shot.case, shot: shot.id });

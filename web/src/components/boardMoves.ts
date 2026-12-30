@@ -201,8 +201,15 @@ export function followBoards(): void {
   watching = requestAnimationFrame(look);
 }
 
+/** A Matrix's cells. */
+const CELLS = '.mx-main .dz-cell, .mx-main .mx-cell';
+/** Those on their way to a new size. */
+let gliding: HTMLElement[] = [];
+
 /** Takes off the glides under way, so that the boards are where they are laid out. */
 function rest() {
+  gliding.forEach(gone);
+  gliding = [];
   for (const { node } of followed.values())
     if (node.style.transformOrigin || node.hasAttribute('data-fills')) gone(node);
 }
@@ -213,6 +220,34 @@ export const moving = (act: () => void) => () => {
   followBoards();
   rest();
   act();
+};
+
+const inWindow = (box: DOMRect) =>
+  box.width > 0 && box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight;
+
+const cells = () => [...document.querySelectorAll<HTMLElement>(CELLS)];
+
+/** Each cell that is or was in view goes from where it was seen; one that was not there comes in. */
+function glideCells(before: Map<HTMLElement, DOMRect>) {
+  const seen = cells()
+    .map((cell) => ({ cell, from: before.get(cell), to: cell.getBoundingClientRect() }))
+    .filter(({ from, to }) => inWindow(to) || (from && inWindow(from)));
+  for (const { cell, from } of seen)
+    if (from) glide(cell, from);
+    else comeIn(cell);
+  gliding = seen.map(({ cell }) => cell);
+}
+
+/** `act`, which a button or key asks for, gives a Matrix's cells another size: they go there from where
+    they are seen. A pinch changes the size itself, and stays under the fingers. */
+export const movingCells = (act: () => void) => () => {
+  if (still()) return act();
+  const before = new Map(cells().map((cell) => [cell, cell.getBoundingClientRect()]));
+  // A zoom measures the cells: at rest.
+  rest();
+  act();
+  // Drawn and laid out by the next frame, and not yet painted.
+  requestAnimationFrame(() => glideCells(before));
 };
 
 /** The fingers, the wheel and the window take over: nothing is under way or followed. */
