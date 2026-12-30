@@ -1,19 +1,14 @@
 /* What Checks' Break UI says of all screens together. */
 import { useMemo } from 'react';
 import { thisBrowser } from '../../../app/browser.js';
-import type { ScreenDef } from '../model.js';
 import { useDesignReview } from '../reviewData.js';
 import type { ReadyWorkspace } from '../workspace.js';
-import { isGoing, worstFirst, type Finding, type ScreenResult } from '../breaking/findings.js';
+import { isGoing } from '../breaking/findings.js';
 import { useBreakResults } from '../breaking/store.js';
-import { unsorted, type Sorting } from './sorting.js';
+import { rowsOf, type Row } from './rowsOf.js';
+import type { Sorting } from './sorting.js';
 
-/** A screen's result and the findings not sorted. */
-export interface Row {
-  screen: ScreenDef;
-  result: ScreenResult;
-  left: Finding[];
-}
+export type { Row };
 
 const NONE: never[] = [];
 
@@ -23,12 +18,7 @@ export function useRows({ project, design }: ReadyWorkspace): Row[] {
   const { data } = useDesignReview(project);
   return useMemo(() => {
     const sorting: Sorting = { entries: data?.sorted ?? NONE, comments: data?.comments ?? NONE };
-    return design.screens
-      .flatMap((screen) => {
-        const result = results.get(screen.id);
-        return result && result.fields > 0 ? [{ screen, result }] : [];
-      })
-      .map((r) => ({ ...r, left: unsorted(worstFirst(r.result.findings), r.screen.id, sorting) }));
+    return rowsOf(design, (screen) => results.get(screen.id), sorting);
   }, [design, results, data]);
 }
 

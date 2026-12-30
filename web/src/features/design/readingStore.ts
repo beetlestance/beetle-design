@@ -4,20 +4,11 @@
 import { useSyncExternalStore } from 'react';
 import type { StyleReading } from '../../../frame/styles-protocol.js';
 
-import { widest, type CheckJob } from './checkStore.js';
+import { readsStyles, styleName, type CheckJob } from './checkJobs.js';
 import type { Design } from './model.js';
 import { askFor, isKnown, keptUnder, useKeptChanges } from './results.js';
-import { stampOf } from './stamp.js';
 
-/** Whether this job's drawing is the one read for its state and theme: at the widest size, with the
-    screen's first content. */
-export const readsStyles = ({ file }: Design, { screen, profile, skin, viewport, colourOnly }: CheckJob) =>
-  colourOnly !== (skin === file.skins[0]?.id) &&
-  viewport.id === widest(file.viewports).id &&
-  profile === screen.profiles[0];
-
-const nameOf = (design: Design, { screen, state, profile, skin, viewport, colourOnly }: CheckJob) =>
-  ['u', stampOf(design, screen, profile), state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
+export { readsStyles };
 
 /** Read on this page, by version and job; null where a drawing gave none. */
 const read = new Map<string, Map<string, StyleReading | null>>();
@@ -29,20 +20,20 @@ let changes = 0;
 export function readingOf(design: Design, job: CheckJob): StyleReading | null | undefined {
   const here = read.get(design.versionId)?.get(job.key);
   if (here !== undefined || design.project === undefined) return here;
-  return keptUnder(design.project, nameOf(design, job))?.result as StyleReading | undefined;
+  return keptUnder(design.project, styleName(design, job))?.result as StyleReading | undefined;
 }
 
 /** Whether it is known that this job's drawing is still to be read. */
 export const unread = (design: Design, job: CheckJob) =>
   readsStyles(design, job) &&
   readingOf(design, job) === undefined &&
-  (design.project === undefined || isKnown(design.project, nameOf(design, job)));
+  (design.project === undefined || isKnown(design.project, styleName(design, job)));
 
 export function askReadings(design: Design, jobs: CheckJob[]) {
   if (design.project === undefined) return;
   askFor(
     design.project,
-    jobs.map((job) => nameOf(design, job)),
+    jobs.map((job) => styleName(design, job)),
   );
 }
 

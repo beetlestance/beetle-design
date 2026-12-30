@@ -2,7 +2,7 @@
    was seen in; a value no token gives, and a motion that ignores "reduce motion", is one line for
    every element that has it. */
 import { anchorKey, SEVERITIES, type FrameFinding, type Revealed } from '../../../frame/protocol.js';
-import { resultOf, type CheckJob, type Results } from './checkStore.js';
+import { resultOf, type CheckJob, type Results } from './checkJobs.js';
 import type { Design, ScreenDef } from './model.js';
 import { onPart } from './partName.js';
 

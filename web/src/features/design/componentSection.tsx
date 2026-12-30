@@ -11,7 +11,7 @@ import type { Steps } from '../../components/StateSteps.js';
 import { useComponentChanges } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
 import { componentPages } from './componentSheets.js';
-import { useComponentIndex } from './componentUses.js';
+import { useComponentIndex } from './useComponentIndex.js';
 import { partsOfPage, standsOf, standTogether, statesUnder } from './partStands.js';
 import { asGroup, type Found } from './railRows.js';
 import { useDesignReview } from './reviewData.js';

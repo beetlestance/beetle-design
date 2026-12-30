@@ -14,7 +14,7 @@ import {
   type Viewport,
 } from './checkStore.js';
 import { useKeptChanges } from './results.js';
-import { everyJob } from './useKeptForDesign.js';
+import { everyJob, openJobs } from './checkJobs.js';
 import { findingsOf, ofState } from './findings.js';
 import type { Look } from './model.js';
 import { partName } from './partName.js';
@@ -66,10 +66,7 @@ export function useCheckPlan({ design, coverage: source }: ReadyWorkspace) {
   const results = useResults(design.versionId);
   // Once settled, a version's coverage does not change.
   const loading = useMemo(() => (settled ? planOf(design, coverage) : undefined), [settled, design]);
-  const jobs = useMemo<CheckJob[]>(
-    () => loading ?? all.filter((job) => loaded.get(job.combo)?.ok || resultOf(results, job)),
-    [loading, loaded, all, results],
-  );
+  const jobs = useMemo<CheckJob[]>(() => loading ?? openJobs(all, loaded, results), [loading, loaded, all, results]);
   const byCombo = useMemo(() => {
     const out = new Map<string, CheckJob[]>();
     for (const job of jobs) out.set(job.combo, [...(out.get(job.combo) ?? []), job]);

@@ -8,10 +8,9 @@ import type { Condition } from '../../../../frame/protocol.js';
 import type { Design, ScreenDef } from '../model.js';
 
 import { askFor, keptUnder, useKeptChanges } from '../results.js';
-import { stampOf } from '../stamp.js';
-import { textSuffix } from '../textSize.js';
 
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
+import { breakName, stampFor } from './names.js';
 import { placesOf } from './places.js';
 import type { Run } from './results.js';
 import { withUses } from './rounds.js';
@@ -43,15 +42,11 @@ let going = 0;
 let changes = 0;
 const listeners = new Set<() => void>();
 
-const stampFor = (design: Design, screen: ScreenDef) => stampOf(design, screen, profileOf(screen)) + textSuffix(design);
-
-const nameOf = (stamp: string) => `b|${stamp}`;
-
 /** This page's run, else the one kept. */
 function runFor(design: Design, stamp: string): Run | undefined {
   const run = runs.get(stamp);
   if (run || design.project === undefined) return run;
-  const kept = keptUnder(design.project, nameOf(stamp));
+  const kept = keptUnder(design.project, breakName(stamp));
   return kept && { ...(kept.result as Run), browser: kept.browser };
 }
 
@@ -60,7 +55,7 @@ export function recallBreaks(design: Design) {
   if (design.project !== undefined)
     askFor(
       design.project,
-      design.screens.map((screen) => nameOf(stampFor(design, screen))),
+      design.screens.map((screen) => breakName(stampFor(design, screen))),
     );
 }
 
@@ -101,10 +96,10 @@ async function go(job: Job) {
       ...(largestText && largestText !== 200 ? { largestText } : {}),
     };
     const { results } = await analyse(job.design, asked, stop.signal, (partial) => {
-      const progress = partial.results.find((r) => r.name === nameOf(job.stamp));
+      const progress = partial.results.find((r) => r.name === breakName(job.stamp));
       if (progress) put(job, progress.result as unknown as Run);
     });
-    const answer = results.find((r) => r.name === nameOf(job.stamp));
+    const answer = results.find((r) => r.name === breakName(job.stamp));
     if (!answer) throw new Error('No run returned');
     put(job, { ...(answer.result as unknown as Run), browser: answer.browser });
   } catch (error) {
@@ -282,7 +277,7 @@ export function useBreakResult(design: Design, screen: ScreenDef): ScreenResult 
   const changed = useSyncExternalStore(subscribe, () => runs.get(stamp));
   const kept = useKeptChanges(design.project, 'break');
   return useMemo(() => {
-    if (design.project !== undefined) askFor(design.project, [nameOf(stampFor(design, screen))]);
+    if (design.project !== undefined) askFor(design.project, [breakName(stampFor(design, screen))]);
     return resultOf(design, screen);
   }, [design, screen, changed, kept]);
 }

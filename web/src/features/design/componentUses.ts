@@ -3,7 +3,6 @@ import { otherKind } from './otherKind.js';
    the markup as the frame expands it (frame/expand.ts). Worked out once for a version and profile,
    after the page has drawn. */
 import { KIND_ATTR, usedBy } from '@beetle-design/contracts/attributes';
-import { useEffect, useState } from 'react';
 import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { isProperty } from '../../../frame/expand.js';
 import { givenTo, parseComponent, parseMarkup } from './markup.js';
@@ -364,20 +363,8 @@ export function componentIndex(design: Design, profile: string): ComponentIndex 
   return found;
 }
 
-/** Undefined until it is worked out, and while not asked for. */
-export function useComponentIndex(design: Design, profile: string, asked = true): ComponentIndex | undefined {
-  const [, setMade] = useState(0);
-  const known = made.get(design)?.get(profile);
-  useEffect(() => {
-    if (!asked || known) return undefined;
-    const soon = setTimeout(() => {
-      componentIndex(design, profile);
-      setMade((n) => n + 1);
-    });
-    return () => clearTimeout(soon);
-  }, [design, profile, asked, known]);
-  return asked ? known : undefined;
-}
+/** Whether the index is worked out already. */
+export const knownIndex = (design: Design, profile: string) => made.get(design)?.get(profile);
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
