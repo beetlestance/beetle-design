@@ -155,8 +155,6 @@ export const commentExportResponseSchema = {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "screen",
-            "state",
             "skin",
             "viewport",
             "profile"

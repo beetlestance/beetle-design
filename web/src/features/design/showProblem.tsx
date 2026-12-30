@@ -17,7 +17,7 @@ import { showStyle } from './stylesInUse/showStyle.js';
 import type { Finding } from './findings.js';
 import { LivePicture, SavedPicture } from './LivePicture.js';
 import { contentOfAll } from './folders.js';
-import { drawingOf, stateName, titleOf, type Design } from './model.js';
+import { screenUnder, drawingOf, stateName, titleOf, type Design } from './model.js';
 import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
@@ -99,7 +99,7 @@ function showUnused({ workspace, params }: At, component: string): Shown {
   return {
     at: `${title} · on no screen`,
     picture: <LivePicture drawing={drawing} viewport={board} anchor={undefined} title={`${title} component`} />,
-    to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component }),
+    to: screenPath(project, screenUnder(design).id) + carried(params, { list: 'components', component }),
   };
 }
 
@@ -158,7 +158,7 @@ function showInPart({ workspace, params }: At, name: string, spot: Spot): Shown 
         title={`${title} alone, with the part marked`}
       />
     ),
-    to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component: name }),
+    to: screenPath(project, screenUnder(design).id) + carried(params, { list: 'components', component: name }),
   };
 }
 

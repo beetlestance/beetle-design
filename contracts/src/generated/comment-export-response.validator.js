@@ -2,11 +2,11 @@
 const __ucs2length = (text) => [...text].length;
 
 export const commentExportResponse = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comment-export-response.schema.json","title":"CommentExportResponse","description":"The comments a reviewer may export from a project while reviewing one revision of its screenshots, or one version of its design: open and reopened comments made on it (current) and on any other (earlier), each list grouped by case in the review's order, and how many fixed or resolved comments are left out. For a design, a revision is a design version and its label the version's name; a direction's label is the direction's name.","type":"object","additionalProperties":false,"required":["project","revision","current","earlier","excluded","people"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"$ref":"#/$defs/revision"},"current":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"earlier":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"excluded":{"description":"Fixed and resolved comments, which are never exported.","type":"integer","minimum":0},"people":{"description":"Each author of a listed comment or of a step of its history, by actor, as a display name and kind; never an email.","type":"object","maxProperties":10000,"additionalProperties":{"type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","member","local","agent","former"]}}}}},"$defs":{"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"revision":{"description":"A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.","type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120}}},"item":{"type":"object","additionalProperties":false,"required":["id","ref","case","revision","skin","viewport","status","by","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"description":"What the comments are grouped by. A screenshot's case id; in a design, screen.state, component:<name> or stylesheet:<page>.","$ref":"#/$defs/id"},"shot":{"description":"The screenshot, for a screenshot's comment only.","$ref":"#/$defs/id"},"at":{"description":"For a design's comment only: the screen, state and look it was made on, as ids.","type":"object","additionalProperties":false,"required":["screen","state","skin","viewport","profile"],"properties":{"screen":{"$ref":"#/$defs/id"},"state":{"$ref":"#/$defs/id"},"skin":{"$ref":"#/$defs/id"},"viewport":{"$ref":"#/$defs/id"},"profile":{"$ref":"#/$defs/id"}}},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot. In a design, the theme's label in the version under review, else its id.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"by":{"description":"The comment's author as an actor; people names it. admin when the stored comment names none.","type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"history":{"description":"What was done with the comment since it was made, oldest first; left out when nothing was.","type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["kind"],"properties":{"kind":{"enum":["fixed","reopened","replied","resolved"]},"by":{"type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000}}}},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comment-export-response.schema.json","title":"CommentExportResponse","description":"The comments a reviewer may export from a project while reviewing one revision of its screenshots, or one version of its design: open and reopened comments made on it (current) and on any other (earlier), each list grouped by case in the review's order, and how many fixed or resolved comments are left out. For a design, a revision is a design version and its label the version's name; a direction's label is the direction's name.","type":"object","additionalProperties":false,"required":["project","revision","current","earlier","excluded","people"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"$ref":"#/$defs/revision"},"current":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"earlier":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"excluded":{"description":"Fixed and resolved comments, which are never exported.","type":"integer","minimum":0},"people":{"description":"Each author of a listed comment or of a step of its history, by actor, as a display name and kind; never an email.","type":"object","maxProperties":10000,"additionalProperties":{"type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","member","local","agent","former"]}}}}},"$defs":{"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"revision":{"description":"A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.","type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120}}},"item":{"type":"object","additionalProperties":false,"required":["id","ref","case","revision","skin","viewport","status","by","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"description":"What the comments are grouped by. A screenshot's case id; in a design, screen.state, component:<name> or stylesheet:<page>.","$ref":"#/$defs/id"},"shot":{"description":"The screenshot, for a screenshot's comment only.","$ref":"#/$defs/id"},"at":{"description":"For a design's comment only: the screen, state and look it was made on, as ids.","type":"object","additionalProperties":false,"required":["skin","viewport","profile"],"properties":{"screen":{"$ref":"#/$defs/id"},"state":{"$ref":"#/$defs/id"},"skin":{"$ref":"#/$defs/id"},"viewport":{"$ref":"#/$defs/id"},"profile":{"$ref":"#/$defs/id"}}},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot. In a design, the theme's label in the version under review, else its id.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"by":{"description":"The comment's author as an actor; people names it. admin when the stored comment names none.","type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"history":{"description":"What was done with the comment since it was made, oldest first; left out when nothing was.","type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["kind"],"properties":{"kind":{"enum":["fixed","reopened","replied","resolved"]},"by":{"type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000}}}},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}}}};
 const schema32 = {"description":"A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.","type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120}}};
 const func1 = __ucs2length;
 const pattern4 = new RegExp("^[0-9a-f]{32}$", "u");
-const schema33 = {"type":"object","additionalProperties":false,"required":["id","ref","case","revision","skin","viewport","status","by","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"description":"What the comments are grouped by. A screenshot's case id; in a design, screen.state, component:<name> or stylesheet:<page>.","$ref":"#/$defs/id"},"shot":{"description":"The screenshot, for a screenshot's comment only.","$ref":"#/$defs/id"},"at":{"description":"For a design's comment only: the screen, state and look it was made on, as ids.","type":"object","additionalProperties":false,"required":["screen","state","skin","viewport","profile"],"properties":{"screen":{"$ref":"#/$defs/id"},"state":{"$ref":"#/$defs/id"},"skin":{"$ref":"#/$defs/id"},"viewport":{"$ref":"#/$defs/id"},"profile":{"$ref":"#/$defs/id"}}},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot. In a design, the theme's label in the version under review, else its id.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"by":{"description":"The comment's author as an actor; people names it. admin when the stored comment names none.","type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"history":{"description":"What was done with the comment since it was made, oldest first; left out when nothing was.","type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["kind"],"properties":{"kind":{"enum":["fixed","reopened","replied","resolved"]},"by":{"type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000}}}},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}};
+const schema33 = {"type":"object","additionalProperties":false,"required":["id","ref","case","revision","skin","viewport","status","by","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"description":"What the comments are grouped by. A screenshot's case id; in a design, screen.state, component:<name> or stylesheet:<page>.","$ref":"#/$defs/id"},"shot":{"description":"The screenshot, for a screenshot's comment only.","$ref":"#/$defs/id"},"at":{"description":"For a design's comment only: the screen, state and look it was made on, as ids.","type":"object","additionalProperties":false,"required":["skin","viewport","profile"],"properties":{"screen":{"$ref":"#/$defs/id"},"state":{"$ref":"#/$defs/id"},"skin":{"$ref":"#/$defs/id"},"viewport":{"$ref":"#/$defs/id"},"profile":{"$ref":"#/$defs/id"}}},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot. In a design, the theme's label in the version under review, else its id.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"by":{"description":"The comment's author as an actor; people names it. admin when the stored comment names none.","type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"history":{"description":"What was done with the comment since it was made, oldest first; left out when nothing was.","type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["kind"],"properties":{"kind":{"enum":["fixed","reopened","replied","resolved"]},"by":{"type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000}}}},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}};
 const schema34 = {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"};
 const func7 = Object.prototype.hasOwnProperty;
 const pattern5 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$", "u");
@@ -258,8 +258,8 @@ errors++;
 if(data.at !== undefined){
 let data4 = data.at;
 if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
-if(data4.screen === undefined){
-const err21 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "screen"},message:"must have required property '"+"screen"+"'"};
+if(data4.skin === undefined){
+const err21 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "skin"},message:"must have required property '"+"skin"+"'"};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -268,8 +268,8 @@ vErrors.push(err21);
 }
 errors++;
 }
-if(data4.state === undefined){
-const err22 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "state"},message:"must have required property '"+"state"+"'"};
+if(data4.viewport === undefined){
+const err22 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "viewport"},message:"must have required property '"+"viewport"+"'"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -278,8 +278,8 @@ vErrors.push(err22);
 }
 errors++;
 }
-if(data4.skin === undefined){
-const err23 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "skin"},message:"must have required property '"+"skin"+"'"};
+if(data4.profile === undefined){
+const err23 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "profile"},message:"must have required property '"+"profile"+"'"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -288,8 +288,9 @@ vErrors.push(err23);
 }
 errors++;
 }
-if(data4.viewport === undefined){
-const err24 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "viewport"},message:"must have required property '"+"viewport"+"'"};
+for(const key1 in data4){
+if(!(((((key1 === "screen") || (key1 === "state")) || (key1 === "skin")) || (key1 === "viewport")) || (key1 === "profile"))){
+const err24 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -298,8 +299,12 @@ vErrors.push(err24);
 }
 errors++;
 }
-if(data4.profile === undefined){
-const err25 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/required",keyword:"required",params:{missingProperty: "profile"},message:"must have required property '"+"profile"+"'"};
+}
+if(data4.screen !== undefined){
+let data5 = data4.screen;
+if(typeof data5 === "string"){
+if(!pattern5.test(data5)){
+const err25 = {instancePath:instancePath+"/at/screen",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err25];
 }
@@ -308,9 +313,9 @@ vErrors.push(err25);
 }
 errors++;
 }
-for(const key1 in data4){
-if(!(((((key1 === "screen") || (key1 === "state")) || (key1 === "skin")) || (key1 === "viewport")) || (key1 === "profile"))){
-const err26 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+}
+else {
+const err26 = {instancePath:instancePath+"/at/screen",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -320,11 +325,11 @@ vErrors.push(err26);
 errors++;
 }
 }
-if(data4.screen !== undefined){
-let data5 = data4.screen;
-if(typeof data5 === "string"){
-if(!pattern5.test(data5)){
-const err27 = {instancePath:instancePath+"/at/screen",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+if(data4.state !== undefined){
+let data6 = data4.state;
+if(typeof data6 === "string"){
+if(!pattern5.test(data6)){
+const err27 = {instancePath:instancePath+"/at/state",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -335,7 +340,7 @@ errors++;
 }
 }
 else {
-const err28 = {instancePath:instancePath+"/at/screen",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err28 = {instancePath:instancePath+"/at/state",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -345,11 +350,11 @@ vErrors.push(err28);
 errors++;
 }
 }
-if(data4.state !== undefined){
-let data6 = data4.state;
-if(typeof data6 === "string"){
-if(!pattern5.test(data6)){
-const err29 = {instancePath:instancePath+"/at/state",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+if(data4.skin !== undefined){
+let data7 = data4.skin;
+if(typeof data7 === "string"){
+if(!pattern5.test(data7)){
+const err29 = {instancePath:instancePath+"/at/skin",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err29];
 }
@@ -360,7 +365,7 @@ errors++;
 }
 }
 else {
-const err30 = {instancePath:instancePath+"/at/state",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err30 = {instancePath:instancePath+"/at/skin",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -370,11 +375,11 @@ vErrors.push(err30);
 errors++;
 }
 }
-if(data4.skin !== undefined){
-let data7 = data4.skin;
-if(typeof data7 === "string"){
-if(!pattern5.test(data7)){
-const err31 = {instancePath:instancePath+"/at/skin",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+if(data4.viewport !== undefined){
+let data8 = data4.viewport;
+if(typeof data8 === "string"){
+if(!pattern5.test(data8)){
+const err31 = {instancePath:instancePath+"/at/viewport",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err31];
 }
@@ -385,7 +390,7 @@ errors++;
 }
 }
 else {
-const err32 = {instancePath:instancePath+"/at/skin",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err32 = {instancePath:instancePath+"/at/viewport",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err32];
 }
@@ -395,11 +400,11 @@ vErrors.push(err32);
 errors++;
 }
 }
-if(data4.viewport !== undefined){
-let data8 = data4.viewport;
-if(typeof data8 === "string"){
-if(!pattern5.test(data8)){
-const err33 = {instancePath:instancePath+"/at/viewport",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+if(data4.profile !== undefined){
+let data9 = data4.profile;
+if(typeof data9 === "string"){
+if(!pattern5.test(data9)){
+const err33 = {instancePath:instancePath+"/at/profile",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err33];
 }
@@ -410,7 +415,7 @@ errors++;
 }
 }
 else {
-const err34 = {instancePath:instancePath+"/at/viewport",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err34 = {instancePath:instancePath+"/at/profile",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err34];
 }
@@ -420,11 +425,9 @@ vErrors.push(err34);
 errors++;
 }
 }
-if(data4.profile !== undefined){
-let data9 = data4.profile;
-if(typeof data9 === "string"){
-if(!pattern5.test(data9)){
-const err35 = {instancePath:instancePath+"/at/profile",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+}
+else {
+const err35 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err35];
 }
@@ -434,8 +437,11 @@ vErrors.push(err35);
 errors++;
 }
 }
-else {
-const err36 = {instancePath:instancePath+"/at/profile",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.revision !== undefined){
+let data10 = data.revision;
+if(data10 && typeof data10 == "object" && !Array.isArray(data10)){
+if(data10.id === undefined){
+const err36 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
 if(vErrors === null){
 vErrors = [err36];
 }
@@ -444,10 +450,8 @@ vErrors.push(err36);
 }
 errors++;
 }
-}
-}
-else {
-const err37 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data10.label === undefined){
+const err37 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "label"},message:"must have required property '"+"label"+"'"};
 if(vErrors === null){
 vErrors = [err37];
 }
@@ -456,12 +460,9 @@ vErrors.push(err37);
 }
 errors++;
 }
-}
-if(data.revision !== undefined){
-let data10 = data.revision;
-if(data10 && typeof data10 == "object" && !Array.isArray(data10)){
-if(data10.id === undefined){
-const err38 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+for(const key2 in data10){
+if(!((key2 === "id") || (key2 === "label"))){
+const err38 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err38];
 }
@@ -470,8 +471,12 @@ vErrors.push(err38);
 }
 errors++;
 }
-if(data10.label === undefined){
-const err39 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "label"},message:"must have required property '"+"label"+"'"};
+}
+if(data10.id !== undefined){
+let data11 = data10.id;
+if(typeof data11 === "string"){
+if(!pattern4.test(data11)){
+const err39 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
 if(vErrors === null){
 vErrors = [err39];
 }
@@ -480,9 +485,9 @@ vErrors.push(err39);
 }
 errors++;
 }
-for(const key2 in data10){
-if(!((key2 === "id") || (key2 === "label"))){
-const err40 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
+}
+else {
+const err40 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err40];
 }
@@ -492,11 +497,11 @@ vErrors.push(err40);
 errors++;
 }
 }
-if(data10.id !== undefined){
-let data11 = data10.id;
-if(typeof data11 === "string"){
-if(!pattern4.test(data11)){
-const err41 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
+if(data10.label !== undefined){
+let data12 = data10.label;
+if(typeof data12 === "string"){
+if(func1(data12) > 120){
+const err41 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err41];
 }
@@ -505,9 +510,8 @@ vErrors.push(err41);
 }
 errors++;
 }
-}
-else {
-const err42 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func1(data12) < 1){
+const err42 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err42];
 }
@@ -517,11 +521,8 @@ vErrors.push(err42);
 errors++;
 }
 }
-if(data10.label !== undefined){
-let data12 = data10.label;
-if(typeof data12 === "string"){
-if(func1(data12) > 120){
-const err43 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+else {
+const err43 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err43];
 }
@@ -530,36 +531,15 @@ vErrors.push(err43);
 }
 errors++;
 }
-if(func1(data12) < 1){
-const err44 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+}
+else {
+const err44 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err44];
 }
 else {
 vErrors.push(err44);
-}
-errors++;
-}
-}
-else {
-const err45 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/type",keyword:"type",params:{type: "string"},message:"must be string"};
-if(vErrors === null){
-vErrors = [err45];
-}
-else {
-vErrors.push(err45);
-}
-errors++;
-}
-}
-}
-else {
-const err46 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "object"},message:"must be object"};
-if(vErrors === null){
-vErrors = [err46];
-}
-else {
-vErrors.push(err46);
 }
 errors++;
 }
@@ -571,12 +551,12 @@ let valid12 = false;
 let passing0 = null;
 const _errs41 = errors;
 if(data13 !== null){
-const err47 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+const err45 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
 if(vErrors === null){
-vErrors = [err47];
+vErrors = [err45];
 }
 else {
-vErrors.push(err47);
+vErrors.push(err45);
 }
 errors++;
 }
@@ -588,33 +568,33 @@ passing0 = 0;
 const _errs43 = errors;
 if(typeof data13 === "string"){
 if(func1(data13) > 120){
-const err48 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+const err46 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err46];
+}
+else {
+vErrors.push(err46);
+}
+errors++;
+}
+if(func1(data13) < 1){
+const err47 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err47];
+}
+else {
+vErrors.push(err47);
+}
+errors++;
+}
+}
+else {
+const err48 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err48];
 }
 else {
 vErrors.push(err48);
-}
-errors++;
-}
-if(func1(data13) < 1){
-const err49 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
-if(vErrors === null){
-vErrors = [err49];
-}
-else {
-vErrors.push(err49);
-}
-errors++;
-}
-}
-else {
-const err50 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
-if(vErrors === null){
-vErrors = [err50];
-}
-else {
-vErrors.push(err50);
 }
 errors++;
 }
@@ -630,12 +610,12 @@ passing0 = 1;
 }
 }
 if(!valid12){
-const err51 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+const err49 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
 if(vErrors === null){
-vErrors = [err51];
+vErrors = [err49];
 }
 else {
-vErrors.push(err51);
+vErrors.push(err49);
 }
 errors++;
 }
@@ -658,12 +638,12 @@ let valid13 = false;
 let passing1 = null;
 const _errs47 = errors;
 if(data14 !== null){
-const err52 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+const err50 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
 if(vErrors === null){
-vErrors = [err52];
+vErrors = [err50];
 }
 else {
-vErrors.push(err52);
+vErrors.push(err50);
 }
 errors++;
 }
@@ -675,33 +655,33 @@ passing1 = 0;
 const _errs49 = errors;
 if(typeof data14 === "string"){
 if(func1(data14) > 120){
-const err53 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+const err51 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err51];
+}
+else {
+vErrors.push(err51);
+}
+errors++;
+}
+if(func1(data14) < 1){
+const err52 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err52];
+}
+else {
+vErrors.push(err52);
+}
+errors++;
+}
+}
+else {
+const err53 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err53];
 }
 else {
 vErrors.push(err53);
-}
-errors++;
-}
-if(func1(data14) < 1){
-const err54 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
-if(vErrors === null){
-vErrors = [err54];
-}
-else {
-vErrors.push(err54);
-}
-errors++;
-}
-}
-else {
-const err55 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
-if(vErrors === null){
-vErrors = [err55];
-}
-else {
-vErrors.push(err55);
 }
 errors++;
 }
@@ -717,12 +697,12 @@ passing1 = 1;
 }
 }
 if(!valid13){
-const err56 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf"};
+const err54 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf"};
 if(vErrors === null){
-vErrors = [err56];
+vErrors = [err54];
 }
 else {
-vErrors.push(err56);
+vErrors.push(err54);
 }
 errors++;
 }
@@ -742,7 +722,28 @@ if(data.pin !== undefined){
 let data15 = data.pin;
 if(data15 && typeof data15 == "object" && !Array.isArray(data15)){
 if(data15.x === undefined){
-const err57 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
+const err55 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
+if(vErrors === null){
+vErrors = [err55];
+}
+else {
+vErrors.push(err55);
+}
+errors++;
+}
+if(data15.y === undefined){
+const err56 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+if(vErrors === null){
+vErrors = [err56];
+}
+else {
+vErrors.push(err56);
+}
+errors++;
+}
+for(const key3 in data15){
+if(!((key3 === "x") || (key3 === "y"))){
+const err57 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err57];
 }
@@ -751,8 +752,11 @@ vErrors.push(err57);
 }
 errors++;
 }
-if(data15.y === undefined){
-const err58 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+}
+if(data15.x !== undefined){
+let data16 = data15.x;
+if(!(((typeof data16 == "number") && (!(data16 % 1) && !isNaN(data16))) && (isFinite(data16)))){
+const err58 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err58];
 }
@@ -761,9 +765,9 @@ vErrors.push(err58);
 }
 errors++;
 }
-for(const key3 in data15){
-if(!((key3 === "x") || (key3 === "y"))){
-const err59 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties"};
+if((typeof data16 == "number") && (isFinite(data16))){
+if(data16 > 16384 || isNaN(data16)){
+const err59 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
 if(vErrors === null){
 vErrors = [err59];
 }
@@ -772,11 +776,8 @@ vErrors.push(err59);
 }
 errors++;
 }
-}
-if(data15.x !== undefined){
-let data16 = data15.x;
-if(!(((typeof data16 == "number") && (!(data16 % 1) && !isNaN(data16))) && (isFinite(data16)))){
-const err60 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(data16 < 0 || isNaN(data16)){
+const err60 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err60];
 }
@@ -785,9 +786,12 @@ vErrors.push(err60);
 }
 errors++;
 }
-if((typeof data16 == "number") && (isFinite(data16))){
-if(data16 > 16384 || isNaN(data16)){
-const err61 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
+}
+}
+if(data15.y !== undefined){
+let data17 = data15.y;
+if(!(((typeof data17 == "number") && (!(data17 % 1) && !isNaN(data17))) && (isFinite(data17)))){
+const err61 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err61];
 }
@@ -796,8 +800,9 @@ vErrors.push(err61);
 }
 errors++;
 }
-if(data16 < 0 || isNaN(data16)){
-const err62 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if((typeof data17 == "number") && (isFinite(data17))){
+if(data17 > 16384 || isNaN(data17)){
+const err62 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
 if(vErrors === null){
 vErrors = [err62];
 }
@@ -806,12 +811,8 @@ vErrors.push(err62);
 }
 errors++;
 }
-}
-}
-if(data15.y !== undefined){
-let data17 = data15.y;
-if(!(((typeof data17 == "number") && (!(data17 % 1) && !isNaN(data17))) && (isFinite(data17)))){
-const err63 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(data17 < 0 || isNaN(data17)){
+const err63 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err63];
 }
@@ -820,9 +821,11 @@ vErrors.push(err63);
 }
 errors++;
 }
-if((typeof data17 == "number") && (isFinite(data17))){
-if(data17 > 16384 || isNaN(data17)){
-const err64 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
+}
+}
+}
+else {
+const err64 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err64];
 }
@@ -831,8 +834,11 @@ vErrors.push(err64);
 }
 errors++;
 }
-if(data17 < 0 || isNaN(data17)){
-const err65 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+}
+if(data.status !== undefined){
+let data18 = data.status;
+if(!((data18 === "open") || (data18 === "reopened"))){
+const err65 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema33.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err65];
 }
@@ -842,10 +848,11 @@ vErrors.push(err65);
 errors++;
 }
 }
-}
-}
-else {
-const err66 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.by !== undefined){
+let data19 = data.by;
+if(typeof data19 === "string"){
+if(func1(data19) > 60){
+const err66 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/maxLength",keyword:"maxLength",params:{limit: 60},message:"must NOT have more than 60 characters"};
 if(vErrors === null){
 vErrors = [err66];
 }
@@ -854,11 +861,8 @@ vErrors.push(err66);
 }
 errors++;
 }
-}
-if(data.status !== undefined){
-let data18 = data.status;
-if(!((data18 === "open") || (data18 === "reopened"))){
-const err67 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema33.properties.status.enum},message:"must be equal to one of the allowed values"};
+if(func1(data19) < 1){
+const err67 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err67];
 }
@@ -868,11 +872,8 @@ vErrors.push(err67);
 errors++;
 }
 }
-if(data.by !== undefined){
-let data19 = data.by;
-if(typeof data19 === "string"){
-if(func1(data19) > 60){
-const err68 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/maxLength",keyword:"maxLength",params:{limit: 60},message:"must NOT have more than 60 characters"};
+else {
+const err68 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err68];
 }
@@ -881,8 +882,12 @@ vErrors.push(err68);
 }
 errors++;
 }
-if(func1(data19) < 1){
-const err69 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data.text !== undefined){
+let data20 = data.text;
+if(typeof data20 === "string"){
+if(func1(data20) > 4000){
+const err69 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
 if(vErrors === null){
 vErrors = [err69];
 }
@@ -891,9 +896,8 @@ vErrors.push(err69);
 }
 errors++;
 }
-}
-else {
-const err70 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func1(data20) < 1){
+const err70 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err70];
 }
@@ -903,11 +907,8 @@ vErrors.push(err70);
 errors++;
 }
 }
-if(data.text !== undefined){
-let data20 = data.text;
-if(typeof data20 === "string"){
-if(func1(data20) > 4000){
-const err71 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
+else {
+const err71 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err71];
 }
@@ -916,8 +917,10 @@ vErrors.push(err71);
 }
 errors++;
 }
-if(func1(data20) < 1){
-const err72 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data.removedRevision !== undefined){
+if(typeof data.removedRevision !== "boolean"){
+const err72 = {instancePath:instancePath+"/removedRevision",schemaPath:"#/properties/removedRevision/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err72];
 }
@@ -927,8 +930,9 @@ vErrors.push(err72);
 errors++;
 }
 }
-else {
-const err73 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.missingCapture !== undefined){
+if(typeof data.missingCapture !== "boolean"){
+const err73 = {instancePath:instancePath+"/missingCapture",schemaPath:"#/properties/missingCapture/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err73];
 }
@@ -938,9 +942,11 @@ vErrors.push(err73);
 errors++;
 }
 }
-if(data.removedRevision !== undefined){
-if(typeof data.removedRevision !== "boolean"){
-const err74 = {instancePath:instancePath+"/removedRevision",schemaPath:"#/properties/removedRevision/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(data.history !== undefined){
+let data23 = data.history;
+if(Array.isArray(data23)){
+if(data23.length > 200){
+const err74 = {instancePath:instancePath+"/history",schemaPath:"#/properties/history/maxItems",keyword:"maxItems",params:{limit: 200},message:"must NOT have more than 200 items"};
 if(vErrors === null){
 vErrors = [err74];
 }
@@ -949,10 +955,12 @@ vErrors.push(err74);
 }
 errors++;
 }
-}
-if(data.missingCapture !== undefined){
-if(typeof data.missingCapture !== "boolean"){
-const err75 = {instancePath:instancePath+"/missingCapture",schemaPath:"#/properties/missingCapture/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+const len0 = data23.length;
+for(let i0=0; i0<len0; i0++){
+let data24 = data23[i0];
+if(data24 && typeof data24 == "object" && !Array.isArray(data24)){
+if(data24.kind === undefined){
+const err75 = {instancePath:instancePath+"/history/" + i0,schemaPath:"#/properties/history/items/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
 if(vErrors === null){
 vErrors = [err75];
 }
@@ -961,12 +969,9 @@ vErrors.push(err75);
 }
 errors++;
 }
-}
-if(data.history !== undefined){
-let data23 = data.history;
-if(Array.isArray(data23)){
-if(data23.length > 200){
-const err76 = {instancePath:instancePath+"/history",schemaPath:"#/properties/history/maxItems",keyword:"maxItems",params:{limit: 200},message:"must NOT have more than 200 items"};
+for(const key4 in data24){
+if(!(((key4 === "kind") || (key4 === "by")) || (key4 === "text"))){
+const err76 = {instancePath:instancePath+"/history/" + i0,schemaPath:"#/properties/history/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key4},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err76];
 }
@@ -975,12 +980,11 @@ vErrors.push(err76);
 }
 errors++;
 }
-const len0 = data23.length;
-for(let i0=0; i0<len0; i0++){
-let data24 = data23[i0];
-if(data24 && typeof data24 == "object" && !Array.isArray(data24)){
-if(data24.kind === undefined){
-const err77 = {instancePath:instancePath+"/history/" + i0,schemaPath:"#/properties/history/items/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+}
+if(data24.kind !== undefined){
+let data25 = data24.kind;
+if(!((((data25 === "fixed") || (data25 === "reopened")) || (data25 === "replied")) || (data25 === "resolved"))){
+const err77 = {instancePath:instancePath+"/history/" + i0+"/kind",schemaPath:"#/properties/history/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema33.properties.history.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err77];
 }
@@ -989,9 +993,12 @@ vErrors.push(err77);
 }
 errors++;
 }
-for(const key4 in data24){
-if(!(((key4 === "kind") || (key4 === "by")) || (key4 === "text"))){
-const err78 = {instancePath:instancePath+"/history/" + i0,schemaPath:"#/properties/history/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key4},message:"must NOT have additional properties"};
+}
+if(data24.by !== undefined){
+let data26 = data24.by;
+if(typeof data26 === "string"){
+if(func1(data26) > 60){
+const err78 = {instancePath:instancePath+"/history/" + i0+"/by",schemaPath:"#/properties/history/items/properties/by/maxLength",keyword:"maxLength",params:{limit: 60},message:"must NOT have more than 60 characters"};
 if(vErrors === null){
 vErrors = [err78];
 }
@@ -1000,11 +1007,8 @@ vErrors.push(err78);
 }
 errors++;
 }
-}
-if(data24.kind !== undefined){
-let data25 = data24.kind;
-if(!((((data25 === "fixed") || (data25 === "reopened")) || (data25 === "replied")) || (data25 === "resolved"))){
-const err79 = {instancePath:instancePath+"/history/" + i0+"/kind",schemaPath:"#/properties/history/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema33.properties.history.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+if(func1(data26) < 1){
+const err79 = {instancePath:instancePath+"/history/" + i0+"/by",schemaPath:"#/properties/history/items/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err79];
 }
@@ -1014,11 +1018,8 @@ vErrors.push(err79);
 errors++;
 }
 }
-if(data24.by !== undefined){
-let data26 = data24.by;
-if(typeof data26 === "string"){
-if(func1(data26) > 60){
-const err80 = {instancePath:instancePath+"/history/" + i0+"/by",schemaPath:"#/properties/history/items/properties/by/maxLength",keyword:"maxLength",params:{limit: 60},message:"must NOT have more than 60 characters"};
+else {
+const err80 = {instancePath:instancePath+"/history/" + i0+"/by",schemaPath:"#/properties/history/items/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err80];
 }
@@ -1027,8 +1028,12 @@ vErrors.push(err80);
 }
 errors++;
 }
-if(func1(data26) < 1){
-const err81 = {instancePath:instancePath+"/history/" + i0+"/by",schemaPath:"#/properties/history/items/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data24.text !== undefined){
+let data27 = data24.text;
+if(typeof data27 === "string"){
+if(func1(data27) > 4000){
+const err81 = {instancePath:instancePath+"/history/" + i0+"/text",schemaPath:"#/properties/history/items/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
 if(vErrors === null){
 vErrors = [err81];
 }
@@ -1037,9 +1042,8 @@ vErrors.push(err81);
 }
 errors++;
 }
-}
-else {
-const err82 = {instancePath:instancePath+"/history/" + i0+"/by",schemaPath:"#/properties/history/items/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func1(data27) < 1){
+const err82 = {instancePath:instancePath+"/history/" + i0+"/text",schemaPath:"#/properties/history/items/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err82];
 }
@@ -1049,11 +1053,8 @@ vErrors.push(err82);
 errors++;
 }
 }
-if(data24.text !== undefined){
-let data27 = data24.text;
-if(typeof data27 === "string"){
-if(func1(data27) > 4000){
-const err83 = {instancePath:instancePath+"/history/" + i0+"/text",schemaPath:"#/properties/history/items/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
+else {
+const err83 = {instancePath:instancePath+"/history/" + i0+"/text",schemaPath:"#/properties/history/items/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err83];
 }
@@ -1062,8 +1063,10 @@ vErrors.push(err83);
 }
 errors++;
 }
-if(func1(data27) < 1){
-const err84 = {instancePath:instancePath+"/history/" + i0+"/text",schemaPath:"#/properties/history/items/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+}
+else {
+const err84 = {instancePath:instancePath+"/history/" + i0,schemaPath:"#/properties/history/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err84];
 }
@@ -1073,8 +1076,9 @@ vErrors.push(err84);
 errors++;
 }
 }
+}
 else {
-const err85 = {instancePath:instancePath+"/history/" + i0+"/text",schemaPath:"#/properties/history/items/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err85 = {instancePath:instancePath+"/history",schemaPath:"#/properties/history/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err85];
 }
@@ -1084,9 +1088,9 @@ vErrors.push(err85);
 errors++;
 }
 }
-}
-else {
-const err86 = {instancePath:instancePath+"/history/" + i0,schemaPath:"#/properties/history/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.plainText !== undefined){
+if(typeof data.plainText !== "boolean"){
+const err86 = {instancePath:instancePath+"/plainText",schemaPath:"#/properties/plainText/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err86];
 }
@@ -1098,36 +1102,12 @@ errors++;
 }
 }
 else {
-const err87 = {instancePath:instancePath+"/history",schemaPath:"#/properties/history/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err87 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err87];
 }
 else {
 vErrors.push(err87);
-}
-errors++;
-}
-}
-if(data.plainText !== undefined){
-if(typeof data.plainText !== "boolean"){
-const err88 = {instancePath:instancePath+"/plainText",schemaPath:"#/properties/plainText/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
-if(vErrors === null){
-vErrors = [err88];
-}
-else {
-vErrors.push(err88);
-}
-errors++;
-}
-}
-}
-else {
-const err89 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
-if(vErrors === null){
-vErrors = [err89];
-}
-else {
-vErrors.push(err89);
 }
 errors++;
 }

@@ -341,7 +341,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["n", "id", "screen", "state", "madeOn", "element", "look", "status", "text", "link"],
+        "required": ["n", "id", "madeOn", "element", "look", "status", "text", "link"],
         "properties": {
           "n": {
             "type": "integer",

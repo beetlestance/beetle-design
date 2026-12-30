@@ -153,7 +153,7 @@ function From(props: ItemProps) {
   } = props;
   const on = props.state === undefined ? undefined : titleOf(props.state);
   if (!fromElsewhere(props)) return on === undefined ? null : <span className="cm-from">{on}</span>;
-  const elsewhere = (moved || lacks) && onAScreen(c) ? `${titleOf(c.screen)}, ` : '';
+  const elsewhere = (moved || lacks) && onAScreen(c) ? `${titleOf(c.screen ?? '')}, ` : '';
   const from = `from ${elsewhere}${labelOfId(workspace.answer.versions, c.version)}`;
   const said = on === undefined ? from : `${on}, ${from}`;
   return (

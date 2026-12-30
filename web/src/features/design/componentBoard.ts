@@ -4,17 +4,18 @@
 import type { Anchor, Hit, LoadPayload } from '../../../frame/protocol.js';
 import { parseMarkup } from './markup.js';
 import { firstDrawable, trialOf, whyNot, withSchema, type Resolved } from './componentResolve.js';
+import { sampleContent, SAMPLE_KEYS, sampleKinds } from './componentSample.js';
 import { templateRoot, variantSaid, type ComponentUses, type Kind, type Sample } from './componentUses.js';
 import { elementIn } from './elements.js';
-import { titleOf, type Design, type ScreenDef, type StateDef } from './model.js';
+import { screenUnder, titleOf, type Design, type ScreenDef, type StateDef } from './model.js';
 import { defaultState } from './usePlay.js';
 
 /** The page's own name; no screen of a design can take it. */
 const PAGE = 'bd component';
 export const BOARD_FILE = `screens/${PAGE}.html`;
 
-/** Kinds of a component drawn at once; the rest are only counted. */
-export const MOST_KINDS = 12;
+/** Kinds of a component drawn at once, all the icons of a set; the rest are only counted. */
+export const MOST_KINDS = 200;
 
 /** Space around the kinds, and between them. */
 export const EDGE = 32;
@@ -68,7 +69,7 @@ export interface Staged {
 
 /** A component nothing uses is drawn with no content but the design's own. */
 function unused(design: Design, name: string): Kind {
-  const screen = design.screens.find((s) => s.id === design.file.entry) ?? (design.screens[0] as ScreenDef);
+  const screen = screenUnder(design);
   const use = parseMarkup(`<ui-${name}></ui-${name}>`).firstElementChild as Element;
   const at = { screen: screen.id, chain: [], list: null, times: 1, address: null, props: new Map(), depth: 0 };
   const sample = { screen: screen.id, address: null, use, at: { ...at, given: new Map() }, props: [], chain: [] };
@@ -99,9 +100,17 @@ const idsOf = (design: Design, name: string): string[] =>
     (el) => el.getAttribute('data-id') ?? '',
   );
 
+/** A sample has no state to say what it opens: its first dialog or popover is shown open. */
+function openedInSample(design: Design, name: string): string | null {
+  const root = rootOf(design, name);
+  const over = root?.parentNode?.querySelector('dialog[data-id], [popover][data-id]');
+  return over ? `bdk0/${over.getAttribute('data-id')}` : null;
+}
+
 /** The element a state opens, so that a menu or a dialog is seen: by the address of the use drawn,
     or by the component's own id. */
 function opened(design: Design, name: string, kinds: Drawn[]): string | null {
+  if (Object.hasOwn(design.samples, name)) return openedInSample(design, name);
   const own = new Set(idsOf(design, name));
   const found = kinds.flatMap(({ sample }, k) =>
     (design.screens.find((s) => s.id === sample.screen)?.states ?? []).flatMap(
@@ -116,12 +125,24 @@ export interface Member {
   uses: ComponentUses;
 }
 
+/** A sample's content is named by its keys alone in what is said of it. */
+const inSampleWords = (reason: string) =>
+  reason.replace(SAMPLE_KEYS, '').replace('not in content.schema.json', 'not in the sample');
+
+/** The kinds of a component to try: its sample's, else what the screens use of it. */
+function kindsOf(design: Design, { name, uses }: Member): Kind[] {
+  const sampled = sampleKinds(design, name);
+  if (sampled) return sampled;
+  return uses.kinds.length > 0 ? uses.kinds : [unused(design, name)];
+}
+
 /** Each component's first kinds that draw, the most used first, and what its use reads. */
 function drawable(design: Design, trial: LoadPayload, members: Member[], most: number) {
   const kinds: Drawn[] = [];
   const drawn: Resolved[] = [];
-  const groups = members.map(({ name, uses }): Group => {
-    const all = uses.kinds.length > 0 ? uses.kinds : [unused(design, name)];
+  const groups = members.map((member): Group => {
+    const { name } = member;
+    const all = kindsOf(design, member);
     const from = kinds.length;
     let broken = 0;
     let reason: string | null = null;
@@ -130,7 +151,7 @@ function drawable(design: Design, trial: LoadPayload, members: Member[], most: n
       const first = firstDrawable(trial, name, kind.samples, kinds.length);
       if ('reason' in first) {
         broken += 1;
-        reason ??= first.reason;
+        reason ??= inSampleWords(first.reason);
       } else {
         kinds.push({ ...kind, component: name, sample: first.sample });
         drawn.push(first.drawn);
@@ -156,10 +177,16 @@ export function stageOf(
   base: Record<string, unknown>,
   { sheet, most = MOST_KINDS }: { sheet?: string | undefined; most?: number } = {},
 ): Staged {
-  const trial = trialOf(design, base);
+  const sampled = sampleContent(
+    design,
+    members.map((m) => m.name),
+  );
+  const content = { ...base, ...sampled.fixture };
+  const reading = { ...design, schema: withSchema(design.schema, sampled.schema) };
+  const trial = trialOf(reading, content);
   const { kinds, drawn, groups } = drawable(design, trial, members, most);
-  const { fixture, schema } = read(design, base, drawn);
-  const from = design.screens.find((s) => s.id === kinds[0]?.sample.screen) ?? (design.screens[0] as ScreenDef);
+  const { fixture, schema } = read(reading, content, drawn);
+  const from = screenUnder(design, kinds[0]?.sample.screen);
   const made = { sheet, groups, kinds, markup: drawn.map((d) => d.markup), fixture };
   const name = members[0]?.name ?? '';
   // A sheet opens nothing, which would cover its neighbours.

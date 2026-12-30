@@ -107,7 +107,7 @@ function comments(db: DatabaseSync, q: Statements): Comments {
         if (refused) return refused;
         if (Number((q.count.get(projectId, direction ?? null) as { n: number }).n) >= limit) return 'full';
         const { id, screen, at } = comment;
-        q.add.run(projectId, id, screen, at, JSON.stringify(comment), direction ?? null);
+        q.add.run(projectId, id, screen ?? '', at, JSON.stringify(comment), direction ?? null);
         return 'added';
       }),
     change: async (projectId, id, change, direction) =>

@@ -1,6 +1,7 @@
 /* What the link says of Compare on variants: the variant in focus and whether it is shown alone,
    then the state and the look every variant is drawn in; and, from what is known of how each looks,
    which are drawn. */
+import { screenUnder } from '../design/model.js';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
@@ -152,7 +153,7 @@ function useWays({ today, screen, focus, closed, alone, hold }: Stand) {
     stop: () => {
       const own = design.screens.some((s) => s.id === screen);
       const query = withQuery(params, own ? NO_COMPARE : { ...NO_COMPARE, state: undefined }).toString();
-      void navigate(`${screenPath(project, own ? screen : design.file.entry)}${query && `?${query}`}`);
+      void navigate(`${screenPath(project, own ? screen : screenUnder(design).id)}${query && `?${query}`}`);
     },
   };
 }

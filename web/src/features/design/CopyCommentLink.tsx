@@ -1,5 +1,6 @@
 /* A comment's Copy link: a link to it in the version on view. That it was copied is said above the
    bottom bar; where the clipboard refuses, the link is offered at the top right to copy by hand. */
+import { screenUnder } from './model.js';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
@@ -39,7 +40,7 @@ export function CopyCommentLink({ workspace, placed: { comment: c, spot, lacks }
       state: lacks ? undefined : spot.state,
       panel: lacks === 'screen' ? 'gone' : 'comments',
     };
-    const screen = lacks === 'screen' ? workspace.design.file.entry : spot.screen;
+    const screen = lacks === 'screen' ? screenUnder(workspace.design).id : spot.screen;
     const link = window.location.origin + commentRoute(workspace, search, { comment: c, screen }, at);
     void copyText(link).then((ok) => {
       setCopied(ok);

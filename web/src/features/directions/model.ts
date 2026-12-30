@@ -3,7 +3,7 @@
 import type { DesignResponse } from '@beetle-design/contracts';
 import { personOf } from '../../app/people.js';
 import type { People } from '../../app/people.js';
-import { titleOf, type Design, type ScreenDef, type StateDef } from '../design/model.js';
+import { screenUnder, titleOf, type Design, type ScreenDef, type StateDef } from '../design/model.js';
 import type { ReadyWorkspace, Workspace } from '../design/workspace.js';
 import { noCoverage } from '../design/useCoverage.js';
 import type { Version } from '../design/versions.js';
@@ -55,7 +55,7 @@ export function screenList(design: Design, directions: readonly Direction[]): { 
     screen. */
 export function firstScreen(design: Design, directions: readonly Direction[]): string {
   const differs = screenList(design, directions).find((s) => directions.some((d) => d.differs.includes(s.id)));
-  return differs?.id ?? design.file.entry;
+  return differs?.id ?? screenUnder(design).id;
 }
 
 export const defaultStateOf = (screen: ScreenDef) =>

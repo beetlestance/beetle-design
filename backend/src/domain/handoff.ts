@@ -176,12 +176,12 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
   const spot = spotOf(c);
   const { screen, state } = spot;
   const version = c.resolution?.place ? c.resolution.version : c.version;
-  const at = { version, state, skin, vp: viewport, profile, panel: 'comments', comment: c.id };
+  const at = { version, ...(state !== undefined && { state }), skin, vp: viewport, profile, panel: 'comments' };
+  const query = new URLSearchParams({ ...at, comment: c.id, ...offScreenQuery(c) }).toString();
   return {
     n,
     id: c.id,
-    screen,
-    state,
+    ...(screen !== undefined && state !== undefined && { screen, state }),
     ...(c.component !== undefined && { component: c.component }),
     ...(c.variant !== undefined && { variant: c.variant }),
     ...(c.style && { style: c.style }),
@@ -193,7 +193,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     ...(c.move && { move: c.move }),
     text: c.text,
     ...historyListed(source, c),
-    link: `${pageOf(source)}/${screen}?${new URLSearchParams({ ...at, ...offScreenQuery(c) }).toString()}`,
+    link: `${pageOf(source)}${screen === undefined ? '' : `/${screen}`}?${query}`,
   };
 }
 
@@ -202,7 +202,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
 function commentsOf(source: HandoffSource, screens: ReadonlySet<string>, components: ReadonlySet<string>) {
   const here = (c: DesignComment) => {
     if (c.style) return true;
-    return c.component === undefined ? screens.has(spotOf(c).screen) : components.has(componentFile(c.component));
+    return c.component === undefined ? screens.has(spotOf(c).screen ?? '') : components.has(componentFile(c.component));
   };
   const left = source.comments.filter((c) => c.status !== 'resolved' && here(c));
   const listed = left.slice(0, handoffLimits.comments).map((c, i) => listedComment(source, c, i + 1));

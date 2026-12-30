@@ -30,7 +30,7 @@ function itemOf(comment: Waiting, { places, label, reference }: Context): Export
     id: comment.id,
     ref: reference(comment.id),
     case: designCase(comment),
-    at: { screen, state, skin: look.skin, viewport: look.viewport, profile: look.profile },
+    at: { ...(screen !== undefined && { screen, state }), skin: look.skin, viewport: look.viewport, profile: look.profile },
     revision: { id: comment.version, label: label(comment.version) },
     skin: places.skins.get(look.skin) ?? look.skin,
     viewport: places.viewports.get(look.viewport) ?? look.viewport,

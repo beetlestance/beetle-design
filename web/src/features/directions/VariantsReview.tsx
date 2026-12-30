@@ -1,5 +1,6 @@
 /* Review with Compare on variants: the screens at the left, today's design and the variants at the
    state on view, and the comments of the one in focus at the right. */
+import { screenUnder } from '../design/model.js';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
@@ -284,7 +285,7 @@ function useMaking({ workspace, view, directions }: Props) {
   const made = () => {
     picking.clear();
     const kept = carried(view.params, { version: undefined, state: view.params.get('state') ?? undefined });
-    void navigate(screenPath(project, view.screen?.id ?? design.file.entry) + kept);
+    void navigate(screenPath(project, view.screen?.id ?? screenUnder(design).id) + kept);
   };
   const bar = admin && said.length > 0 && <PicksBar picks={said} onRemove={picking.remove} onMake={onMake} />;
   const dialog = asked && (

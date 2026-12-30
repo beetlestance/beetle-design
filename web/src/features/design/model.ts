@@ -23,6 +23,8 @@ import {
   type Interactions,
 } from '@beetle-design/contracts/interactions';
 import { contentAt, foldersOf, htmlOf, isLayer, type Folders } from './folders.js';
+import { samplesOf } from '@beetle-design/contracts/folders';
+import type { Sample } from '@beetle-design/contracts/sample';
 import type { Condition, LoadPayload } from '../../../frame/protocol.js';
 import type { LargestText } from './textSize.js';
 
@@ -58,6 +60,8 @@ export interface Design {
   motion: string;
   schema: Record<string, unknown>;
   components: Record<string, string>;
+  /** By component, what only its own page draws it from. */
+  samples: Record<string, Sample>;
   html: Record<string, string>;
   fixtures: Record<string, Record<string, unknown>>;
   /** Of the screens kept as folders. */
@@ -124,6 +128,21 @@ function screensOf(states: DesignStates): ScreenDef[] {
     states: screen.states.map((s) => ({ id: s.id, open: s.start?.open ?? null })),
   }));
   return together(screens);
+}
+
+/** What stands under a component or a Stylesheet page where a design has no screen: it gives the
+    drawing its state and profiles, and is in no list. */
+const noScreen = ({ file }: Pick<Design, 'file'>): ScreenDef => ({
+  id: '',
+  title: '',
+  profiles: file.profiles.map((p) => p.id),
+  states: [{ id: 'default', open: null }],
+});
+
+/** The screen of this id, else the one the design opens on: its entry, else its first. */
+export function screenUnder(design: Pick<Design, 'file' | 'screens'>, id?: string): ScreenDef {
+  const find = (screen: string | undefined) => design.screens.find((s) => s.id === screen);
+  return find(id) ?? find(design.file.entry) ?? design.screens[0] ?? noScreen(design);
 }
 
 /** The design's order, with each group's screens brought to where its first one stands, so that
@@ -207,8 +226,6 @@ function parseFiles(answer: DesignFilesResponse): ParsedDesign {
   const fixtures = fixturesOf(files, problems);
   const screens = states ? screensOf(states) : [];
   const folders = foldersOf(source, files, screens, problems);
-  if (screens.length === 0 && problems.length === 0)
-    problems.push({ file: 'screens/', message: 'The design has no screen.' });
   const interactions = readInteractions(source, problems);
   if (!file || !tokens || !schema || problems.length > 0) return { ok: false, problems };
   const design: Design = {
@@ -220,6 +237,7 @@ function parseFiles(answer: DesignFilesResponse): ParsedDesign {
     motion: files.get('styles/motion.css') ?? '',
     schema,
     components: folder(files, 'components/', '.html'),
+    samples: Object.fromEntries(samplesOf(files)),
     html: folder(files, 'screens/', '.html'),
     fixtures,
     ...(folders && { folders }),
