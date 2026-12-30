@@ -1,5 +1,4 @@
-/* Matrix, the design's entry: a section per screen with its state rows, skins × viewports across,
-   for one content profile. Sizes, zoom and surround stand in the toolbar above the grid. */
+/* Matrix, the design's entry: a section per screen, its states as rows, skins × viewports across. */
 import { WindowRows } from '../../components/WindowRows.js';
 import { movingCells } from '../../components/boardMoves.js';
 import { useSides } from '../sides/context.js';
