@@ -88,7 +88,7 @@ function aimedAt(ring: Ring | undefined, at: string, aim: Aim | undefined): Ring
   return { at, way: 'aim', turn: (ring?.turn ?? 0) + 1, presses: [], press: aim.press, aim: aim.turn };
 }
 
-/** Show me: chosen once, it is on for the steps after too, until it is chosen again or Play is left. */
+/** Hint: chosen once, it is on for the steps after too, until it is chosen again or Play is left. */
 function useShowing(on: boolean) {
   const [chosen, setChosen] = useState(false);
   if (chosen && !on) setChosen(false);

@@ -297,6 +297,8 @@
   transform-origin: 0 0;
   color-scheme: normal;
 }
-.dz-iframe.is-inert {
+/* After a pinch over a page, until the pointer moves (pinchShield.ts). */
+.dz-iframe.is-inert,
+:root[data-pinched] .dz-iframe {
   pointer-events: none;
 }

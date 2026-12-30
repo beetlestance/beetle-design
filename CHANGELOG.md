@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.99.1
+
+- Play: **Show me** is now called **Hint**.
+- Pinching again over a live board without moving the pointer no longer zooms the whole window. 0.99.0 fixed only
+  part of this. The board also stays under the pointer through a fast pinch.
+
 ## 0.99.0
 
 - Pinching over a board near its edge no longer zooms the whole window. The board used to shrink away from under the

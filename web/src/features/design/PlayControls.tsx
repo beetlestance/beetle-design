@@ -1,5 +1,5 @@
 /* Play's controls, floating above the bottom bar while it is on (StageBar.tsx): Back, Restart, how
-   far through a flow's steps with Show me, View as, and Full screen. In full screen, Back, Restart,
+   far through a flow's steps with Hint, View as, and Full screen. In full screen, Back, Restart,
    the steps and the way out stay. */
 import { useEffect, useRef } from 'react';
 import { tip } from '../../components/HoverLabel.js';
@@ -136,7 +136,7 @@ function Steps({ play }: { play: Play }) {
         {...tip('Ring what to press at each step (n)')}
         onClick={showMe}
       >
-        Show me
+        Hint
         <span className="switch" aria-hidden="true" />
       </button>
     </span>

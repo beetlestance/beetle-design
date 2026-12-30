@@ -179,7 +179,7 @@ phone it shows only the prototype. Whoever opens it signs in and must be able to
 links.
 
 Playing a flow with steps, the line above the page ends in the goal, the bar over Play says how far along you are, such
-as "2 of 3", and **Show me** (`n`) rings the control that leads on. A press that leads nowhere briefly rings everything
+as "2 of 3", and **Hint** (`n`) rings the control that leads on. A press that leads nowhere briefly rings everything
 that can be pressed. Nothing is blocked: you can leave the path, and the count stays at the last step reached. At the
 last step it says **Done**.
 
