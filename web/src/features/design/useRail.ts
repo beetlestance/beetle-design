@@ -107,7 +107,7 @@ export function useRail(
   const pickFlow = useFlowPick(workspace, play);
   const broken = useBrokenFlows(workspace.project, workspace.design);
   const running = runningOf(play);
-  const marks = useStepMarks(workspace, running);
+  const marks = useStepMarks(workspace);
   const flows = flowSection(workspace.design, {
     screens: states,
     choice,

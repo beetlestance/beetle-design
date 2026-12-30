@@ -8,7 +8,18 @@ import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { StandingLine } from './StandingLine.js';
 
+/** The flow being played, above the approval of its step. */
+export interface FlowLine {
+  /** "3 waiting in this flow", or that it is approved. */
+  said: string;
+  /** What its button does; without it there is none. */
+  act?: string | undefined;
+  off: boolean;
+  onAct?: (() => void) | undefined;
+}
+
 export interface Approving {
+  flow?: FlowLine | undefined;
   /** Set once what is on view is approved. */
   approved?:
     | {
@@ -93,14 +104,31 @@ function Waiting({ onAsk, ...settles }: Settles & { onAsk: () => void }) {
   );
 }
 
+function Flow({ line }: { line: FlowLine | undefined }) {
+  if (!line) return null;
+  const { said, act, off, onAct } = line;
+  return (
+    <p className="ap-approved">
+      <span className="ap-who" role="status">
+        {said}
+      </span>
+      {act !== undefined && (
+        <button type="button" className="btn ghost" aria-disabled={off} onClick={() => !off && onAct?.()}>
+          {act}
+        </button>
+      )}
+    </p>
+  );
+}
+
 /** Lines stand above the button, which then has a row of its own. */
-const hasLines = ({ said, standing, waiting, approved, why, before }: Approving) =>
-  Boolean(said ?? standing ?? waiting) || (!approved && (why ?? before) !== undefined);
+const hasLines = ({ flow, said, standing, waiting, approved, why, before }: Approving) =>
+  Boolean(flow ?? said ?? standing ?? waiting) || (!approved && (why ?? before) !== undefined);
 
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
-  const { approved, approvedAs, beside, said, standing, waiting, onUndo } = approving;
+  const { flow, approved, approvedAs, beside, said, standing, waiting, onUndo } = approving;
   return (
     <nav className={`ap-foot${hasLines(approving) ? ' has-said' : ''}`} aria-label="Review">
       {standing !== undefined && <StandingLine status="undecided">{standing}</StandingLine>}
@@ -110,6 +138,7 @@ export function ApproveFoot() {
         </p>
       ))}
       {waiting && <Waiting {...waiting} />}
+      <Flow line={flow} />
       {approved ? (
         <p className="ap-approved">
           <span className="ap-who is-approved">

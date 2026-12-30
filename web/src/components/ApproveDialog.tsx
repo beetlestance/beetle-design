@@ -17,6 +17,14 @@ export interface Settles {
   ofScreen?: boolean;
 }
 
+/** What of a flow waits, and the comments open on that. */
+export interface FlowAsked {
+  name: string;
+  interactions: number;
+  states: number;
+  open: number;
+}
+
 const statesSaid = (n: number) => (n === 1 ? '1 state' : `${n} states`);
 
 /** The states approving takes along. */
@@ -36,6 +44,16 @@ function settledSaid({ count, also }: Settles) {
   return also ? `${settled} ${also.count} more also ${also.count === 1 ? 'needs' : 'need'} ${also.on}.` : settled;
 }
 
+function flowWords({ name, interactions, states, open }: FlowAsked) {
+  const waits = [
+    interactions > 0 && (interactions === 1 ? '1 interaction' : `${interactions} interactions`),
+    states > 0 && statesSaid(states),
+  ].filter((said) => said !== false);
+  const lines = [`${waits.join(' and ')} ${interactions + states === 1 ? 'is' : 'are'} not approved yet.`];
+  if (open > 0) lines.push(open === 1 ? '1 open comment stays open.' : `${open} open comments stay open.`);
+  return { heading: `Approve ${name}?`, lines, only: undefined, go: 'Approve flow' };
+}
+
 /** The heading, the lines under it and the button that approves. */
 function wordsOf(open: number, settles: Settles | undefined) {
   if (!settles) return { heading: `Approve with ${open} open ${open === 1 ? 'comment' : 'comments'}?`, go: 'Approve' };
@@ -50,16 +68,18 @@ function wordsOf(open: number, settles: Settles | undefined) {
 export function ApproveDialog(props: {
   open: number;
   settles?: Settles | undefined;
+  /** A whole flow, which says its own open comments. */
+  flow?: FlowAsked | undefined;
   /** `alone` approves without the states. */
   onApprove: (alone?: boolean) => void;
   onCancel: () => void;
   returnFocus: () => HTMLElement | null;
 }) {
-  const { open, settles, onApprove, onCancel, returnFocus } = props;
+  const { open, settles, flow, onApprove, onCancel, returnFocus } = props;
   const titleId = useId();
   const bodyId = useId();
   const approve = useRef<HTMLButtonElement>(null);
-  const { heading, lines, only, go } = wordsOf(open, settles);
+  const { heading, lines, only, go } = flow ? flowWords(flow) : wordsOf(open, settles);
   return (
     <Dialog
       className="is-approve"

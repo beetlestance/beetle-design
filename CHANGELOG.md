@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.101.0
+
+- Play: **Approve flow** approves every interaction and state of the running flow that still waits, after one
+  question, and **Undo flow** takes that back.
+- A flow is marked approved only when its interactions are approved too. Before, its states alone were enough.
+
 ## 0.100.0
 
 - Review loads the screenshots before and after the one on view, so stepping to them is instant.

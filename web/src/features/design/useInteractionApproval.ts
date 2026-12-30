@@ -1,6 +1,6 @@
 /* Approving, in Play, one interaction: the picked one, or in a flow with steps the one of the step
-   just made or about to be made. It takes a named version as a state's approval does, and its open
-   comments are asked about first. */
+   just made or about to be made, with the whole flow above it (useFlowApproval.ts). It takes a named
+   version as a state's approval does, and its open comments are asked about first. */
 import { useState } from 'react';
 import { interactionAt } from '@beetle-design/contracts/interactions';
 import { useReadOnly } from '../../app/account.js';
@@ -9,6 +9,7 @@ import { goingOn } from '../../components/approveNext.js';
 import type { Approving } from '../../components/ApproveFoot.js';
 import type { Item } from './interactionItems.js';
 import { useApproveParts } from './reviewData.js';
+import { useFlowApproval } from './useFlowApproval.js';
 import { stepOf } from './steps.js';
 import { useInteractions } from './useInteractions.js';
 import type { Play } from './usePlay.js';
@@ -35,7 +36,7 @@ function useTarget(workspace: ReadyWorkspace, play: Play, items: readonly Item[]
     name: play.picked?.name,
     none: 'Pick an interaction to approve.',
   };
-  return { item: items.find((i) => i.name === name), none };
+  return { item: items.find((i) => i.name === name), none, walked: stuck === undefined ? play.flow : undefined };
 }
 
 /** Who approved it and when, and at which earlier version where it holds here. */
@@ -78,14 +79,21 @@ function footSaid({ workspace, item, people, why, write, onApprove, onUndo }: Fo
   };
 }
 
+const withFlow = (foot: Approving, flow: ReturnType<typeof useFlowApproval>): Approving => ({
+  ...foot,
+  flow: flow?.line,
+  said: flow?.error === undefined ? foot.said : [flow.error],
+});
+
 export function useInteractionApproval(workspace: ReadyWorkspace, play: Play, people: People | undefined) {
   const { design, project, direction } = workspace;
   const { items } = useInteractions(workspace, play.running);
-  const { item, none } = useTarget(workspace, play, items);
+  const { item, none, walked } = useTarget(workspace, play, items);
   const viewer = useReadOnly();
   const write = useApproveParts(project);
   const [asking, setAsking] = useState<string>();
-  const why = item ? closedTo(workspace) : none;
+  const closed = closedTo(workspace);
+  const why = item ? closed : none;
   // A direction takes no approval, and a Viewer gives none.
   const shut = viewer || direction !== undefined;
   const send = (version: string | null, then?: () => void) =>
@@ -105,13 +113,14 @@ export function useInteractionApproval(workspace: ReadyWorkspace, play: Play, pe
     else save();
   };
   const foot = { workspace, item, people, why, write, onApprove: approve, onUndo: undo };
-  const approving = shut ? undefined : footSaid(foot);
+  const flow = useFlowApproval(workspace, { flow: shut || closed !== undefined ? undefined : walked, items });
+  const approving = shut ? undefined : withFlow(footSaid(foot), flow);
   const confirm = {
     open: asking !== undefined && asking === item?.name ? item.open : 0,
     save,
     cancel: () => setAsking(undefined),
   };
-  return { approving, approve, confirm };
+  return { approving, approve, confirm, flow };
 }
 
 export type InteractionApproval = ReturnType<typeof useInteractionApproval>;

@@ -3,21 +3,15 @@
    on it. */
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { interactionAt, walk, type Step as Written } from '@beetle-design/contracts/interactions';
+import { interactionAt, type Step as Written } from '@beetle-design/contracts/interactions';
 import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
-import {
-  filtered,
-  rolledUp,
-  type Choice,
-  type TreeMark,
-  type TreeScreen,
-  type TreeState,
-} from '../../components/screenRows.js';
+import { filtered, type Choice, type TreeMark, type TreeScreen, type TreeState } from '../../components/screenRows.js';
 import type { RailSection } from '../../components/RailSections.js';
 import { Mark, Name } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { viewing } from './actors.js';
+import { flowMark, walkOf, type Marks } from './flowStanding.js';
 import { titleOf, type Design, type Flow } from './model.js';
 import type { Spot } from './moves.js';
 import { stepOf } from './steps.js';
@@ -93,11 +87,8 @@ interface StepsProps {
   /** The step it stops at, where it cannot be walked. */
   stuck: number | undefined;
   said: Said;
-  marks: Marks;
+  marks: Marks | undefined;
 }
-
-/** By interaction, its mark. */
-export type Marks = ReadonlyMap<string, TreeMark>;
 
 function FlowSteps({ design, flow, running, stuck, said, marks }: StepsProps) {
   const { places, made } = running;
@@ -109,7 +100,7 @@ function FlowSteps({ design, flow, running, stuck, said, marks }: StepsProps) {
       {steps.map((step, i) => {
         const at = places?.[i];
         const name = at && interactionAt(model, at, stepOf(step).do);
-        const mark = name === undefined ? undefined : marks.get(name);
+        const mark = name === undefined ? undefined : marks?.get(name);
         const note = noted({ stuck: i === stuck, why: why(at) ?? why(places?.[i + 1]), mark, made: i < made });
         const now = i === Math.min(made, steps.length - 1);
         return <Step key={i} row={`${flow.id}/${i}`} {...{ step, mark, now, note }} />;
@@ -125,7 +116,7 @@ interface RowProps {
   /** The step it stops at, where it cannot be walked to its end. */
   stuck: number | undefined;
   said: Said;
-  marks: Marks;
+  marks: Marks | undefined;
   onPick: (id: string) => void;
 }
 
@@ -136,7 +127,7 @@ function FlowRow({ design, flow, running, stuck, said, marks, onPick }: RowProps
   const broken = stuck !== undefined;
   // Running, its step says where there is no way.
   const note = running ? reached(flow, running) : broken ? NO_WAY : undefined;
-  const mark = markOf(design, flow, said, broken);
+  const mark = flowMark(design, flow, { stateOf: said.stateOf, marks, broken });
   return (
     <li>
       <button
@@ -175,30 +166,6 @@ function stepsOf(flows: Flow[], running: Running | undefined, onPick: (id: strin
   };
 }
 
-const walked = new WeakMap<Design, Map<Flow, ReturnType<typeof walk>>>();
-
-/** A flow's places, walked once for a version. */
-function walkOf(design: Design, flow: Flow) {
-  const mine = walked.get(design) ?? new Map<Flow, ReturnType<typeof walk>>();
-  walked.set(design, mine);
-  let found = mine.get(flow);
-  if (!found) {
-    const view = viewing(design, flow.actor ?? null);
-    mine.set(flow, (found = walk(view.model, flow, view.actor)));
-  }
-  return found;
-}
-
-/** A flow's mark, from its states' as a screen's is from its own. It is not approved while it
-    cannot be walked; none where the list has no states. */
-function markOf(design: Design, flow: Flow, { stateOf }: Said, broken: boolean) {
-  const { places, arrived, stopped } = walkOf(design, flow);
-  const states = places.map(stateOf);
-  if (states.every((s) => s === undefined)) return undefined;
-  const mark = rolledUp(states.map((s) => s?.mark));
-  return mark === 'approved' && (broken || stopped !== undefined || !arrived) ? undefined : mark;
-}
-
 const byPlace = (screens: TreeScreen[]) => {
   const rows = new Map(screens.flatMap(({ id, states }) => states.map((s) => [`${id}.${s.key}`, s])));
   return ({ screen, state }: Spot) => rows.get(`${screen}.${state}`);
@@ -222,7 +189,8 @@ interface Listing {
   running: Running | undefined;
   /** The flows that cannot be walked, each with the step it stops at. */
   broken: ReadonlyMap<string, number>;
-  marks: Marks;
+  /** The interactions'; undefined while they are not known. */
+  marks: Marks | undefined;
   onPick: (id: string) => void;
 }
 
