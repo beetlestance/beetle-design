@@ -1,5 +1,6 @@
 /* Help, written from the command table, so it cannot name a command that is not there. */
-import { commands, inBrowser, type Command } from './commands.js';
+import { commands, type Command } from './commands.js';
+import { inBrowser } from './in-browser.js';
 import { flagOf, operationOf } from './call.js';
 
 /** The commands that do more than one request, by their words. */

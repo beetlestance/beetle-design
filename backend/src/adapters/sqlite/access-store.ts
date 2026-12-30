@@ -12,7 +12,8 @@ import { transaction } from './transaction.js';
 const users = `SELECT actor, issuer, subject, name, email, verified, role, blocked, created_at AS createdAt,
   signed_in_at AS signedInAt FROM users`;
 const organisations = 'SELECT id, name, created_at AS createdAt FROM organisations ORDER BY created_at, id';
-const projects = 'SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id';
+const projects = `SELECT id, name, organisation_id AS organisation, largest_text AS "largestText"
+  FROM projects ORDER BY id`;
 const organisationGrants = 'SELECT holder, organisation, role FROM organisation_grants';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
   repeat_key AS repeatKey, count, owner FROM audit_events`;
@@ -27,7 +28,8 @@ const userOf = (row: unknown): User => {
 function statements(db: DatabaseSync) {
   return {
     users: db.prepare(`${users} ORDER BY created_at, actor`),
-    user: db.prepare(`${users} WHERE actor = ?`),
+    present: db.prepare(`${users} WHERE removed = 0 ORDER BY created_at, actor`),
+    user: db.prepare(`${users} WHERE actor = ? AND removed = 0`),
     owner: db.prepare(`${users} WHERE role = 'owner'`),
     organisations: db.prepare(organisations),
     grants: db.prepare('SELECT holder, project, role FROM grants ORDER BY holder, project'),
@@ -41,8 +43,10 @@ function statements(db: DatabaseSync) {
       `INSERT INTO users (actor, issuer, subject, name, email, verified, role, blocked, created_at, signed_in_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (actor) DO UPDATE SET name = excluded.name, email = excluded.email, verified = excluded.verified,
-         role = excluded.role, blocked = excluded.blocked, signed_in_at = excluded.signed_in_at`,
+         role = excluded.role, blocked = excluded.blocked, created_at = excluded.created_at,
+         signed_in_at = excluded.signed_in_at, removed = 0`,
     ),
+    removeUser: db.prepare('UPDATE users SET removed = 1, blocked = 0, role = NULL WHERE actor = ?'),
     dropGrants: db.prepare('DELETE FROM grants WHERE holder = ?'),
     putGrant: db.prepare('INSERT INTO grants (holder, project, role) VALUES (?, ?, ?)'),
     dropProjectGrants: db.prepare('DELETE FROM grants WHERE project = ?'),
@@ -55,6 +59,7 @@ function statements(db: DatabaseSync) {
     ),
     dropOrganisation: db.prepare('DELETE FROM organisations WHERE id = ?'),
     moveProject: db.prepare('UPDATE projects SET organisation_id = ? WHERE id = ?'),
+    setProject: db.prepare('UPDATE projects SET name = ?, largest_text = ? WHERE id = ?'),
     endAccount: db.prepare('DELETE FROM sessions WHERE account = ?'),
     endUnnamed: db.prepare('DELETE FROM sessions WHERE account IS NULL'),
     endSession: db.prepare('DELETE FROM sessions WHERE id = ?'),
@@ -81,7 +86,7 @@ type Statements = ReturnType<typeof statements>;
 function stateOf(db: DatabaseSync, q: Statements, now: string): FullState {
   const live = q.sessions.all(now) as unknown as { account: string; n: number }[];
   return {
-    users: q.users.all().map(userOf),
+    users: q.present.all().map(userOf),
     grants: q.grants.all() as unknown as Grant[],
     organisationGrants: q.organisationGrants.all() as unknown as OrganisationGrant[],
     organisations: q.organisations.all() as unknown as Organisation[],
@@ -167,7 +172,10 @@ function applyOrganisations(q: Statements, write: Write): void {
     const o = write.putOrganisation;
     q.putOrganisation.run(o.id, o.name, o.createdAt);
   } else if ('dropOrganisation' in write) q.dropOrganisation.run(write.dropOrganisation);
-  else if ('moveProject' in write) {
+  else if ('setProject' in write) {
+    const { project, name, largestText } = write.setProject;
+    q.setProject.run(name, largestText, project);
+  } else if ('moveProject' in write) {
     q.moveProject.run(write.moveProject.organisation, write.moveProject.project);
     q.dropProjectGrants.run(write.moveProject.project);
   }
@@ -175,6 +183,7 @@ function applyOrganisations(q: Statements, write: Write): void {
 
 function applyPeople(q: Statements, write: Write): void {
   if ('putUser' in write) putUser(q, write.putUser);
+  else if ('removeUser' in write) q.removeUser.run(write.removeUser);
   else if ('setGrants' in write) setGrants(q, write.setGrants.holder, write.setGrants.grants);
   else if ('setOrganisationGrant' in write) {
     const { holder, organisation, role } = write.setOrganisationGrant;

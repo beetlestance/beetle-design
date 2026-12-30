@@ -12,7 +12,8 @@ import { changed, one, rows, transaction, type Sql } from './sql.js';
 const users = `SELECT actor, issuer, subject, name, email, verified, role, blocked, created_at AS "createdAt",
   signed_in_at AS "signedInAt" FROM users`;
 const organisations = 'SELECT id, name, created_at AS "createdAt" FROM organisations ORDER BY created_at, id';
-const projects = 'SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id';
+const projects = `SELECT id, name, organisation_id AS organisation, largest_text AS "largestText"
+  FROM projects ORDER BY id`;
 const organisationGrants = 'SELECT holder, organisation, role FROM organisation_grants';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
   repeat_key AS "repeatKey", count, owner FROM audit_events`;
@@ -21,12 +22,12 @@ type UserRow = Omit<User, 'verified' | 'blocked'> & { verified: number; blocked:
 
 const userOf = (row: UserRow): User => ({ ...row, verified: row.verified === 1, blocked: row.blocked === 1 });
 
-async function allUsers(sql: Sql): Promise<User[]> {
-  return (await rows<UserRow>(sql, `${users} ORDER BY created_at, actor`)).map(userOf);
+async function usersWhere(sql: Sql, where: string): Promise<User[]> {
+  return (await rows<UserRow>(sql, `${users} ${where} ORDER BY created_at, actor`)).map(userOf);
 }
 
 async function stateOf(sql: Sql, now: string): Promise<FullState> {
-  const found = await allUsers(sql);
+  const found = await usersWhere(sql, 'WHERE removed = 0');
   const grants = await rows<Grant>(sql, 'SELECT holder, project, role FROM grants ORDER BY holder, project');
   const wholes = await rows<OrganisationGrant>(sql, `${organisationGrants} ORDER BY holder, organisation`);
   const live = await rows<{ account: string; n: number }>(
@@ -53,7 +54,7 @@ async function stateOf(sql: Sql, now: string): Promise<FullState> {
 
 /** What one person's request needs: their own row and grants, and where every project is. */
 async function stateFor(sql: Sql, actor: string): Promise<FullState> {
-  const found = await one<UserRow>(sql, `${users} WHERE actor = $1`, [actor]);
+  const found = await one<UserRow>(sql, `${users} WHERE actor = $1 AND removed = 0`, [actor]);
   return {
     users: found ? [userOf(found)] : [],
     grants: await rows<Grant>(sql, 'SELECT holder, project, role FROM grants WHERE holder = $1', [actor]),
@@ -87,7 +88,8 @@ async function putUser(sql: Sql, u: User): Promise<void> {
     `INSERT INTO users (actor, issuer, subject, name, email, verified, role, blocked, created_at, signed_in_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      ON CONFLICT (actor) DO UPDATE SET name = excluded.name, email = excluded.email, verified = excluded.verified,
-       role = excluded.role, blocked = excluded.blocked, signed_in_at = excluded.signed_in_at`,
+       role = excluded.role, blocked = excluded.blocked, created_at = excluded.created_at,
+       signed_in_at = excluded.signed_in_at, removed = 0`,
     [
       u.actor,
       u.issuer,
@@ -123,6 +125,9 @@ async function applyOrganisations(sql: Sql, write: Write): Promise<void> {
     );
   } else if ('dropOrganisation' in write) {
     await sql.query('DELETE FROM organisations WHERE id = $1', [write.dropOrganisation]);
+  } else if ('setProject' in write) {
+    const { project, name, largestText } = write.setProject;
+    await sql.query('UPDATE projects SET name = $1, largest_text = $2 WHERE id = $3', [name, largestText, project]);
   } else if ('moveProject' in write) {
     const { project, organisation } = write.moveProject;
     await sql.query('UPDATE projects SET organisation_id = $1 WHERE id = $2', [organisation, project]);
@@ -132,6 +137,8 @@ async function applyOrganisations(sql: Sql, write: Write): Promise<void> {
 
 async function applyPeople(sql: Sql, write: Write): Promise<void> {
   if ('putUser' in write) await putUser(sql, write.putUser);
+  else if ('removeUser' in write)
+    await sql.query('UPDATE users SET removed = 1, blocked = 0, role = NULL WHERE actor = $1', [write.removeUser]);
   else if ('setGrants' in write) await setGrants(sql, write.setGrants.holder, write.setGrants.grants);
   else if ('setOrganisationGrant' in write) {
     const { holder, organisation, role } = write.setOrganisationGrant;
@@ -214,7 +221,7 @@ export function postgresAccessStore(pool: pg.Pool): AccessStore {
   return {
     state: async (now) => stateOf(pool, now),
     stateFor: async (actor) => stateFor(pool, actor),
-    users: async () => allUsers(pool),
+    users: async () => usersWhere(pool, ''),
     organisations: async () => rows<Organisation>(pool, organisations),
     owner: async () => {
       const found = await one<UserRow>(pool, `${users} WHERE role = 'owner'`);

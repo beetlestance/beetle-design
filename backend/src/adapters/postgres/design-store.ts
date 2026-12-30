@@ -2,6 +2,7 @@
    Creating or appending runs in one transaction holding the write lock. */
 import type pg from 'pg';
 import type { DesignStore, DesignVersion, NewDesignVersion } from '../../ports/design-store.js';
+import { DEFAULT_LARGEST_TEXT, type LargestText } from '../../domain/project.js';
 import { postgresElsewhere } from './elsewhere.js';
 import { one, rows, transaction, type Sql } from './sql.js';
 
@@ -10,6 +11,7 @@ const columns = 'id, seq, name, message, created_at AS "createdAt", created_by A
 const q = {
   design: "SELECT id, name FROM projects WHERE id = $1 AND kind = 'design'",
   kind: 'SELECT kind FROM projects WHERE id = $1',
+  text: 'SELECT largest_text AS size FROM projects WHERE id = $1',
   page: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT $2`,
   count: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1',
   head: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT 1`,
@@ -52,6 +54,8 @@ export async function insertDesignVersion(
 export function postgresDesignStore(pool: pg.Pool): DesignStore {
   return {
     design: (projectId) => one<{ id: string; name: string }>(pool, q.design, [projectId]),
+    largestText: async (projectId) =>
+      Number((await one<{ size: number }>(pool, q.text, [projectId]))?.size ?? DEFAULT_LARGEST_TEXT) as LargestText,
     versions: async (projectId, limit) => ({
       versions: (await rows<DesignVersion>(pool, q.page, [projectId, limit])).map(version),
       total: await count(pool, q.count, projectId),

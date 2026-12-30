@@ -9,6 +9,7 @@ export interface MemberActions {
   role: (member: Member, admin: boolean, opener: HTMLElement) => void;
   block: (member: Member, opener: HTMLElement) => void;
   allow: (member: Member) => void;
+  remove: (member: Member, opener: HTMLElement) => void;
 }
 
 function Person({ member }: { member: Member }) {
@@ -16,12 +17,13 @@ function Person({ member }: { member: Member }) {
     <div className="person">
       <Avatar person={{ name: memberLabel(member), kind: 'member' }} size="sm" />
       <div>
-        <b>
-          {memberLabel(member)}
-          {member.you ? ' (you)' : ''}
-        </b>
-        {member.status === 'blocked' && <span className="ac-flag">Blocked</span>}
-        {!member.emailVerified && member.email && <span className="ac-flag">Email not verified</span>}
+        <div className="ac-name">
+          <b>
+            {memberLabel(member)}
+            {member.you ? ' (you)' : ''}
+          </b>
+          {!member.emailVerified && member.email && <span className="ac-flag">Email not verified</span>}
+        </div>
         <div className="dim ac-mail">{member.name ? member.email : ''}</div>
       </div>
     </div>
@@ -29,7 +31,21 @@ function Person({ member }: { member: Member }) {
 }
 
 /** "today, 09:12" inside a sentence. */
-const since = (at: string) => when(at).replace(/^(Today|Yesterday)/, (day) => day.toLowerCase());
+const since = (at: string | null) => when(at).replace(/^(Today|Yesterday|Never)/, (day) => day.toLowerCase());
+
+function RemoveButton({ member, actions }: { member: Member; actions: MemberActions }) {
+  return (
+    <button
+      type="button"
+      className="btn plain"
+      aria-haspopup="dialog"
+      aria-label={`Remove ${memberLabel(member)}`}
+      onClick={(event) => actions.remove(member, event.currentTarget)}
+    >
+      Remove
+    </button>
+  );
+}
 
 export function WaitingRow({ member, actions }: { member: Member; actions: MemberActions }) {
   return (
@@ -37,6 +53,7 @@ export function WaitingRow({ member, actions }: { member: Member; actions: Membe
       <Person member={member} />
       <div className="dim">First signed in {since(member.firstSeenAt)}</div>
       <div className="ac-acts">
+        {!member.you && <RemoveButton member={member} actions={actions} />}
         <button
           type="button"
           className="btn ghost"
@@ -45,6 +62,26 @@ export function WaitingRow({ member, actions }: { member: Member; actions: Membe
           onClick={(event) => actions.give(member, event.currentTarget)}
         >
           Give access
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function BlockedRow({ member, actions }: { member: Member; actions: MemberActions }) {
+  return (
+    <li className="ac-row ac-wait">
+      <Person member={member} />
+      <div className="dim">Last seen {since(member.lastSeenAt)}</div>
+      <div className="ac-acts">
+        <RemoveButton member={member} actions={actions} />
+        <button
+          type="button"
+          className="btn ghost"
+          aria-label={`Allow again: ${memberLabel(member)}`}
+          onClick={() => actions.allow(member)}
+        >
+          Allow again
         </button>
       </div>
     </li>
@@ -64,7 +101,6 @@ const roles: Option<'admin' | 'none'>[] = [
 
 /** The installation role: the Owner's to give; fixed text for everyone else. */
 function InstallationRole({ member, owner, actions }: Props) {
-  if (member.status === 'blocked') return null;
   if (member.installation === 'owner') return <span className="ac-fixed">Owner</span>;
   return (
     <>
@@ -85,7 +121,6 @@ function InstallationRole({ member, owner, actions }: Props) {
 }
 
 function Organisations({ member }: { member: Member }) {
-  if (member.status === 'blocked') return <span className="dim">No access, at the next sign-in too</span>;
   if (member.installation) return <span>Every organisation</span>;
   // Their role there is changed on that organisation's own Members.
   return (
@@ -103,19 +138,8 @@ function Organisations({ member }: { member: Member }) {
   );
 }
 
-/** Allow again for the blocked; Block for whoever this person may block, never themselves. */
+/** Block for whoever this person may block, never themselves. */
 function Action({ member, owner, actions }: Props) {
-  if (member.status === 'blocked')
-    return (
-      <button
-        type="button"
-        className="btn ghost"
-        aria-label={`Allow again: ${memberLabel(member)}`}
-        onClick={() => actions.allow(member)}
-      >
-        Allow again
-      </button>
-    );
   if (member.you || member.installation === 'owner' || (!owner && member.installation)) return null;
   return (
     <button
@@ -134,7 +158,9 @@ export function MemberRow(props: Props) {
   return (
     <li className="ac-row ac-all">
       <Person member={member} />
-      <div className="ac-role">{member.status !== 'blocked' && <InstallationRole {...props} />}</div>
+      <div className="ac-role">
+        <InstallationRole {...props} />
+      </div>
       <div className="ac-proj">
         <Organisations member={member} />
       </div>

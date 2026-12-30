@@ -29,6 +29,7 @@ import { useOpening } from './useOpening.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { askedVersion, designPath } from './view.js';
+import { sizedDesign, type LargestText } from './textSize.js';
 import type { ReadyWorkspace, Workspace } from './workspace.js';
 import { useBreakEnds, useContents } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
@@ -59,8 +60,8 @@ function useShown(project: string) {
 
 type Shown = ReturnType<typeof useShown>;
 
-const contentOf = (parsed: ParsedDesign | undefined) => ({
-  design: parsed?.ok ? parsed.design : undefined,
+const contentOf = (parsed: ParsedDesign | undefined, largestText: LargestText | undefined) => ({
+  design: parsed?.ok ? sizedDesign(parsed.design, largestText) : undefined,
   problems: parsed?.ok === false ? parsed.problems : undefined,
 });
 
@@ -74,7 +75,7 @@ function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Work
     version,
     older: !follows && isOlder(design.data, version),
     updated: updated && follows,
-    ...contentOf(files.data?.parsed),
+    ...contentOf(files.data?.parsed, design.data.project.largestText),
     failed: files.isError && !files.data,
   };
 }

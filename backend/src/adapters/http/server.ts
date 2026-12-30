@@ -7,7 +7,9 @@ import type { ReviewStore } from '../../ports/review-store.js';
 import type { ProjectRemoval } from '../../ports/project-removal.js';
 import { removedFiles } from '../../application/removed-files.js';
 import { tokenCreatesPerMinute, tokenRoutes } from './token-routes.js';
+import type { DesignDeps } from '../../application/design.js';
 import { projectRoutes } from './project-routes.js';
+import { projectSettingsRoutes } from './project-settings-routes.js';
 import { reviewRoutes } from './review-routes.js';
 import { uploadRoutes } from './upload-routes.js';
 import { viewerRoutes } from './viewer-routes.js';
@@ -142,7 +144,7 @@ const editorOf =
 
 /** The Installation page: who reaches the installation and how, members, service accounts,
     tokens and the audit list. */
-function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions) {
+function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions, design: DesignDeps) {
   const { access, origin, mcpOrigin, people, now, newId, projects, tokens, transient } = options.session;
   const creates = transient.limiter('token-create', tokenCreatesPerMinute, 60_000);
   tokenRoutes(scope, {
@@ -178,6 +180,8 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
     allowLookup: async (actor: string) => lookups.allow(actor),
   };
   memberRoutes(scope, memberDeps);
+  const settings = { access: memberDeps, store: options.store, design, editorOf: memberDeps.editorOf };
+  projectSettingsRoutes(scope, settings);
   organisationRoutes(scope, { ...memberDeps, standingOf: (request) => session.callerOf(request).standing });
   const { machines, machineTokens } = options.session;
   serviceAccountRoutes(scope, {
@@ -253,7 +257,7 @@ function browserRoutes(
   commentExportRoutes(scope, exportDeps);
   designRoutes(scope, designDeps, directory);
   agentSkillRoutes(scope, options.session.origin.origin, options.session.mcpOrigin.origin);
-  accessRoutes(scope, options, session);
+  accessRoutes(scope, options, session, designDeps);
 }
 
 const reviewStores = ({ designReviews, results }: ServerOptions) => ({ designReviews, results });

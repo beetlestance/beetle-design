@@ -330,7 +330,11 @@ export const createSchema = `CREATE TABLE organisations (
    INSERT INTO installation_settings (id, screenshots) VALUES (1, 'newest');`;
 
 /** The steps after `baseVersion`, one per version, run on old and new databases alike. */
-export const laterSteps: readonly string[] = [];
+export const laterSteps: readonly string[] = [
+  // 26: a project's settings; a removed person.
+  `ALTER TABLE projects ADD COLUMN largest_text INTEGER NOT NULL DEFAULT 200 CHECK (largest_text IN (100, 130, 150, 200));
+   ALTER TABLE users ADD COLUMN removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1));`,
+];
 
 export const schemaVersion = baseVersion + laterSteps.length;
 

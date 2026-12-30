@@ -51,7 +51,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
   return (
     <div className="rv">
       <header className="rv-top">
-        <PathBar project={known.name} />
+        <PathBar project={project} name={known.name} />
         <ScreenTabs talk={review && <TalkButtons why="the revision is on its way" />} />
       </header>
       <main id="review-main" className="rv-main" aria-label="Screenshot" data-pending={query.isPending || undefined}>

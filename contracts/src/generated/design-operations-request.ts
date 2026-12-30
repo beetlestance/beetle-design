@@ -90,7 +90,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "id": {
                 "type": "string",
@@ -130,7 +130,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "target": {
                 "type": "string",
@@ -169,7 +169,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "id": {
                 "type": "string",
@@ -206,7 +206,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "id": {
                 "type": "string",
@@ -229,7 +229,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "old": {
                 "type": "string",
@@ -255,7 +255,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "pointer": {
                 "type": "string",
@@ -305,7 +305,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               },
               "text": {
                 "type": "string",
@@ -344,7 +344,7 @@ export const designOperationsRequestSchema = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "A workspace path, such as screens/inbox.html."
+                "description": "A workspace path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html."
               }
             },
             "description": "Deletes a file."

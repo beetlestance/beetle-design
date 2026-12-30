@@ -100,9 +100,12 @@ Organisations hold projects; every project is in exactly one. An installation ha
 | --- | --- | --- |
 | Owner | the installation | Everything; the only one who gives, changes or removes Admin anywhere |
 | Admin | the installation | Everything on every organisation and project, except Admin roles and blocking an Admin: settings, any token, the members list, organisations, audit |
-| Admin | an organisation or a project | Upload, import and edit designs; use and remove directions; remove the project; manage its Reviewers and Viewers. An organisation's Admin also renames it, creates projects in it and manages its members |
+| Admin | an organisation or a project | Upload, import and edit designs; use and remove directions; rename the project, set its checks and remove it; manage its Reviewers and Viewers. An organisation's Admin also renames it, creates projects in it and manages its members |
 | Reviewer | an organisation or chosen projects | Comment, resolve, reopen and decide |
 | Viewer | an organisation or chosen projects | Read and export comments |
+
+Every role on a project reads its [settings](web.md#project-settings-featuresproject-settings); its Admin changes them
+(browser session only).
 
 - A role on an organisation covers its projects, later ones too. When several roles apply to a
   project, the highest counts.
@@ -321,12 +324,17 @@ provider still signs the person in, and a local installation's Owner approves on
 - **Blocking** (installation) takes every role, ends the person's sessions and revokes their
   tokens in one transaction; unblocking gives nothing back. Only the Owner blocks an Admin of
   anything. Removing from an organisation takes the roles there and leaves the person signed in.
+- **Removing a person** (installation; the Owner and Admins) is only for someone with no access,
+  the blocked included; never the Owner or oneself. In one transaction it ends their sessions,
+  revokes any tokens, clears the block and marks their row removed, so they are in no list, lookup
+  or count. The row stays, so comments, decisions and audit rows keep their name. The next sign-in
+  adds them again as new: no role, a new first-seen time.
 - **Upgrading** from a release before organisations is done by release 0.95.0, which puts every
   project into one, "My organisation", and gives nobody more than they had.
 
 ## Audit
 
-Sign-ins, first sign-ins, refusals, sign-outs, access and organisation changes, project moves, project and direction removals and token events go to
+Sign-ins, first sign-ins, refusals, sign-outs, access and organisation changes, project moves, renames and settings, project and direction removals and token events go to
 `audit_events`, which nothing edits. An access change and its row commit in one transaction. A
 refused sign-in is stored without the email: only an HMAC of it, keyed with the OIDC client
 secret, to count repeats within 24 hours in one row. Token rows record creation, revocation,

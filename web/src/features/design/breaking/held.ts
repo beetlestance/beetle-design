@@ -40,14 +40,20 @@ function lineOf(field: ContentField, values: Value[]): string {
 }
 
 /** One line for the interface's own words in a place; `rest` when some of them broke. */
-function wordsLine(fields: ContentField[], broken: ReadonlySet<string>, name: string, rest: string): Held[] {
+function wordsLine(fields: ContentField[], broken: ReadonlySet<string>, names: [string, string], line: string): Held[] {
   const held = fields.filter((f) => !broken.has(f.name));
   if (held.length === 0) return [];
-  const said = held.length === fields.length ? name : rest;
-  return [{ name: said, line: 'Holds at 320 px and at 200\u00a0% text' }];
+  return [{ name: held.length === fields.length ? names[0] : names[1], line }];
 }
 
-export function heldOf(content: ScreenContent, broken: ReadonlySet<string>, unseen: readonly string[]): Held[] {
+export function heldOf(
+  content: ScreenContent,
+  broken: ReadonlySet<string>,
+  unseen: readonly string[],
+  largestText = 200,
+): Held[] {
+  // Only what was tried is claimed: at 100 % no larger text is.
+  const line = largestText === 100 ? 'Holds at 320 px' : `Holds at 320 px and at ${largestText}\u00a0% text`;
   // One with nothing to try it with did not hold up anything.
   const tried = content.fields.filter((f) => valuesOf(f).length > 0 && !unseen.includes(f.name));
   const inNavigation = (f: ContentField) =>
@@ -58,12 +64,12 @@ export function heldOf(content: ScreenContent, broken: ReadonlySet<string>, unse
     .map((f) => ({ name: nameOf(content, f.name), line: lineOf(f, valuesOf(f)) }));
   return [
     ...data,
-    ...wordsLine(words.filter(inNavigation), broken, 'Navigation', 'The rest of the navigation'),
+    ...wordsLine(words.filter(inNavigation), broken, ['Navigation', 'The rest of the navigation'], line),
     ...wordsLine(
       words.filter((f) => !inNavigation(f)),
       broken,
-      'Labels',
-      'The other labels',
+      ['Labels', 'The other labels'],
+      line,
     ),
   ];
 }

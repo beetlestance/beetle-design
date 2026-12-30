@@ -1,6 +1,7 @@
 /* People, organisations, grants and the audit list (decision 022, stage 3). Every change reads the
    state and writes what follows from it in one transaction, so an access change and its audit row
    commit together and no change is planned on state another one has replaced. */
+import type { LargestText } from '../domain/project.js';
 import type { AccessState, Grant, Organisation, ProjectRole, User } from '../domain/access.js';
 import type { AuditEvent, AuditQuery } from '../domain/audit.js';
 import type { ServiceAccount } from '../domain/machines.js';
@@ -10,6 +11,9 @@ import type { NewSession } from './sessions.js';
 
 export type Write =
   | { putUser: User }
+  /** Marks the person removed: no role, not blocked, and left out of the access state until they
+      sign in again, which `putUser` records. */
+  | { removeUser: string }
   /** Replaces every single-project grant of the holder. */
   | { setGrants: { holder: string; grants: Omit<Grant, 'holder'>[] } }
   /** The holder's role on a whole organisation; null takes it away. */
@@ -22,6 +26,7 @@ export type Write =
   | { dropOrganisation: string }
   /** Puts a project in another organisation and drops every role held on it alone. */
   | { moveProject: { project: string; organisation: string } }
+  | { setProject: { project: string; name: string; largestText: LargestText } }
   /** Ends every session of these accounts (null: sessions from before accounts). */
   | { endSessions: (string | null)[] }
   | { endSession: string }
@@ -48,13 +53,13 @@ export interface Change<T> {
 export type FullState = AccessState & { machines: ServiceAccount[] };
 
 export interface AccessStore {
-  /** Everything, with live sessions counted at `now`. */
+  /** Everything, with live sessions counted at `now`; removed people are not in it. */
   state(now: string): Promise<FullState>;
   /** One person, their grants, the organisations and the projects: what a request needs. */
   stateFor(actor: string): Promise<AccessState>;
   /** Oldest first. */
   organisations(): Promise<Organisation[]>;
-  /** Every person who has signed in; names stay after removal. */
+  /** Every person who has signed in, the removed too: their names stay. */
   users(): Promise<User[]>;
   owner(): Promise<User | undefined>;
   /** Plans a change from the state and applies it, both inside one transaction. */

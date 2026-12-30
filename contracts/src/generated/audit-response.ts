@@ -69,6 +69,7 @@ export const auditResponseSchema = {
               "rule_removed",
               "role_changed",
               "member_removed",
+              "person_removed",
               "member_blocked",
               "member_allowed",
               "project_removed",
@@ -94,6 +95,8 @@ export const auditResponseSchema = {
               "organisation_renamed",
               "organisation_deleted",
               "project_moved",
+              "project_renamed",
+              "project_text_changed",
               "screenshots_setting_changed",
               "screenshots_cleared"
             ]

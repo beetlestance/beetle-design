@@ -92,7 +92,7 @@ export async function printFile(
   path: string | undefined,
   options: { version: string; direction?: string | undefined; lines?: string | undefined },
 ) {
-  if (!path) throw wrong('design cat needs a path, such as screens/inbox.html.');
+  if (!path) throw wrong('design cat needs a path, such as screens/inbox/index.html.');
   const found = (await versionFiles(at, options.version, options.direction)).files.find((file) => file.path === path);
   if (!found) throw new Failure(`There is no ${path}.`);
   if (options.lines === undefined) return found.text;
@@ -113,7 +113,7 @@ export async function putFile(
 ) {
   const [path, local] = given;
   if (!path || !local)
-    throw wrong('design put needs a design path and a local file: design put styles/app.css app.css');
+    throw wrong('design put needs a design path and a local file: design put styles/base.css base.css');
   const text = read(await bytesOf(local), path, local);
   const { version, files } = await versionFiles(at, 'head', options.direction);
   const there = files.find((file) => file.path === path);

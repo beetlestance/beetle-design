@@ -22,12 +22,13 @@ my-design/
 │   ├── base.css                   body, headings, focus
 │   └── motion.css                 named motions, written once
 │
-├── components/                    each file: its HTML and its own CSS
-│   ├── controls/                  button, field, switch, tab, chip
-│   ├── display/                   card, row, table, badge, avatar, icon
-│   ├── overlays/                  menu, dialog, tooltip
-│   ├── feedback/                  message, empty, loading, progress
-│   └── review/                    comment-card, finding, approval, pin
+├── components/                    common controls, a file each: its HTML and its own CSS
+│   ├── button.html
+│   ├── menu.html
+│   └── text-field.html
+│
+├── patterns/                      the product's own pieces that several screens use
+│   └── comment-card.html
 │
 ├── layouts/                       page frames with named places
 │   ├── workbench.html             top bar, left, board, right, bottom bar
@@ -54,8 +55,8 @@ my-design/
 └── assets/                        artwork and sample pictures
 ```
 
-The folders inside `components/` are for people. A component is used by its name, whichever folder
-it is in. `components/` is for what is reused; what only one screen places is written in that screen's
+A component may also sit one folder down (`components/<group>/<name>.html`); it is used by its name either way.
+The agents' skill writes new ones without a group. `components/` is for what is reused; what only one screen places is written in that screen's
 markup, or kept in `screens/<id>/components/`.
 
 ## A state

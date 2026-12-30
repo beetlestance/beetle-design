@@ -3,6 +3,7 @@
    that the installation did not know yet. */
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesignStore, DesignVersion, NewDesignVersion } from '../../ports/design-store.js';
+import { DEFAULT_LARGEST_TEXT, type LargestText } from '../../domain/project.js';
 import { sqliteElsewhere } from './elsewhere.js';
 import { transaction } from './transaction.js';
 
@@ -12,6 +13,7 @@ function statements(db: DatabaseSync) {
   return {
     design: db.prepare("SELECT id, name FROM projects WHERE id = ? AND kind = 'design'"),
     kind: db.prepare('SELECT kind FROM projects WHERE id = ?'),
+    text: db.prepare('SELECT largest_text AS size FROM projects WHERE id = ?'),
     page: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT ?`),
     count: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ?'),
     head: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT 1`),
@@ -62,6 +64,8 @@ export function sqliteDesignStore(db: DatabaseSync): DesignStore {
   const elsewhere = sqliteElsewhere(db);
   return {
     design: async (projectId) => q.design.get(projectId) as { id: string; name: string } | undefined,
+    largestText: async (projectId) =>
+      Number((q.text.get(projectId) as { size: number } | undefined)?.size ?? DEFAULT_LARGEST_TEXT) as LargestText,
     versions: async (projectId, limit) => ({
       versions: q.page.all(projectId, limit).map(row),
       total: Number((q.count.get(projectId) as { n: number }).n),

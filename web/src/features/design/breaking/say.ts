@@ -206,7 +206,12 @@ export function textOf(content: ScreenContent, field: ContentField, one: Told): 
   return text.length > 400 ? `${text.slice(0, 399)}…` : text;
 }
 
-const WHERE: Record<string, string> = { text200: 'With text at 200 %', rtl: 'Read right to left' };
+const WHERE: Record<string, string> = {
+  text130: 'With text at 130 %',
+  text150: 'With text at 150 %',
+  text200: 'With text at 200 %',
+  rtl: 'Read right to left',
+};
 
 /** The line and the sentence of the break itself, before what content does it. */
 function saidOf(content: ScreenContent, one: Observed): { message: string; said: string } {

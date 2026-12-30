@@ -38,6 +38,9 @@ const OrganisationPage = lazy(() =>
 );
 const TokensPage = lazy(() => import('../features/tokens/TokensPage.js').then((m) => ({ default: m.TokensPage })));
 const ConsentPage = lazy(() => import('../features/consent/ConsentPage.js').then((m) => ({ default: m.ConsentPage })));
+const ProjectSettings = lazy(() =>
+  import('../features/project-settings/ProjectSettings.js').then((m) => ({ default: m.ProjectSettings })),
+);
 const OldDirections = lazy(() =>
   import('../features/directions/OldDirections.js').then((m) => ({ default: m.OldDirections })),
 );
@@ -135,6 +138,7 @@ const pages: RouteObject[] = [
   { path: '/projects/:project/design/findings', element: <ToChecks /> },
   { path: '/projects/:project/design/coverage', element: <ToChecks /> },
   { path: '/projects/:project/design/directions', element: <OldDirections /> },
+  { path: '/projects/:project/settings', element: <ProjectSettings /> },
   { path: FLOWS, element: <FlowScreen /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },

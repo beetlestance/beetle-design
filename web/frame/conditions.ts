@@ -1,4 +1,4 @@
-/* Ways of looking at a drawn page: text twice as large, and right to left. Only the text grows, as
+/* Ways of looking at a drawn page: larger text, and right to left. Only the text grows, as
    with a browser's text-only zoom: sizes of boxes stay. Every browser does it the same way, for
    sizes given in any unit or token, and it is undone exactly. */
 import type { Condition } from './protocol.js';
@@ -26,10 +26,10 @@ function atOnce(change: () => void) {
   style.remove();
 }
 
-const twice = (size: string) => `${parseFloat(size) * 2}px`;
+const scaled = (size: string, by: number) => `${parseFloat(size) * by}px`;
 
 /** `::before` and `::after` with a size of their own do not follow their element's. */
-function partRules(elements: HTMLElement[], sizes: string[]): { css: string; marked: Element[] } {
+function partRules(elements: HTMLElement[], sizes: string[], by: number): { css: string; marked: Element[] } {
   const marked: Element[] = [];
   const css = elements.flatMap((el, i) =>
     ['::before', '::after'].flatMap((part) => {
@@ -37,14 +37,14 @@ function partRules(elements: HTMLElement[], sizes: string[]): { css: string; mar
       if (/^(none|normal)$/.test(style.content) || style.fontSize === sizes[i]) return [];
       el.setAttribute('data-bd-text', String(i));
       marked.push(el);
-      return [`[data-bd-text="${i}"]${part} { font-size: ${twice(style.fontSize)} !important }`];
+      return [`[data-bd-text="${i}"]${part} { font-size: ${scaled(style.fontSize, by)} !important }`];
     }),
   );
   return { css: css.join('\n'), marked };
 }
 
-/** Every computed size is read first, then doubled, so a size in `em` is not doubled twice. */
-function largeText(): Undo {
+/** Every computed size is read first, then enlarged, so a size in `em` is not enlarged twice. */
+function largeText(by: number): Undo {
   const elements = [document.body, ...document.body.querySelectorAll('*')].filter((el) => el instanceof HTMLElement);
   const was = elements.map((el) => {
     const { fontSize, lineHeight } = getComputedStyle(el);
@@ -53,17 +53,18 @@ function largeText(): Undo {
   const parts = partRules(
     elements,
     was.map((w) => w.fontSize),
+    by,
   );
   const undo = elements.map(keep);
   const sheet = document.createElement('style');
   sheet.textContent = parts.css;
   atOnce(() => {
-    elements.forEach((el, i) => el.style.setProperty('font-size', twice(was[i]?.fontSize ?? ''), 'important'));
+    elements.forEach((el, i) => el.style.setProperty('font-size', scaled(was[i]?.fontSize ?? '', by), 'important'));
     // One given as a number or in `em` has grown with the text; one in `px` or `rem` has not.
     elements.forEach((el, i) => {
       const line = was[i]?.lineHeight ?? 'normal';
       if (line !== 'normal' && getComputedStyle(el).lineHeight === line)
-        el.style.setProperty('line-height', twice(line), 'important');
+        el.style.setProperty('line-height', scaled(line, by), 'important');
     });
     document.head.append(sheet);
   });
@@ -82,7 +83,12 @@ function rightToLeft(): Undo {
   return () => (was === null ? root.removeAttribute('dir') : root.setAttribute('dir', was));
 }
 
-const APPLY: Record<Condition, () => Undo> = { rtl: rightToLeft, text200: largeText };
+const APPLY: Record<Condition, () => Undo> = {
+  rtl: rightToLeft,
+  text130: () => largeText(1.3),
+  text150: () => largeText(1.5),
+  text200: () => largeText(2),
+};
 
 let applied: { list: readonly Condition[]; width: number; undo: Undo[] } | undefined;
 
@@ -100,7 +106,7 @@ export function applyConditions(list: readonly Condition[] = []) {
   applied = { list, width: window.innerWidth, undo: order.map((c) => APPLY[c]()) };
 }
 
-/** Another width can give the text other sizes, so they are doubled again from those. */
+/** Another width can give the text other sizes, so they are enlarged again from those. */
 export function refreshConditions() {
   if (applied && applied.width !== window.innerWidth) applyConditions(applied.list);
 }

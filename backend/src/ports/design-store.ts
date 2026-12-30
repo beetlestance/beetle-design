@@ -1,4 +1,5 @@
 /** One version of a design: a checkpoint, or a named version (v1, v2, ...) with its intent. */
+import type { LargestText } from '../domain/project.js';
 export interface DesignVersion {
   id: string;
   /** The checkpoint number within the design, from 1. */
@@ -39,6 +40,8 @@ export interface NewDesignProject {
 export interface DesignStore {
   /** The design's id and name; undefined when the project is unknown or not a design. */
   design(projectId: string): Promise<{ id: string; name: string } | undefined>;
+  /** The project's largest text setting. */
+  largestText(projectId: string): Promise<LargestText>;
   /** Up to `limit` versions, newest first, and how many the design has. */
   versions(projectId: string, limit: number): Promise<{ versions: DesignVersion[]; total: number }>;
   /** A version by id, or the newest with `head`, with its files sorted by path. */

@@ -114,7 +114,9 @@ const reads: AgentTool[] = [
     description: 'One element’s markup with its children.',
     query: {
       file: {
-        schema: text('A markup path, such as screens/inbox.html (for a screen’s folder too) or components/menu.html.'),
+        schema: text(
+          'A markup path, such as screens/inbox/index.html, screens/inbox/views/list.html or components/menu.html.',
+        ),
       },
       id: {
         schema: text(
@@ -213,7 +215,7 @@ const edits: AgentTool[] = [
     name: 'create_design',
     operation: 'createDesign',
     description:
-      'Creates a design from its files as version v1: in a new project (Owner or Admin), or in a screenshot project that has no design. A request is at most 1 MiB: start small and add screens with edit_design. Use the folder layout: screens/<id>/index.html, views/, dialogs/, data/ and states.json (a record per state), locales/en/<id>.json, layouts/, components/, patterns/, assets/.',
+      'Creates a design from its files as version v1: in a new project (Owner or Admin), or in a screenshot project that has no design. A request is at most 1 MiB: start small and add screens with edit_design. Use the folder layout: screens/<id>/index.html, views/, dialogs/, data/, states.json (a record per state) and interactions.json; locales/en/<id>.json, layouts/<name>.html, components/<name>.html, patterns/<name>.html, assets/. One part or component a file.',
     body: designCreateRequestSchema,
   },
   {

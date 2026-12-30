@@ -202,10 +202,15 @@
 .ac-who li span {
   color: var(--color-body);
 }
-/* A tag after a name: Blocked, Email not verified. */
+/* A tag after a name: Email not verified. Under a long name it starts at the name's edge. */
+.ac-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-8);
+}
 .ac-flag {
   display: inline-block;
-  margin-left: var(--space-8);
   padding: 0 var(--space-6);
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 1px var(--color-ring-strong);

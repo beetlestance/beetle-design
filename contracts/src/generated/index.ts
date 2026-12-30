@@ -87,6 +87,8 @@ export * from './project-member-request.js';
 export * from './project-members-response.js';
 export * from './project-move-request.js';
 export * from './project-move-response.js';
+export * from './project-settings-request.js';
+export * from './project-settings-response.js';
 export * from './projects-response.js';
 export * from './review-file.js';
 export * from './revision-list-response.js';

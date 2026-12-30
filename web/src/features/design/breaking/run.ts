@@ -358,7 +358,12 @@ export async function runScreen(
     // One finding may speak for several fields that break alike.
     const broken = new Set([...findings, ...going.seen.values()].map((f) => f.field));
     const unseen = content.fields.filter((f) => !going.shown.has(f.name) && !broken.has(f.name)).map((f) => f.name);
-    control.update({ done: content.fields.length, findings, unseen, held: heldOf(content, broken, unseen) });
+    control.update({
+      done: content.fields.length,
+      findings,
+      unseen,
+      held: heldOf(content, broken, unseen, design.largestText),
+    });
   } catch (error) {
     if (!(error instanceof Stopped)) throw error;
   }
