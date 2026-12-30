@@ -10,6 +10,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Checks no longer says, now and then, that a picture already written `loading="lazy"` is loaded while nobody sees it.
 - "A rule that matches nothing" is no longer said of a screen's own style that styles an element of a component,
   pattern or layout on that screen.
+- A font stack that starts with a dash, such as `-apple-system`, is the token's in Checks and Styles in use, no longer
+  "not one of the fonts". Every state is checked anew.
 
 ## 0.103.0
 

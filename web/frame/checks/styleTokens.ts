@@ -28,8 +28,9 @@ const OTHERS: Reader[] = [
   { kind: 'shadow', property: 'box-shadow', named: /shadow|elevation/ },
 ];
 
-/** A length, a number or an easing is no family, whatever the token is called. */
-const isFamily = (value: string) => !/^[\d.-]|\(/.test(value.trim());
+/** A length, a number or an easing is no family, whatever the token is called. A name may start
+    with a dash, as `-apple-system` does. */
+const isFamily = (value: string) => !/^[+-]?\.?\d|\(/.test(value.trim());
 
 function computedAs(probe: HTMLElement, property: string, value: string): string | undefined {
   if (!CSS.supports(property, value)) return undefined;
