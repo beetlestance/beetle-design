@@ -138,7 +138,9 @@ Pieces every screen uses, so a screen only arranges them.
 MIT; `motion/mini`, so the browser's own animations). Durations and easing are the `--motion-*`
 tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/motion.css`).
 
-- **Nothing empties.** What is on screen stays until what replaces it has drawn, then gives way.
+- **Nothing empties.** What is on screen stays until what replaces it has drawn, then gives way. A version of
+  the design someone chooses is the exception: after 150 ms the bars name it and the stage says it is opening
+  (`design/useOpening.ts`). The view before is kept unseen and goes on with the version when it arrives.
 - **Views are pages in a row.** Home, Review, Matrix and Checks stand in the order of their tabs
   (`components/Held.tsx`, `useViews.ts`): a press slides the old one out and the next in from its own
   side. A change that has no side, such as Compare or the other side of the project, comes in over the

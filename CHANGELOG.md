@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.101.2
+
+- A version chosen in the version menu is selected at once, with the bar that says the design is opening. The
+  design before it no longer stays under its old name until the new one has downloaded. The zoom, the panels
+  and a comment being written are as they were once it opens.
+
 ## 0.101.1
 
 - Changing the version of a design is quick on a slow connection. The page asks only for the files that differ
