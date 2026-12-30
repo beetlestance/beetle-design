@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.99.2
+
+- A board smaller than its stage stays in the middle while it is pinched. Since 0.99.0 it followed the pointer and
+  then slid back.
+- A pinch over a board that has only just opened no longer zooms the whole window.
+- Zooming a component opened from a screen no longer shrinks it to 10 % at the first touch.
+
 ## 0.99.1
 
 - Play: **Show me** is now called **Hint**.

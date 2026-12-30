@@ -8,9 +8,7 @@ import * as shape from './shapes.js';
     the magnification: the viewer says so with `magnified`, since a frame cannot see it. */
 export type Pinched =
   | { bd: 1; type: 'wheel'; delta: number; mode: number; x: number; y: number }
-  | { bd: 1; type: 'gesture'; start: boolean; scale: number; x: number; y: number }
-  /** The pointer has moved since: the fingers have lifted. */
-  | { bd: 1; type: 'freed'; x: number; y: number };
+  | { bd: 1; type: 'gesture'; start: boolean; scale: number; x: number; y: number };
 
 export type PinchToFrame =
   | { bd: 1; type: 'magnified'; on: boolean }
@@ -27,20 +25,6 @@ export const isOfPinch = (message: { type: string }): message is PinchToFrame =>
 
 /** How far a pointer moves before it is a hand's doing, in pixels of the screen. */
 export const NUDGE = 3;
-
-/** Tells when the pointer moves on from a pinch: it stands still while the fingers are at it, and no
-    event says that they lifted. */
-export function movedOn(say: (at: MouseEvent) => void) {
-  let from: { x: number; y: number } | undefined;
-  return {
-    pinched: ({ screenX: x, screenY: y }: { screenX: number; screenY: number }) => void (from = { x, y }),
-    moved: (event: MouseEvent) => {
-      if (!from || Math.hypot(event.screenX - from.x, event.screenY - from.y) <= NUDGE) return;
-      from = undefined;
-      say(event);
-    },
-  };
-}
 
 /** A pinch's wheel events come closer together than this, in ms. */
 const SAME_PINCH = 250;

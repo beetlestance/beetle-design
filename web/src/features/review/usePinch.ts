@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
-import { browsersGesture, browsersWheel, movedOn, type Pinched } from '../../../frame/pinch-protocol.js';
+import { browsersGesture, browsersWheel, type Pinched } from '../../../frame/pinch-protocol.js';
 import { pinchShield } from './pinchShield.js';
 import { wheelDelta } from './zoom.js';
 
@@ -24,8 +24,6 @@ export interface PinchHandlers {
   /** Safari: a pinch starts, then its scale since the start changes. */
   onGestureStart: (at: Point, target: Element) => void;
   onGesture: (scale: number, target: Element) => void;
-  /** The pointer moves on after a pinch. */
-  onFreed?: () => void;
 }
 
 const targetOf = (event: Event): Element | null => (event.target instanceof Element ? event.target : null);
@@ -49,8 +47,7 @@ function relayed(event: Event, at: Point, handlers: PinchHandlers): void {
   const target = targetOf(event);
   if (!target) return;
   const pinched = (event as CustomEvent<Pinched>).detail;
-  if (pinched.type === 'freed') handlers.onFreed?.();
-  else if (pinched.type === 'wheel') handlers.onWheel(wheelDelta(pinched.delta, pinched.mode), at, target);
+  if (pinched.type === 'wheel') handlers.onWheel(wheelDelta(pinched.delta, pinched.mode), at, target);
   else if (pinched.start) handlers.onGestureStart(at, target);
   else handlers.onGesture(pinched.scale, target);
 }
@@ -81,21 +78,18 @@ export function catchPinch(at: Document, guard: Guard): () => void {
     return targetOf(event);
   };
   const left = browsersWheel(magnified);
-  const hand = movedOn(() => guard.zooms?.onFreed?.());
   const shield = pinchShield(at.documentElement);
   const onWheel = (event: WheelEvent) => {
     if (!event.ctrlKey && !event.metaKey) return;
     if (left(event)) return;
     const target = taken(event);
     const point = { x: event.clientX, y: event.clientY };
-    hand.pinched(event);
     if (target) guard.zooms?.onWheel(wheelDelta(event.deltaY, event.deltaMode), point, target);
   };
   const theirs = browsersGesture(magnified);
   const onStart = (event: Event) => {
     const g = event as GestureEvent;
     theirs(g);
-    hand.pinched(g);
     // Which way a gesture goes is not known at its start.
     const target = magnified() ? targetOf(event) : taken(event);
     if (target && guard.released === 0) guard.zooms?.onGestureStart({ x: g.clientX, y: g.clientY }, target);
@@ -107,21 +101,16 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   };
   const onEnd = (event: Event) => void (theirs(event as GestureEvent) || taken(event));
   const onRelayed = (event: Event) => {
-    const { type, x, y } = (event as CustomEvent<Pinched>).detail;
-    const point = type === 'freed' ? { x, y } : shield.on({ x, y });
-    if (type === 'freed') shield.off();
+    const { x, y } = (event as CustomEvent<Pinched>).detail;
+    const point = shield.on({ x, y });
     if (guard.zooms) relayed(event, point, guard.zooms);
-  };
-  const onMove = (event: PointerEvent) => {
-    hand.moved(event);
-    if (shield.moved(event)) guard.zooms?.onFreed?.();
   };
   at.addEventListener('wheel', onWheel, options);
   at.addEventListener('gesturestart', onStart, options);
   at.addEventListener('gesturechange', onChange, options);
   at.addEventListener('gestureend', onEnd, options);
   at.addEventListener(RELAYED, onRelayed);
-  at.addEventListener('pointermove', onMove, { passive: true });
+  at.addEventListener('pointermove', shield.moved, { passive: true });
   at.addEventListener('click', shield.clicked, true);
   return () => {
     shield.off();
@@ -131,7 +120,7 @@ export function catchPinch(at: Document, guard: Guard): () => void {
     at.removeEventListener('gesturechange', onChange);
     at.removeEventListener('gestureend', onEnd);
     at.removeEventListener(RELAYED, onRelayed);
-    at.removeEventListener('pointermove', onMove);
+    at.removeEventListener('pointermove', shield.moved);
   };
 }
 
@@ -149,7 +138,6 @@ export function usePinch(handlers: PinchHandlers): void {
       onWheel: (...args) => current.current.onWheel(...args),
       onGestureStart: (...args) => current.current.onGestureStart(...args),
       onGesture: (...args) => current.current.onGesture(...args),
-      onFreed: () => current.current.onFreed?.(),
     };
     guard.zooms = mine;
     return () => {
