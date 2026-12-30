@@ -861,6 +861,11 @@ it says "Flow approved", with **Undo flow** for what the last such action approv
 one at a time keep only their own Undo. A flow that cannot be walked, a version that takes no approval, a variant
 and a Viewer have no such line; a state that does not load is left out, and the flow is then not approved.
 
+Where the state on view waits and **Approve flow** would not approve it, as one the flow does not go through or any
+outside a flow, the foot says so too (`features/design/useStateInPlay.ts`): "This state changed since v5" or "This
+state is not approved", with **Approve state**. It asks about open comments as Approve does outside Play, and stays
+on the state. What is below is then said to be the interaction's: **Approve interaction**, or "Interaction approved".
+
 While Play is on, a bar floats above its button (`features/design/{usePlay,PlayControls}.ts*`,
 [FloatingBar](#shared-look)) with:
 

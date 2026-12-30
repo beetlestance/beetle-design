@@ -8,9 +8,9 @@ import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { StandingLine } from './StandingLine.js';
 
-/** The flow being played, above the approval of its step. */
+/** The flow being played, or the state on view, above the approval of an interaction. */
 export interface FlowLine {
-  /** "3 waiting in this flow", or that it is approved. */
+  /** "3 waiting in this flow", "This state changed since v5", or that it is approved. */
   said: string;
   /** What its button does; without it there is none. */
   act?: string | undefined;
@@ -20,6 +20,8 @@ export interface FlowLine {
 
 export interface Approving {
   flow?: FlowLine | undefined;
+  /** The state on view, where it waits too: the approval below is then said to be the interaction's. */
+  state?: FlowLine | undefined;
   /** Set once what is on view is approved. */
   approved?:
     | {
@@ -55,9 +57,10 @@ export interface Approving {
 export const ApprovingContext = createContext<Approving | undefined>(undefined);
 
 /** "Approved" with its time beside it, and under them who approved and at which earlier version. */
-const Approved = ({ by, at, since }: NonNullable<Approving['approved']>) => (
+const Approved = ({ by, at, since, own }: NonNullable<Approving['approved']> & { own: boolean }) => (
   <>
-    Approved {at && <time dateTime={at}>{when.format(new Date(at))}</time>}
+    <span className="ap-what">{own ? 'Approved' : 'Interaction approved'}</span>{' '}
+    {at && <time dateTime={at}>{when.format(new Date(at))}</time>}
     {(by || since) && <span className="ap-by">{[by, since].filter(Boolean).join(' · ')}</span>}
   </>
 );
@@ -122,13 +125,13 @@ function Flow({ line }: { line: FlowLine | undefined }) {
 }
 
 /** Lines stand above the button, which then has a row of its own. */
-const hasLines = ({ flow, said, standing, waiting, approved, why, before }: Approving) =>
-  Boolean(flow ?? said ?? standing ?? waiting) || (!approved && (why ?? before) !== undefined);
+const hasLines = ({ flow, state, said, standing, waiting, approved, why, before }: Approving) =>
+  Boolean(flow ?? state ?? said ?? standing ?? waiting) || (!approved && (why ?? before) !== undefined);
 
 export function ApproveFoot() {
   const approving = useContext(ApprovingContext);
   if (!approving) return null;
-  const { flow, approved, approvedAs, beside, said, standing, waiting, onUndo } = approving;
+  const { flow, state, approved, approvedAs, beside, said, standing, waiting, onUndo } = approving;
   return (
     <nav className={`ap-foot${hasLines(approving) ? ' has-said' : ''}`} aria-label="Review">
       {standing !== undefined && <StandingLine status="undecided">{standing}</StandingLine>}
@@ -139,11 +142,12 @@ export function ApproveFoot() {
       ))}
       {waiting && <Waiting {...waiting} />}
       <Flow line={flow} />
+      <Flow line={state} />
       {approved ? (
         <p className="ap-approved">
           <span className="ap-who is-approved">
             <span className="cm-dot" aria-hidden="true" />
-            <span>{approvedAs ?? <Approved {...approved} />}</span>
+            <span>{approvedAs ?? <Approved {...approved} own={state === undefined} />}</span>
           </span>
           {onUndo && (
             <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>

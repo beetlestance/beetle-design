@@ -39,7 +39,8 @@ export function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Commen
   const save = () => {
     setAsking(false);
     const request = { decision: 'approved' as const, version: design.versionId, state };
-    writes.decide.mutate({ screen, state, request, then: goingOn() });
+    // In Play it stays: the next one's page would end what is being played.
+    writes.decide.mutate({ screen, state, request, ...(!at.run && { then: goingOn() }) });
   };
   /** Withdraws the approval, whichever version it was made at. */
   const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, state, request: null });
