@@ -3,7 +3,7 @@
 import type { Problem } from '../../checks/problems.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { Finding, ScreenResult } from '../breaking/findings.js';
-import type { Row } from './rows.js';
+import type { Row } from './rowsOf.js';
 import { placeName, placesShort } from './words.js';
 
 /** `left` is every finding of the screen that is listed, in its order. */

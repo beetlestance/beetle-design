@@ -1456,6 +1456,14 @@ Review reads findings for its current job. Component and stylesheet panels subsc
 version's component changes separately from state comparisons. Only missing results need checks.
 The backend saves results received directly from the worker. The viewer cannot upload results.
 
+`GET …/versions/{v}/checks` ([API](api.md)) answers with a design's list of problems for a program. The
+worker puts it together in its own browser with the page's modules (`listing.ts`), from the version's
+files, the project's largest text, the kept results, what cannot be walked and what was sorted in the
+design review. It asks for no drawing. A state with no kept load, check or, where one is read, style
+result is counted in `unchecked`; a screen Break UI could try and has not is named in `untried`. Styles
+in use is read as in the light theme. Requests alike in project, direction and version share an answer,
+and count against the same limit as analysis.
+
 #### Changed since the version before
 
 Alongside the preceding named version, the browser considers one older approval version at a

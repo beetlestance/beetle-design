@@ -307,4 +307,5 @@ export const ownCommands: Readonly<Record<string, string>> = {
   importArchive: 'push',
   readCli: 'update',
   readDesignAppFiles: 'sync',
+  readDesignChecks: 'design checks',
 };

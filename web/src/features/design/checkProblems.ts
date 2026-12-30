@@ -2,11 +2,11 @@
    not load. */
 import type { Problem } from '../checks/problems.js';
 import { placesSaid, statesSaid } from '../checks/problems.js';
-import { resultOf, type CheckJob } from './checkStore.js';
+import { resultOf, type CheckJob } from './checkJobs.js';
 import { byColour, type Finding } from './findings.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import type { CheckedPlan } from './useChecks.js';
-import type { Coverage } from './useCoverage.js';
+import type { Coverage } from './combos.js';
 
 /** A state that does not load, on one screen, for one reason. */
 export interface Unloaded {
@@ -61,7 +61,9 @@ const checkProblem = (design: Design, finding: Finding): CheckProblem => ({
 });
 
 /** What did not load: found by drawing every state once, or by the checks afterwards. */
-function unloaded(plan: CheckedPlan, coverage: Coverage): Unloaded[] {
+type Plan = Pick<CheckedPlan, 'jobs' | 'results' | 'findings'>;
+
+function unloaded(plan: Plan, coverage: Coverage): Unloaded[] {
   const drawn = coverage.combos.flatMap(({ screen, state, profile, key }) => {
     const result = coverage.results.get(key);
     return result?.ok === false
@@ -95,7 +97,7 @@ const loadProblem = (load: Unloaded): CheckProblem => ({
   places: [{ key: 'all', label: 'Every theme and size' }],
 });
 
-export const checkProblems = (design: Design, plan: CheckedPlan, coverage: Coverage): CheckProblem[] => [
+export const checkProblems = (design: Design, plan: Plan, coverage: Coverage): CheckProblem[] => [
   ...unloaded(plan, coverage).map(loadProblem),
   ...plan.findings.map((finding) => checkProblem(design, finding)),
 ];

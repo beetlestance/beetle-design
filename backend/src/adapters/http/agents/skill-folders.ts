@@ -267,6 +267,10 @@ Checks warns, with the public source of each, of more than 1,400 elements on a p
 unseen, large \`data:\` pictures, motion of positions or sizes, rules that match nothing or are written twice,
 \`!important\` and \`style\` attributes.
 
+\`beetle-design design checks [version] --project PROJECT\` lists what the Checks page lists, each with its screen,
+state and element or file and line. It draws nothing and says which states were never checked, which opening Checks
+finishes: a list it calls incomplete is not a clean one.
+
 Read the installation’s sample, project \`_design\`, for a bigger example, when it is there
 (\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
 \`problems\`. With the files in a folder, \`beetle-design design create FOLDER --project PROJECT\` sends them as they are, and

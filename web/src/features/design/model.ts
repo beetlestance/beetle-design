@@ -187,6 +187,8 @@ function waysOf(files: Files, problems: FileProblem[]): Pick<Design, 'flows' | '
 /** The files as they were saved, by the design's own components: Checks names files and lines. */
 const sources = new WeakMap<Design['components'], Files>();
 export const sourceOf = ({ components }: Design): Files | undefined => sources.get(components);
+/** For a design that crossed into another page as data: the files do not cross with it. */
+export const keepSources = ({ components }: Design, files: Files) => void sources.set(components, files);
 
 export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
   const earlier = answer.files.find(inEarlierFormat);

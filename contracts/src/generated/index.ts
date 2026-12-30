@@ -18,6 +18,7 @@ export * from './design-app-files-response.js';
 export * from './design-approvals-request.js';
 export * from './design-approvals-response.js';
 export * from './design-changes-response.js';
+export * from './design-checks-response.js';
 export * from './design-comment.js';
 export * from './design-comment-edit-request.js';
 export * from './design-comment-request.js';

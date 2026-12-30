@@ -5,7 +5,8 @@ import { Link, useParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { usedSaid } from './componentRows.js';
 import { toComponent } from './componentSection.js';
-import { useComponentIndex, type ComponentUses } from './componentUses.js';
+import { type ComponentUses } from './componentUses.js';
+import { useComponentIndex } from './useComponentIndex.js';
 import { titleOf, type Design } from './model.js';
 import { carried, screenPath, useQueryChange } from './view.js';
 

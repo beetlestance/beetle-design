@@ -13,5 +13,6 @@ at `GET /api/v1/cli` with the installation's address written in, and each releas
 - `login.ts`: the browser sign-in (OAuth 2.1, PKCE), and `logout`.
 - `push.ts`, `bundle-folder.ts`: screenshots, as a .zip or a bundle folder.
 - `design-folder.ts`: a design's files to and from a folder.
+- `design-checks.ts`: what a version's Checks page lists, read and printed.
 - `sync.ts`, `sync-folder.ts`: the files an app takes from the approved design, compared and written.
 - `help.ts`: help, written from the same entries.

@@ -2,9 +2,9 @@
    looked at before shows its findings at once and nothing is checked again. */
 import { useEffect, useMemo, useState } from 'react';
 import { recallBreaks } from './breaking/store.js';
-import { planOf, recall, useResults, type CheckJob } from './checkStore.js';
+import { everyJob, type CheckJob } from './checkJobs.js';
+import { recall, useResults } from './checkStore.js';
 import { retainResults, useKeptChanges } from './results.js';
-import { combinationsOf } from './useCoverage.js';
 import type { Design } from './model.js';
 
 // Delay work that walks all screens until the first visible cells have had a chance to paint.
@@ -19,18 +19,6 @@ function usePainted(design: Design | undefined) {
     return () => cancelAnimationFrame(frame);
   }, [version]);
   return version !== undefined && id === version;
-}
-
-const plans = new WeakMap<Design, CheckJob[]>();
-/** Every job there can be, as if each combination loaded. */
-export function everyJob(design: Design) {
-  const known = plans.get(design);
-  if (known) return known;
-  const combos = combinationsOf(design);
-  const results = new Map(combos.map((c) => [c.key, { ok: true, reason: null, ms: 0 }]));
-  const jobs = planOf(design, { combos, results });
-  plans.set(design, jobs);
-  return jobs;
 }
 
 export function useKeptForDesign(project: string, design: Design | undefined) {

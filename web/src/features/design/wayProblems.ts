@@ -2,8 +2,7 @@
 import type { ScreenRef } from '../checks/problems.js';
 import { statesSaid, type Problem } from '../checks/problems.js';
 import { stateName, type Design } from './model.js';
-import { useDesignWays, type WayFinding } from './ways.js';
-import type { ReadyWorkspace } from './workspace.js';
+import type { WayFinding } from './ways.js';
 
 export type WayProblem = Problem & { source: 'way'; finding: WayFinding };
 
@@ -28,9 +27,4 @@ export function wayProblems(design: Design, findings: readonly WayFinding[]): Wa
       places: [],
     };
   });
-}
-
-export function useWayProblems({ project, design }: ReadyWorkspace) {
-  const { data, isPending } = useDesignWays(project, design);
-  return { problems: wayProblems(design, data?.findings ?? []), pending: isPending };
 }

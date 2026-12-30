@@ -50,6 +50,15 @@ export const ownHelp: Readonly<Record<string, { use: string; about: string; more
     use: 'design put <path> <local file> [--message <text>] [--agent <name>] [--direction <id>]',
     about: 'Put one file from disk into a design, new or in place of the one there',
   },
+  'design checks': {
+    use: 'design checks [version] [--direction <id>] [--json]',
+    about: 'What the Checks page lists for a version, the worst first',
+    more: [
+      'version: an id, or head (the default)',
+      'Nothing is drawn for it: states never checked are counted apart, and opening Checks finishes them.',
+      '--json   the answer as the API gives it',
+    ],
+  },
   api: {
     use: 'api <METHOD> <path> [--data <json, @file or ->]',
     about: 'Any request, such as: api GET /projects',

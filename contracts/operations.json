@@ -403,6 +403,14 @@
       "auth": "token or session; ?direction=<id> for a direction"
     },
     {
+      "name": "readDesignChecks",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/checks",
+      "response": "design-checks-response",
+      "status": 200,
+      "auth": "token or session; ?direction=<id> for a direction; 503 where the renderer is unavailable"
+    },
+    {
       "name": "readDesignHandoff",
       "method": "GET",
       "path": "/projects/{project}/design/versions/{version}/handoff",

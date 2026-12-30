@@ -6,29 +6,13 @@ import { analyse } from './analysis.js';
 import { rememberFailures } from './coverageSummary.js';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { FrameResult } from './LiveFrame.js';
-import { type Design, type ScreenDef, type StateDef } from './model.js';
+import { type Design } from './model.js';
+import { combinationsOf, comboKey, type Combination, type Coverage, type Loaded } from './combos.js';
+import { loadName } from './checkJobs.js';
 import { quiet } from './quiet.js';
 import { askFor, isKnown, keptUnder, useKeptChanges } from './results.js';
-import { stampOf } from './stamp.js';
 
-export interface Combination {
-  key: string;
-  screen: ScreenDef;
-  state: StateDef;
-  profile: string;
-}
-
-export const comboKey = (screen: string, state: string, profile: string) => `${screen}/${state}|${profile}`;
-
-export function combinationsOf(design: Design): Combination[] {
-  return design.screens.flatMap((screen) =>
-    screen.states.flatMap((state) =>
-      screen.profiles.map((profile) => ({ key: comboKey(screen.id, state.id, profile), screen, state, profile })),
-    ),
-  );
-}
-
-type Loaded = Pick<ReadonlyMap<string, FrameResult>, 'get' | 'size'>;
+export { combinationsOf, comboKey, type Combination, type Coverage };
 
 const none: Loaded = new Map();
 /** Answers are published together, at most this often: only Checks needs intermediate successes. */
@@ -88,21 +72,17 @@ function record(answers: Answers, key: string, result: FrameResult, now: boolean
   else answers.timer ??= setTimeout(() => publish(answers), PUBLISH_MS);
 }
 
-/** Under a name that changes with what the screen is made of and with the runtime (stamp.ts). */
-const nameOf = (design: Design, { screen, state, profile }: Combination) =>
-  ['c', stampOf(design, screen, profile), state.id, 'load'].join('|');
-
 function takeUp(design: Design, answers: Answers, combos: readonly Combination[]) {
   const { project } = design;
   if (project === undefined) return;
   const open = combos.filter((c) => !answers.all.has(c.key));
   askFor(
     project,
-    open.map((c) => nameOf(design, c)),
+    open.map((c) => loadName(design, c)),
   );
   let found = false;
   for (const combo of open) {
-    const kept = keptUnder(project, nameOf(design, combo))?.result as
+    const kept = keptUnder(project, loadName(design, combo))?.result as
       { loads: boolean; reason: string | null } | undefined;
     if (!kept) continue;
     answers.all.set(combo.key, { index: answers.all.size, result: { ok: kept.loads, reason: kept.reason, ms: 0 } });
@@ -114,7 +94,7 @@ function takeUp(design: Design, answers: Answers, combos: readonly Combination[]
 
 /** Whether a combination is to be drawn: not answered, and known not to have been before. */
 const toDraw = (design: Design, answers: Answers, combo: Combination) =>
-  !answers.all.has(combo.key) && (design.project === undefined || isKnown(design.project, nameOf(design, combo)));
+  !answers.all.has(combo.key) && (design.project === undefined || isKnown(design.project, loadName(design, combo)));
 
 function status(answers: Answers, message: string) {
   if (answers.status === message) return;
@@ -131,7 +111,7 @@ async function openScreen(design: Design, answers: Answers, combo: Combination, 
   const byName = new Map(results.map((r) => [r.name, r.result]));
   const opened = screen.states.map((state) => {
     const key = comboKey(screen.id, state.id, profile);
-    const result = byName.get(nameOf(design, { screen, state, profile, key }));
+    const result = byName.get(loadName(design, { screen, state, profile }));
     if (!result || !('loads' in result)) throw new Error('Missing coverage');
     return { key, ok: result.loads, reason: result.reason };
   });
@@ -189,11 +169,6 @@ function Pass({ design, source }: { design: Design; source: Source }) {
     };
   }, [design, answers, combos, kept, restart]);
   return null;
-}
-
-export interface Coverage {
-  results: Loaded;
-  combos: Combination[];
 }
 
 type Source = ReturnType<typeof sourceOf>;
