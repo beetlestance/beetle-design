@@ -10,15 +10,21 @@ import type { Picked } from './useInteractionPlay.js';
 const statusOf = ({ approved, open, fixed }: Item) =>
   approved ? 'approved' : open > 0 ? 'changes' : fixed ? 'fixed' : 'undecided';
 
-/** An interaction's mark and words; "tried" once it was played, unless it is approved. */
-export function shownOf(item: Item, tried: boolean) {
+/** An interaction's mark and words; "tried" once it was played, unless it is approved. A variant is
+    not approved, so there it says only what its comments do. */
+export function shownOf(item: Item, tried: boolean, variant = false) {
   const status = statusOf(item);
   const facts = factsOf({ status, open: item.open, fixed: item.fixed }, item.changed, false);
-  return shownAs(status, facts, tried && !item.approved ? 'tried' : undefined);
+  const shown = shownAs(status, facts, tried && !item.approved ? 'tried' : undefined);
+  if (!variant) return shown;
+  const mark = shown.mark === 'undecided' ? ('none' as const) : shown.mark;
+  return { ...shown, mark, facts: shown.facts.filter((fact) => fact !== 'undecided') };
 }
 
 export interface RowsAsked {
   design: Design;
+  /** The design is a variant's. */
+  variant: boolean;
   items: readonly Item[];
   picked: Picked | undefined;
   tried: ReadonlySet<string>;
@@ -58,7 +64,7 @@ function rowsOf(entries: Entry[], titles: ReadonlyMap<string, string>, asked: Ro
   for (const [[kind], title] of named) times.set(`${kind} ${title}`, (times.get(`${kind} ${title}`) ?? 0) + 1);
   return named.map(([[kind, item], title]) => {
     const side = kind === 'Enters' ? 'in' : 'out';
-    const shown = shownOf(item, asked.tried.has(item.name));
+    const shown = shownOf(item, asked.tried.has(item.name), asked.variant);
     const by = (times.get(`${kind} ${title}`) ?? 0) > 1 && kind !== 'Inside' ? titleOf(item.press) : undefined;
     return {
       key: `${side}:${item.name}`,

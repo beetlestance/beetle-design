@@ -1027,7 +1027,11 @@ design is the head, whatever `version` says, and picks are used onto it.
 - Play (`r`, or the bar's button, whose title names what it plays) plays the one in focus, today's
   design included. From all of them it opens that one alone (`one=1&run=1&back=all`), and leaving
   Play goes back to all. In Swipe and Difference it is off. Its links, the bar's
-  [Play controls](#comment-inspect-and-play) and comments on a move work there as in Review.
+  [Play controls](#comment-inspect-and-play) and comments on a move work there as in Review. With no
+  flow running the left panel lists the [interactions](#interactions) of the one played, by its own
+  files and comments, with Review's rows, folds, filter, search and previous and next. A variant is
+  not approved: its rows have no approval mark, the filter offers only **Open comments** and
+  **Fixed, check it**, and the foot's Approve stays off.
 - **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
   are kept in this browser per design until used or removed, and one whose variant is closed, or no
   longer changes the screen, is left out. A picked screen has a tick in the left panel, and the
