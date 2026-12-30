@@ -21,7 +21,8 @@ const instructions =
   'Build with tokens first (values, then roles such as radius.control that styles use), then components with common ' +
   'names (button, text-field, switch; variant, tone and size say how one differs), then patterns, layouts and screens. ' +
   'A design is folders: screens/<id>/index.html with views/, dialogs/, data/, states.json and interactions.json, ' +
-  'words in locales/en/, components/, patterns/ (the product’s own shared pieces), layouts/, pictures in assets/. ' +
+  'words in locales/en/, components/<name>.html, patterns/<name>.html (the product’s own shared pieces), ' +
+  'layouts/<name>.html, pictures in assets/. One part or component a file, its CSS with it. ' +
   'Place a component as <ui-name> and fill it with slot="…". A state is a record of the parts it shows and the data ' +
   'it reads, never hidden HTML; HTML holds no text, data or inline styles. A control says only what the person did ' +
   '(press="add-project"); interactions.json says where that leads, and flows.json lists the journeys and actors. ' +

@@ -151,10 +151,59 @@ export const exampleFiles: readonly { path: string; text: string }[] = [
 
 const example = exampleFiles.map(({ path, text }) => `=== ${path}\n${text}`).join('');
 
+export const layoutGuide = `## Where each file goes
+
+Every design has these folders and no others. HTML holds structure, CSS looks, JSON words and data, and pictures
+are files. Write each thing in its own small file, at its own path:
+
+\`\`\`
+design.json                      name, entry screen, order of the screens, skins, viewports, profiles
+tokens.json                      colour, type, space, motion
+content.schema.json              every field, its kind and its real limits
+interactions.json                presses that lead to the same place on every screen
+flows.json                       journeys and actors
+fixtures/<profile>.json          content of one profile, only where profiles differ
+locales/en/common.json           words of several screens
+locales/en/<screen>.json         words of one screen
+styles/<name>.css                only what is global: reset, base, motion
+components/<name>.html           one common control: its template and its own <style>
+patterns/<name>.html             one piece of the product that several screens use
+layouts/<name>.html              one page frame with named places
+assets/<name>.svg                one picture (or .webp, .png)
+screens/<screen>/
+  index.html                     the layout and what every state has, with a <slot> for each part that changes
+  states.json                    one short record for each state
+  interactions.json              where this screen’s presses lead
+  views/<name>.html              one part a state can show
+  dialogs/<name>.html            one dialog or menu of this screen
+  components/<name>.html         one component only this screen places
+  data/default.json              sample data
+  data/<name>.json               only what differs from default
+\`\`\`
+
+Names are lower case with dashes. Any other path is refused, \`screens/<screen>.html\` too. A design that already keeps
+components one folder down (\`components/<group>/<name>.html\`) stays that way; do not start one so.
+
+What to write, for the usual work:
+
+| To add | Write |
+| --- | --- |
+| A screen | \`screens/<screen>/index.html\`, \`states.json\`, a file in \`views/\` for each part that changes, \`data/default.json\`, \`interactions.json\`, and its words in \`locales/en/<screen>.json\`; then its id in \`screens\` of \`design.json\`, if that is there |
+| A state with other words or numbers | \`data/<name>.json\` with only what differs, and a record in \`states.json\` |
+| A state that shows something else | A file in \`views/\` or \`dialogs/\`, and a record in \`states.json\` that names it |
+| A control | \`components/<name>.html\`, its CSS in the same file |
+| A piece several screens use | \`patterns/<name>.html\` |
+| A piece one screen uses | Its \`views/\` file, or \`screens/<screen>/components/<name>.html\` when it repeats |
+| Words | \`locales/en/\`, never the HTML |
+| A colour, size or speed | \`tokens.json\`, never a value in CSS |
+
+Never put a whole screen, several components or several parts in one file, and never put a component’s CSS in
+\`styles/\`. Before writing, \`read_outline\`: use the component, pattern or token that is there.
+`;
+
 export const foldersGuide = `## Creating a design
 
-A design has this layout from the first file. HTML holds structure, CSS looks, JSON words and data, and
-pictures are files. \`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1.
+A design has [this layout](#where-each-file-goes) from the first file. \`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1.
 
 - \`design.json\`: name, entry screen, skins, viewports and content profiles.
 - \`tokens.json\`: values per skin and for all skins ([Tokens](#tokens)). \`interactions.json\` and \`flows.json\`:
@@ -164,7 +213,7 @@ pictures are files. \`create_design\` takes the files as \`[{ "path", "text" }]\
 - \`styles/<name>.css\`: only what is truly global (reset, body, headings, focus, motions), tokens only.
 - \`layouts/<name>.html\`: a page frame written like a component, with a \`<slot name>\` for each place; a screen places it
   by its name, \`<ui-page>\`.
-- \`components/<name>.html\`: the common controls ([Components](#components)); one folder down is read too.
+- \`components/<name>.html\`: the common controls ([Components](#components)).
 - \`patterns/<name>.html\`: the product's own pieces used by several screens, made from components. A pattern may use
   components and patterns; a component may not use a pattern. Names are unique across components, patterns, layouts
   and screens' own components.
@@ -200,9 +249,9 @@ Saving refuses a screen that breaks one of these:
 - No \`style\` attribute. A sample size is a number from the content: \`data-vars="card.size"\` sets
   \`{ "width": 320 }\` as \`--width\`, for \`calc(var(--width) * 1px)\`.
 - No \`data:\` picture, and no \`data-when="state:…"\` or \`data-mark-*\`.
-- A \`data-id\` is unique in the screen's folder. Edits, comments and \`read_element\` may name \`screens/inbox.html\` and
-  \`components/button.html\`: the file that holds the element is found. \`writeFile\`, \`replace\` and \`deleteFile\` take the
-  real path.
+- A \`data-id\` is unique in the screen's folder. Comments give an element's file as \`screens/inbox.html\`: that short
+  name means the whole folder, and edits by \`id\` and \`read_element\` take it too and find the file. \`writeFile\`,
+  \`replace\` and \`deleteFile\` take the real path.
 
 ### Suggestions
 
@@ -224,7 +273,7 @@ Read the installation’s sample, project \`_design\`, for a bigger example, whe
 \`beetle-design design put assets/leaf.webp FILE\` puts one in place later. Over MCP a request is at most 1 MiB (6 MiB over
 HTTP): start small and add screens with \`edit_design\`.
 
-Icons are one component, \`components/display/icon.html\`: mark each icon's shapes \`data-kind="back"\`, and
+Icons are one component, \`components/icon.html\`: mark each icon's shapes \`data-kind="back"\`, and
 \`<ui-icon kind="back">\` puts only those on the page (any component may do this; hide nothing by CSS).
 
 A project can hold a design and screenshots of its implementation. They pair by id only, and nobody can pair or correct

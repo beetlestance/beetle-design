@@ -14,6 +14,9 @@ Project settings. **Database migration to schema 26 (PostgreSQL 17): back up fir
 - Break UI tries the project's largest text, and at 100 % no larger text. Results of another size stay apart;
   those at 200 % are as before. No approval changes.
 - The card menu's button is named "More".
+- The agents' skill opens with where each file goes: the folders of a design, one part or component a file, and what
+  to write for a new screen, state, component or word. Its editing examples and the MCP tools' hints name those
+  files too; they named one file for a whole screen, `screens/inbox.html`, which a design no longer has.
 
 ## 0.102.0
 
