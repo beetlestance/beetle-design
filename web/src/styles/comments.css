@@ -92,8 +92,11 @@
 .ap-who > .cm-dot {
   margin-top: calc((1lh - 7px) / 2);
 }
+/* The gap is the words', so that a time on a line of its own stands under them. */
+.ap-what {
+  margin-right: var(--space-4);
+}
 .ap-who time {
-  margin-left: var(--space-4);
   color: var(--color-body);
   font-weight: var(--weight-regular);
   font-size: var(--font-size-12);

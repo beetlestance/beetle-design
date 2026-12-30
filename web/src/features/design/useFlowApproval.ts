@@ -88,6 +88,8 @@ export function useFlowApproval({ project, design, direction, coverage }: ReadyW
   };
   return {
     line: lineOf(),
+    /** The states Approve flow would approve, by `screen/state`. */
+    waits: new Set(states.map((s) => `${s.screen}/${s.state}`)),
     error: write.error?.message,
     /** What is asked before it is saved. */
     asked:
