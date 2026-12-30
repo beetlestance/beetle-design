@@ -26,7 +26,9 @@ import { StylesInUse } from './stylesInUse/StylesInUse.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
-import { useWayProblems, WAYS_ROW } from './wayProblems.js';
+import { WAYS_ROW } from './wayProblems.js';
+import { useWayProblems } from './ways.js';
+import { listedProblems } from './checkList.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** While the checks run: the states are opened first, then each combination is checked, and the bar
@@ -164,13 +166,13 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   const inUse = useInUse(design, plan, lookOf(design, params, useTheme()).skin.id);
   const ofStyles = useMemo(() => styleProblems(design, inUse), [design, inUse]);
   const ways = useWayProblems(workspace);
-  const problems: DesignProblem[] = [
-    ...ways.problems,
-    ...checkProblems(design, plan, plan.coverage),
-    ...breakProblems(design, rows),
-    ...(ofComponents ?? []),
-    ...ofStyles,
-  ];
+  const problems: DesignProblem[] = listedProblems({
+    ways: ways.problems,
+    checks: checkProblems(design, plan, plan.coverage),
+    breaks: breakProblems(design, rows),
+    components: ofComponents ?? [],
+    styles: ofStyles,
+  });
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
   const at = { workspace, params, results: plan.results };
   const untried = rows.length > 0 && rows.every((r) => r.result.state === 'none');

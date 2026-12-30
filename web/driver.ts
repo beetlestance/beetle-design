@@ -51,17 +51,23 @@ export async function focus(anchor: Revealed) {
 
 import type { CheckWanted, Anchor, Wanted } from './frame/protocol.js';
 import type { Design, ScreenDef, StateDef } from './src/features/design/model.js';
-import { drawingOf } from './src/features/design/model.js';
+import { drawingOf, keepSources } from './src/features/design/model.js';
 import { stampOf } from './src/features/design/stamp.js';
 import { screenContent, profileOf } from './src/features/design/breaking/screen.js';
 import { unstamp } from './frame/expand.js';
 import { openTargets } from './frame/address.js';
 import { reasonOf, NO_TARGET } from './frame/render.js';
 import { parseMarkup, parseComponent } from './src/features/design/markup.js';
+import { keptNames as namesOf, listChecks as listOf, type Said } from './src/features/design/listing.js';
+import type { DesignResults } from '@beetle-design/contracts';
 
 let design: Design;
 export function select(data: Design) {
   design = data;
+}
+/** The files the selected design was read from (model.ts `sourceOf`). */
+export function sources(files: [string, string][]) {
+  keepSources(design, new Map(files));
 }
 function screenFor(id: string) {
   const screen = design.screens.find((s) => s.id === id);
@@ -105,3 +111,19 @@ export const check = (wanted: CheckWanted) => frame.check(wanted);
 export const look = () => frame.look();
 export const explain = (wanted: Wanted[]) => frame.explain(wanted);
 export const rects = (anchors: Anchor[]) => frame.rects(anchors);
+
+/* The list Checks shows, from kept results alone (listing.ts). The results come in several turns:
+   there can be more of them than one message holds. */
+const kept = new Map<string, DesignResults['results'][number]>();
+export const keptNames = () => namesOf(design);
+export function forget() {
+  kept.clear();
+}
+export function keep(results: DesignResults['results']) {
+  for (const item of results) kept.set(item.name, item);
+}
+export function listChecks(said: Said) {
+  const list = listOf(design, kept, said);
+  kept.clear();
+  return list;
+}

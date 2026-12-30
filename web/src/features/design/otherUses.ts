@@ -2,7 +2,8 @@
    outlined, and what the chosen one is called. */
 import { anchorKey, type Anchor, type Rect } from '../../../frame/protocol.js';
 import type { PartRef } from '../../../frame/parts-protocol.js';
-import { useComponentIndex, type ComponentUses } from './componentUses.js';
+import { type ComponentUses } from './componentUses.js';
+import { useComponentIndex } from './useComponentIndex.js';
 import { usedSaid } from './componentRows.js';
 import { componentAt } from './inspectContent.js';
 import { titleOf, type Design, type Look } from './model.js';

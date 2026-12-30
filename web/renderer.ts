@@ -1,5 +1,5 @@
 /** The renderer uses the viewer's planner and payload builder, with no React or session. */
-export { parseDesign, drawingOf } from './src/features/design/model.js';
+export { parseDesign, drawingOf, sourceOf } from './src/features/design/model.js';
 export { sizedDesign, textSuffix } from './src/features/design/textSize.js';
 export { planOf, type Unit, type Drawing } from './src/features/design/changed/plan.js';
 export { ANSWER_MS } from './src/features/design/changed/eyes.js';

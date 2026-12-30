@@ -44,6 +44,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, the project's Admin for an existing project, or an organisation's Admin (`organisation` optional) | Creates a design from its files ([designs](designs.md#api)) |
 | `GET /api/v1/projects/{p}/sides` | Token or session | Which sides a project has ([designs](designs.md#design-and-implementation)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes`, `/versions/{v}/ways` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
+| `GET /api/v1/projects/{p}/design/versions/{v}/checks` | Token (**read**) or session | What Checks lists for a version (`design-checks-response`), made of what is kept and drawing nothing; `?direction=` for a direction; 503 `checks_unavailable` where the renderer is not there ([web](web.md#checks)) |
 | `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff`, `/handoff/files`, `/handoff.zip` | Token or session | One named version for whoever builds it ([handoff](designs.md#handoff)) |
 | `POST /api/v1/projects/{p}/design/app-files` | Token (**read**) or session + CSRF (Viewer) | The [files an app takes](designs.md#the-files-an-app-takes) from a named version, and which version each checksum sent is from; changes nothing |

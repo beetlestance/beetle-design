@@ -11,6 +11,7 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/measurements.ts` bounds baseline findings and geometry by serialized size.
 - `src/check-cache.ts` stores validated Checks and Styles in use by exact frame inputs on disk.
 - `src/sweep.ts` requests missing results after save, using up to two pages and slowing to one after a slow or failed pair in a screen profile.
+- `src/list.ts` answers with what Checks lists: the driver page puts it together from kept results and draws nothing.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.

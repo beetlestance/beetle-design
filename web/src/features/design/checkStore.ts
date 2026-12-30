@@ -2,67 +2,21 @@
    is kept (results.ts) under the stamp of what it came from, so a later version whose screen is the
    same has it too. */
 import { useSyncExternalStore } from 'react';
-import type { FrameFinding } from '../../../frame/protocol.js';
-import type { Design, ScreenDef, StateDef } from './model.js';
 import { thisBrowser } from '../../app/browser.js';
+import {
+  checkName,
+  jobOf,
+  planOf,
+  resultOf,
+  widest,
+  type CheckJob,
+  type CheckResult,
+  type Results,
+  type Viewport,
+} from './checkJobs.js';
+import type { Design } from './model.js';
 import { askFor, isKnown, keptUnder } from './results.js';
-import { stampOf } from './stamp.js';
-import { comboKey, type Coverage } from './useCoverage.js';
-
-export type Viewport = Design['file']['viewports'][number];
-
-export interface CheckJob {
-  key: string;
-  /** Its screen, state and profile, as Coverage names them. */
-  combo: string;
-  screen: ScreenDef;
-  state: StateDef;
-  profile: string;
-  skin: string;
-  viewport: Viewport;
-  /** Contrast, tones and colour tokens alone: a skin does not change the layout. */
-  colourOnly: boolean;
-}
-
-export interface CheckResult {
-  /** A state that does not load is not checked, and never will be. */
-  loads: boolean;
-  /** Why it could not be checked; null when it was. */
-  reason: string | null;
-  findings: FrameFinding[];
-  /** Findings over the limit of one page, the least severe. */
-  dropped: number;
-  /** The browser that found it; left out, this one. */
-  browser?: string;
-}
-
-export type Results = ReadonlyMap<string, CheckResult>;
-
-export function jobOf(at: Omit<CheckJob, 'key' | 'combo' | 'colourOnly'>, colourOnly = false): CheckJob {
-  const combo = comboKey(at.screen.id, at.state.id, at.profile);
-  const place = [combo, at.skin, at.viewport.id].join('|');
-  return { ...at, combo, colourOnly, key: colourOnly ? `${place}|colour` : place };
-}
-
-/** A full check answers for a colour check of the same combination. */
-export const resultOf = (results: Results, job: CheckJob): CheckResult | undefined =>
-  results.get(job.key) ?? (job.colourOnly ? results.get(jobOf(job).key) : undefined);
-
-export const widest = (viewports: readonly Viewport[]) =>
-  viewports.reduce((wide, v) => (v.width > wide.width ? v : wide), viewports[0] as Viewport);
-
-/** Every combination that loads: the layout at each viewport in the first skin, the colours of
-    each other skin at the widest. Skins plus viewports, not their product. */
-export function planOf(design: Design, { combos, results }: Coverage): CheckJob[] {
-  const { skins, viewports } = design.file;
-  const [first, ...others] = skins;
-  return combos
-    .filter((c) => results.get(c.key)?.ok)
-    .flatMap((c) => [
-      ...viewports.map((viewport) => jobOf({ ...c, skin: first?.id ?? '', viewport })),
-      ...others.map((skin) => jobOf({ ...c, skin: skin.id, viewport: widest(viewports) }, true)),
-    ]);
-}
+export { jobOf, planOf, resultOf, widest, type CheckJob, type CheckResult, type Results, type Viewport };
 
 const VERSIONS_KEPT = 4;
 const none: Results = new Map();
@@ -71,9 +25,6 @@ export const completed = (design: Design, job: CheckJob) =>
   resultOf(store.get(design.versionId) ?? none, job) !== undefined;
 
 const listeners = new Set<() => void>();
-
-const nameOf = (design: Design, { screen, state, profile, skin, viewport, colourOnly }: CheckJob) =>
-  ['c', stampOf(design, screen, profile), state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
 
 const subscribe = (changed: () => void) => {
   listeners.add(changed);
@@ -92,7 +43,7 @@ function put(version: string, results: Results) {
 
 /** Whether it is known what was found before of this job, so that it is checked or not. */
 export const known = (design: Design, job: CheckJob) =>
-  design.project === undefined || isKnown(design.project, nameOf(design, job));
+  design.project === undefined || isKnown(design.project, checkName(design, job));
 
 /** Asks for what was found before of the jobs not yet answered, and takes up what has arrived. Said
     to no one: whoever asks reads the results straight after. */
@@ -103,11 +54,11 @@ export function recall(design: Design, jobs: CheckJob[]) {
   const open = jobs.filter((job) => !results.has(job.key));
   askFor(
     project,
-    open.map((job) => nameOf(design, job)),
+    open.map((job) => checkName(design, job)),
   );
   const found = open.flatMap((job) => {
-    const kept = keptUnder(project, nameOf(design, job));
-    if (!kept || !isKnown(project, nameOf(design, job))) return [];
+    const kept = keptUnder(project, checkName(design, job));
+    if (!kept || !isKnown(project, checkName(design, job))) return [];
     return [[job.key, { ...(kept.result as CheckResult), browser: kept.browser }] as const];
   });
   if (found.length > 0) keep(design.versionId, new Map([...results, ...found]));

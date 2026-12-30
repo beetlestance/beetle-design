@@ -21,7 +21,7 @@ installation have different versions.
 | --- | --- |
 | One request each | An entry in `commands.ts` for every operation a token may use. The method and path come from `contracts/operations.json`; path parameters are arguments, query options and the body's top fields are options, and `--data` takes a whole body (JSON, `@file`, `-`). `cli/src/coverage.ts` fails the build when an operation has no command |
 | One request and files here | [`sync`](#sync) |
-| Several requests | `push`, `design create`, `design pull`, `design cat`, `design put`, `status` |
+| Several requests | `push`, `design create`, `design pull`, `design cat`, `design put`, `design checks`, `status` |
 | Browser only | Organisations' changes, members, moving a project, tokens, service accounts, sessions, audit, installation and removal take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
 | Anything else | `api <METHOD> <path>` |
 
@@ -37,6 +37,11 @@ installation have different versions.
   be changed on the way. **`design pull`** writes to an empty folder only, and only paths a design may
   hold. **`design put`** adds or replaces one file as one checkpoint on the head it read, so a head
   that moved meanwhile is refused.
+- **`design checks [version]`** prints [what the Checks page lists](web.md#checks) for a version (`head`
+  unless given): a line of totals, then each problem with its severity, words, screen, states, number of
+  places and element address or file and line. `--direction <id>` as on its neighbours; `--json` prints the
+  API's answer. States with no kept result are counted apart and the list is called incomplete; nothing is
+  drawn for the answer. Problems do not change the exit code.
 - Answers are JSON on standard output, everything else on standard error. Exit 0 done, 1 refused or
   not reached, 2 written wrongly, 3 sign in first.
 
