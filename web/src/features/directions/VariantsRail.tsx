@@ -1,19 +1,24 @@
 /* The side panel of Compare on variants: theme and content for every design drawn, then the
    screens and states of today's design and of every open variant, each screen saying how many
    variants change it and whether one is picked. Changed lists the states at least one variant
-   changes, saying which, and the steps go through them. */
+   changes, saying which, and the steps go through them. In Play with no flow running the list is
+   Review's of interactions, of the one played. */
 import { useSearchParams } from 'react-router-dom';
 import { ScreenTree, type Folding } from '../../components/ScreenTree.js';
 import {
   choiceIn,
+  pickChoice,
   REASON_SHOWN,
   stepsThrough,
   type Choice,
   type TreeScreen,
   type TreeState,
 } from '../../components/screenRows.js';
-import { GoneLine, Selects } from '../design/DesignRail.js';
+import { Message } from '../../components/Message.js';
+import { useHeld } from '../design/componentSection.js';
+import { CHOICES, GoneLine, Selects } from '../design/DesignRail.js';
 import { flowSection, runningOf } from '../design/flowSection.js';
+import { useInteractionList } from '../design/useInteractionList.js';
 import type { Play } from '../design/usePlay.js';
 import { stateName, type Design } from '../design/model.js';
 import type { Reviewing } from '../design/useReviewing.js';
@@ -32,6 +37,8 @@ interface Props {
   directions: Direction[];
   /** The focused variant's design, once read: a closed one is not among the open ones. */
   variant: Design | undefined;
+  /** The one in focus, today's design included, once its files are read: what Play lists. */
+  played: ReadyWorkspace | undefined;
   /** The state on view. */
   current: string | undefined;
   /** Play, while it is on: the flows of the design it plays are listed after Screens. */
@@ -125,6 +132,33 @@ function useSections(playing: Play | undefined, change: VariantsView['change']):
   return { others: [flows.section], open, onOpen: (id) => change({ list: id }) };
 }
 
+/* The interactions' filter and search, kept by the one played while the panel is away. */
+const choices = new Map<string, Choice>();
+const searches = new Map<string, string>();
+
+/** What the panel is given while Play lists interactions; undefined while the list is of states. */
+function usePlayList({ workspace, played, playing }: Props) {
+  const list = useInteractionList(played ?? workspace, played && playing);
+  const of = played?.direction?.id ?? workspace.project;
+  const [chosen, setChoice] = useHeld<Choice>(choices, of, 'all');
+  const [query, onQuery] = useHeld(searches, of, '');
+  if (!list) return undefined;
+  const { screens, waiting } = list;
+  const choice = choiceIn(screens, chosen, undefined);
+  return {
+    screens,
+    waiting,
+    of: workspace.project,
+    choice,
+    onChoice: (to: Choice) => pickChoice(screens, to, setChoice),
+    // A variant is not approved, so only its comments can be filtered by.
+    choices: played?.direction ? CHOICES.filter((c) => c === 'comment' || c === 'fixed') : CHOICES,
+    since: undefined,
+    steps: list.steps(choice, query),
+    find: { query, onQuery, rows: [], first: undefined },
+  };
+}
+
 export function VariantsRail(props: Props) {
   const { workspace, view, directions, reviewing, picked } = props;
   const { file } = workspace.design;
@@ -147,7 +181,16 @@ export function VariantsRail(props: Props) {
   });
   const since = sinceOf(view, workspace.version.id);
   const choice = choiceIn(screens, props.choice, since);
-  const steps = stepsThrough(screens, choice, true);
+  const { waiting, ...listed } = usePlayList(props) ?? {
+    screens,
+    since,
+    choice,
+    onChoice: props.onChoice,
+    choices: ['changed'] as const,
+    steps: stepsThrough(screens, choice, true),
+    waiting: undefined,
+  };
+  const { steps } = listed;
   useReviewKeys({
     j: () => steps.onStep(1),
     k: () => steps.onStep(-1),
@@ -159,19 +202,21 @@ export function VariantsRail(props: Props) {
   const goneOpen = reviewing.panel === 'gone';
   return (
     <ScreenTree
-      screens={screens}
+      {...listed}
       sections={sections}
       selects={<Selects workspace={workspace} />}
       foot={
-        gone > 0 && (
-          <GoneLine count={gone} open={goneOpen} onOpen={() => reviewing.setPanel(goneOpen ? 'comments' : 'gone')} />
-        )
+        <>
+          {waiting && (
+            <Message small>
+              <p role="status">{waiting}</p>
+            </Message>
+          )}
+          {gone > 0 && (
+            <GoneLine count={gone} open={goneOpen} onOpen={() => reviewing.setPanel(goneOpen ? 'comments' : 'gone')} />
+          )}
+        </>
       }
-      steps={steps}
-      since={since}
-      choice={choice}
-      onChoice={props.onChoice}
-      choices={['changed']}
     />
   );
 }

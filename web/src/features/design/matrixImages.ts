@@ -54,7 +54,9 @@ function scrollSpeed() {
 type Picture = { src: string; viewport: Viewport; frame: Frame | undefined };
 const atOnce = workers() === 1 ? 2 : 8;
 
-function source(box: DOMRect, { src, viewport, frame }: Picture) {
+/** For the size the cell is laid out at, not one it is on its way from (components/boardMoves.ts). */
+function source(cell: HTMLElement, { src, viewport, frame }: Picture) {
+  const box = { width: cell.offsetWidth, height: cell.offsetHeight };
   const fit = frame === 'crop' ? Math.max : Math.min;
   const width = fit(box.width, (box.height * viewport.width) / viewport.height);
   return sized(src, width, viewport.width);
@@ -74,7 +76,7 @@ function queue() {
     const direction = speed.direction();
     const visible = [...cells].map(([image, picture]) => {
       const box = image.parentElement!.getBoundingClientRect();
-      return { image, order: orderOf(view, box, direction), src: source(box, picture) };
+      return { image, order: orderOf(view, box, direction), src: source(image.parentElement!, picture) };
     });
     let available = atOnce;
     for (const { image, order } of visible) {
@@ -98,7 +100,7 @@ function queue() {
     cells.set(image, picture);
     resize?.observe(cell);
     // One shown before is asked for at once, so that coming back to it never passes through empty.
-    const src = source(cell.getBoundingClientRect(), picture);
+    const src = source(cell, picture);
     if (seen(src)) {
       expect(image, src);
       image.src = src;

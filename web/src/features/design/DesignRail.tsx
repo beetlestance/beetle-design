@@ -64,7 +64,7 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   );
 }
 
-const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
+export const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
 /** Whether a state is found to differ, and whether its approval did not carry. One whose approval
     holds although components or pages changed it (`by`) stays listed under Changed. */

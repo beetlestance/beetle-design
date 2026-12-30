@@ -144,6 +144,9 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   side. A change that has no side, such as Compare or the other side of the project, comes in over the
   old one in place. A slide waits at most 250 ms for its view to draw, one in place 600 ms (`drawn.ts`:
   no `data-pending`), and never for a picture.
+- What a view draws while it is still sliding in, as when a project Home opens is still loading, goes with
+  the view and comes in once, as a late picture does. A bar both views have stays where both have it
+  (`glide.ts`).
 - A view left behind is kept, hidden and with its effects stopped (React's `Activity`), so going back
   finds it as it was, scrolled where it was. A live page that missed its frame's word while it was
   hidden is asked again, or started again (`LiveFrame.tsx`).
@@ -155,7 +158,8 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   together (`components/pictures.ts`). One already seen is there at once.
 - **A screenshot on the stage is never blank** (`features/review/usePictureLoad.ts`, `SteadyPicture.tsx`): going to
   another of the same size, the first stays until the second is decoded; its thumbnail comes over it after 400 ms.
-  Any other shows its thumbnail until then.
+  Any other shows its thumbnail until then. Once it is there, the screenshots a step away are fetched and
+  decoded, the next one first (`useNeighbours.ts`), so Previous and Next draw at once.
 - What both views have stays through the slide: the path, the top right bar, the bottom bar and the
   two side panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`), over the views,
   clipped by the surface as it grows. One only one view has comes or goes by itself. A second press
@@ -179,6 +183,9 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   project), a live page or screenshot grows or shrinks from where it was, by transform alone (but for
   one that fills the stage and changes its shape, above): no frame is loaded again, and a caption is at its new place at once (`followBoards`, `growFrom` in
   `boardMoves.ts`). The keys for these move it too. Pinch and wheel zoom stay under the fingers.
+- **The Matrix's cells** go to their new size and place for −, +, Fit and their keys, on both sides: those
+  in view alone, by transform, from where they are seen (`movingCells` in `boardMoves.ts`). A pinch or
+  Ctrl/⌘ + wheel stays under the fingers. Names and row heights take the new size at once.
 - The mark of the chosen tab or switch slides, for a press on it alone.
 - On Checks the problem shown stays until the next one's picture is in, or for 250 ms (`components/Keep.tsx`).
 - A panel opened or closed by a press comes or goes, one opened by a comment's pin or a finding's
@@ -191,7 +198,7 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
   draws the surface growing or shrinking behind them, so nothing is cut or stretched. The strip of
   the names slides out from under the bar and back, and the right panel, the board, a Review's screenshots
   and the Matrix make room with it, each moving to its new place.
-- Keyboard shortcuts switch at once, except that an artboard goes to its new place and size. With
+- Keyboard shortcuts switch at once, except that an artboard or a Matrix cell goes to its new place and size. With
   reduced motion nothing moves.
 
 ## Chrome and Installation
@@ -431,7 +438,9 @@ picked its groups stand closer, to keep one line). The limits are in
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
   warnings) and missing screenshots (broken; a state missing in every theme and size is one place).
   Under the list, folded: not scanned, changed in run,
-  not captured, known issues, not in the case list, no board, no screenshot and not in the design.
+  not captured, known issues, not in the case list, no board (only where the upload has design pictures or
+  the case names one), no screenshot and not in the design. Where nothing was found but not every
+  screenshot was scanned, the heading says that, never "No problems".
   `view=findings` and `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a
   `finding=` or `cell=` link opens its problem or screen.
 
@@ -1024,7 +1033,11 @@ design is the head, whatever `version` says, and picks are used onto it.
 - Play (`r`, or the bar's button, whose title names what it plays) plays the one in focus, today's
   design included. From all of them it opens that one alone (`one=1&run=1&back=all`), and leaving
   Play goes back to all. In Swipe and Difference it is off. Its links, the bar's
-  [Play controls](#comment-inspect-and-play) and comments on a move work there as in Review.
+  [Play controls](#comment-inspect-and-play) and comments on a move work there as in Review. With no
+  flow running the left panel lists the [interactions](#interactions) of the one played, by its own
+  files and comments, with Review's rows, folds, filter, search and previous and next. A variant is
+  not approved: its rows have no approval mark, the filter offers only **Open comments** and
+  **Fixed, check it**, and the foot's Approve stays off.
 - **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
   are kept in this browser per design until used or removed, and one whose variant is closed, or no
   longer changes the screen, is left out. A picked screen has a tick in the left panel, and the
@@ -1838,7 +1851,8 @@ copies that location. `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), a
 `/api/v1/projects/{p}/events` unbuffered, uncompressed and left open while it speaks (90 s of
 quiet ends it). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
-same); any other path, `/consent` included, is the app's.
+same); any other path, `/consent` included, is the app's. The access log has each request's path without its
+query, and its time: `took` in all, `backend` until the backend had answered, `first` until it began to.
 
 ## Docs site
 

@@ -1,6 +1,7 @@
 /* The implementation's Matrix tools: the shared bar with the screenshots' scale and counts, and the
    viewports shot for few cases. */
 import { useSearchParams } from 'react-router-dom';
+import { movingCells } from '../../../components/boardMoves.js';
 import { tip } from '../../../components/HoverLabel.js';
 import { MatrixBar, plural, type Count } from '../../sides/MatrixBar.js';
 import type { ChangeCounts } from '../compare/matching.js';
@@ -64,9 +65,9 @@ export function MatrixTools(props: ToolsProps) {
     <MatrixBar
       scale={{
         fitted: prefs.scale === 'fit',
-        onFit: () => onPrefs({ scale: 'fit' }),
-        onSmaller: () => onPrefs({ scale: stepFrom(tile, -1) }),
-        onLarger: () => onPrefs({ scale: stepFrom(tile, 1) }),
+        onFit: movingCells(() => onPrefs({ scale: 'fit' })),
+        onSmaller: movingCells(() => onPrefs({ scale: stepFrom(tile, -1) })),
+        onLarger: movingCells(() => onPrefs({ scale: stepFrom(tile, 1) })),
         smallest: tile <= SCALE_STEPS[0],
         largest: tile >= (SCALE_STEPS.at(-1) ?? 0),
       }}

@@ -32,6 +32,8 @@ export interface ChecksProps<P extends Problem> {
   components?: number | undefined;
   /** Not everything was looked at yet. */
   pending?: boolean | undefined;
+  /** The heading in place of "No problems", where not everything was looked at. */
+  unread?: ((screen: ScreenRef | undefined) => string | undefined) | undefined;
   /** Break UI's run, above the list. */
   run: ReactNode;
   /** Above the list: how far the checks are, and what they could not do. */
@@ -117,7 +119,8 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
       {rail}
       <ProblemList
         {...{ here, list, states, components, pending, run, notes, foot, shown }}
-        screen={of?.title}
+        screen={of}
+        unread={props.unread}
         chosen={chosen?.key}
         onShow={(severity) => change({ show: severity, problem: undefined })}
         onPick={(key) => change({ problem: key })}

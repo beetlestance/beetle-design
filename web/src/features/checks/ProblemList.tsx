@@ -1,7 +1,7 @@
 /* Checks' middle panel: Break UI's run at its top, the severities that filter, then each distinct
    problem once. */
 import type { ReactNode } from 'react';
-import { counted, SEVERITIES, SEVERITY_NAMES, type Problem, type Severity } from './problems.js';
+import { counted, SEVERITIES, SEVERITY_NAMES, type Problem, type ScreenRef, type Severity } from './problems.js';
 
 export function Badge({ severity }: { severity: Severity }) {
   return (
@@ -19,7 +19,9 @@ interface ListProps {
   states: number;
   components?: number | undefined;
   /** The one screen on view. */
-  screen: string | undefined;
+  screen: ScreenRef | undefined;
+  /** Said in place of "No problems" where not everything was looked at. */
+  unread?: ((screen: ScreenRef | undefined) => string | undefined) | undefined;
   pending?: boolean | undefined;
   shown: Severity | undefined;
   chosen: string | undefined;
@@ -30,10 +32,15 @@ interface ListProps {
   foot?: ReactNode;
 }
 
-function headingOf({ here, states, components, screen, pending }: ListProps): string {
-  if (here.length === 0 && pending) return `Checking ${screen ?? counted(states, 'state')}`;
+function headingOf(props: ListProps): string {
+  const { here, states, components, screen } = props;
+  if (here.length === 0) {
+    if (props.pending) return `Checking ${screen?.title ?? counted(states, 'state')}`;
+    const unread = props.unread?.(screen);
+    if (unread !== undefined) return unread;
+  }
   const found = here.length === 0 ? 'No problems' : counted(here.length, 'problem');
-  if (screen !== undefined) return `${found} on ${screen}`;
+  if (screen !== undefined) return `${found} on ${screen.title}`;
   const besides = components ? ` and ${counted(components, 'component')}` : '';
   return `${found} in ${counted(states, 'state')}${besides}`;
 }

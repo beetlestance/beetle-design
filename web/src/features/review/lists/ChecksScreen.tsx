@@ -37,6 +37,16 @@ function useUnscannedScreen(model: ReviewModel, screens: Group[]) {
   return screens.find((s) => s.id === of && unscannedOf(model, s).length > 0);
 }
 
+/** The heading where nothing was found but not everything was scanned: never "No problems". */
+const unreadIn = (model: ReviewModel, screens: Group[]) => (screen: ScreenRef | undefined) => {
+  const [here, all] = [screens.filter((s) => !screen || s.id === screen.id), screen ? ` on ${screen.title}` : ''];
+  const unscanned = unscannedIn(model, here);
+  if (unscanned === 0) return undefined;
+  const scanned = here.reduce((n, s) => n + s.units.filter((u) => u.item).length, 0) - unscanned;
+  if (scanned === 0) return `Not scanned${all}`;
+  return `No problems in ${counted(scanned, 'scanned state')}${all}`;
+};
+
 /** Over the list on such a screen: how much was not scanned, and what that means. */
 function Unscanned({ model, screens }: { model: ReviewModel; screens: Group[] }) {
   const screen = useUnscannedScreen(model, screens);
@@ -188,6 +198,7 @@ export function ChecksScreen({ model, project }: { model: ReviewModel; project: 
           screens={screensOf(model, screens)}
           problems={problems}
           states={units}
+          unread={unreadIn(model, screens)}
           run={
             <BreakRun
               line="Needs a live design"
