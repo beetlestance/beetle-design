@@ -167,15 +167,20 @@ export function flatOf(files: Files): Files {
   return flat;
 }
 
+/** A line of a flat file as a line of the file it was read from, which may hold a sample above it. */
+function asWritten(folded: Folded | undefined, path: string, line: number | undefined): { line?: number } {
+  if (line === undefined) return {};
+  const cuts = folded?.cuts.get(path);
+  return { line: cuts ? writtenLine(cuts, line) : line };
+}
+
 /** Where a line of the flat design was written. */
 export function writtenAt(flat: Files, path: string, line?: number): { path: string; line?: number } {
   const folded = folds.get(flat);
-  const cuts = folded?.cuts.get(path);
-  const as = line === undefined ? {} : { line: cuts ? writtenLine(cuts, line) : line };
   const screen = /^screens\/(.+)\.html$/.exec(path)?.[1] ?? '';
   const lines = folded?.lines.get(screen);
   if (lines) return (line === undefined ? undefined : lines[line - 1]) ?? { path: `screens/${screen}/index.html` };
-  return { path: folded?.from.get(path) ?? path, ...as };
+  return { path: folded?.from.get(path) ?? path, ...asWritten(folded, path, line) };
 }
 
 /** The samples of a design's components, by name, which only their own pages draw. */

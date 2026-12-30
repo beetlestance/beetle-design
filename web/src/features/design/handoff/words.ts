@@ -78,7 +78,8 @@ const shownBroken = 4;
 /** What is still open on the screens that would be handed off. */
 export function openOn(handoff: Handoff, screens: readonly HandoffScreen[]): Line[] {
   const ids = new Set(screens.map((s) => s.id));
-  const comments = handoff.comments.filter((c) => ids.has(c.screen ?? '')).length;
+  // A comment on a component or on the styles may name no screen.
+  const comments = handoff.comments.filter((c) => c.screen === undefined || ids.has(c.screen)).length;
   const limits = handoff.knownLimits.filter((l) => ids.has(l.screen));
   const bugs = limits.filter((l) => l.choice === 'bug').length;
   const others = limits.length - bugs;

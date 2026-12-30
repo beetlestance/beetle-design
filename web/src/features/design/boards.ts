@@ -26,7 +26,9 @@ const propertiesOf = (schema: unknown): Record<string, unknown> =>
     screen's is, and nothing else sees them. */
 export function withBoards(design: Design, boards: readonly Board[]): Design {
   const properties = Object.assign({ ...propertiesOf(design.schema) }, ...boards.map((b) => propertiesOf(b.schema)));
-  const { folders: _folders, ...rest } = design;
+  // Its screens are pages of one file each: none is read from a folder.
+  const rest = { ...design };
+  delete rest.folders;
   return {
     ...rest,
     screens: boards.map((b) => b.screen),

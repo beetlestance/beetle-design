@@ -305,6 +305,10 @@ function stagedFor({ component, page, screen }: Looked) {
   return { components: sheet?.names ?? [name], drafts: `components/${sheet?.key ?? name}`, on: 'component' as const };
 }
 
+/** Without screens nothing can use a component: it has no Uses tab. */
+const panelsFor = (on: ReturnType<typeof stagedFor>['on'], design: ReadyWorkspace['design']) =>
+  on === 'component' && design.screens.length === 0 ? 'unused' : on;
+
 export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host, enabled = true) {
   const { project, design } = workspace;
   const screen = at.screen.id;
@@ -321,7 +325,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const bare = (at.run && !composing) || at.inspect === true;
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
-  const own = usePanel(on === 'component' && design.screens.length === 0 ? 'unused' : on);
+  const own = usePanel(panelsFor(on, design));
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
 
   const close = () => {

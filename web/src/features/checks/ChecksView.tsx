@@ -90,7 +90,8 @@ const filling = (pending: boolean | undefined, problems: readonly unknown[]) =>
   (pending && problems.length === 0) || undefined;
 
 export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
-  const { screens, problems, states, components, pages, pending, run, notes, foot, nothing, onScreen, show, former } = props;
+  const { screens, problems, states, components, pages, pending, run, notes, foot, nothing, onScreen, show, former } =
+    props;
   const [params, change] = useQueryChange();
   useFormer(former);
   const of = screens.find((s) => s.id === params.get('of'));

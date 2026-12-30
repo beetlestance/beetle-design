@@ -39,7 +39,7 @@ export interface HandoffRequest {
 
 export interface Handoff {
   data: HandoffData;
-  /** Every file of the .zip, handoff.json too; empty when no screen is in it. */
+  /** Every file of the .zip, handoff.json too; empty when none of the design's screens is in it. */
   files: DesignText[];
 }
 
@@ -127,13 +127,17 @@ export async function readHandoff(deps: HandoffDeps, request: HandoffRequest): P
   if (!source.ok) return source;
   const { files, version } = source.value;
   const parts = handoffOf(source.value);
-  if (parts.data.screens.length === 0) return { ok: true, value: { data: { ...parts.data, files: [] }, files: [] } };
+  const screens = parts.data.screens.length;
+  // None is in it only because none is approved; a design with no screens has the rest to hand off.
+  if (screens === 0 && parts.data.leftOut.length > 0)
+    return { ok: true, value: { data: { ...parts.data, files: [] }, files: [] } };
   const css = `/* The tokens of ${request.project} ${version.name} as custom properties, one block for each skin. */\n${tokensCss(parsed<DesignTokens>(files, 'tokens.json'))}`;
   const design = designFiles(source.value, parts);
   const { all, skins } = parsed<DesignTokens>(files, 'tokens.json');
   const { name, skins: shown } = parsed<DesignFile>(files, 'design.json');
   const rest = [
-    { path: 'preview.html', text: previewOf(deps.previewPage, parts.data, name, design) },
+    // The preview is of screens; there is nothing for it to show without one.
+    ...(screens > 0 ? [{ path: 'preview.html', text: previewOf(deps.previewPage, parts.data, name, design) }] : []),
     { path: 'tokens.css', text: css },
     ...shown.map(({ id }) => ({
       path: `tokens/${id}.tokens.json`,

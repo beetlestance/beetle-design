@@ -189,7 +189,9 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
       <main id="design-main" className="ck" aria-label="Checks" data-pending={waitsFor(worked)}>
         <h1 className="sr-only">{`${workspace.answer.project.name}: Checks`}</h1>
         <p className="sr-only" role="status">
-          {plan.finished && inUse.done && parts.finished ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
+          {plan.finished && inUse.done && parts.finished
+            ? `Checked. ${counted(problems.length, 'problem')}.`
+            : 'Checking this version.'}
         </p>
         <ChecksView
           screens={[...screensOf(workspace, plan), ...ownRows(problems)]}

@@ -51,9 +51,7 @@ function Part({ design, anchor, profile, screen }: PartProps) {
 function showBoard({ workspace, params, boards, results }: At, finding: Finding, place: string): Shown {
   const job = finding.seen.find((j) => j.key === place) ?? (finding.seen[0] as Finding['seen'][number]);
   const { screen, state, profile, skin, viewport } = job;
-  const found = resultOf(results, job)?.findings.find(
-    (f) => f.rule === finding.rule && f.message === finding.message,
-  );
+  const found = resultOf(results, job)?.findings.find((f) => f.rule === finding.rule && f.message === finding.message);
   const anchor = found?.anchor ?? finding.anchors[0];
   const component = boardComponent(screen.id);
   return {

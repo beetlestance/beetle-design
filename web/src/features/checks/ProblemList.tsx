@@ -33,10 +33,13 @@ interface ListProps {
   foot?: ReactNode;
 }
 
+/** A design without screens has no states: what was looked at is its components' pages. */
+const lookedAt = ({ states, pages }: ListProps) =>
+  states === 0 && pages ? counted(pages, 'component') : counted(states, 'state');
+
 function headingOf(props: ListProps): string {
-  const { here, states, components, screen, pages } = props;
-  // A design without screens has no states: what was looked at is its components' pages.
-  const looked = states === 0 && pages ? counted(pages, 'component') : counted(states, 'state');
+  const { here, components, screen } = props;
+  const looked = lookedAt(props);
   if (here.length === 0) {
     if (props.pending) return `Checking ${screen?.title ?? looked}`;
     const unread = props.unread?.(screen);

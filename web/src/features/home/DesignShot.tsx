@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { late } from '../../components/pictures.js';
 import { useTheme } from '../../components/Theme.js';
-import { useDesign } from '../design/data.js';
+import { useDesign, useDesignFiles } from '../design/data.js';
 import { previewPath, sized } from '../design/preview.js';
 import { askedId, openedAt, versionLabel } from '../design/versions.js';
 
@@ -25,6 +25,14 @@ export interface CardHead {
   label: string;
   createdAt: string;
   broken: number | undefined;
+}
+
+/** What a card says in place of a picture. Without a screen or a sampled component there is nothing
+    to draw, and nothing went wrong. */
+function useNoShot(project: string, version: string | undefined) {
+  const { data } = useDesignFiles(project, version, true);
+  const bare = data?.parsed.ok === true && data.parsed.design.screens.length === 0;
+  return bare ? 'No screens yet' : 'The design could not be shown';
 }
 
 /** Only the small caption survives the preview leaving the viewport. */
@@ -54,10 +62,12 @@ export function DesignShot({
       broken: knownFailures(opened.id),
     });
   }, [answer, onHead]);
+  const noPicture = src !== undefined && failed === src;
+  const noShot = useNoShot(project, noPicture ? version : undefined);
   return (
     <div className="home-shot" ref={ref}>
-      {head.isError || (src && failed === src) ? (
-        <span className="home-noshot">The design could not be shown</span>
+      {head.isError || noPicture ? (
+        <span className="home-noshot">{noShot}</span>
       ) : (
         src && <img key={src} {...late(src)} src={src} alt="" onError={() => fail(src)} />
       )}

@@ -38,36 +38,52 @@ function blockOf(text: string, kind: SampleBlock['kind'], open: RegExpExecArray,
   return { kind, text: text.slice(inner, close), line: lineAt(text, inner), from: open.index, to };
 }
 
+interface Scan {
+  text: string;
+  out: SampleBlock[];
+  /** How many templates the reading is in, and the sample's own while it is in that one. */
+  depth: number;
+  open?: RegExpExecArray | undefined;
+}
+
+/** A script or a style holds no tags: it is passed over whole, and kept when it is the sample's data.
+    Answers where reading goes on. */
+function rawElement({ text, out, depth }: Scan, found: RegExpExecArray): number {
+  const [whole, , tag = '', attributes = ''] = found;
+  const name = tag.toLowerCase();
+  const end = new RegExp(`</${name}\\s*>`, 'gi');
+  end.lastIndex = found.index + whole.length;
+  const closed = end.exec(text);
+  const to = closed ? closed.index + closed[0].length : text.length;
+  const marked = depth === 0 && name === 'script' && MARKED.test(attributes) && JSON_TYPE.test(attributes);
+  if (marked) out.push(blockOf(text, 'data', found, closed?.index ?? text.length, to));
+  return to;
+}
+
+function templateTag(scan: Scan, found: RegExpExecArray) {
+  const [whole, slash, , attributes = ''] = found;
+  if (!slash) {
+    if (scan.depth === 0 && MARKED.test(attributes)) scan.open = found;
+    scan.depth++;
+    return;
+  }
+  if (scan.depth === 0 || --scan.depth > 0 || !scan.open) return;
+  scan.out.push(blockOf(scan.text, 'markup', scan.open, found.index, found.index + whole.length));
+  scan.open = undefined;
+}
+
 /** The file's sample blocks, in order. */
 export function sampleBlocks(text: string): SampleBlock[] {
-  const out: SampleBlock[] = [];
-  if (!text.includes('data-sample')) return out;
+  const scan: Scan = { text, out: [], depth: 0 };
+  if (!text.includes('data-sample')) return scan.out;
   const token = new RegExp(TOKEN);
-  let depth = 0;
-  let open: RegExpExecArray | undefined;
   for (let found = token.exec(text); found; found = token.exec(text)) {
-    const [whole, slash, tag = '', attributes = ''] = found;
-    const name = tag.toLowerCase();
-    if (RAW.has(name) && !slash) {
-      const end = new RegExp(`</${name}\\s*>`, 'gi');
-      end.lastIndex = found.index + whole.length;
-      const closed = end.exec(text);
-      const to = closed ? closed.index + closed[0].length : text.length;
-      const marked = depth === 0 && name === 'script' && MARKED.test(attributes) && JSON_TYPE.test(attributes);
-      if (marked) out.push(blockOf(text, 'data', found, closed?.index ?? text.length, to));
-      token.lastIndex = to;
-    } else if (name === 'template') {
-      if (!slash) {
-        if (depth === 0 && MARKED.test(attributes)) open = found;
-        depth++;
-      } else if (depth > 0 && --depth === 0 && open) {
-        out.push(blockOf(text, 'markup', open, found.index, found.index + whole.length));
-        open = undefined;
-      }
-    }
+    const name = found[2]?.toLowerCase() ?? '';
+    if (RAW.has(name) && !found[1]) token.lastIndex = rawElement(scan, found);
+    else if (name === 'template') templateTag(scan, found);
   }
-  if (open) out.push(blockOf(text, 'markup', open, text.length, text.length));
-  return out;
+  if (scan.open) scan.out.push(blockOf(text, 'markup', scan.open, text.length, text.length));
+  return scan.out;
 }
 
 /** The whole lines a block takes, with the blank lines after it, or before it at the end of the file:

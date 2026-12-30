@@ -308,7 +308,12 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   if (against && (screen || partOn(workspace.design, params)))
     return <Comparing {...{ workspace, screen: screenUnder(workspace.design, id), against }} />;
   const other = inPlaceOf(workspace, screen, params);
-  if (other) return other;
+  return other ?? <OfScreen workspace={workspace} id={id} />;
+}
+
+/** The screen the address names; where it names none, what to show instead. */
+function OfScreen({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
+  const screen = workspace.design.screens.find((s) => s.id === id);
   if (screen) return <Screen workspace={workspace} screen={screen} />;
   if (id === '' || workspace.design.screens.length === 0) return <Unscreened workspace={workspace} id={id} />;
   return <NoScreen workspace={workspace} id={id} />;
