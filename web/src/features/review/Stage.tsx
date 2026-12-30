@@ -39,13 +39,7 @@ function ShotFigure({ model, item, shot, prefs, highlight, pins, caption }: Figu
   const head = alone ? <ShotCaption model={model} item={item} shot={shot} note={note} /> : undefined;
   return (
     <Figure box={cssSize(picture)} head={head} caption={caption} aside={note}>
-      <ShotImage
-        key={picture.src}
-        picture={picture}
-        alt={`Screenshot of ${shotName(model, item, shot)}`}
-        size={prefs.size}
-        alone={alone}
-      >
+      <ShotImage picture={picture} alt={`Screenshot of ${shotName(model, item, shot)}`} size={prefs.size} alone={alone}>
         <FindingMarks model={model} shot={shot} highlight={highlight} />
         {pins?.(true)}
       </ShotImage>
