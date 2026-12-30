@@ -153,6 +153,9 @@ tokens. Hover, press and focus colours and a switch's knob stay CSS (`styles/mot
 - The right panel's tabs slide the same way (`components/panelPages.ts`).
 - A slow part arrives over a quiet fill, with no words, and pictures that come close together come
   together (`components/pictures.ts`). One already seen is there at once.
+- **A screenshot on the stage is never blank** (`features/review/usePictureLoad.ts`, `SteadyPicture.tsx`): going to
+  another of the same size, the first stays until the second is decoded; its thumbnail comes over it after 400 ms.
+  Any other shows its thumbnail until then.
 - What both views have stays through the slide: the path, the top right bar, the bottom bar and the
   two side panels go from their old boxes to their new ones (`glide.ts`, `travel.ts`), over the views,
   clipped by the surface as it grows. One only one view has comes or goes by itself. A second press

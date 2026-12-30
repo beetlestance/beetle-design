@@ -202,6 +202,15 @@
 .shot-full.is-ready {
   opacity: 1;
 }
+/* Over the picture before it, only when the next one is slow. */
+.shot-thumb.is-late {
+  animation: shot-late 0s 400ms backwards;
+}
+@keyframes shot-late {
+  from {
+    opacity: 0;
+  }
+}
 .stage-note {
   min-height: 100%;
   display: grid;
