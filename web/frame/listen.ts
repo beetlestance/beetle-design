@@ -19,7 +19,8 @@ import {
 } from './protocol.js';
 import { isMotionCommand, type MotionToFrame } from './motion-protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
-import { magnifies, pinches } from './pinches.js';
+import { isOfPinch } from './pinch-protocol.js';
+import { ofPinch, pinches } from './pinches.js';
 import { closeAll, follow } from './press.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
@@ -257,7 +258,7 @@ let checking: Promise<void> | undefined;
 
 function heard(message: ToFrame, page: CheckPage | undefined): void {
   // Of the pointer's next move, not of the page: it waits for nothing.
-  if (message.type === 'magnified') return magnifies(message.on);
+  if (isOfPinch(message)) return ofPinch(message);
   if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message);
   if (message.type === 'check' || message.type === 'look' || message.type === 'explain') {

@@ -1,3 +1,5 @@
+import * as shape from './shapes.js';
+
 /** A pinch over the page, which the frame cancelled: the viewer zooms its board instead. `x` and
     `y` are the pointer in the frame's own pixels. A `wheel` is a Ctrl/⌘ wheel event; a `gesture` is
     Safari's, `scale` being relative to its start.
@@ -10,10 +12,21 @@ export type Pinched =
   /** The pointer has moved since: the fingers have lifted. */
   | { bd: 1; type: 'freed'; x: number; y: number };
 
-export type PinchToFrame = { bd: 1; type: 'magnified'; on: boolean };
+export type PinchToFrame =
+  | { bd: 1; type: 'magnified'; on: boolean }
+  /** A click the viewer took after a pinch, in the frame's own pixels. */
+  | { bd: 1; type: 'tapped'; x: number; y: number };
+
+export const PINCH_COMMANDS: Record<PinchToFrame['type'], shape.Shape> = {
+  magnified: { on: (v) => typeof v === 'boolean' },
+  tapped: { x: shape.isWithin, y: shape.isWithin },
+};
+
+export const isOfPinch = (message: { type: string }): message is PinchToFrame =>
+  Object.hasOwn(PINCH_COMMANDS, message.type);
 
 /** How far a pointer moves before it is a hand's doing, in pixels of the screen. */
-const NUDGE = 3;
+export const NUDGE = 3;
 
 /** Tells when the pointer moves on from a pinch: it stands still while the fingers are at it, and no
     event says that they lifted. */

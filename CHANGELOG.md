@@ -6,6 +6,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## 0.99.1
 
 - Play: **Show me** is now called **Hint**.
+- Pinching again over a live board without moving the pointer no longer zooms the whole window. 0.99.0 fixed only
+  part of this. The board also stays under the pointer through a fast pinch.
 
 ## 0.99.0
 

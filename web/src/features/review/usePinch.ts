@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { browsersGesture, browsersWheel, movedOn, type Pinched } from '../../../frame/pinch-protocol.js';
+import { pinchShield } from './pinchShield.js';
 import { wheelDelta } from './zoom.js';
 
 /** Safari's pinch: not in the DOM typings. `scale` is relative to the gesture's start. */
@@ -44,11 +45,10 @@ export function relayPinch(frame: HTMLElement, pinched: Pinched): void {
   frame.dispatchEvent(new CustomEvent(RELAYED, { bubbles: true, detail: { ...pinched, x, y } }));
 }
 
-function relayed(event: Event, handlers: PinchHandlers): void {
+function relayed(event: Event, at: Point, handlers: PinchHandlers): void {
   const target = targetOf(event);
   if (!target) return;
   const pinched = (event as CustomEvent<Pinched>).detail;
-  const at = { x: pinched.x, y: pinched.y };
   if (pinched.type === 'freed') handlers.onFreed?.();
   else if (pinched.type === 'wheel') handlers.onWheel(wheelDelta(pinched.delta, pinched.mode), at, target);
   else if (pinched.start) handlers.onGestureStart(at, target);
@@ -82,8 +82,7 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   };
   const left = browsersWheel(magnified);
   const hand = movedOn(() => guard.zooms?.onFreed?.());
-  /** A frame's pinch: the pointer is heard here only once it has left the frame. */
-  let inFrame = false;
+  const shield = pinchShield(at.documentElement);
   const onWheel = (event: WheelEvent) => {
     if (!event.ctrlKey && !event.metaKey) return;
     if (left(event)) return;
@@ -108,13 +107,14 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   };
   const onEnd = (event: Event) => void (theirs(event as GestureEvent) || taken(event));
   const onRelayed = (event: Event) => {
-    inFrame = (event as CustomEvent<Pinched>).detail.type !== 'freed';
-    if (guard.zooms) relayed(event, guard.zooms);
+    const { type, x, y } = (event as CustomEvent<Pinched>).detail;
+    const point = type === 'freed' ? { x, y } : shield.on({ x, y });
+    if (type === 'freed') shield.off();
+    if (guard.zooms) relayed(event, point, guard.zooms);
   };
   const onMove = (event: PointerEvent) => {
     hand.moved(event);
-    if (inFrame) guard.zooms?.onFreed?.();
-    inFrame = false;
+    if (shield.moved(event)) guard.zooms?.onFreed?.();
   };
   at.addEventListener('wheel', onWheel, options);
   at.addEventListener('gesturestart', onStart, options);
@@ -122,7 +122,10 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   at.addEventListener('gestureend', onEnd, options);
   at.addEventListener(RELAYED, onRelayed);
   at.addEventListener('pointermove', onMove, { passive: true });
+  at.addEventListener('click', shield.clicked, true);
   return () => {
+    shield.off();
+    at.removeEventListener('click', shield.clicked, true);
     at.removeEventListener('wheel', onWheel);
     at.removeEventListener('gesturestart', onStart);
     at.removeEventListener('gesturechange', onChange);
