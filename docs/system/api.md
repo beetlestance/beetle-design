@@ -156,7 +156,7 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 ## Rules for every request
 
 - Every response is `no-store`, but a picture by its hash (kept for good), a design's preview (a week), and a design's review
-  ([asked again](designs.md#asking-again)) and a revision, which are `private, no-cache` and answer
+  ([asked again](designs.md#asking-again)), a version's files and a revision, which are `private, no-cache` and answer
   304 to `If-None-Match`. The GET of `review.json` answers 304 too but stays `no-store`.
 - `GET …/events` alone stays open; its request limits are in [live updates](services.md#live-updates). Unknown routes answer 404 `{ error: "not_found", message }`.
 - `Host` must be the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default
