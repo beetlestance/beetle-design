@@ -23,8 +23,9 @@ import { useCoverage } from './useCoverage.js';
 import { useKeptForDesign } from './useKeptForDesign.js';
 import { ChangedContext, ComponentChanges } from './changed/context.js';
 import { useChanged } from './changed/useChanged.js';
-import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { Activity, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { useJustUpdated } from './useJustUpdated.js';
+import { useOpening } from './useOpening.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { askedVersion, designPath } from './view.js';
@@ -32,7 +33,7 @@ import type { ReadyWorkspace, Workspace } from './workspace.js';
 import { useBreakEnds, useContents } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { OlderVersion } from './OlderVersion.js';
-import { askedId, DRAFT, isOlder } from './versions.js';
+import { askedId, DRAFT, isOlder, type Version } from './versions.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 import { Message } from '../../components/Message.js';
 import { NotLoaded } from '../../components/NotLoaded.js';
@@ -81,11 +82,12 @@ function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Work
 function useWorkspace(project: string) {
   const shown = useShown(project);
   const updated = useJustUpdated(shown.asked, shown.id);
+  const opening = useOpening(shown);
   const base = workspaceOf(project, shown, updated);
   const painted = useKeptForDesign(project, base?.design);
   const coverage = useCoverage(base?.design, painted);
   const workspace: Workspace | undefined = base && { ...base, coverage };
-  return { workspace, design: shown.design, files: shown.files };
+  return { workspace, opening, design: shown.design, files: shown.files };
 }
 
 /** Where the Matrix was scrolled to, which is all that is kept of it. */
@@ -133,16 +135,31 @@ const placeOf = (stage: string) => ORDER.indexOf(stage.split(':')[0] as string);
 /** The three views stay ready; what Compare and a component put on the stage does not. */
 const keepsStage = (stage: string) => ORDER.includes(stage);
 
-function Loaded({ workspace, position, location }: { workspace: Workspace; position: Position; location: Location }) {
-  const [prefs] = useViewPrefs();
+interface LoadedProps {
+  workspace: Workspace;
+  /** The version chosen, on its way. The one before is kept unseen, with all that was set in it. */
+  opening: Version | undefined;
+  position: Position;
+  location: Location;
+}
+
+function Loaded({ workspace, opening, position, location }: LoadedProps) {
   const view = viewAt(location.pathname);
-  if (workspace.design)
-    return (
-      <>
+  if (!workspace.design) return <Undrawn workspace={workspace} view={view} />;
+  return (
+    <>
+      <Activity mode={opening ? 'hidden' : 'visible'}>
         <Views {...{ position, location }} workspace={{ ...workspace, design: workspace.design }} />
         {workspace.older ? <OlderVersion workspace={workspace} /> : <SidesUnknown />}
-      </>
-    );
+      </Activity>
+      {opening && <Undrawn workspace={{ ...workspace, version: opening, design: undefined }} view={view} />}
+    </>
+  );
+}
+
+/** The bars, and why there is no design between them. */
+function Undrawn({ workspace, view }: { workspace: Workspace; view: View }) {
+  const [prefs] = useViewPrefs();
   return (
     <>
       <DesignTop workspace={workspace} view={view} />
@@ -244,7 +261,7 @@ function Compared({ workspace, children }: { workspace: Workspace; children: Rea
 
 function Design({ project }: { project: string }) {
   const position = useRef({ version: '', top: 0, left: 0 });
-  const { workspace, design, files } = useWorkspace(project);
+  const { workspace, opening, design, files } = useWorkspace(project);
   const { both } = useSides();
   useBreakEnds(workspace?.design);
   // Checks asks what every screen shows: worked out ahead, while there is nothing else to do.
@@ -269,7 +286,7 @@ function Design({ project }: { project: string }) {
           <Held id={stageOf} order={placeOf} keeps={keepsStage} chosen={ViewPressed}>
             {(location) => (
               <div className={both ? 'rv dz has-sides' : 'rv dz'}>
-                <Loaded {...{ workspace, position, location }} />
+                <Loaded {...{ workspace, opening, position, location }} />
               </div>
             )}
           </Held>
