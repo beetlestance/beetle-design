@@ -1,5 +1,5 @@
 /* Motion in Play: what each press and load moves, told to the viewer, and played again as its tools
-   ask. A move between screens that has ended is made again from the two pages. */
+   ask. A move between screens that is no longer kept is made again from the two pages. */
 import { endOf, movedIn, ofPage, type Moved } from './motion-facts.js';
 import { arrivingAt, gather, gathering, type Gathering, type Page } from './motion-gather.js';
 import { viewOf } from './motion-moving.js';
@@ -49,14 +49,18 @@ function report({ parts, rows }: Moved, to: Page, { key, rate, say, run }: Telli
   return { rows, to };
 }
 
-/** The view transition on screen, for as long as it is there. */
-function watcher() {
+/** The view transition on screen, for as long as it is there: a resized window ends it too. */
+function watcher(ended: () => void) {
   let live: ViewTransition | undefined;
   return {
     on: () => live !== undefined,
     watch: (transition: ViewTransition) => {
       live = transition;
-      void transition.finished.finally(() => live === transition && (live = undefined));
+      void transition.finished.finally(() => {
+        if (live !== transition) return;
+        live = undefined;
+        ended();
+      });
     },
   };
 }
@@ -84,7 +88,7 @@ export function playIn({ shown, draw, say }: Stage, run: ReturnType<typeof runne
   let rate: Rate = 1;
   let press: Gathering | undefined;
   let move: Move | undefined;
-  const moving = watcher();
+  const moving = watcher(run.unkeep);
   /** What to do once the move that is being made again is there; the latest the tools asked for. */
   let pending: Doing | undefined;
   const key = () => shown()?.payload.key ?? 0;
@@ -133,7 +137,7 @@ export function playIn({ shown, draw, say }: Stage, run: ReturnType<typeof runne
     };
   }
 
-  /** A move between screens that has ended is made again. */
+  /** A move between screens that is gone is made again. */
   function again(last: Move, doing: Doing) {
     pending = doing;
     const made = redone(last, draw);

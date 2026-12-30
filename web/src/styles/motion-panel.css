@@ -42,8 +42,10 @@
   line-height: 1;
   white-space: nowrap;
 }
+/* A name too long for the panel is cut short; it does not make the panel wider. */
 .motion-parts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: none;
   gap: var(--space-6);
   margin: 0;
@@ -104,6 +106,7 @@ button.motion-pick:hover {
 }
 .motion-values {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
   margin: 0;
   padding: var(--space-2) var(--space-12) var(--space-12) var(--space-32);

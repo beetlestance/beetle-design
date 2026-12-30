@@ -1,6 +1,7 @@
 /* Plays, pauses and seeks the animations of one move, by row, at the tools' speed. A move between
    screens is a view transition, which takes its animations with it when it ends: a paused animation
-   on the transition itself keeps it while the tools are on it. */
+   on the transition itself keeps it, ended too, until the page is used or drawn anew. Made again, it
+   would show the page before for a frame. */
 import { ALONG, endOf, ofPage } from './motion-facts.js';
 import { effectOf } from './motion-moving.js';
 import type { MotionFromFrame, MotionToFrame, Rate } from './motion-protocol.js';
@@ -20,12 +21,30 @@ function set(animation: Animation, { time, play, rate }: Doing) {
   else animation.play();
 }
 
+/** An ended move that is kept looks as the page does: what left is gone. */
+const RESTING = '::view-transition-old(*) { visibility: hidden !important }';
+
+function resting() {
+  const style = document.createElement('style');
+  style.textContent = RESTING;
+  document.head.append(style);
+  return style;
+}
+
 export function runner(said: (at: At) => void) {
   /** Counts the commands, so that an older one's end says nothing. */
   let turn = 0;
   let keeper: Animation | undefined;
+  let rest: HTMLStyleElement | undefined;
 
+  const wake = () => {
+    rest?.remove();
+    rest = undefined;
+  };
+
+  /** Lets a move between screens end, or knows that it has. */
   const unkeep = () => {
+    wake();
     keeper?.cancel();
     keeper = undefined;
   };
@@ -39,6 +58,8 @@ export function runner(said: (at: At) => void) {
   /** Says where the line is now, and again when what goes has ended. */
   function follow(animations: Animation[], doing: { play: boolean; time: number; rate: Rate }, again?: () => void) {
     const mine = ++turn;
+    wake();
+    keep(animations);
     const playing = doing.play && animations.length > 0;
     said({ playing, time: doing.time, rate: doing.rate });
     if (!playing) return;
@@ -48,7 +69,7 @@ export function runner(said: (at: At) => void) {
       if (mine !== turn) return;
       if (again) return again();
       said({ playing: false, time: Math.max(0, ...animations.map(endOf)), rate: doing.rate });
-      unkeep();
+      if (keeper) rest ??= resting();
     });
   }
 
@@ -76,5 +97,6 @@ export function runner(said: (at: At) => void) {
     conducting(false);
   }
 
-  return { run, follow, release };
+  /** Whether an ended move is kept: no press reaches the page under it. */
+  return { run, follow, release, unkeep, resting: () => rest !== undefined };
 }
