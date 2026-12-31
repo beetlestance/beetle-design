@@ -121,3 +121,7 @@ export function closedTo({ answer, version, older }: ReadyWorkspace): string | u
   if (draft) return draft;
   return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
 }
+
+/** The named version before the one on view, which Compare holds it against. */
+export const earlierThan = (versions: readonly Version[], shown: Version) =>
+  versions.find((v) => v.name !== null && v.seq < shown.seq);

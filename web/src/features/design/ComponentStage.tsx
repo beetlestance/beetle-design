@@ -53,15 +53,16 @@ export interface Compared {
   /** The caption, in place of the component's own. */
   what: string;
   note: ReactNode;
-  /** How many sides share the stage. */
-  across: number;
+  /** How many sides share the stage; undefined where each has a box of its own. */
+  across?: number | undefined;
   /** The largest Fit and the taller drawing, so that both sides have one scale and one height. */
   most: Fitted | undefined;
   /** This side's own. */
   onFit: (own: Fitted) => void;
-  /** How the frame drew its elements, for this combination. */
-  combo: string;
-  onLook: (elements: Measured[] | undefined, combo: string) => void;
+  /** How the frame drew its elements, for this combination; absent where nothing is compared by
+      what was drawn. */
+  combo?: string | undefined;
+  onLook?: ((elements: Measured[] | undefined, combo: string) => void) | undefined;
   /** Names the chosen change, where this side is the one to bring into view. */
   reveal?: string | undefined;
 }

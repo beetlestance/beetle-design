@@ -70,7 +70,7 @@ export function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number
     and the sheet. */
 export function lookedAt(
   props: Props & { page: ComponentPage },
-  view: ReviewView,
+  view: Pick<ReviewView, 'inspect' | 'look'>,
   staged: Pick<Staged, 'kinds'>,
   kind: number,
 ) {

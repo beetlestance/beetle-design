@@ -29,7 +29,7 @@ interface Read {
 
 /** The design of each version a variant began from, by id. Today's is already read; one shared by
     several variants is read once. */
-function useBases({ project, design }: ReadyWorkspace, directions: readonly Direction[]) {
+export function useBases({ project, design }: ReadyWorkspace, directions: readonly Direction[]) {
   const earlier = [...new Set(directions.map((d) => d.from.id))].filter((id) => id !== design.versionId);
   const files = useQueries({ queries: earlier.map((id) => filesQuery(project, id)) });
   return new Map<string, Base>([

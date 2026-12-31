@@ -711,6 +711,11 @@ A direction is a named alternative to the design (D5); people compare, comment o
 `adapters/{sqlite,postgres}/direction-store.ts`, `adapters/direction-rows.ts`,
 `adapters/http/design-direction-routes.ts`; shapes `design-direction*`.
 
+A direction is compared on screens, components and Stylesheet pages. Its `differs` lists screens only;
+which components and pages it changes is worked out in the web app from its files and the start version's
+([web](web.md#variants-of-a-part)). There is no pick of a component or page, which screens share: an Admin
+uses the whole direction.
+
 **Stored** in `directions` (name, sentence, `state` `open`, `used` or `closed`, the design version
 it started from, how it closed, the screens it changes), `direction_versions` (its checkpoints,
 `seq` from 1; starting makes one that changes nothing) and `direction_files`: per checkpoint every

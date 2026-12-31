@@ -1122,6 +1122,27 @@ design is the head, whatever `version` says, and picks are used onto it.
   board once the reader has pressed or commented on it there, or a comment's link names it. Where no
   variant changes the state, today's design stands with "No variant changes this state" and the way
   to the first that one does.
+- <a id="variants-of-a-part"></a>**Components and Stylesheet pages** (`PartVariants.tsx`, `PartBoard.tsx`). The left panel
+  lists **Components** and **Stylesheet** after Screens, as Review's does, with the parts of today's design and
+  of every open variant; one that variants change says how many ("2 variants"), and **Changed**, the search,
+  previous, next, `j` and `k` cover them too. Going between a screen and a part (`component=` or `style=`)
+  keeps Compare and the variant in focus. With a part in the link, today's and each open variant that changes
+  it stand side by side as variants of a screen do, each drawn as on the part's own page, in the theme and
+  size chosen: name, sentence, comment count, **Open**, "Same here:", **All variants**, Close (Admins, alone),
+  Closed N. A component takes a press on its box as a screen does; a sheet and a Stylesheet page scroll, and
+  open by name or **Open**. A column whose design lacks the part says so ("Not in Logo A"). Where no variant
+  changes it, "No variant changes this component" (or page) leads to the first part or screen that one does.
+  A variant changes a part when it differs from the version it began from, by what
+  [Changed](#changed-since-the-version-before) counts, worked out in the browser (`parts.ts`): a component's
+  own file or one it places, not shared styles or tokens; a page's items, which are marked with the page's dot.
+  **Swipe** and **Difference** are for a single component; a sheet and a Stylesheet page are beside or alone.
+  Inspect and Play are off.
+- Comments on a part in a variant's column are that variant's (`direction` with `component` or `style`), and a
+  comment's link opens the variant.
+- **Use this variant** (project Admins; on a part a variant changes, which has no pick since screens share it)
+  takes the whole variant (`POST …/directions/{d}/use`). It first asks, naming the next version, the screens,
+  components and pages changed (counted beyond four) and that the other open variants close; a refusal stays in
+  the dialog as the picks' does (`MakeDialog.tsx`). The new version then opens on the same part.
 - **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
   read only.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,
@@ -1849,8 +1870,11 @@ markup, its own states.json entry or its own content changed stays listed. So do
 approved, and each state that a part approved alone changed ("changed by Button"). The counts and the
 link leave out states whose approval stands again; those states stay off Screens.
 
-On a component or Stylesheet page the dock's Compare has one thing to offer, the named version before,
-so a press compares with it (`ComparePart`); the path then changes which. The picker's Compare keeps the
+On a component or Stylesheet page the dock's Compare (`ComparePart`) has the named version before, and a
+press compares with it; the path then changes which. Once the design has had a variant it is a menu, as on
+a screen: **An earlier version** and [**Variants**](#variants-of-a-part), which says "2 for this page" (or
+component), "none change this page", "N closed", or "N open" while the variants are being read, which is
+when the menu is asked for. The picker's Compare keeps the
 part on view too. While comparing, a component or Stylesheet page is drawn as both versions have it
 (`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
 difference; a page side by side or alone. Its panel is the part's own, with **Uses** (components),

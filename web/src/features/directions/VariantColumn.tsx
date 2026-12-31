@@ -189,7 +189,7 @@ function Page(props: PageProps) {
   );
 }
 
-const Note = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+export const Note = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
   <div className="vr-note">
     <span>{children}</span>
     {action}
@@ -230,7 +230,7 @@ function Notes(props: ColumnProps) {
 }
 
 /** In the page's place while the variant's files are not there. */
-function NotOpen({ failed, retry }: Pick<ColumnProps['variant'], 'failed' | 'retry'>) {
+export function NotOpen({ failed, retry }: Pick<ColumnProps['variant'], 'failed' | 'retry'>) {
   const again = failed && (
     <button type="button" className="btn ghost" onClick={retry}>
       Retry
@@ -286,12 +286,24 @@ function Box(props: ColumnProps) {
   );
 }
 
-export function VariantColumn(props: ColumnProps) {
-  const { id, name, mute, sentence, editing, count, actions, focus, alone, onFocus, onAlone } = props;
+type FrameProps = Pick<
+  ColumnProps,
+  'id' | 'name' | 'mute' | 'sentence' | 'editing' | 'count' | 'actions' | 'alone' | 'onFocus' | 'onAlone'
+> & {
+  focused: boolean;
+  /** Said after the name. */
+  notDrawn?: string | undefined;
+  /** What it says and draws under its sentence. */
+  children: ReactNode;
+};
+
+/** A design's column: its name and sentence, what can be done with it, then what is drawn. */
+export function ColumnFrame(props: FrameProps) {
+  const { id, name, mute, sentence, editing, count, actions, focused, alone, onFocus, onAlone, children } = props;
   const said = [mute, props.notDrawn].filter((word) => word !== undefined).join(' · ');
   const heading = `vr-name-${id}`;
   return (
-    <article className={focus && !alone ? 'vr-col is-focus' : 'vr-col'} aria-labelledby={heading}>
+    <article className={focused && !alone ? 'vr-col is-focus' : 'vr-col'} aria-labelledby={heading}>
       <div className="vr-top">
         <h2 id={heading}>
           {alone ? (
@@ -314,7 +326,7 @@ export function VariantColumn(props: ColumnProps) {
             type="button"
             className="btn ghost"
             aria-label={`Comments on ${name}: ${count}`}
-            aria-pressed={focus !== undefined}
+            aria-pressed={focused}
             onClick={onFocus}
           >
             <Icon name="comment" />
@@ -331,8 +343,16 @@ export function VariantColumn(props: ColumnProps) {
           </span>
         )}
       </div>
+      {children}
+    </article>
+  );
+}
+
+export function VariantColumn(props: ColumnProps) {
+  return (
+    <ColumnFrame {...props} focused={props.focus !== undefined}>
       <Notes {...props} />
       <Box {...props} />
-    </article>
+    </ColumnFrame>
   );
 }

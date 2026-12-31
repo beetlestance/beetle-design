@@ -81,6 +81,8 @@ function useStood(box: RefObject<HTMLDivElement | null>, same: boolean, width: n
   );
 }
 
+const captionRoom = (bare: boolean | undefined) => (bare ? { caption: 0 } : {});
+
 export function FilledStage(props: {
   /** The page on the stage. */
   of: string;
@@ -88,10 +90,12 @@ export function FilledStage(props: {
       room is drawn out of sight too. Without it the frame on view takes the new room itself. */
   anew?: string | undefined;
   viewport: { width: number; height: number };
+  /** The line above the page is not shown, so no room is kept for it. */
+  bare?: boolean;
   children: (fit: Filled) => ReactNode;
 }) {
-  const { of, anew, viewport, children } = props;
-  const { ref, room, wide } = useFit(viewport.width, viewport.height);
+  const { of, anew, viewport, bare, children } = props;
+  const { ref, room, wide } = useFit(viewport.width, viewport.height, undefined, captionRoom(bare));
   const box = useRef<HTMLDivElement | null>(null);
   const both = useCallback(
     (node: HTMLDivElement | null) => {
@@ -106,7 +110,7 @@ export function FilledStage(props: {
   const at = shown ?? { id, of, n: 0 };
   const same = at.id === id;
   const n = same ? at.n : at.n + 1;
-  const drawing = shown ? children({ room, wide, name: `filled ${n}` }) : null;
+  const drawing = shown ? children({ room, wide, name: `filled ${n} ${of}` }) : null;
   const last = useRef(drawing);
   const [next, setNext] = useState<HTMLDivElement | null>(null);
   const hold = useStood(box, same, room.width);

@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignReviewResponse } from '@beetle-design/contracts';
 import { getJson } from '../../../app/api.js';
-import { earlierThan } from '../CompareButton.js';
+import { earlierThan } from '../versions.js';
 import { filesQuery, pathOf } from '../data.js';
 import { defaultState } from '../places-named.js';
 import { followComparisons, useKeptChanges } from '../results.js';
