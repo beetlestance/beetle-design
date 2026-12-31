@@ -31,6 +31,18 @@ function progressOf(rows: Row[]) {
   return { done, of };
 }
 
+/** "Inbox, 14 of 18 fields · 1 of 3 screens done", and a bar that the fields of the screen at hand
+    fill too. */
+function goingOf(rows: Row[]) {
+  const { done, of } = progressOf(rows);
+  const screens = `${done} of ${counted(of, 'screen', 'screens')} done`;
+  const at = rows.find((r) => r.result.state === 'running');
+  if (!at) return { line: screens, progress: { done, of } };
+  const { fields } = at.result;
+  const line = `${at.screen.title}, ${at.result.done} of ${counted(fields, 'field', 'fields')} · ${screens}`;
+  return { line, progress: { done: done + at.result.done / Math.max(1, fields), of } };
+}
+
 /** Before the first run. */
 function untried(n: number, one: boolean) {
   const button = one ? 'Break this screen' : `Break all ${counted(n, 'screen', 'screens')}`;
@@ -42,9 +54,8 @@ function untried(n: number, one: boolean) {
     start and the end, not every step between. */
 export function runOf(rows: Row[], one: boolean) {
   if (rows.some((r) => isGoing(r.result))) {
-    const progress = progressOf(rows);
-    const done = `${progress.done} of ${counted(progress.of, 'screen', 'screens')} done`;
-    return { going: true, line: one ? 'Breaking this screen' : done, button: 'Stop', progress, said: 'Breaking' };
+    const { line, progress } = goingOf(rows);
+    return { going: true, line: one ? 'Breaking this screen' : line, button: 'Stop', progress, said: 'Breaking' };
   }
   const over = { going: false, progress: undefined };
   const ran = rows.filter((r) => r.result.state !== 'none');

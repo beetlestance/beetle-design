@@ -1,6 +1,6 @@
 /* What Break UI puts on Review's screen: the content and condition on the board, the screen's
    findings that are not sorted, the one that is open and the marks over the page. */
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useDesignReview } from '../reviewData.js';
 import type { ScreenDef, StateDef } from '../model.js';
 import type { Design } from '../model.js';
@@ -45,6 +45,17 @@ function useMade(
   }, [design, screen, state, profile, set, broke]);
 }
 
+/** The finding the link names. While a run goes, one may join another or come to be told by another
+    of its breaks, which renames it: the one that has its breaks stays open. */
+function useOpened(all: readonly Finding[], key: string | null): Finding | undefined {
+  const last = useRef<{ key: string; ids: string[] }>(undefined);
+  if (key === null) return undefined;
+  const before = last.current?.key === key ? last.current.ids : [];
+  const found = all.find((f) => f.key === key) ?? all.find((f) => f.ids.some((id) => before.includes(id)));
+  if (found) last.current = { key, ids: found.ids };
+  return found;
+}
+
 /** An opened finding as it is at the size on the board: its page there, and what that has on it. */
 function useHere(
   design: Design,
@@ -52,9 +63,11 @@ function useHere(
   opened: Finding | undefined,
   place: string,
 ) {
+  // A run tells its findings anew each time: the page is made again only when its values change.
+  const uses = opened && JSON.stringify(opened.at[place]?.uses ?? opened.uses);
   const page = useMemo(
     () => opened && pageOf(design, screen, opened, place, state),
-    [design, screen, state, opened?.at, place],
+    [design, screen, state, opened?.key, uses, place],
   );
   const shown = opened?.at[place];
   return { page, shown, openedHere: opened && { ...opened, ...shown } };
@@ -104,7 +117,7 @@ export function useBreakLook(workspace: ReadyWorkspace, screen: ScreenDef, board
   const breaks = useBreakLeft(project, workspace, screen);
   // Findings are the design's own: a direction has none.
   const key = direction ? null : params.get('break');
-  const opened = breaks.all.find((f) => f.key === key);
+  const opened = useOpened(breaks.all, key);
   const under = conditionsIn(design, params);
   const place = placeOf(under, board.viewport.id);
   const { page, shown, openedHere } = useHere(design, { screen, state: board.state.id }, opened, place);
