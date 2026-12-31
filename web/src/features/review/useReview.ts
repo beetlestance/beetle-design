@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { checkReviewFile, type ReviewFile } from '@beetle-design/contracts';
-import { ApiError, getChanged, getTagged, putTagged, type Tagged } from '../../app/api.js';
+import { ApiError, getChanged, getTagged, putTagged, unconfirmedWrite, type Tagged } from '../../app/api.js';
 import type { ReviewEdit } from './reviewEdits.js';
 
 /** One review per project (decision 016), read and written through the revision on screen. */
@@ -108,13 +108,14 @@ const FAILURES: Record<string, string> = {
   review_changed: 'the review changed again while saving',
   precondition_required: 'it was sent without the review version; reload the page',
   csrf_invalid: 'the session check failed; reload the page',
-  unreachable: 'Beetle Design is not answering',
 };
 
 export function noteOf(error: unknown, job: Pick<SaveJob, 'what' | 'after' | 'retry'>): SaveNote {
   const { what, after } = job;
   const retry = job.retry === true;
   if (!(error instanceof ApiError)) return { tone: 'fail', text: `${what} was not saved. ${after}`, retry };
+  if (unconfirmedWrite(error))
+    return { tone: 'fail', text: 'Could not confirm the save. Check the review before trying again.', retry };
   if (error.code === 'review_refused')
     return {
       tone: 'fail',
@@ -145,8 +146,17 @@ async function commit(
   for (let attempt = 0; ; attempt++) {
     const next = edit(base.value);
     if (!next.ok) throw new ApiError('edit_stale', next.reason);
+    if (next.file === base.value) {
+      if (attempt > 0) return base;
+      base = await load();
+      client.setQueryData(reviewKey(project, revision), base);
+      continue;
+    }
     try {
-      return await putTagged(path, next.file, base.etag, checkReviewFile);
+      // The response also carries derived statuses, lapses and the directory. Only the stored
+      // review belongs in the bounded PUT body.
+      const { version, product, cases } = next.file;
+      return await putTagged(path, { version, product, cases }, base.etag, checkReviewFile);
     } catch (error) {
       if (attempt > 0 || !(error instanceof ApiError) || error.code !== 'review_changed') throw error;
       base = await load();
@@ -168,13 +178,18 @@ export function useSaveReview(project: string, revision: string) {
     return () => clearTimeout(timer);
   }, [note]);
   const mutation = useMutation({
+    // One at a time and in the order pressed: each edit is applied to what the one before saved.
+    scope: { id: `review:${project}` },
     mutationFn: (job: SaveJob) => commit(client, project, revision, job.edit),
     onMutate: () => setNote(undefined),
     onSuccess: (saved, { done, quiet }) => {
       client.setQueryData(reviewKey(project, revision), saved);
       setNote({ tone: 'ok', text: done, quiet });
     },
-    onError: (error, job) => setNote(noteOf(error, job)),
+    onError: (error, job) => {
+      setNote(noteOf(error, job));
+      if (unconfirmedWrite(error)) void client.invalidateQueries({ queryKey: reviewKey(project, revision) });
+    },
   });
   /** Resolves true when saved; a failure is in `note`, never thrown at the caller. */
   const save = (job: SaveJob) =>

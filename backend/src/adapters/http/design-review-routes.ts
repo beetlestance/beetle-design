@@ -119,9 +119,10 @@ function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
       const against = request.query.against ?? '';
       const place = placeOf(request);
       const diff = await differingFrom(deps, place, { version, against });
-      if (diff.ok && diff.value.screens.length)
-        deps.results.render?.enqueue(place.project, { ...place, version, against });
-      return answer(reply, diff);
+      if (!diff.ok) return answer(reply, diff);
+      const { screens, ...resolved } = diff.value;
+      if (screens.length) deps.results.render?.enqueue(place.project, { ...place, ...resolved });
+      return answer(reply, { ok: true, value: { screens } });
     },
   );
 }

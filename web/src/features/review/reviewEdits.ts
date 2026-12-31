@@ -22,9 +22,27 @@ function withCase(file: ReviewFile, caseId: string, change: (entry: ReviewCase) 
   return { ...file, cases: { ...file.cases, [caseId]: change(caseOf(file, caseId)) } };
 }
 
+function sameDraft(existing: ReviewComment, input: NewComment) {
+  return (
+    existing.text === input.text &&
+    existing.shot === input.shot.id &&
+    existing.sha256 === input.shot.sha256 &&
+    existing.revision === input.revision &&
+    existing.pin?.x === input.pin?.x &&
+    existing.pin?.y === input.pin?.y
+  );
+}
+
 /** A new open comment on exactly the shot and image the reviewer sees. */
 export function addComment(input: NewComment, id: string): ReviewEdit {
   return (file) => {
+    // Retry the same draft after a lost PUT response without appending it twice.
+    const existing = caseOf(file, input.caseId).comments.find((entry) => entry.id === id);
+    if (existing) {
+      return existing.by === file.you && sameDraft(existing, input)
+        ? { ok: true, file }
+        : { ok: false, reason: 'This comment already exists. Review it before editing.' };
+    }
     const comment: ReviewComment = {
       id,
       revision: input.revision,
@@ -129,11 +147,15 @@ export const removeComment = (caseId: string, commentId: string): ReviewEdit =>
 /** Approve the revision on screen; the installation stamps `decidedAt` and `decidedBy` and records
     that revision's shots in `decidedOn`. An approval that still holds there is left as it is; one
     that a comment has ended since is made again. */
-export function approve(caseId: string, revision: string): ReviewEdit {
+export function approve(asked: AskedCase, revision: string): ReviewEdit {
+  const { caseId } = asked;
   return (file) => {
     const entry = caseOf(file, caseId);
+    // Asked again after a lost response, the approval is already there.
     const held = entry.decision === 'approved' && statusOf(file, caseId) === 'approved';
     if (held && entry.decidedOn?.revision === revision) return { ok: true, file };
+    const reason = movedSince(entry, asked);
+    if (reason) return { ok: false, reason };
     const next = withCase(file, caseId, ({ comments }) => ({
       comments,
       decision: 'approved',
@@ -155,7 +177,8 @@ export interface AskedCase {
 function movedSince(entry: ReviewCase, asked: AskedCase): string | undefined {
   if (entry.decidedAt !== asked.decidedAt)
     return 'Another decision was saved meanwhile. Look at the screen and approve again.';
-  if (entry.comments.some((c) => isOpen(c) && !asked.open.includes(c.id)))
+  const open = new Set(asked.open);
+  if (entry.comments.some((c) => isOpen(c) && !open.has(c.id)))
     return 'A comment was added meanwhile. Look at it and approve again.';
   return undefined;
 }
@@ -180,8 +203,14 @@ export function approveScreen(model: ReviewModel, asked: AskedCase[]): ReviewEdi
 }
 
 /** Takes the approval back: the case is not decided, or what its comments say. */
-export function undoApproval(caseId: string): ReviewEdit {
-  return (file) => ({ ok: true, file: withCase(file, caseId, ({ comments }) => ({ comments })) });
+export function undoApproval(caseId: string, decidedAt: string | undefined): ReviewEdit {
+  return (file) => {
+    const entry = caseOf(file, caseId);
+    if (entry.decision === undefined) return { ok: true, file };
+    if (entry.decidedAt !== decidedAt)
+      return { ok: false, reason: 'The approval changed meanwhile. Look at the case again.' };
+    return { ok: true, file: withCase(file, caseId, ({ comments }) => ({ comments })) };
+  };
 }
 
 /** A new comment id in the schema's id pattern. */

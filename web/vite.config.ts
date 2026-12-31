@@ -90,6 +90,8 @@ const preview: Plugin = {
 
 // In development the backend listens on 127.0.0.1:4571. changeOrigin sends that as the Host,
 // which the backend's exact Host check accepts; in the image Nginx forwards the public Host.
+const backendPort = Number(process.env.BEETLE_DESIGN_LISTEN_PORT || 4571);
+const target = `http://127.0.0.1:${backendPort}`;
 export default defineConfig({
   root: here,
   plugins: [frameCors, react(), inlineFrame, pageVersion, preview],
@@ -97,10 +99,10 @@ export default defineConfig({
     port: 4570,
     strictPort: true,
     proxy: {
-      '/api': { target: 'http://127.0.0.1:4571', changeOrigin: true },
-      '^/mcp$': { target: 'http://127.0.0.1:4571', changeOrigin: true },
-      '/oauth/': { target: 'http://127.0.0.1:4571', changeOrigin: true },
-      '/.well-known/oauth-': { target: 'http://127.0.0.1:4571', changeOrigin: true },
+      '/api': { target, changeOrigin: true },
+      '^/mcp$': { target, changeOrigin: true },
+      '/oauth/': { target, changeOrigin: true },
+      '/.well-known/oauth-': { target, changeOrigin: true },
     },
   },
   build: {

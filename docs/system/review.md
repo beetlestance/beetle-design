@@ -19,7 +19,8 @@ person may upload); otherwise a session acts as its account (`user:<id>` or `loc
 `{ version: 2, product, cases: {} }`; stored version 1 is upgraded on read. Every answer adds
 `people` (`{ name, kind }` per actor, never an email), `statuses` (each case's [status](#status) at
 revision `r`), `lapsed` (only when [newer screenshots](#approvals-and-newer-screenshots) ended some
-approval there) and `you` (the actor reading); none of the four is stored.
+approval there) and `you` (the actor reading); the viewer omits all four when saving.
+Only `version`, `product` and `cases` go into the bounded PUT body.
 
 - `ETag` is `"v<version>"`. `PUT` needs `If-Match`: missing 428 `precondition_required`,
   malformed 400, another version 409 `review_changed` (checked in the `UPDATE`).
@@ -179,7 +180,13 @@ An earlier release does not know `history`: its page refuses a review that has o
 - The side panel lists screens and states, each with why it waits, and filters them by that
   ([the Screens line](web.md#the-screens-line)). When every case is approved or has
   changes requested: "All N cases reviewed".
-- **Undo** beside an approval writes the case without its decision.
+- A screenshot comment keeps one ID while its composer is open. After a lost response the
+  client refreshes the review. Resending the draft recognises the same author, revision, shot,
+  hash, pin and text under that ID. Different content requires review. The page's writes of the
+  review run one at a time, in the order pressed.
+- A single approval checks the decision timestamp and the open comment IDs again when saving,
+  including on conflict retry. A changed decision or an unseen open comment stops the save.
+  **Undo** removes only the approval with the timestamp the reviewer saw.
 - The right panel has [the switch **Screen** or **State**](web.md#review-featuresreview)
   (`scope=screen`). On Screen, **Approve N states** (`approveScreen` in `reviewEdits.ts`,
   `useScreenScope.tsx`) approves, in one write of the file, every state of the screen that is not

@@ -3,6 +3,32 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.107.0
+
+Interrupted reviews, uploads and comparisons recover, and a worktree starts with one command. No database change.
+
+- Start a local worktree with `npm run dev -- 4810`. The launcher prints both URLs and the data directory.
+- Retrying a screenshot comment whose answer was lost does not add it twice. Changes to a review are saved
+  one at a time, in the order pressed.
+- Approve and Undo stop when a conflicting decision arrived meanwhile. Approve also stops for a newly
+  opened comment. A large screenshot review can be saved again: display information is left out of the request.
+- A change the installation may or may not have kept is said to be unconfirmed.
+- Retrying an upload checks whether it was published before sending it again, and keeps its organisation.
+  A Playwright import can read its status again without publishing again. Upload progress is read out by
+  screen readers and the panel fits narrow windows.
+- Failed comparison pages wait for Retry. Live updates reconnect when the browser comes online.
+- Browser tabs identify each view. Dialogs keep keyboard focus, also over one another and across resizes;
+  consent actions fit narrow windows and Matrix shows keyboard focus in forced colours.
+- Interrupted comparisons keep their retry count across a restart. A comparison waiting to retry no longer
+  holds up others, a comparison asked against `head` keeps the versions it was given, and a closed renderer
+  connection ends an outstanding write.
+- `design pull` checks the returned files and never writes over a file. `design create` enforces the file
+  and size limits as it reads.
+- `design checks` gives severity counts over the whole list when it is cut to 5,000 problems, and Checks
+  says when findings were omitted before grouping.
+- The Mossy design includes a trip to notification settings and back. The README has a walkthrough,
+  screenshots and a deployment diagram, beside new contribution and security notes.
+
 ## 0.106.0
 
 A press can change part of the page on view. No database change.

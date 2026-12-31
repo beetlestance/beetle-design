@@ -350,6 +350,12 @@ html:has(.mx-main [class*='surround-']:not(.is-kept *)) body {
   outline: none;
   z-index: 1;
 }
+@media (forced-colors: active) {
+  .mx-cell:focus-visible {
+    outline: var(--edge-width-strong) solid Highlight;
+    outline-offset: calc(-1 * var(--edge-width-strong));
+  }
+}
 .mx-marks {
   position: absolute;
   top: 4px;

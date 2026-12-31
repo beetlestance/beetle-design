@@ -117,6 +117,11 @@ be called `sample`. Starting again adds nothing. An installation from an earlier
 the sample was project `sample`, moves it to `_sample` at its first start, once; if you pushed to
 `sample` too, that project stays yours with its history. A second sample, **Sample: Mossy design** (project `_design`), is the same app as a live design.
 
+For a first walkthrough, open **Sample: Mossy design** and choose **Play**. Pick **Check notification settings**,
+open **Settings**, then return to **Inbox**. The progress bar follows both presses. Try **Comment on a task**
+to see how a prototype moves between states. To leave feedback for a teammate, switch to **Review** and
+pin your comment there. Prototype comments stay inside the simulation.
+
 Once installed, a sample is never put back if its
 project is gone, for example after **Remove** on Home. If the sample fails a check, the backend
 logs a warning with the reason, removes what it sent, and the installation starts without it. Set

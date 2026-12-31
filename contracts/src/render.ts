@@ -1,6 +1,6 @@
 /** Private, lockstep protocol. One version pair per connection. */
 import type { Socket } from 'node:net';
-import { once } from 'node:events';
+
 /** A comparison or a pass over missing results that says nothing for this long is given up, by
     either end. Other requests are given up sooner. */
 export const QUIET_MS = 5 * 60_000;
@@ -35,7 +35,17 @@ export function channel(socket: Socket) {
     async send(value: unknown) {
       const body = JSON.stringify(value);
       if (body.length > 31 * 1024 * 1024 || socket.destroyed) throw new Error('Cannot send renderer message');
-      if (!socket.write(body + '\n')) await once(socket, 'drain');
+      // A quiet timeout destroys the socket without an error. A pending drain alone would
+      // never settle, blocking the next job even though this connection has closed.
+      await new Promise<void>((resolve, reject) => {
+        const closed = () => reject(new Error('Renderer disconnected while writing'));
+        socket.once('close', closed);
+        socket.write(body + '\n', (error) => {
+          socket.off('close', closed);
+          if (error) reject(error);
+          else resolve();
+        });
+      });
     },
     async read() {
       const line = await stream.next();

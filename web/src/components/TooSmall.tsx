@@ -20,7 +20,11 @@ export function TooSmall() {
   const [copied, setCopied] = useState<boolean>();
   // The page stays as it was behind this, so none of its keys may act on what is not seen.
   useEffect(() => {
-    const hold = (event: KeyboardEvent) => event.stopPropagation();
+    const hold = (event: KeyboardEvent) => {
+      // A dialog in a body portal can still be visible after resizing.
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+      event.stopPropagation();
+    };
     window.addEventListener('keydown', hold, true);
     return () => window.removeEventListener('keydown', hold, true);
   }, []);

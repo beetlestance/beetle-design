@@ -1,3 +1,4 @@
+import { usePageTitle } from './pageTitle.js';
 import { notFound } from './api.js';
 import { flowPath } from '../features/prototype/path.js';
 import { lazy } from 'react';
@@ -92,6 +93,7 @@ function Pages({ location }: { location: Location }) {
     app says so instead of it, but for consent and a flow's prototype: and whoever is not signed in
     gets the sign-in card. */
 function Gate() {
+  usePageTitle();
   const session = useAccount().data;
   const small = useTooSmall();
   const { pathname, search } = useLocation();

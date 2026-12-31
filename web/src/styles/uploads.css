@@ -4,7 +4,11 @@
   position: fixed;
   z-index: 18;
   right: var(--space-16);
-  bottom: var(--space-16);
+  --upload-offset: var(--space-16);
+  bottom: var(--upload-offset);
+  max-width: calc(100% - 2 * var(--space-16));
+  max-height: calc(100dvh - var(--upload-offset) - var(--space-16));
+  overflow: auto;
   width: 360px;
   border-radius: var(--radius-lg);
   background: var(--color-float);
@@ -16,7 +20,7 @@
 }
 /* Over a review, it stands above the right panel's Approve. */
 body:has(.ap-foot) .up-panel {
-  bottom: 92px;
+  --upload-offset: min(92px, 25dvh);
 }
 .up-head {
   display: flex;
@@ -26,6 +30,8 @@ body:has(.ap-foot) .up-panel {
 }
 .up-panel .up-head h2 {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: var(--font-size-14);
 }
