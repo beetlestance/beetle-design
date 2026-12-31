@@ -3,6 +3,21 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.112.0
+
+Break UI is faster and lists problems as it finds them, and the screen you have open is compared and checked first. No
+database change; every design is compared and checked again once.
+
+- After a large change, the screens someone has open go before the rest in the comparison, in Checks and in Matrix's
+  pictures, also when they are opened while the work goes on. The whole takes as long as before.
+- Withdrawing the approval of a component, page or flow puts back the approvals its states had before. They were deleted,
+  so states approved long ago came back as not decided. Only approvals made from this release on can be put back.
+- Break UI lists each problem as soon as it knows which field causes it, marked "still measuring" until its length,
+  places, cause and fix are known. Checks also says which screen it is on and how many of its fields are done.
+- Break UI and Checks read a large page once for all it finds, not once for each problem, and trying a fix first asks only
+  whether the problem is gone. On a cut-down large screen a run took 69 s instead of 90 s, with the same results.
+- Break UI does not draw the same page again to look at it, and sends its progress only when it changed.
+
 ## 0.111.1
 
 Break UI finishes on screens with hundreds of states. No database change; nothing is drawn or checked again.

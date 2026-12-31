@@ -6,8 +6,10 @@ import { blame, longestFit, type Shows } from './attribute.js';
 import { atPlace, lookOn, noteShown, observedOf, onPage, showing, together, type Going, type Looked } from './going.js';
 import type { Observed } from './observed.js';
 import type { Place } from './places.js';
+import { blamed, tell } from './progress.js';
 import type { Round, Use } from './rounds.js';
 import type { ScreenContent } from './screen.js';
+import { pageKey } from './settle.js';
 
 /** A set on a page. */
 interface Tried {
@@ -36,17 +38,22 @@ const fitOf = (content: ScreenContent, { use, together }: { use: Use; together: 
 async function trace(going: Going, { found, state, place, round }: Hit, known: Observed | undefined) {
   const id = lookKey(found);
   const shows = showing(going, state, place, id);
-  const blamed = await blame(going.content, found, round.uses, shows);
-  if (!blamed) return undefined;
-  const { use, uses, together, translated } = blamed;
-  const fit = await fitOf(going.content, blamed, shows);
+  const culprit = await blame(going.content, found, round.uses, shows);
+  if (!culprit) return undefined;
+  const { use, uses, together, translated } = culprit;
   const one: Observed = {
     ...observedOf(found, state, place),
-    ...{ field: use.field, value: use.value, uses, together, translated, ...fit },
+    ...{ field: use.field, value: use.value, uses, together, translated },
+    // The length is not known yet.
+    ...{ from: undefined, fits: undefined },
     places: [...new Set([place.id, ...(known?.places ?? [])])],
     seenIn: new Map([...(known?.seenIn ?? []), [place.id, round.uses]]),
   };
-  return one;
+  if (!going.seen.has(id)) {
+    const page = { uses, from: undefined, fits: undefined };
+    blamed(going, { ...one, pages: new Map([[pageKey([one], place.id), page]]) });
+  }
+  return { ...one, ...(await fitOf(going.content, culprit, shows)) };
 }
 
 /** All of one problem's pages in the round; what it is now, and the turn that first traced it. */
@@ -102,6 +109,8 @@ export async function tryRound(going: Going, states: readonly Looked[], r: numbe
   );
   const hits = await looked(going, tried);
   const traced = await together([...hits].map(([id, of]) => follow(going, id, of)));
+  // The last blamed are told now: from here their round takes them as settled, when it has ended.
+  if (going.due) tell(going);
   // New problems are kept in the order their pages come in.
   const found = traced.flatMap((t) => t ?? []).sort((a, b) => a.first - b.first);
   for (const { id, one } of found) going.seen.set(id, one);

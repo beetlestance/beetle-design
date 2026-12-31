@@ -9,7 +9,16 @@ import { isGoing, LEVELS, type ConditionId, type Finding, type ScreenResult } fr
 import { startBreak, stopBreak } from '../breaking/store.js';
 import type { Focus } from './FindingView.js';
 import type { BreakLook } from './useBreakLook.js';
-import { foundLine, LEVEL_NAMES, LEVEL_TONE, placeName, placesShort, runningLine } from './words.js';
+import {
+  brokenSoFar,
+  foundLine,
+  LEVEL_NAMES,
+  LEVEL_TONE,
+  measuringSaid,
+  placeName,
+  placesShort,
+  runningLine,
+} from './words.js';
 
 interface At {
   design: Design;
@@ -90,6 +99,7 @@ function Line({ at, finding, n }: { at: At; finding: Finding; n: number }) {
           <b>{finding.name}</b>
           <span>
             {finding.message} · {placesShort(at.design, finding)}
+            {measuringSaid(finding)}
           </span>
         </span>
         <span className="bk-fn">
@@ -196,10 +206,14 @@ function AtSize({ design, breaks }: { design: Design; breaks: BreakLook }) {
   );
 }
 
-function Running({ design, screen, result }: Pick<At, 'design' | 'screen'> & { result: ScreenResult }) {
+function Running({ design, screen, result, left }: Pick<At, 'design' | 'screen'> & Pick<BreakLook, 'result' | 'left'>) {
   return (
     <div className="bk-run">
-      <span role="status">{runningLine(result)}</span>
+      {/* The count grows with each finding: only the fields are said aloud. */}
+      <span>
+        <span role="status">{runningLine(result)}</span>
+        {brokenSoFar(result, left)}
+      </span>
       <progress className="bk-bar" aria-label="Fields done" max={Math.max(1, result.fields)} value={result.done} />
       <button type="button" className="btn ghost" onClick={() => stopBreak(design, screen)}>
         Stop
@@ -243,7 +257,7 @@ export function BreakPart({ at, breaks, onState = false }: { at: At; breaks: Bre
     <section className="bk-part" aria-label="Break UI">
       <Head {...{ design, screen, onState }} result={{ ...result, left: left.length }} />
       {!ran && <NotTried design={design} screen={screen} result={result} />}
-      {isGoing(result) && <Running {...{ design, screen, result }} />}
+      {isGoing(result) && <Running {...{ design, screen, result, left }} />}
       {ended && <Ended at={at} breaks={breaks} />}
       {ran && <Levels at={at} findings={left} />}
       {ended && (

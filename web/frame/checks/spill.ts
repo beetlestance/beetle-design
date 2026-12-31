@@ -1,6 +1,6 @@
 /* Text past the box a reader sees around it (a background, or a border): the box did not grow with
    it. Where something cuts or scrolls the text instead, Clipping's other rule speaks. */
-import { rectOf, styleOf } from './measures.js';
+import { kept, rectOf, styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 import { lifted, linesOf, sizeOf, type Box } from './visible.js';
 
@@ -24,15 +24,16 @@ function isPage(el: Element): boolean {
   return width >= document.documentElement.clientWidth - 1 && height >= window.innerHeight - 1;
 }
 
-/** The nearest box drawn around the text; none when it is lifted out of it, cut or scrolled first. */
-function boxAround(el: Element): Element | undefined {
-  for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
-    const style = styleOf(at);
+/** The nearest box drawn around the text; none when it is lifted out of it, cut or scrolled first.
+    Kept for each element, as texts beside each other look up through the same ones. */
+function boxAround(el: Element | null): Element | undefined {
+  if (!el || el === document.body) return undefined;
+  return kept('box around', el, () => {
+    const style = styleOf(el);
     if (style.overflowX !== 'visible' || style.overflowY !== 'visible') return undefined;
-    if (isDrawn(style)) return isPage(at) ? undefined : at;
-    if (lifted(at)) return undefined;
-  }
-  return undefined;
+    if (isDrawn(style)) return isPage(el) ? undefined : el;
+    return lifted(el) ? undefined : boxAround(el.parentElement);
+  });
 }
 
 const past = (line: Box, box: Box) =>

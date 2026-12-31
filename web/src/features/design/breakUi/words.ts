@@ -80,11 +80,16 @@ export function placesShort(design: Design, { places }: Finding): string {
   return list.format(['All sizes', ...under(sizes, places)]);
 }
 
-export const placesText = (design: Design, { places }: Finding) => `${said(design, places)}.`;
+/** "Phone." and, of a finding still being measured, "Phone so far." */
+export const placesText = (design: Design, { places, measuring }: Finding) =>
+  `${said(design, places)}${measuring ? ' so far' : ''}.`;
+
+/** After a finding's line. */
+export const measuringSaid = ({ measuring }: Finding) => (measuring ? ' · still measuring' : '');
 
 /** "31 characters. Up to 30 fit." */
-export function fromText({ from, fits }: Finding): string {
-  if (!from) return '';
+export function fromText({ from, fits, measuring }: Finding): string {
+  if (!from || measuring) return '';
   const size = `${from.size} ${from.unit}${from.size === 1 ? '' : 's'}.`;
   return fits === undefined ? size : `${size} Up to ${fits} fit.`;
 }
@@ -98,8 +103,11 @@ export function foundLine({ state, fields, done, findings }: ScreenResult, sorte
   return `${found} in ${plural(fields, 'field')}${also}${order}.`;
 }
 
-export function runningLine({ state, fields, done, findings }: ScreenResult): string {
-  if (state === 'waiting') return 'waiting';
-  const broken = findings.filter((f) => f.level === 'broken').length;
-  return `breaking, ${done} of ${fields} fields${broken > 0 ? ` · ${broken} broken so far` : ''}`;
+export const runningLine = ({ state, fields, done }: ScreenResult) =>
+  state === 'waiting' ? 'waiting' : `breaking, ${done} of ${fields} fields`;
+
+/** Beside the running line; `listed` are the findings on view. */
+export function brokenSoFar({ state }: ScreenResult, listed: readonly Finding[]): string {
+  const broken = listed.filter((f) => f.level === 'broken').length;
+  return state === 'running' && broken > 0 ? ` · ${broken} broken so far` : '';
 }

@@ -3,7 +3,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
-import { decisionKey } from '../decision-rows.js';
+import { decisionKey, decisionOf, placedOver, withdrawnFrom, type StoredDecision } from '../decision-rows.js';
 import { approvalsOf, partKey, type StoredApproval } from '../../domain/design-units.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
@@ -171,13 +171,21 @@ function parts(db: DatabaseSync, q: Statements): Parts {
       transaction(db, () => {
         if (q.design.get(projectId) === undefined) return 'missing';
         for (const one of approvals) q.approvePart.run(projectId, partKey(one), JSON.stringify(one));
-        for (const one of decided) q.decide.run(projectId, decisionKey(one), JSON.stringify(one));
+        for (const one of decided) {
+          const row = q.decided.get(projectId, decisionKey(one));
+          const placed = placedOver(one, row === undefined ? undefined : item<StoredDecision>(row));
+          q.decide.run(projectId, decisionKey(one), JSON.stringify(placed));
+        }
         return 'done';
       }),
-    clearParts: async (projectId, keys, decided) =>
+    clearParts: async (projectId, keys, gone) =>
       transaction(db, () => {
         for (const key of keys) q.clearPart.run(projectId, key);
-        for (const one of decided) q.clear.run(projectId, decisionKey(one));
+        for (const row of q.decisions.all(projectId).map((found) => item<StoredDecision>(found))) {
+          const left = withdrawnFrom(row, gone);
+          if (left === undefined) q.clear.run(projectId, decisionKey(row));
+          else if (left !== row) q.decide.run(projectId, decisionKey(row), JSON.stringify(left));
+        }
       }),
   };
 }
@@ -190,7 +198,7 @@ export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
     ...comments(db, q),
     read: async (projectId, direction) => ({
       comments: q.comments.all(projectId, direction ?? null).map((row) => item<DesignComment>(row)),
-      decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId) : [],
+      decisions: direction === undefined ? rows<StoredDecision>(q.decisions, projectId).map(decisionOf) : [],
       sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId) : [],
       ...approvalsOf(direction === undefined ? rows<StoredApproval>(q.parts, projectId) : []),
     }),

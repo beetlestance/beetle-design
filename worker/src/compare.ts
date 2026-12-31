@@ -9,6 +9,7 @@ import { DrawingFailed } from './chrome.js';
 import { clocked, count, timed } from './meter.js';
 import { equivalent } from './images.js';
 import { digest } from './digest.js';
+import { openFirst } from './open-screens.js';
 import { surface, surfaceKey, type Open, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
 function planned(value: unknown) {
@@ -28,11 +29,11 @@ function counted({ screens }: ReturnType<typeof planOf>) {
       for (const unit of groups.flat()) count('drawings', unit.drawings.length);
     }
 }
-function* batches(value: unknown) {
+function* batches(value: unknown, project: string) {
   const plan = clocked('plan', () => planned(value));
   counted(plan);
   let steps: Step[] = [];
-  for (const screen of plan.screens.values())
+  for (const [, screen] of openFirst(project, plan.screens, ([id]) => id))
     for (const groups of screen.states.values()) {
       for (const group of groups)
         for (const unit of group)
@@ -169,7 +170,7 @@ export async function compare(wire: Channel, open: Open, value: unknown) {
   const settled = new Set<Unit[]>();
   const { flush, tell } = telling(wire);
   let started: Awaited<ReturnType<typeof start>> | undefined;
-  for (const steps of batches(value)) {
+  for (const steps of batches(value, String((value as unknown[])[3]))) {
     const existing = await known(wire, steps);
     count('drawingsKnown', existing.size);
     const left = missing(steps, existing, settled);

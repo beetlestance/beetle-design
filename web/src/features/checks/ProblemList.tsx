@@ -24,6 +24,8 @@ interface ListProps {
   /** Said in place of "No problems" where not everything was looked at. */
   unread?: ((screen: ScreenRef | undefined) => string | undefined) | undefined;
   pending?: boolean | undefined;
+  /** More are still being found. */
+  soFar?: boolean | undefined;
   shown: Severity | undefined;
   chosen: string | undefined;
   onShow: (severity: Severity | undefined) => void;
@@ -37,6 +39,12 @@ interface ListProps {
 const lookedAt = ({ states, pages }: ListProps) =>
   states === 0 && pages ? counted(pages, 'component') : counted(states, 'state');
 
+/** "No problems", "9 problems", and while more are being found "9 problems so far". */
+function foundOf({ here, soFar }: ListProps): string {
+  if (here.length === 0) return 'No problems';
+  return `${counted(here.length, 'problem')}${soFar ? ' so far' : ''}`;
+}
+
 function headingOf(props: ListProps): string {
   const { here, components, screen } = props;
   const looked = lookedAt(props);
@@ -45,7 +53,7 @@ function headingOf(props: ListProps): string {
     const unread = props.unread?.(screen);
     if (unread !== undefined) return unread;
   }
-  const found = here.length === 0 ? 'No problems' : counted(here.length, 'problem');
+  const found = foundOf(props);
   if (screen !== undefined) return `${found} on ${screen.title}`;
   const besides = components ? ` and ${counted(components, 'component')}` : '';
   return `${found} in ${looked}${besides}`;

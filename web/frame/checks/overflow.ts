@@ -27,8 +27,21 @@ const rightOf = (el: Element) => fromStart(rectOf(el)[rtl() ? 'left' : 'right'] 
 /** How far its content reaches, which can be past its own box: one long word does that. */
 const reachOf = (el: Element) => fromStart(rectOf(el)[rtl() ? 'right' : 'left'] + window.scrollX) + el.scrollWidth;
 
-const innermost = (all: Element[]) => all.filter((el) => !all.some((other) => other !== el && el.contains(other)));
-const outermost = (all: Element[]) => all.filter((el) => !el.parentElement || !all.includes(el.parentElement));
+/** Everything that holds one of these, each walked up to once. */
+function holding(all: Element[]): Set<Element> {
+  const out = new Set<Element>();
+  for (const el of all) for (let up = el.parentElement; up && !out.has(up); up = up.parentElement) out.add(up);
+  return out;
+}
+
+const innermost = (all: Element[]) => {
+  const holders = holding(all);
+  return all.filter((el) => !holders.has(el));
+};
+const outermost = (all: Element[]) => {
+  const among = new Set(all);
+  return all.filter((el) => !el.parentElement || !among.has(el.parentElement));
+};
 
 /** The elements past the right edge, or else those whose text is. Looking for what broke ("innermost")
     names both: a button past the edge does not hide the long word that also reaches past it. */
@@ -38,9 +51,9 @@ function pastEdge(elements: Element[], width: number, which: Which): { el: Eleme
   const named = (which === 'outermost' ? outermost : innermost)(boxes).map((el) => ({ el, by: rightOf(el) - width }));
   if (which === 'outermost' && named.length > 0) return named;
   const cuts = (el: Element) => HOLDS.test(styleOf(el).overflowX);
-  const reaching = innermost(past(reachOf).filter((el) => !cuts(el))).filter(
-    (el) => !boxes.some((b) => el.contains(b)),
-  );
+  const around = holding(boxes);
+  const own = new Set(boxes);
+  const reaching = innermost(past(reachOf).filter((el) => !cuts(el))).filter((el) => !own.has(el) && !around.has(el));
   return [...named, ...reaching.map((el) => ({ el, by: reachOf(el) - width }))];
 }
 
@@ -65,9 +78,10 @@ function pageScrolls(elements: Element[], which: Which): Problem[] {
 }
 
 function listScrollsBothWays(el: Element): Problem[] {
-  if (el.scrollHeight <= el.clientHeight + 1 || el.scrollWidth <= el.clientWidth + 1) return [];
+  // The style first: it is read anyway, and the scrolled size of every element is not.
   const { overflowX, overflowY } = styleOf(el);
   if (!SCROLLS.test(overflowX) || !SCROLLS.test(overflowY)) return [];
+  if (el.scrollHeight <= el.clientHeight + 1 || el.scrollWidth <= el.clientWidth + 1) return [];
   return [
     {
       check: 'Overflow',

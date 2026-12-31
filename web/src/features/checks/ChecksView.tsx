@@ -34,6 +34,8 @@ export interface ChecksProps<P extends Problem> {
   pages?: number | undefined;
   /** Not everything was looked at yet. */
   pending?: boolean | undefined;
+  /** Break UI is still finding more of them. */
+  soFar?: boolean | undefined;
   /** The heading in place of "No problems", where not everything was looked at. */
   unread?: ((screen: ScreenRef | undefined) => string | undefined) | undefined;
   /** Break UI's run, above the list. */
@@ -123,6 +125,7 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
       <ProblemList
         {...{ here, list, states, components, pages, pending, run, notes, foot, shown }}
         screen={of}
+        soFar={props.soFar}
         unread={props.unread}
         chosen={chosen?.key}
         onShow={(severity) => change({ show: severity, problem: undefined })}
