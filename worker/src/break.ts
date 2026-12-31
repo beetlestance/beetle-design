@@ -149,11 +149,18 @@ export async function breakScreen(sessions: readonly Session[], at: Screen, wire
   const name = 'b|' + stamp + textSuffix(design);
   const snapshot = () => validated([{ name, browser: 'Chromium renderer', result: { ...result } }]);
   let writing = false;
+  // Only what changed is sent. Meanwhile the empty lines say that the run is at work (main.ts).
+  let sent = '';
   const timer = setInterval(() => {
     if (!wire || writing || session.signal.aborted) return;
+    const now = JSON.stringify(result);
+    if (now === sent) return;
     writing = true;
     void Promise.resolve()
       .then(() => wire.send({ progress: snapshot() }))
+      .then(() => {
+        sent = now;
+      })
       .catch(() => clearInterval(timer))
       .finally(() => {
         writing = false;
