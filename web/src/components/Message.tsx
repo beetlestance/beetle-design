@@ -5,7 +5,7 @@
    under what is listed is a line of the list, not a message. Styles: styles/message.css. */
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { Art, type Drawing } from './Art.js';
-import { PanesMark } from './PanesMark.js';
+import { BrandMark } from './BrandMark.js';
 
 export interface MessageProps {
   /** A drawing, the app's mark, or a mark of the screen's own (a person's). */
@@ -26,7 +26,7 @@ export interface MessageProps {
 
 function Mark({ art }: { art: NonNullable<MessageProps['art']> }) {
   if (isValidElement(art)) return art;
-  return art === 'mark' ? <PanesMark size={44} /> : <Art name={art} />;
+  return art === 'mark' ? <BrandMark size={44} /> : <Art name={art} />;
 }
 
 export function Message(props: MessageProps) {

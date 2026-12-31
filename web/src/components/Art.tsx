@@ -1,5 +1,5 @@
-/* The drawings of a message, in the Panes style: the mark's arc and bar in the text's grey, with
-   amber as the one accent. */
+/* The drawings of a message, an arc and a bar in the text’s grey, with
+   the brand colour as the one accent. */
 import type { ReactNode } from 'react';
 
 const ARC = 'M24 46a24 24 0 0 1 48 0Z';

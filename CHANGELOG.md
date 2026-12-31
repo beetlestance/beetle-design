@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.109.0
+
+Beetle Design has a logo of its own. No database change.
+
+- The logo is the letters b and d facing each other: their stems are a beetle's antennae and their bowls its wings.
+  It is in the app, on the sign-in and permission pages, in the docs and in the browser tab.
+- The brand colour is violet in place of amber, in the logo, the drawings of an empty page and the bar of a page that
+  is still loading. The colours that say something, such as a warning's amber, are as they were.
+- The README film and its pictures show the new logo and colours.
+
 ## 0.108.7
 
 Checks reports fewer things that are not wrong. No database change.

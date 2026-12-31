@@ -3,7 +3,7 @@
    it lasts. */
 import { useState } from 'react';
 import { plainTip } from '../../components/HoverLabel.js';
-import { PanesMark } from '../../components/PanesMark.js';
+import { BrandMark } from '../../components/BrandMark.js';
 import { problemOf } from '../installation/member-data.js';
 import { permissions, type Permission } from '../tokens/data.js';
 import { answer, type Consent } from './data.js';
@@ -125,7 +125,7 @@ export function ConsentCard({ request, consent, person }: CardProps) {
   const { name } = consent.client;
   return (
     <section className="msg consent" aria-labelledby="consent-title">
-      <PanesMark size={44} />
+      <BrandMark size={44} />
       <h1 id="consent-title">
         {name} wants to {verb(chosen)} as you
       </h1>

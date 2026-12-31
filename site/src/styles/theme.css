@@ -1,5 +1,5 @@
 /* Neutral achromatic chrome, as in the app (decision 012): greys with zero chroma, no brand
-   colour. Emphasis comes from lightness; amber appears only in the Panes mark. */
+   colour. Emphasis comes from lightness; violet appears only in the logo. */
 :root {
   --sl-font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --sl-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
