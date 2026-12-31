@@ -1139,7 +1139,7 @@ design is the head, whatever `version` says, and picks are used onto it.
   Inspect and Play are off.
 - Comments on a part in a variant's column are that variant's (`direction` with `component` or `style`), and a
   comment's link opens the variant.
-- **Use this variant** (project Admins; on a part a variant changes, which has no pick since screens share it)
+- **Use** (project Admins; on a part a variant changes, which has no pick since screens share it)
   takes the whole variant (`POST …/directions/{d}/use`). It first asks, naming the next version, the screens,
   components and pages changed (counted beyond four) and that the other open variants close; a refusal stays in
   the dialog as the picks' does (`MakeDialog.tsx`). The new version then opens on the same part.

@@ -18,7 +18,8 @@ import type { Design } from '../model.js';
 export type PageId = StylePage | 'icons' | DrawnPiece;
 
 /** A page of components' drawings: comments are kept on the component, and Inspect reads the elements. */
-export const isDrawn = (id: PageId) => id === 'icons' || drawnPieces.some((piece) => piece === id);
+export const isDrawn = (id: PageId): id is 'icons' | DrawnPiece =>
+  id === 'icons' || drawnPieces.some((piece) => piece === id);
 
 /** What the Brand page needs beside its items: the skins for a light and a dark ground, and the
     designer's clear space and smallest size, in px, where the design gives them. */

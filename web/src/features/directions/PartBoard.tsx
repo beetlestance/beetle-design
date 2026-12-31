@@ -159,10 +159,10 @@ function Actions({ props, direction, asking }: ColumnOf) {
           type="button"
           className="btn ghost"
           aria-label={`Use ${direction.name}`}
-          {...tip('Make it the next version, whole')}
+          {...tip('Use this variant: all of it becomes the next version')}
           onClick={(event) => props.onUse(direction, event.currentTarget)}
         >
-          Use this variant
+          Use
         </button>
       )}
     </>

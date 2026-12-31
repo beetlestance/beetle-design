@@ -112,14 +112,15 @@ const widthIn = (inner: number, columns: number) => Math.floor((inner - GAP * (c
 
 function logo({ drawings, inner, draw }: Making): Section {
   const { main, items } = drawings;
-  const slot = draw(main, { width: Math.min(640, inner), height: 280, fit: { most: 6 } });
+  const height = Math.round(Math.max(120, Math.min(240, inner * 0.3)));
+  const slot = draw(main, { width: Math.min(640, inner), height, fit: { most: 6 } });
   return { title: 'Logo', columns: 1, cells: [{ slot, said: nameOf(items[main] as Item) }] };
 }
 
 function versions({ drawings: { items, main, icon, one }, inner, draw }: Making): Section {
   const others = items.flatMap((item, k) => (item.drawing && k !== main && k !== icon && !one.includes(k) ? [k] : []));
   const columns = columnsIn(inner, 200, 3);
-  const place = { width: widthIn(inner, columns), height: 120, fit: { most: 2 } };
+  const place = { width: Math.round(widthIn(inner, columns) * 0.85), height: 112, fit: { most: 2 } };
   const cells = others.map((k) => ({ slot: draw(k, place), said: nameOf(items[k] as Item) }));
   return { title: 'Versions', columns, cells };
 }
@@ -152,7 +153,7 @@ function backgrounds({ drawings, brand, inner, draw }: Making): Section {
 function clearSpace({ drawings, brand, inner, draw }: Making): Section {
   const { clear, min } = brand;
   const columns = clear !== undefined && min !== undefined ? columnsIn(inner, 240, 2) : 1;
-  const place = { width: Math.min(480, widthIn(inner, columns)), height: 200 };
+  const place = { width: Math.min(480, widthIn(inner, columns)), height: 128 };
   const cells: Cell[] = [];
   if (clear !== undefined)
     cells.push({
@@ -180,8 +181,8 @@ function appIcon({ drawings: { icon }, inner, draw }: Making): Section {
     icon < 0
       ? []
       : [
-          { slot: draw(icon, { width: 160, height: 160, fit: { most: 8 } }) },
-          { slot: draw(icon, { width: 32, height: 32, fit: { side: 32 } }), tab: true },
+          { slot: draw(icon, { width: 160, height: 160, fit: { most: 8 } }), said: 'Large' },
+          { slot: draw(icon, { width: 32, height: 32, fit: { side: 32 } }), said: 'In a browser tab', tab: true },
         ];
   return { title: 'App icon', columns, cells };
 }

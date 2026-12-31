@@ -61,15 +61,17 @@ const CSS = `
 .bd-br-grid{display:grid;gap:24px;align-items:end}
 .bd-br-cell{display:flex;flex-direction:column;gap:8px;min-width:0}
 .bd-br-ground{align-items:center;padding:24px;border-radius:8px;box-shadow:inset 0 0 0 1px ${LINE};background:var(--color-bg,Canvas);color:var(--color-ink,var(--color-text,CanvasText))}
-.bd-br-slot{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;margin:0 auto;overflow:hidden}
+.bd-br-slot{position:relative;display:flex;align-items:center;max-width:100%;overflow:hidden}
+:is(.bd-br>:first-child,.bd-br-ground) .bd-br-slot{justify-content:center;margin:0 auto}
+.bd-br-slot:has(>.is-clear){overflow:visible}
 .bd-br-size{position:relative;flex:none;contain:layout}
 .bd-br-size>[data-bd-cell]{display:flex;align-items:center;justify-content:center;width:max-content}
 .bd-br-size>[data-bd-cell]>*{flex:none}
 .bd-br-size.is-clear{border-style:dashed;border-color:${ACCENT}}
 .bd-br-size.is-clear>[data-bd-cell]{outline-style:dashed;outline-color:${ACCENT}}
 .bd-br-tick{position:absolute;background:${ACCENT}}
-.bd-br-tab{display:flex;align-items:center;gap:8px;align-self:center;max-width:100%;padding:8px 16px;border-radius:12px 12px 0 0;box-shadow:inset 0 0 0 1px ${LINE};background:var(--color-surface,transparent)}
-.bd-br-tab .bd-br-slot{flex:none;margin:0}
+.bd-br-tab{display:flex;align-items:center;gap:8px;align-self:flex-start;max-width:100%;padding:8px 16px;border-radius:12px 12px 0 0;box-shadow:inset 0 0 0 1px ${LINE};background:var(--color-surface,transparent)}
+.bd-br-tab .bd-br-slot{flex:none}
 .bd-br-product{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 `;
 

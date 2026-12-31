@@ -48,7 +48,8 @@ export function pageLooked(
     page: {
       key: `style/${id}`,
       holds: ({ comment }: Placed) => pageOfComment(design, comment) === id,
-      said: (hit: Hit) => (page ? saidOn(design, page, hit) : {}),
+      said: (hit: Hit) =>
+        page ? saidOn(design, page, hit) : { element: { file: 'tokens.json', id: 'style', fx: hit.fx, fy: hit.fy } },
     },
     run: false,
     inspect: view.inspect,
