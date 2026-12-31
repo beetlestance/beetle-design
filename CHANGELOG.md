@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.111.2
+
+The screen you have open is compared and checked first. No database change; nothing is drawn or checked again.
+
+- After a large change, the screens someone has open go before the rest in the comparison, in Checks and in Matrix's
+  pictures, also when they are opened while the work goes on. The whole takes as long as before.
+
 ## 0.111.1
 
 Break UI finishes on screens with hundreds of states. No database change; nothing is drawn or checked again.
