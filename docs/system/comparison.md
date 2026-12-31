@@ -11,6 +11,9 @@ Comparing the revision under review (After) with an earlier one (Before). Backen
 `limit` 1–200 (default 50); each `{ id, label, createdAt, summary: { cases, shots } }`, with
 `total` and `next` (pass back as `cursor`; null on the last page; 400 `invalid_cursor`).
 
+Revision paging stops on failure. **Retry** asks for the failed next page when earlier pages
+are available. The list, comparison index and region requests use their query's cancellation signal.
+
 ## Comparison index
 
 `GET /api/v1/projects/{p}/compare?before=&after=&unchanged=` (ids or `latest`) reads only the

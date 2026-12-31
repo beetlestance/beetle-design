@@ -1,16 +1,24 @@
-## What
-<!-- What does this PR do? One sentence. -->
+## Change
 
-## Why
-<!-- Why is this change needed? Link issue if applicable. -->
+<!-- What changes for users? Link the member issue or plan when applicable. -->
 
-## How
-<!-- Key implementation decisions. What should the reviewer focus on? -->
+## Review focus
 
-## Testing
-<!-- How was this tested? What should the reviewer verify? -->
+<!-- Explain important tradeoffs, affected areas and remaining risks. -->
+
+## Verification
+
+- Base and head commits
+- Changed paths
+- `npm run check` exit code
+- Behaviour that remains unverified
+
+## Interface changes
+
+<!-- For each changed screen, include before and after images using synthetic data. Remove this section for other changes. -->
 
 ## Checklist
-- [ ] Self-reviewed before opening
-- [ ] No debug or test-only code left in
-- [ ] Relevant docs updated (GIT_REFERENCE, README, Wiki)
+
+- [ ] Targeted `integration` and reviewed the diff
+- [ ] Updated the area’s system document and CHANGELOG.md
+- [ ] Kept credentials, user data and local work files out of the change

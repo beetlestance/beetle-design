@@ -6,13 +6,13 @@
   padding: var(--space-32);
 }
 .msg.consent h1 {
-  max-width: 16em;
+  max-width: min(16em, 100%);
   margin-top: var(--space-8);
   font-size: var(--font-size-24);
   text-wrap: balance;
 }
 .msg.consent > p {
-  max-width: 46ch;
+  max-width: min(46ch, 100%);
   text-wrap: wrap;
 }
 .msg.consent > .quiet {
@@ -85,12 +85,14 @@
 }
 .msg.consent > .consent-answer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(4 * var(--space-40))), 1fr));
   align-self: stretch;
   gap: var(--space-8);
   margin-top: var(--space-8);
 }
 .consent-answer .btn {
-  height: 40px;
+  min-height: var(--space-40);
+  height: auto;
+  white-space: normal;
   font-size: var(--font-size-14);
 }

@@ -148,10 +148,10 @@ const REDRAWN = 5;
 /** A release that draws or checks differently leaves nothing saved that fits; what still fits is not made again. */
 async function redraw(projects: Pick<DataStores['projects'], 'list'>, renders: Renders) {
   const designs = (await projects.list()).filter((p) => p.kind === 'design').slice(0, REDRAWN);
-  for (const { id } of designs) renders.enqueue(id);
+  for (const { id } of designs) renders.warm(id);
 }
 
-type Renders = Pick<ReturnType<typeof renderQueue>, 'enqueue' | 'close'>;
+type Renders = Pick<ReturnType<typeof renderQueue>, 'warm' | 'close'>;
 function inBackground(server: ReturnType<typeof buildServer>, stores: DataStores, renders: Renders, looks: Looks) {
   server.addHook('onReady', async () => {
     void looks.lookAll();

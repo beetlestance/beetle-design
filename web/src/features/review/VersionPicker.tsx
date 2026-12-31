@@ -27,7 +27,7 @@ export function listRows(
       name: query.isError ? 'Retry' : `More ${what}`,
       off: query.isFetching ? '' : undefined,
       stays: true,
-      onPick: () => void (query.isError ? query.refetch() : query.fetchNextPage()),
+      onPick: () => void (query.isError && !query.isFetchNextPageError ? query.refetch() : query.fetchNextPage()),
     });
   return rows;
 }

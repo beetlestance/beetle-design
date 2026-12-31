@@ -7,6 +7,7 @@ import { resolving } from '../../components/resolved.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import {
+  type AskedCase,
   addComment,
   approve,
   moveComment,
@@ -23,13 +24,18 @@ import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
 import { usePinPlacing } from './usePinPlacing.js';
 
 interface Draft {
+  id: string;
   shot: string;
   pin: Pin | undefined;
 }
 
 /** What is done with a comment: resolve or reopen, reply, edit, delete. The comment is of the case on
     screen, or of `of`, a screen that is gone. */
-function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | undefined) {
+function commentActions(
+  saver: ReturnType<typeof useSaveReview>,
+  item: Case | undefined,
+  decidedAt: string | undefined,
+) {
   const move = (comment: ReviewComment, to: 'resolved' | 'reopened', reason?: string, of = item?.id) => {
     if (!of) return Promise.resolve(false);
     if (to === 'resolved') resolving(comment.id);
@@ -83,7 +89,7 @@ function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | un
   const undo = () => {
     if (item)
       void saver.save({
-        edit: undoApproval(item.id),
+        edit: undoApproval(item.id, decidedAt),
         done: 'Approval undone.',
         quiet: true,
         what: 'Undo',
@@ -101,7 +107,7 @@ function useDraft(shot: Shot | undefined, ready: boolean) {
     composer: draft && shot && draft.shot === shot.id ? draft : undefined,
     /** `on`: a capture beside the one on screen, which the caller then picks. */
     compose: (pin?: Pin, on: Shot | undefined = shot) => {
-      if (ready && on) setDraft({ shot: on.id, pin });
+      if (ready && on) setDraft({ id: newCommentId(), shot: on.id, pin });
     },
     closeComposer: () => setDraft(undefined),
     setPin: (pin: Pin) => setDraft((d) => d && { ...d, pin }),
@@ -114,20 +120,21 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
   const review = useReviewFile(project, model.revision.id);
   const saver = useSaveReview(project, model.revision.id);
   const newer = useReviewChanged(project, model.revision.id, review);
-  const [confirmFor, setConfirmFor] = useState<string>(); // Like the draft, it belongs to its case.
+  const [confirmFor, setConfirmFor] = useState<AskedCase>();
   const file = review.data?.value;
   const entry = caseOf(file, item?.id ?? '');
   const ready = review.isSuccess && item !== undefined;
   const { composer, compose, closeComposer, setPin } = useDraft(shot, ready);
-  const open = entry.comments.filter(isOpen).length;
-  const confirming = item !== undefined && confirmFor === item.id;
-  const comments = commentActions(saver, item);
+  const asked = { decidedAt: entry.decidedAt, open: entry.comments.filter(isOpen).map((c) => c.id) };
+  const open = asked.open.length;
+  const confirming = item !== undefined && confirmFor?.caseId === item.id;
+  const comments = commentActions(saver, item, entry.decidedAt);
 
   const send = (text: string) => {
     if (!item || !shot) return Promise.resolve(false);
     const input = { caseId: item.id, revision: model.revision.id, shot, text, pin: composer?.pin };
     return saver.save({
-      edit: addComment(input, newCommentId()),
+      edit: addComment(input, composer?.id ?? newCommentId()),
       done: 'Comment saved.',
       what: 'The comment',
       after: 'Your text is kept in the comment box.',
@@ -136,10 +143,11 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
   /** `goOn`: where to go once saved, when the press was taken earlier. */
   const approveCase = (confirmed = false, goOn = goingOn()) => {
     if (!ready || !item) return;
-    if (open > 0 && !confirmed) return setConfirmFor(item.id);
+    const current = { ...asked, caseId: item.id };
+    if (open > 0 && !confirmed) return setConfirmFor(current);
     setConfirmFor(undefined);
     const saved = saver.save({
-      edit: approve(item.id, model.revision.id),
+      edit: approve(confirmed && confirming && confirmFor ? confirmFor : current, model.revision.id),
       done: `Approved ${item.title}.`,
       quiet: true,
       what: 'Approve',

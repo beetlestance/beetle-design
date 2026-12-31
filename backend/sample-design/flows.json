@@ -7,6 +7,14 @@
       "goal": "add a comment to a task",
       "steps": ["open-task", "add-comment", "save-comment"],
       "ends": "task-detail.default"
+    },
+    {
+      "id": "visit-settings",
+      "name": "Check notification settings",
+      "start": "inbox",
+      "goal": "review notification settings and return to the inbox",
+      "steps": ["open-settings", "open-inbox"],
+      "ends": "inbox.default"
     }
   ]
 }

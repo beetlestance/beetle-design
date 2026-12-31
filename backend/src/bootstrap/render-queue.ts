@@ -14,7 +14,12 @@ export function renderQueue(dir: string, deps: Deps) {
     'CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,project TEXT,attempt INTEGER DEFAULT 0,ready INTEGER);CREATE INDEX IF NOT EXISTS byProject ON jobs(project)',
   );
   // Approvals wait on the head's comparison; a pair somebody asked for, maybe of an old draft, comes after.
-  const first = db.prepare('SELECT * FROM jobs ORDER BY id<>project,ready,rowid LIMIT 1');
+  // While a saved head is in its debounce no pair starts: it could not be stopped for the head again.
+  const first = db.prepare(
+    'SELECT * FROM jobs WHERE ready<=? AND (id=project OR NOT EXISTS(SELECT 1 FROM jobs WHERE id=project AND attempt=0 AND ready>?)) ORDER BY id<>project,ready,rowid LIMIT 1',
+  );
+  const next = db.prepare('SELECT min(ready) AS ready FROM jobs WHERE ready>?');
+  const take = (now: number) => first.get(now, now) as Task | undefined;
   let timer: NodeJS.Timeout | undefined;
   let current: { task: Task; stop: AbortController } | undefined;
   let closed = false;
@@ -22,8 +27,9 @@ export function renderQueue(dir: string, deps: Deps) {
   const schedule = () => {
     if (closed || current) return;
     clearTimeout(timer);
-    const task = first.get();
-    if (task) timer = setTimeout(() => void run(), Math.max(0, Number(task.ready) - Date.now())).unref();
+    const now = Date.now();
+    const due = take(now) ? now : next.get(now)?.ready;
+    if (typeof due === 'number') timer = setTimeout(() => void run(), Math.max(0, due - Date.now())).unref();
   };
   const enqueue = (project: string, pair?: Pair) => {
     if (closed) return;
@@ -45,8 +51,9 @@ export function renderQueue(dir: string, deps: Deps) {
     schedule();
   };
   async function run() {
-    const task = first.get() as Task | undefined;
-    if (!task || closed || current) return;
+    if (closed || current) return;
+    const task = take(Date.now());
+    if (!task) return schedule();
     const stop = new AbortController();
     current = { task, stop };
     const said = log.start(task);
@@ -58,27 +65,19 @@ export function renderQueue(dir: string, deps: Deps) {
       said.end(stop.signal.aborted ? 'replaced' : 'done');
     } catch (error) {
       if (!stop.signal.aborted) deps.runtime.report('Comparison failed', error);
-      said.end(stop.signal.aborted ? 'replaced' : retry(task, said.count() > 0));
+      said.end(stop.signal.aborted ? 'replaced' : retry(db, task, said.count() > 0));
     } finally {
       current = undefined;
       schedule();
     }
   }
-  /** A job is dropped after three tries in a row that saved nothing. What a try saved is not drawn
-      again, so one that saved something starts the count over. */
-  function retry(task: Task, progressed: boolean) {
-    const attempt = progressed ? 0 : task.attempt + 1;
-    if (attempt > 2) {
-      db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
-      return 'dropped';
-    }
-    const ready = Date.now() + 3000 * Math.max(1, attempt);
-    db.prepare('UPDATE jobs SET attempt=?,ready=? WHERE id=?').run(attempt, ready, task.id);
-    return 'again';
-  }
   schedule();
   return {
     enqueue,
+    // Startup is not a save. Preserve a recovered head's attempts, deadline and running work.
+    warm(project: string) {
+      if (!closed && !db.prepare('SELECT 1 FROM jobs WHERE id=?').get(project)) enqueue(project);
+    },
     pending: (project: string) => !!db.prepare('SELECT 1 FROM jobs WHERE project=?').get(project),
     close: () => {
       closed = true;
@@ -87,6 +86,19 @@ export function renderQueue(dir: string, deps: Deps) {
       db.close();
     },
   };
+}
+
+/** A job is dropped after three tries in a row that saved nothing. What a try saved is not drawn
+    again, so one that saved something starts the count over. */
+function retry(db: DatabaseSync, task: Task, progressed: boolean) {
+  const attempt = progressed ? 0 : task.attempt + 1;
+  if (attempt > 2) {
+    db.prepare('DELETE FROM jobs WHERE id=?').run(task.id);
+    return 'dropped';
+  }
+  const ready = Date.now() + 3000 * Math.max(1, attempt);
+  db.prepare('UPDATE jobs SET attempt=?,ready=? WHERE id=?').run(attempt, ready, task.id);
+  return 'again';
 }
 
 /** A checkpoint against the preceding named version, then earlier approved screens only. */

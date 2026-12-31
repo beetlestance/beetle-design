@@ -5,6 +5,15 @@ Nginx (`web/container/`). Every API body is checked against its contract before 
 it. Review state, comparison and export screens are in [review](review.md),
 [comparison](comparison.md) and [comment export](comment-export.md).
 
+`app/pageTitle.ts` names the active route and workbench view in the browser tab, excluding project
+names and query values. Dialog focus follows visible, enabled controls, including selects and
+text areas. A dialog left open during a resize still handles keys below the workbench width.
+Consent actions stack when space runs out. Matrix cells use an outline in forced colours.
+
+A design composer accepts one send at a time. When the server may have committed a change
+without returning a usable response, the review refreshes and asks the reader to check it before
+sending again. Design comment creation has no client-supplied idempotency key.
+
 The app loads workbench routes and styles on demand. Hover or keyboard focus on a project starts
 the route download. If the page cannot open, its error message offers **Reload**.
 Opening a design from its card starts reading the version the card shows alongside the route. The contracts
@@ -35,7 +44,11 @@ neither.
   page (`home/upload/UploadPanel.tsx`,
   state in `Uploads.tsx` above the routes): open with bytes and files sent, checking with images
   checked; refused with **Remove** and **Details** at `/uploads/{id}`. This
-  browser's own upload can be cancelled while it is read or sent, and tried again when it failed.
+  browser's own upload can be cancelled while it is read or sent. Retry keeps the original bundle
+  and organisation. With an upload id it first follows checks to completion, uses an already published
+  revision, or starts over after successful removal or an explicit `upload_not_found`. A failed status
+  request leaves Retry available. The panel fits the viewport and exposes named progress bars to
+  assistive technology.
 - The list (`useActivity.ts`) is read when a page opens, on coming to Home and on return to the
   window. It is asked again every 2 s only on Home while an upload is open or checking, or while
   this tab's own upload runs. On Home, once none has moved for 3 minutes, every 60 s.
@@ -1477,7 +1490,10 @@ files, the project's largest text, the kept results, what cannot be walked and w
 design review. It asks for no drawing. A state with no kept load, check or, where one is read, style
 result is counted in `unchecked`; a screen Break UI could try and has not is named in `untried`. Styles
 in use is read as in the light theme. Requests alike in project, direction and version share an answer,
-and count against the same limit as analysis.
+and count against the same limit as analysis. An already cancelled request cannot join a shared
+job. The list includes the worst 5,000 problems. When truncated, its summary includes severity
+counts over the full list. Findings omitted by individual drawings before grouping are reported
+separately from the number of grouped problems beyond the limit.
 
 #### Changed since the version before
 
@@ -1904,6 +1920,8 @@ either; a failed connection and a server error still are.
 - One tab of a browser holds a project's stream (a Web Lock) and passes each word to the others
   (`BroadcastChannel`); when it closes or hides, another takes the lock. Over plain HTTP on
   another name than this machine's there are no locks and every tab holds its own.
+- If a Web Lock request fails, the tab opens its own stream. A disconnected holder reconnects
+  on the browser's online event. Closed sources and unknown messages cannot restore live status.
 - When a stream comes up, at first or after a gap, everything it covers is read once, with the
   `ETag` where there is one, so nothing said in between is missed.
 - The stream is down when it errors, or says nothing for 60 s (a proxy that holds or cuts it):

@@ -217,6 +217,7 @@
   inset: 0;
   display: grid;
   place-items: center;
+  grid-template-columns: minmax(0, 1fr);
   padding: var(--space-16);
   background: rgba(0, 0, 0, 0.5);
 }
@@ -225,6 +226,8 @@
   flex-direction: column;
   gap: var(--space-12);
   width: min(480px, 100%);
+  min-width: 0;
+  overflow-wrap: anywhere;
   max-height: min(640px, calc(100dvh - 32px));
   padding: var(--dialog-inset);
   overflow: auto;

@@ -74,6 +74,7 @@ interface FieldProps {
   help: string;
   value: string;
   onChange: (value: string) => void;
+  readOnly: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
 }
 
@@ -83,6 +84,7 @@ function Field(props: FieldProps) {
       <label htmlFor={props.id}>{props.label}</label>
       <input
         ref={props.inputRef}
+        readOnly={props.readOnly}
         id={props.id}
         className="im-input"
         type="text"
@@ -137,6 +139,7 @@ function FormBody({ form, model, focus }: { form: Form } & Omit<BodyProps, 'titl
     <>
       <div className="im-fields">
         <Field
+          readOnly={form.working === 'importing'}
           id={ids.project}
           label="Project"
           help="Letters, digits, dots, colons, dashes and underscores."
@@ -145,6 +148,7 @@ function FormBody({ form, model, focus }: { form: Form } & Omit<BodyProps, 'titl
           inputRef={focus.field}
         />
         <Field
+          readOnly={form.working === 'importing'}
           id={ids.revision}
           label="Revision"
           help="The time of the import, in UTC. Use your commit or build label if you have one."
@@ -167,7 +171,7 @@ function FormBody({ form, model, focus }: { form: Form } & Omit<BodyProps, 'titl
           send the file again.
         </p>
       ) : (
-        <p className="quiet im-under">Nothing is published until you import.</p>
+        !form.problem && <p className="quiet im-under">Nothing is published until you import.</p>
       )}
       <div className="im-foot">
         <button type="button" className="btn ghost" disabled={form.working === 'importing'} onClick={model.close}>

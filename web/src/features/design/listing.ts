@@ -109,6 +109,7 @@ function pagesOf(design: Design, kept: Kept) {
   return {
     problems: checkProblems(parts, plan, { combos: [], results: new Map() }),
     pages: parts.screens.length,
+    omitted: omitted(results),
     unchecked: [...new Set(open)],
   };
 }
@@ -208,6 +209,21 @@ function summaryOf(problems: number, { states, components, pages }: Record<'stat
   return `${found} in ${looked}${components ? ` and ${counted(components, 'component')}` : ''}`;
 }
 
+/** Per-drawing omissions precede grouping, so they cannot be added to the unique problem count. */
+function omitted(results: ReadonlyMap<string, CheckResult>) {
+  let total = 0;
+  for (const result of results.values()) total += result.dropped;
+  return total;
+}
+
+function summaryFor(problems: Entry[], states: number, components: number, pages: number, missing: number) {
+  const summary = summaryOf(problems.length, { states, components, pages });
+  const notes = missing ? ` (${counted(missing, 'finding')} omitted before grouping)` : '';
+  if (problems.length <= MOST) return summary + notes;
+  const of = (severity: Entry['severity']) => problems.filter((p) => p.severity === severity).length;
+  return `${summary} (${of('broken')} broken, ${counted(of('error'), 'error')}, ${counted(of('warning'), 'warning')})${notes}`;
+}
+
 export function listChecks(design: Design, kept: Kept, { ways, sorting }: Said): ChecksList {
   const answers = answersOf(design, kept);
   const { coverage, plan } = answers;
@@ -230,7 +246,7 @@ export function listChecks(design: Design, kept: Kept, { ways, sorting }: Said):
     dropped: Math.max(0, problems.length - MOST),
     states,
     components,
-    summary: summaryOf(problems.length, { states, components, pages: parts.pages }),
+    summary: summaryFor(problems, states, components, parts.pages, parts.omitted + omitted(plan.results)),
     unchecked: {
       ...uncheckedOf(design, answers, readingOf),
       ...(parts.unchecked.length > 0 && { components: parts.unchecked }),

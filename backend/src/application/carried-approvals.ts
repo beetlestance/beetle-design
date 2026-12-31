@@ -192,7 +192,7 @@ export async function differingFrom(
   deps: DifferDeps,
   place: Place,
   { version, against }: { version: string; against: string },
-): Promise<Outcome<DesignDiffersResponse>> {
+): Promise<Outcome<DesignDiffersResponse & { version: string; against: string }>> {
   const { project } = place;
   if (!(await deps.designs.design(project))) return fail(404, 'project_not_found', 'No such design.');
   if (!versionPattern.test(against)) return fail(400, 'invalid_request', 'Need a version id or head.');
@@ -205,5 +205,6 @@ export async function differingFrom(
     const after = await now.value.files();
     return after.ok ? { ok: true, value: [await read(then.id), after.value] as const } : after;
   });
-  return found.ok ? { ok: true, value: { screens: found.value.screens } } : found;
+  if (!found.ok) return found;
+  return { ok: true, value: { screens: found.value.screens, version: now.value.id, against: then.id } };
 }

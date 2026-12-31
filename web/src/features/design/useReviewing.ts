@@ -1,7 +1,7 @@
 /* Commenting on the screen under review, and approving its state on view: the panel, the selected comment (in the
    link), the comment being written, and the state's status. */
 import type { DesignCommentRequest, DesignReviewResponse } from '@beetle-design/contracts';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { thisBrowser } from '../../app/browser.js';
@@ -318,6 +318,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(drafts, at);
+  const sending = useRef(false);
   const exporting = useExportDialog();
   /** A comment being written on a paused move of Play: the page takes it as in Comment. */
   const composing = at.run && writing.draft !== undefined;
@@ -326,6 +327,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
   const own = usePanel(panelsFor(on, design));
+  const [, change] = useQueryChange();
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
 
   const close = () => {
@@ -333,7 +335,6 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     writes.reset();
   };
 
-  const [, change] = useQueryChange();
   // From another mode, the comment key goes back to commenting.
   const newComment = () => {
     // In full screen there is no box to write in.
@@ -343,18 +344,17 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     else if (bare) change({ run: undefined, as: undefined, inspect: undefined });
     else if (!readOnly) writing.start();
   };
-
   /** Comments on a part Inspect has chosen. */
   const commentOn = (anchor: Anchor & { copy?: number }) => {
     change({ run: undefined, as: undefined, inspect: undefined, panel: 'comments' });
     writing.start({ file: anchor.file, id: anchor.id, fx: 0.5, fy: 0.5, row: anchor.copy });
   };
-
   const toggle = (panel: Panel) => shown.setPanel(!at.inspect && shown.panel === panel ? 'none' : panel);
 
   const send = async (text: string) => {
     const { hit, move } = writing.draft ?? {};
-    if (!hit) return;
+    if (!hit || sending.current) return;
+    sending.current = true;
     try {
       const comment = await writes.add.mutateAsync(requestOf(design, at, { hit, move }, text));
       writing.close();
@@ -362,6 +362,8 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
       select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments', at.run ? LEFT_PLAY : {});
     } catch {
       // The mutation keeps the error, which the panel or the comment box shows.
+    } finally {
+      sending.current = false;
     }
   };
 

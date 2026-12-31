@@ -24,6 +24,11 @@ export class ApiError extends Error {
   problems?: readonly { path?: string | undefined; message: string }[];
 }
 
+// A failed response to a write may have been lost after the server committed it.
+export const unconfirmedWrite = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.code === 'unreachable' || error.code === 'bad_response' || (error.status ?? 0) >= 500);
+
 /** The installation itself says there is no such thing, so asking again gets the same answer. A 404
     that is not one of its answers, such as a proxy's, is `unreachable` and may pass. */
 export const notFound = (error: unknown): boolean =>

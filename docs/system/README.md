@@ -3,18 +3,36 @@
 What is built now. Each doc names the code it describes and changes in the same commit as
 that code.
 
+## Local development
+
+[`tools/dev.ts`](../../tools/dev.ts) starts the backend and Vite on loopback in one process.
+The [launcher](../../CONTRIBUTING.md#local-launch) sets the origin to the web port and proxies to
+the following port. Its data stays under `.agent-work/dev-<port>` in the current worktree.
+
 ## Installation
 
 `docker-compose.yml` and `.env.example` at the root (decision 013); releases pin images in
 `beetle-design.env` ([release](release.md)).
 
+```mermaid
+flowchart LR
+  Local["Browser or client"] -->|"127.0.0.1:4570"| Web
+  subgraph Compose["Default Compose installation"]
+    Web["web · Nginx"] -->|"control network · 4571"| Backend["backend"]
+    Backend --> Data[("data · SQLite and blobs")]
+    Backend <-->|"render volume · Unix socket"| Worker["worker · no network"]
+    Worker --> Cache[("drawings · cache")]
+  end
+```
+
 | Service | Does |
 | --- | --- |
 | `backend` | Fastify on 4571, internal network only. Before listening it creates `data/{backend,blobs,staging}`, migrates the database and installs the sample and the sample design; healthy when `/api/v1/health` answers |
 | `web` | Nginx on 8080, published at `127.0.0.1:4570`: the app, `/docs/`, and `/api/` to the backend |
+| `worker` | Chromium on the shared render socket, with its own cache and no network interface |
 
-Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
-and CPU, memory and process limits. Data lives in the volume `beetle-design-<instance>-data`,
+Every service has a read-only root, drops all capabilities and has no new privileges.
+The worker has 128 MiB of temporary space at `/tmp`, the others 16 MiB. All have CPU, memory and process limits. Data lives in the volume `beetle-design-<instance>-data`,
 owned by `node` (1000).
 
 ## Areas

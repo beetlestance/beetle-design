@@ -33,14 +33,18 @@ installation have different versions.
   flight, three attempts on a lost connection), then polls until it is published or refused.
   `--organisation <id>` says where a new project goes (`organisations` lists them), as on
   `design create`.
-- **`design create`** sends every file of a folder, hidden files and folders aside; a file that is not UTF-8 is refused, as it would
-  be changed on the way. **`design pull`** writes to an empty folder only, and only paths a design may
-  hold. **`design put`** adds or replaces one file as one checkpoint on the head it read, so a head
+- **`design create`** skips hidden trees and enforces the design limits while reading the folder
+  (2,000 files, 256 KiB per file and 4 MiB in total, including base64 expansion). It refuses invalid UTF-8
+  in text files. **`design pull`** checks the full files response and unique paths before writing.
+  It creates a missing destination, requires an empty readable directory and creates every file
+  exclusively. A file that appears during the pull stops the command and keeps its contents.
+  **`design put`** adds or replaces one file as one checkpoint on the head it read, so a head
   that moved meanwhile is refused.
 - **`design checks [version]`** prints [what the Checks page lists](web.md#checks) for a version (`head`
   unless given): a line of totals, then each problem with its severity, words, screen, states, number of
   places and element address or file and line. `--direction <id>` as on its neighbours; `--json` prints the
-  API's answer. States with no kept result are counted apart and the list is called incomplete; nothing is
+  validated API answer. When the list is truncated, the summary supplies severity counts over the
+  whole list. States with no kept result are counted apart and the list is called incomplete; nothing is
   drawn for the answer. Problems do not change the exit code.
 - Answers are JSON on standard output, everything else on standard error. Exit 0 done, 1 refused or
   not reached, 2 written wrongly, 3 sign in first.

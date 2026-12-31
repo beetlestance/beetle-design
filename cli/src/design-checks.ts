@@ -1,7 +1,8 @@
 /* What a design's Checks page lists, read from the installation and printed to be read. The list is
    made of what is already kept, so it says what was never checked rather than count it as clean. */
-import type { DesignChecksResponse } from '@beetle-design/contracts';
+import { checkDesignChecksResponse, type DesignChecksResponse } from '@beetle-design/contracts';
 import { inDirection, projectOf } from './design-folder.js';
+import { Failure } from './failure.js';
 import { sendJson } from './http.js';
 import type { Settings } from './settings.js';
 
@@ -17,10 +18,12 @@ const named = (screens: readonly string[]) =>
     ? `${screens.slice(0, NAMED).join(', ')} and ${screens.length - NAMED} more`
     : screens.join(', ');
 
-function totals({ summary, problems, unchecked }: DesignChecksResponse): string {
+function totals({ summary, problems, unchecked, dropped }: DesignChecksResponse): string {
   const of = (severity: Problem['severity']) => problems.filter((p) => p.severity === severity).length;
   const broken = of('broken') ? `${of('broken')} broken, ` : '';
-  const line = `${summary}: ${broken}${count(of('error'), 'error')}, ${count(of('warning'), 'warning')}`;
+  // Only the server knows the severity totals before truncation.
+  const counts = `${broken}${count(of('error'), 'error')}, ${count(of('warning'), 'warning')}`;
+  const line = dropped ? summary : `${summary}: ${counts}`;
   if (unchecked.states) return `Incomplete, not all states are checked. So far: ${line}`;
   return unchecked.components ? `Incomplete, not all component pages are checked. So far: ${line}` : line;
 }
@@ -61,6 +64,7 @@ export async function designChecks(
   { direction, json }: { direction?: string | undefined; json: boolean },
 ) {
   const path = `${projectOf(at)}/versions/${encodeURIComponent(version)}/checks${inDirection(direction)}`;
-  const list = await sendJson<DesignChecksResponse>(at, 'GET', path);
-  return json ? list : readable(list);
+  const list = checkDesignChecksResponse(await sendJson(at, 'GET', path));
+  if (!list.ok) throw new Failure('The installation returned an invalid Checks list. See beetle-design status.');
+  return json ? list.value : readable(list.value);
 }

@@ -2,6 +2,7 @@
 
 Builds and release scripts, run with `node --import tsx`. Never shipped in an image.
 
+- `dev.ts` starts the [local worktree](../CONTRIBUTING.md#local-launch) and reports its addresses.
 - `build-backend.ts`: bundles `main` into `dist/backend` with every dependency
   inlined, so the backend image needs no `node_modules`.
 - `build-cli.ts`: bundles the `beetle-design` command into `dist/cli.mjs`, one file for Node, and

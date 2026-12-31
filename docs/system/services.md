@@ -313,13 +313,20 @@ A successful design append or adoption schedules work in `render-queue.sqlite` o
 backend volume, including when the main store uses PostgreSQL. A newer save replaces
 automatic work for that project after a 600 ms debounce. The queue reads the head against
 the preceding named version (otherwise the previous checkpoint), then earlier approved
-screens. Requests for version differences also schedule explicit pairs, including directions. The head's
-comparison comes before those pairs, and a save stops a pair being compared; it goes on later from what it saved.
+screens. Requests for version differences also schedule explicit pairs, including directions.
+Each pair stores the two immutable version IDs resolved for the response, even when asked for
+`head`. Among jobs ready to run, the head's comparison goes first. A retry delay leaves
+the queue available to ready pairs; no pair starts while a saved head is in its debounce. A save stops a running pair for the same project,
+which resumes later from its saved results.
 The backend runs one job at a time, with no limit on how long a job takes. It is stopped when nothing
 has arrived from the worker for five minutes; the worker sends what it has drawn about every two
 seconds, and says it is at work after a check that failed. A job is dropped after three tries in a
 row that saved no result: a try that saved any starts the count over, and the next one asks for
 those results instead of drawing them again.
+A renderer write waits for its socket callback. Closure during a write rejects the request,
+including a quiet timeout while the socket is full, so the queue can advance.
+Startup warming skips a persisted automatic job for the same project, preserving its retry
+count and deadline. An explicit pair alone does not prevent warming the head.
 The queue persists IDs. The design and its saved results remain authoritative after a restore.
 
 The worker receives the two versions and candidate screens over a private Unix socket.

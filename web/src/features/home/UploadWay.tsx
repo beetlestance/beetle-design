@@ -56,7 +56,7 @@ export function UploadStatusLine({ state }: { state: UploadState }) {
       )}
       {state.step === 'failed' && (
         <p className="up-problem" role="alert">
-          {state.name} was not uploaded. {state.message}
+          {state.name} — {state.message}
         </p>
       )}
     </>
@@ -147,8 +147,13 @@ export function UploadSent({ upload, onClose }: SentProps) {
         <button type="button" className="btn ghost" onClick={onClose}>
           Close
         </button>
+        {upload.retry && (
+          <button type="button" className="btn" onClick={upload.retry}>
+            Retry
+          </button>
+        )}
         {working && (
-          <button type="button" className="btn" aria-disabled>
+          <button type="button" className="btn" disabled>
             Uploading
           </button>
         )}

@@ -22,6 +22,16 @@ type Passed = LiveChange | 'ready' | 'beat' | 'down' | 'who';
 
 const isChange = (word: string): word is LiveChange => (liveChanges as readonly string[]).includes(word);
 
+function passed(data: unknown): data is Passed {
+  return (
+    data === 'ready' ||
+    data === 'beat' ||
+    data === 'down' ||
+    data === 'who' ||
+    (typeof data === 'string' && isChange(data))
+  );
+}
+
 /** Whether the stream is up, as far as this tab knows, and the silence that would end that. */
 function hearing(listener: Listener, silent: () => void) {
   let live = false;
@@ -63,8 +73,11 @@ function connection(url: string, heard: (word: Passed) => void) {
     close();
     const opened = new EventSource(url);
     source = opened;
-    opened.onmessage = ({ data }) => heard(data as Passed);
+    opened.onmessage = ({ data }) => {
+      if (source === opened && passed(data)) heard(data);
+    };
     opened.onerror = () => {
+      if (source !== opened) return;
       heard('down');
       if (opened.readyState === EventSource.CLOSED) again = window.setTimeout(open, AGAIN_MS);
     };
@@ -85,11 +98,13 @@ export function joinStream(project: string, listener: Listener): () => void {
   });
   if (channel)
     channel.onmessage = ({ data }) => {
-      const word = data as Passed;
+      if (!passed(data) || left.signal.aborted) return;
+      const word = data;
       if (!holding) state.hear(word);
       else if (word === 'who' && state.live()) channel.postMessage('beat' satisfies Passed);
     };
   const hold = () => {
+    if (left.signal.aborted) return Promise.resolve();
     holding = true;
     own.open();
     return new Promise<void>((release) => left.signal.addEventListener('abort', () => release()));
@@ -97,11 +112,18 @@ export function joinStream(project: string, listener: Listener): () => void {
   // Over plain HTTP on another name a browser has no locks.
   const locks = channel ? (navigator.locks as LockManager | undefined) : undefined;
   if (locks) {
-    void locks.request(name, { signal: left.signal }, hold).catch(() => undefined);
+    void locks.request(name, { signal: left.signal }, hold).catch(() => {
+      if (!left.signal.aborted && !holding) void hold();
+    });
     channel?.postMessage('who' satisfies Passed);
   } else void hold();
 
+  const online = () => {
+    if (holding && !state.live()) own.reopen();
+  };
+  window.addEventListener('online', online);
   return () => {
+    window.removeEventListener('online', online);
     left.abort();
     own.close();
     state.down();

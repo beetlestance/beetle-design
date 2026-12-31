@@ -114,6 +114,7 @@ export async function renderChecks(
   signal: AbortSignal,
 ): Promise<Outcome<DesignChecksResponse>> {
   const manifest = await readManifest(deps, target, target.version);
+  signal.throwIfAborted();
   if (!manifest.ok) return manifest;
   const key = JSON.stringify([target.project, target.direction, manifest.value.version.id]);
   let job = going.get(key);
