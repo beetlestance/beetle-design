@@ -1567,7 +1567,8 @@ different**. What scrolling brings into a box counts, also where a box around th
 overflow. What is hidden with nothing to scroll it into view does not, and neither does what lies
 before the start of a box that scrolls. In a drawing, a `<g>` that does nothing of its own (no
 transform, opacity, filter, clip, mask or blend, not hidden) is not counted, its shapes standing in
-its place. The words are those of the page's text: the same glyph moved into CSS `content`, or text
+its place, and the drawing's own size is the one it is shown at, not the `width` and `height` its markup
+names. The words are those of the page's text: the same glyph moved into CSS `content`, or text
 lying wholly under something that covers it, can still count as a difference. A new screen or state is changed without drawing;
 so is every state where themes, sizes or direction changed. One difference settles a state.
 

@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.5
+
+Compare no longer lists some states that look the same. No database change.
+
+- A state counted as changed when a drawing in it, such as a logo, named another size in its markup but was shown at
+  the same size. The size it is shown at now counts. Versions are compared again once after the update.
+
 ## 0.108.4
 
 Checks finish on designs with very many states. No database change.

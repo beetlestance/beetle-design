@@ -79,11 +79,18 @@ function childrenOf(el: Element, depth: number): string {
   return result;
 }
 
+/** What an element of a drawing is drawn from. The drawing itself (depth 0) is as large as the
+    stylesheet leaves it, whatever size its markup names. */
+function geometryOf(el: Element, depth: number, style: CSSStyleDeclaration): string[] {
+  return GEOMETRY.flatMap((name) => {
+    if (depth === 0 && (name === 'width' || name === 'height')) return [`${name}=${style[name]}`];
+    return el.hasAttribute(name) ? [`${name}=${el.getAttribute(name) ?? ''}`] : [];
+  });
+}
+
 /** A drawing's insides. Another element it names by id is read in its place: ids are the markup's. */
 function shape(el: Element, depth: number, style = getComputedStyle(el)): string {
-  const geometry = GEOMETRY.flatMap((name) =>
-    el.hasAttribute(name) ? [`${name}=${el.getAttribute(name) ?? ''}`] : [],
-  );
+  const geometry = geometryOf(el, depth, style);
   const paint = PAINT.map((name) => style.getPropertyValue(name));
   const effects = effectsOf(style);
   const href = el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? '';
