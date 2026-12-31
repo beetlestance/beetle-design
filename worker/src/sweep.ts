@@ -111,15 +111,21 @@ async function complete(wire: Channel, sessions: Session[], group: Group, jobs: 
 }
 
 /** The pictures Matrix shows, after every check: a release that draws differently leaves none that fit. */
-async function pictures(wire: Channel, session: Session, design: Target['design']) {
+async function pictures(wire: Channel, sessions: Session[], design: Target['design']) {
   let said = Date.now();
   const { skins, viewports } = design.file;
   for (const screen of design.screens)
     for (const profile of screen.profiles)
       for (const viewport of viewports)
         for (const { id: skin } of skins)
-          for (const state of screen.states) {
-            await drawPreview(session, { design, screen, state, profile, skin, viewport });
+          for (let i = 0; i < screen.states.length; i += sessions.length) {
+            // Each capture reserves its own page through the same scheduler as Checks.
+            const batch = screen.states.slice(i, i + sessions.length);
+            await Promise.all(
+              batch.map((state, index) =>
+                drawPreview(sessions[index]!, { design, screen, state, profile, skin, viewport }),
+              ),
+            );
             // Nothing else is said meanwhile, and the backend gives up a silent worker.
             if (Date.now() - said < 20_000) continue;
             await wire.send({ results: [] });
@@ -149,6 +155,6 @@ export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise
       }
       if (jobs.length) await complete(wire, sessions, group, jobs);
     }
-  await pictures(wire, session, design);
+  await timed('matrix', () => pictures(wire, sessions, design));
   await wire.send('done');
 }

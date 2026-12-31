@@ -112,11 +112,11 @@ export async function run(session: Session, design: Unit['to']['design'], q: Des
   if (q.kind === 'board') return board(session, at, q);
   const profile = q.profile;
   if (!profile || !screen.profiles.includes(profile)) throw new Error('Missing profile');
+  if (q.kind === 'coverage') {
+    const { stamp, reasons } = await coverage(session, at, profile);
+    return validated(screen.states.map((state, i) => loaded(stamp, state.id, reasons[i]!)));
+  }
   return session.exclusive(async () => {
-    if (q.kind === 'coverage') {
-      const { stamp, reasons } = await coverage(session, at, profile);
-      return validated(screen.states.map((state, i) => loaded(stamp, state.id, reasons[i]!)));
-    }
     const state = screen.states.find((s) => s.id === q.state);
     const viewport = data.file.viewports.find((v) => v.id === q.viewport);
     const skin = data.file.skins.find((s) => s.id === q.skin);

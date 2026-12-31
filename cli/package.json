@@ -1,6 +1,6 @@
 {
   "name": "@beetle-design/cli",
-  "version": "0.108.3",
+  "version": "0.108.4",
   "private": true,
   "type": "module",
   "license": "MIT",

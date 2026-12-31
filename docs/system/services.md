@@ -314,9 +314,12 @@ A new screen stamp can reuse identical inputs. The worker rebuilds the names for
 the current stamp and validates the results again. A missing or invalid entry
 requires a new measurement. An identical saved drawing can also supply a new
 version's preview address without a redraw. The sweep links narrow views of
-secondary themes even when those combinations need no colour check. After every check it
-draws each picture Matrix shows that is still missing, one page turn at a time, so a picture
-somebody is waiting for goes first. The five designs worked on last are queued at every
+secondary themes even when those combinations need no colour check. Opening a screen's states
+(`coverage` in `web/driver.ts`) takes turns of about 10 seconds, so a screen of many states stays inside the
+browser's 25 s limit and other work can have the page between turns. Once checks finish,
+the worker prepares missing Matrix previews in pairs on the two existing pages. Each
+capture requests its own turn. The scheduler still gives interactive requests priority
+and serializes captures when CPU or memory is limited. The five designs worked on last are queued at every
 start: a release that draws differently leaves no saved picture that fits.
 
 Only requested Break UI runs generate stress fixtures. A 4 MiB in-memory
@@ -466,7 +469,7 @@ intervals count once when working out the remaining time in `other`.
 | `project`, `version`, `against`, `screen` | What it is about |
 | `ms`, `other` | The time so far, and the part no stage accounts for |
 | `counts` | Comparison: `states`, `statesDrawn`; `drawings` (a state in one content, theme and size), of them `drawingsKnown` (answered before), `drawingsSkipped` (their state was found to differ or not to load), `same`, `different`, `notLoading`, `failed` (left for a later try). Checks: `checks`, `checksKnown`, `checked`, `checksReused`, `sharedDrawings` (new comparison sides measured on the same page), `previewsLinked`, `parallelBatches`, `memoryLimitedBatches`. Break UI: `baselines`, `baselinesReused`, `fixtures`. Pictures: `picturesDrawn`, `picturesReused` (from the cache), `picturesDrawnAgain`. `browsers` started, `payloadKiB` sent to them |
-| `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser) |
+| `stages` | How often, the total and the longest, in ms: `draw`, `capture`, `decode`, `pixels` (comparing them), `check`, `look`, `inputs` (stamps and content fields), `garbage` (collection), `resize`, `browser` (starting and closing), `payload` (making the page's input), `plan` (reading both versions), `cache` (its database), `scale`, `backend` (asking for and handing over results), `waiting` (another job has the browser), `matrix` (elapsed time preparing remaining previews after checks, including drawing, capture and scaling) |
 | `within` | Parts of a stage, not added again: `draw.load`, `draw.fingerprint`; `check.accessibility`, `check.layout`, `check.styles`, `check.tokens`, `check.motion`, `check.baseline`, `check.gather`; `break.baseline`, `break.fixture` |
 | `cpu` | ms of processor time: `all` in the container, `node` in the worker's own process (the rest is Chromium), and `held` back by the CPU limit |
 | `memory` | MiB: `own`, what the processes hold; `now`, with files kept in memory, which can go; and the container's `peak` since it started |
