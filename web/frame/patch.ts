@@ -2,6 +2,7 @@
    a thumbnail's that differs only in state, what is open or theme is shown so in place. Anything
    else, or any doubt that the page is still as it was drawn, is left to a new drawing,
    which must give the same page. */
+import { statesOn } from './play-protocol.js';
 import type { LoadPayload } from './protocol.js';
 import { contentOf, restate, type ByState, type Read } from './render.js';
 import { hold } from './still.js';
@@ -25,7 +26,10 @@ const samePage = (a: LoadPayload, b: LoadPayload) =>
 const stateless = (by: ByState | null) => by !== null && by.effects.length === 0;
 
 const sameLook = (a: LoadPayload, b: LoadPayload, by: ByState | null) =>
-  samePage(a, b) && a.skin === b.skin && a.open === b.open && (a.state === b.state || stateless(by));
+  samePage(a, b) &&
+  a.skin === b.skin &&
+  a.open === b.open &&
+  (statesOn(a).join() === statesOn(b).join() || stateless(by));
 
 /** Something on the page is moving or has moved, so it would not start again as a new one would. */
 const moves = () =>

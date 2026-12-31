@@ -1,6 +1,6 @@
 /* What the preview shows, as its address says it: `#screen=inbox&state=menu-open&skin=dark&vp=phone&profile=ideal`,
    and `bare=1` for the page alone. */
-import { mergeContent } from '@beetle-design/contracts/folders';
+import { contentOf, flatOf, laidPage, mergeContent } from '@beetle-design/contracts/folders';
 import type { PreviewData } from '@beetle-design/contracts/preview';
 import type { LoadPayload } from '../frame/protocol.js';
 
@@ -44,6 +44,24 @@ export function stateAddress(shown: Shown, screen: PreviewData['screens'][number
   return addressOf(shown, { screen: screen.id, state, profile: kept });
 }
 
+/** The files the page was handed, read once. */
+const read = new WeakMap<object, ReadonlyMap<string, string>>();
+function flatIn(files: Record<string, string>) {
+  const flat = read.get(files) ?? flatOf(new Map(Object.entries(files)));
+  read.set(files, flat);
+  return flat;
+}
+
+/** A state with others laid over it by presses; undefined with none. */
+function laidIn({ files }: PreviewData, { screen, state, profile }: Shown, over: readonly string[]) {
+  if (!files || over.length === 0) return undefined;
+  const flat = flatIn(files);
+  const page = laidPage(flat, { screen: screen.id, state: state.id, over });
+  if (!page) return undefined;
+  const fixture = contentOf(flat, { screen: screen.id, profile: profile.id, data: page.data });
+  return { html: page.html, open: page.open, fixture: (fixture ?? {}) as Record<string, unknown>, over: [...over] };
+}
+
 /** The markup and content of a state: its own page's in a folder, else the screen's and the profile's. */
 function pageOf(data: PreviewData, screen: string, state: string, profile: string) {
   const page = data.pages?.[screen]?.[state];
@@ -54,8 +72,10 @@ function pageOf(data: PreviewData, screen: string, state: string, profile: strin
   };
 }
 
-export function payloadOf(data: PreviewData, { screen, state, skin, profile }: Shown, key: number): LoadPayload {
-  const { html, fixture } = pageOf(data, screen.id, state.id, profile.id);
+export function payloadOf(data: PreviewData, shown: Shown, key: number, over: readonly string[] = []): LoadPayload {
+  const { screen, state, skin, profile } = shown;
+  const laid = laidIn(data, shown, over);
+  const { html, fixture } = laid ?? pageOf(data, screen.id, state.id, profile.id);
   return {
     key,
     skin: skin.id,
@@ -66,8 +86,9 @@ export function payloadOf(data: PreviewData, { screen, state, skin, profile }: S
     screen: html,
     screenPath: `screens/${screen.id}.html`,
     fixture,
-    open: state.open,
+    open: laid ? laid.open : state.open,
     state: state.id,
+    ...(laid && { over: laid.over }),
     run: true,
   };
 }

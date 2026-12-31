@@ -51,6 +51,17 @@ function partsOf(screens: TreeScreen[]) {
   return parts;
 }
 
+/** A screen's name under its group's: "Settings appearance" in Settings is "Appearance" there. */
+function under(group: string, screen: TreeScreen): TreeScreen {
+  const [start, rest] = [screen.title.slice(0, group.length + 1), screen.title.slice(group.length + 1)];
+  if (rest === '' || start.toLowerCase() !== `${group.toLowerCase()} `) return screen;
+  return { ...screen, title: rest.charAt(0).toUpperCase() + rest.slice(1) };
+}
+
+/** A group that is one screen of the same name says nothing more than the screen does. */
+const isItself = (group: string, screens: TreeScreen[]) =>
+  screens.length === 1 && screens[0]?.title.toLowerCase() === group.toLowerCase();
+
 /** What a folded group says of its screens: the mark that asks for most, and the open comments. */
 function Waits({ screens }: { screens: TreeScreen[] }) {
   const mark = (['changes', 'fixed'] as const).find((m) => screens.some((s) => s.mark === m));
@@ -86,7 +97,7 @@ export function ScreenGroups(props: {
   return (
     <ul className="st-list">
       {partsOf(screens).map(({ group, screens: inside }) => {
-        if (group === undefined) return inside.map(row);
+        if (group === undefined || isItself(group, inside)) return inside.map(row);
         const open = !folded.has(group);
         return (
           <li key={`group ${group}`} className="st-group">
@@ -103,7 +114,7 @@ export function ScreenGroups(props: {
               <span className="dz-stname">{group}</span>
               {!open && <Waits screens={inside} />}
             </button>
-            {open && <ul>{inside.map(row)}</ul>}
+            {open && <ul>{inside.map((screen) => row(under(group, screen)))}</ul>}
           </li>
         );
       })}

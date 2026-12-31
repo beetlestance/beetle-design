@@ -57,8 +57,14 @@ export const PLAY_ANSWERS: Record<PlayFromFrame['type'], Record<string, (v: unkn
 export interface Arriving {
   /** The motion this page arrives with, where it is another than the one shown. */
   move?: string;
+  /** The states presses have laid over the one on view, the last on top. */
+  over?: string[];
 }
+
+/** The state a page is drawn in, and those laid over it. */
+export const statesOn = ({ state = '', over = [] }: { state?: string; over?: string[] }) => [state, ...over];
 
 export const ARRIVING: Record<keyof Arriving, (v: unknown) => boolean> = {
   move: (v) => v === undefined || typeof v === 'string',
+  over: (v) => v === undefined || (Array.isArray(v) && v.every(isShort)),
 };

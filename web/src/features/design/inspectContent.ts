@@ -1,6 +1,6 @@
 /* What Inspect says of a part from the design's files: the limits its content has, where it goes,
    and which component draws it. */
-import { modelOf, resolve, type Ask, type Model } from '@beetle-design/contracts/interactions';
+import { isChange, modelOf, resolve, type Ask, type Model, type Rule } from '@beetle-design/contracts/interactions';
 import { viewing } from './actors.js';
 import { defaultState, placeOf, type Place } from './usePlay.js';
 import { chainOf, FILE, USE } from '../../../frame/expand.js';
@@ -76,11 +76,19 @@ export interface Goes {
   place: Place | undefined;
 }
 
+/** A press that changes the page on view opens nothing else: "Shows model menu here". */
+function changing(design: Design, screen: string, { add = [], remove = [] }: Rule): Omit<Goes, 'label'> {
+  const said = (add.length > 0 ? add : remove).map(stateName).join(', ');
+  const place = add[0] === undefined ? undefined : placeOf(design, `${screen}.${add[0]}`);
+  return { title: add.length > 0 ? `Shows ${said} here` : `Takes ${said} away`, place };
+}
+
 /** Where a press leads for one actor, or for anyone. */
 function destination(design: Design, model: Model, ask: Ask): Omit<Goes, 'label'> {
   const found = resolve(model, ask);
   if (!found.ok) return { title: 'Nothing answers it', place: undefined };
   if (found.back) return { title: 'Back', place: undefined };
+  if (isChange(found.rule)) return changing(design, ask.screen, found.rule);
   const place = placeOf(design, `${found.to.screen}.${found.to.state}`);
   return { title: place ? placeTitle(place) : 'Nothing answers it', place };
 }

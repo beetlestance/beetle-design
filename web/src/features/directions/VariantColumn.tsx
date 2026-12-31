@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon.js';
 import { Message } from '../../components/Message.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from '../design/FrameMarks.js';
 import type { Kept } from '../design/kept.js';
+import { useLaid } from '../design/laid.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
 import { replayOf } from '../design/moves.js';
 import { PlayRings } from '../design/PlayRings.js';
@@ -148,7 +149,8 @@ function Page(props: PageProps) {
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const pin = focus?.reviewing.pin === true;
-  const drawing = drawingOf(workspace.design, { screen, state, profile: at.profile, skin: at.skin, run, pin });
+  const over = useLaid(run && focus !== undefined, screen.id, state.id);
+  const drawing = drawingOf(workspace.design, { screen, state, profile: at.profile, skin: at.skin, run, pin, over });
   const scale = width / at.viewport.width;
   const marks = focus?.marks;
   const failed = drawing.ok ? reasonOf(result) : drawing.reason;

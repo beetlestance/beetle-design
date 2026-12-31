@@ -32,7 +32,7 @@ function motionsFrom(design: Design, model: Model, from: ScreenDef, to: string):
     const rules = rulesIn(model, { screen: from.id, state: id });
     return presses.flatMap((press) => {
       const rule = rules.get(press);
-      if (!rule || targetSpot(model, from.id, rule.target)?.screen !== to) return [];
+      if (!rule?.target || targetSpot(model, from.id, rule.target)?.screen !== to) return [];
       return rule.move ?? design.file.move ?? [];
     });
   });

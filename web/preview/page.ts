@@ -1,6 +1,6 @@
 /* preview.html: every screen of one handed off version, live, in one file that asks for nothing. The
    web build makes the page and the backend writes a version's data into it (docs/system/designs.md). */
-import { modelOf, resolve } from '@beetle-design/contracts/interactions';
+import { isChange, modelOf, resolve } from '@beetle-design/contracts/interactions';
 import type { PreviewData } from '@beetle-design/contracts/preview';
 import { addressOf, payloadOf, readAddress, stateAddress } from './address.js';
 import { drawBare, startBare } from './bare.js';
@@ -8,6 +8,13 @@ import { byId, drawControls } from './controls.js';
 import { parseFromFrame } from './messages.js';
 
 const held = (id: string): unknown => JSON.parse(byId(id).textContent ?? '');
+/** What a history entry keeps of the play: the places behind it, and what presses laid over its state. */
+interface Entry {
+  played?: number;
+  over?: { at: string; states: readonly string[] };
+}
+const entry = () => (window.history.state ?? {}) as Entry;
+
 const data = held('data') as PreviewData;
 const here = () => readAddress(data, window.location.hash);
 
@@ -15,6 +22,13 @@ const narrow = window.matchMedia('(max-width: 760px)');
 const frame = document.createElement('iframe');
 let ready = false;
 let key = 0;
+
+/** The states laid over the one on view. */
+function over(): readonly string[] {
+  const { screen, state } = here();
+  const laid = entry().over;
+  return laid?.at === `${screen.id}.${state.id}` ? laid.states : [];
+}
 
 /** The page at its viewport's size, made smaller to fit; on a phone it fills the height instead. */
 function fit() {
@@ -48,7 +62,10 @@ function draw() {
   if (!ready) return;
   const move = arriving;
   arriving = undefined;
-  frame.contentWindow?.postMessage({ ...payloadOf(data, shown, key), ...(move !== undefined && { move }) }, '*');
+  frame.contentWindow?.postMessage(
+    { ...payloadOf(data, shown, key, over()), ...(move !== undefined && { move }) },
+    '*',
+  );
 }
 
 /** The state that opens nothing. */
@@ -59,7 +76,7 @@ function close() {
 }
 
 /** How many places lie behind this entry, which "back" goes to. */
-const played = () => (window.history.state as { played?: number } | null)?.played ?? 0;
+const played = () => entry().played ?? 0;
 
 const model = modelOf(data.interactions, data.screens);
 
@@ -67,14 +84,16 @@ const model = modelOf(data.interactions, data.screens);
 function go(press: string) {
   const behind = played();
   const { screen, state } = here();
-  const found = resolve(model, { screen: screen.id, state: state.id, press });
+  const found = resolve(model, { screen: screen.id, state: state.id, over: over(), press });
   if (!found.ok) return;
   const place = data.screens.find((s) => s.id === found.to.screen);
   if (!place) return;
-  arriving = found.rule.move ?? data.move;
+  arriving = found.rule.move ?? (isChange(found.rule) ? undefined : data.move);
   if (found.back && behind > 0) return window.history.back();
-  window.location.hash = stateAddress(here(), place, found.to.state);
-  window.history.replaceState({ played: behind + 1 }, '');
+  const laid = { at: `${place.id}.${found.to.state}`, states: found.to.over ?? [] };
+  const next: Entry = { played: behind + 1, over: laid };
+  window.history.pushState(next, '', stateAddress(here(), place, found.to.state));
+  draw();
 }
 
 type Said = NonNullable<ReturnType<typeof parseFromFrame>>;
@@ -107,7 +126,8 @@ function start() {
 }
 
 const { bare } = here();
-window.addEventListener('hashchange', () => {
+// Also where only what is laid over the state differs, which is no change of the address.
+window.addEventListener('popstate', () => {
   const shown = here();
   if (shown.bare !== bare) window.location.reload();
   else if (bare) drawBare(data, shown);

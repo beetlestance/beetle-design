@@ -25,6 +25,10 @@ the screen’s, then the design’s; \`null\` switches off an inherited one. Exa
 
 - \`target\` is a state of this screen, \`screen.state\`, or \`back\`: where the person was before. At the top, only
   \`screen.state\` or \`back\`.
+- A menu, a dialog or a toggle that opens over whatever is on view: \`{ "add": ["model-menu"] }\` lays that state's
+  own \`show\` and \`data\` over the state on view, \`{ "remove": ["model-menu"] }\` takes them off, and a pick does
+  both: \`{ "add": ["sonnet"], "remove": ["model-menu"] }\`. In a screen's \`interactions.json\` only, in place of
+  \`target\`. Write one state for the menu, saying only what the menu changes, not one for each state it opens from.
 - \`move\` names a motion of \`styles/motion.css\`: the new screen runs it over the old one, which runs
   \`<motion>-out\` if there is one. \`motion.move\` and \`motion.ease\` are the tokens; \`"move"\` in \`design.json\` is
   the default.

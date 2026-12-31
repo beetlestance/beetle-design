@@ -13,7 +13,7 @@ import {
   type DesignStates,
   type DesignTokens,
 } from '@beetle-design/contracts';
-import { flatOf } from '@beetle-design/contracts/folders';
+import { flatOf, startsPlain } from '@beetle-design/contracts/folders';
 import { EARLIER_FORMAT, inEarlierFormat } from '@beetle-design/contracts/attributes';
 import {
   ALL_FILE,
@@ -22,7 +22,7 @@ import {
   type Flow,
   type Interactions,
 } from '@beetle-design/contracts/interactions';
-import { contentAt, foldersOf, htmlOf, isLayer, type Folders } from './folders.js';
+import { contentAt, foldersOf, htmlOf, isLayer, laidPageOf, type Folders } from './folders.js';
 import { samplesOf } from '@beetle-design/contracts/folders';
 import type { Sample } from '@beetle-design/contracts/sample';
 import type { Condition, LoadPayload } from '../../../frame/protocol.js';
@@ -43,6 +43,8 @@ export interface ScreenDef {
   group?: string | undefined;
   profiles: string[];
   states: StateDef[];
+  /** Its first state says nothing of its own. */
+  plain?: boolean;
 }
 
 export interface Design {
@@ -226,7 +228,7 @@ function parseFiles(answer: DesignFilesResponse): ParsedDesign {
   const states = readStates(source, files, problems);
   const schema = read(files, 'content.schema.json', asObject, problems);
   const fixtures = fixturesOf(files, problems);
-  const screens = states ? screensOf(states) : [];
+  const screens = (states ? screensOf(states) : []).map((s) => ({ ...s, plain: startsPlain(files, s.id) }));
   const folders = foldersOf(source, files, screens, problems);
   const interactions = readInteractions(source, problems);
   if (!file || !tokens || !schema || problems.length > 0) return { ok: false, problems };
@@ -256,6 +258,8 @@ export interface Look {
   profile: string;
   skin: string;
   run?: boolean;
+  /** The states laid over it by presses, in Play (laid.ts). */
+  over?: readonly string[] | undefined;
   /** A press reports the element under it. */
   pin?: boolean;
   inspect?: boolean;
@@ -279,15 +283,25 @@ function asksState(design: Design, screen: string, html: string): boolean {
   return asks;
 }
 
+/** The page and content of the look's state; with others laid over it, put together from the files as
+    they were saved. */
+function shownOf(design: Design, look: Look) {
+  const { screen, state, profile, over = [] } = look;
+  const source = over.length > 0 ? sourceOf(design) : undefined;
+  const laid = source && laidPageOf(design, flatOf(source), { screen: screen.id, state: state.id, over }, profile);
+  if (laid) return { html: laid.html, fixture: look.fixture ?? laid.fixture, open: laid.open, over: [...over] };
+  const fixture = look.fixture ?? contentAt(design, screen.id, profile, state.id);
+  return { html: htmlOf(design, screen.id, state.id), fixture, open: state.open };
+}
+
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
 export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: false; reason: string };
 
 export function drawingOf(design: Design, look: Look): Drawing {
   const { screen, state, profile, skin, run = false, pin = false, conditions } = look;
   const inspecting = look.inspect ? { inspect: true } : {};
-  const html = htmlOf(design, screen.id, state.id);
+  const { html, fixture, open, ...laid } = shownOf(design, look);
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
-  const fixture = look.fixture ?? contentAt(design, screen.id, profile, state.id);
   if (!fixture) return { ok: false, reason: `fixtures/${profile}.json does not exist` };
   return {
     ok: true,
@@ -300,9 +314,10 @@ export function drawingOf(design: Design, look: Look): Drawing {
       screen: html,
       screenPath: `screens/${screen.id}.html`,
       fixture,
-      open: state.open,
+      open,
       // Only where markup asks for it: opening a menu in Run mode else draws nothing anew.
       ...(asksState(design, screen.id, html) ? { state: state.id } : {}),
+      ...laid,
       run,
       pin,
       ...inspecting,

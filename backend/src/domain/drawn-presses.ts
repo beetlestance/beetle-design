@@ -17,7 +17,8 @@ export interface Control {
 
 export interface Look {
   screen: string;
-  state: string;
+  /** The state's id, and those of what is laid over it. */
+  states: readonly string[];
   markup: string;
   content: Content;
 }
@@ -56,7 +57,7 @@ function hidden(el: Element, look: Look, at: At): boolean {
   const when = el.attrs.get('data-when');
   if (when === undefined) return false;
   const states = statesNamed(when);
-  if (states) return !states.includes(look.state);
+  if (states) return !look.states.some((state) => states.includes(state));
   const list = member(look.content.fixture, [...at.chain, when.slice('empty:'.length)].join('.'));
   return Array.isArray(list) && list.length > 0;
 }
