@@ -7,7 +7,7 @@ import { thisBrowser } from '../../../app/browser.js';
 import { withRow } from '../listRows.js';
 import { personOf } from '../../../app/people.js';
 import { Segment } from '../../../components/Segment.js';
-import { useDesignReview, useReviewWrites } from '../reviewData.js';
+import { useDesignReview, useReviewWrites, newDesignCommentId } from '../reviewData.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { Finding } from '../breaking/findings.js';
 import { ANSWERS, commentOf, fieldsOf, saysOf, type Answer } from './sorting.js';
@@ -24,6 +24,8 @@ export interface Asked {
 /** Comments whose finding could not be sorted yet, by finding: asking again adds no second one,
     also after looking at something else. */
 const added = new Map<string, string>();
+/** The id each finding's comment is sent under, also again after a lost answer. */
+const sending = new Map<string, string>();
 
 function useSorts(asked: Asked, onSorted: (entry: DesignSorted, stayed: boolean) => void) {
   const { project, design, screen, finding, look } = asked;
@@ -34,7 +36,10 @@ function useSorts(asked: Asked, onSorted: (entry: DesignSorted, stayed: boolean)
 
   const addComment = async (text: string) => {
     if (comment || !pin) return comment;
+    const tried = sending.get(key) ?? newDesignCommentId();
+    sending.set(key, tried);
     const { id } = await writes.add.mutateAsync({
+      id: tried,
       screen: screen.id,
       state: finding.state,
       version: design.versionId,

@@ -1023,6 +1023,17 @@ whole screen's. A review answers one decision for each state instead, a whole sc
 `design_decisions`, keyed by `(project_id, screen)`, a state's row is under
 `screen/state`.
 
+### Sending a comment again
+
+A new comment may name its own `id` (`c` and 12 hex digits), and a reply one (`r` and 12), which its history step
+keeps. The page does, one for each attempt, so that sending again after a lost answer adds nothing. A comment saved
+under that id by the same writer, in the same design or direction, is answered as it is, also when the text sent now
+differs: the page then edits its comment or reply as usual, so a comment that is fixed or resolved by then, or a
+reply on a resolved one, is refused and the words stay in the box. An id that is another writer's, or another
+place's, is refused. The comment's key, `(project_id, id)`, holds this, and each check runs in the transaction of
+the write. Choosing another element or variant before sending again makes another comment. Left out, as by the
+command line and MCP, the installation chooses a comment's id and a reply has none.
+
 ### Comments on a component
 
 A comment with `component` (a name) is said once, of the component, wherever it is used. Its

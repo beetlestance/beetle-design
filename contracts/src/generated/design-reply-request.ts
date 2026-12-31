@@ -14,6 +14,11 @@ export const designReplyRequestSchema = {
     "text"
   ],
   "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^r[0-9a-f]{12}$",
+      "description": "The reply's id, chosen by the sender, so that sending it again after a lost answer adds no second one: the comment is answered as it is, also when the text sent now differs."
+    },
     "text": {
       "type": "string",
       "minLength": 1,

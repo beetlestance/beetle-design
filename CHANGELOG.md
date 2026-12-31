@@ -10,6 +10,8 @@ No database change.
 - Checks no longer say the renderer is unavailable while it is busy, as with a very large design. A request waits
   its turn, the page goes on showing how far it is, and `design checks` asks again. It is said only when the
   renderer cannot be reached, refused the work or stopped answering.
+- Sending a design comment or reply again after a lost answer adds no second one, and text changed before trying
+  again is saved on that comment. The command line and MCP work as before; both may now send an `id`.
 
 ## 0.108.1
 
