@@ -105,9 +105,8 @@ interface Page {
 /** `cut` when the time ran out before its tries did and none had worked. */
 function explainOne(page: Page, found: Seen, late: () => boolean): { answer: Explained; cut: boolean } {
   const { own, all } = triesFor(found, page.sheet);
-  const key = lookKey(found);
   let cut = false;
-  const stops = (t: Try) => (cut = late()) || works(t.rules, key, page.before, page.screenPath);
+  const stops = (t: Try) => (cut = late()) || works(t.rules, found, page.before, page.screenPath);
   const last = [...page.good, ...all].find(stops);
   const hit = cut ? undefined : last;
   if (hit && !page.good.includes(hit)) page.good.push(hit);
