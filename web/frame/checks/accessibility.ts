@@ -1,5 +1,6 @@
 /* axe-core over the rendered page: the WCAG 2.2 A and AA rules. */
 import axe from 'axe-core';
+import { anchorFor } from '../address.js';
 import type { Severity } from '../protocol.js';
 import { withoutHiddenInsides } from './hiddenParts.js';
 import { rectOf, styleOf } from './measures.js';
@@ -109,6 +110,18 @@ function underPopup(node: axe.NodeResult): boolean {
   return width >= ROOM && height >= ROOM && over.length > 0 && over.every((other) => popup(other, target));
 }
 
+/** A part on its component's own page (sampleBoards.ts) stands alone: the menu, list or tabs its role
+    belongs in are the screen's, where the rule still holds. */
+const alone = (el: Element): boolean => {
+  const named = el.closest('[data-id]');
+  return named !== null && /^bdk\d+\//.test(anchorFor(named, '').id);
+};
+
+const excused = (rule: string, node: axe.NodeResult): boolean =>
+  rule === 'target-size'
+    ? scrolledAway(node) || underPopup(node)
+    : rule === 'aria-required-parent' && alone(elementOf(node));
+
 /** Resolve target spacing while the audited layout is still in place. */
 async function found(colourOnly: boolean): Promise<Problem[]> {
   const result = await axe.run(document, {
@@ -120,7 +133,7 @@ async function found(colourOnly: boolean): Promise<Problem[]> {
   });
   return result.violations.flatMap((rule) =>
     rule.nodes
-      .filter((node) => rule.id !== 'target-size' || !(scrolledAway(node) || underPopup(node)))
+      .filter((node) => !excused(rule.id, node))
       .map((node) => ({
         check: 'Accessibility' as const,
         rule: rule.id,

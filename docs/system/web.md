@@ -1327,7 +1327,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 
 | Check | Finds |
 | --- | --- |
-| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot, and one at least 24 × 24 px that only a popup makes smaller is not reported: a layer out of the flow with a menu's, listbox's, dialog's, tooltip's or popover's role, or a surface out of the flow that holds several controls. A finding on one row of a list marks that row |
+| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot, and one at least 24 × 24 px that only a popup makes smaller is not reported: a layer out of the flow with a menu's, listbox's, dialog's, tooltip's or popover's role, or a surface out of the flow that holds several controls. On a component's own page a part is not asked for the menu, list or tabs around it. A finding on one row of a list marks that row |
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius, spacing, motion speed or easing that no token of the skin gives, judged where it is set; times and easings only on what moves |
@@ -1335,7 +1335,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
 | Structure | How much a state builds, and pictures loaded unseen (below) |
-| Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or placed in grid cells they share |
+| Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or placed in grid cells they share; what a closed `<details>` holds is not seen, by this check or the others |
 
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,

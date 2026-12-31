@@ -15,10 +15,11 @@ export interface Problem {
   found: string;
 }
 
+/** What a closed `<details>` holds has boxes though nobody sees it: `checkVisibility` knows. */
 export const isShown = (el: Element): boolean =>
   kept('shown', el, () => {
     const r = rectOf(el);
-    return r.width > 0 && r.height > 0 && styleOf(el).visibility === 'visible';
+    return r.width > 0 && r.height > 0 && styleOf(el).visibility === 'visible' && el.checkVisibility();
   });
 
 // Keep the full tree for selectors and accessible names. Skip a whole
