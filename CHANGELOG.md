@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.111.1
+
+Break UI finishes on screens with hundreds of states. No database change; nothing is drawn or checked again.
+
+- Trying all of a very large screen's content long at once names thousands of values in one finding, more than the 500 a
+  result could hold, so the whole run was refused at its end. A finding now holds up to 10,000, and a result 2 MiB.
+- Checks no longer reads a screen's content again for one state after another.
+
 ## 0.111.0
 
 A small change to a large design is compared and checked in seconds. No database change; every design is checked again once.
