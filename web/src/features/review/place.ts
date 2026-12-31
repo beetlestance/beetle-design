@@ -27,9 +27,9 @@ const SIDE = 16;
 
 export const bandOf = (view: Size): Edges => ({
   left: SIDE,
-  top: TOP,
+  top: Math.min(TOP, view.height / 5),
   right: view.width - SIDE,
-  bottom: view.height - BOTTOM,
+  bottom: view.height - Math.min(BOTTOM, view.height / 5),
 });
 
 const within = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));

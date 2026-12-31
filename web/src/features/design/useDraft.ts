@@ -18,17 +18,16 @@ export function useDraft(
   { run, inspect }: { run: boolean; inspect?: boolean | undefined },
   direction: string | undefined,
 ) {
-  const [draft, setDraft] = useState<Draft>();
+  const [draft, setDraft] = useState<Draft & { missed: boolean }>();
   // A draft belongs to the screen it was started on; Run and Inspect hide it, but for one that was
   // started in Run, after a move.
   const hidden = inspect === true || (run && draft?.move === undefined);
   const current = draft?.screen === screen && !hidden ? draft : undefined;
-  const [missed, setMissed] = useState(false);
   // The ids this box has sent under, by what each comment was on.
   const sent = useRef(new Map<string, string>());
   return {
     draft: current,
-    missed,
+    missed: current?.missed ?? false,
     /** The id to send `hit`'s comment under: the same when it is sent again, so that a try whose
         answer was lost adds no second one; another element, or another variant, is another comment. */
     idFor: (hit: Hit) => {
@@ -39,17 +38,17 @@ export function useDraft(
     },
     start: (hit?: Hit, move?: Move) => {
       if (!current) sent.current.clear();
-      setMissed(false);
-      setDraft({ screen, hit, move });
+      setDraft({ screen, hit, move, missed: false });
     },
     close: () => {
       sent.current.clear();
       setDraft(undefined);
     },
     pick: (hit: Hit | null) => {
-      setMissed(hit === null);
-      if (hit) setDraft({ screen, hit, move: draft?.move });
+      if (hit) setDraft({ screen, hit, move: current?.move, missed: false });
+      else if (current) setDraft({ ...current, missed: true });
     },
-    choose: (anchor: Anchor) => current && setDraft({ ...current, hit: { ...anchor, fx: 0.5, fy: 0.5 } }),
+    choose: (anchor: Anchor) =>
+      current && setDraft({ ...current, missed: false, hit: { ...anchor, fx: 0.5, fy: 0.5 } }),
   };
 }

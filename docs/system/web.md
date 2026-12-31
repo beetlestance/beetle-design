@@ -12,7 +12,15 @@ Consent actions stack when space runs out. Matrix cells use an outline in forced
 
 A design composer accepts one send at a time. When the server may have committed a change
 without returning a usable response, the review refreshes and asks the reader to check it before
-sending again. Design comment creation has no client-supplied idempotency key.
+sending again; the retry carries the same [comment id](designs.md#comments-and-decisions), so it adds
+no second one. A press that missed belongs to its draft and clears on choosing an element, starting
+a new draft or closing the composer.
+
+`app/useConfirmedWrite.ts` handles submissions in organisation, project move, service account
+and token dialogs. It blocks a second submission while the first is pending. A lost response
+refreshes the relevant lists and leaves the outcome unconfirmed. Project settings writes run
+in order per project and refresh the settings and affected lists after an uncertain result.
+The browser never automatically repeats these writes.
 
 The app loads workbench routes and styles on demand. Hover or keyboard focus on a project starts
 the route download. If the page cannot open, its error message offers **Reload**.
@@ -436,6 +444,10 @@ with **Copy link**; the page behind stays mounted. Sign-in, consent and the no-a
 any width. A [flow's address](designs.md#prototype) shows the prototype alone, filling the window,
 with none of the app around it (`features/prototype/FlowScreen.tsx`); from 768 px it opens Play at
 the flow's start instead. Other projects' phone designs and screenshots, and the Phone size, are unchanged.
+
+At supported widths, a short window can result from increasing browser zoom. The comments
+sheet shares the remaining height with the stage when the usual placement would hide it.
+The comment composer scrolls internally. Resizing discards stale coordinates for an offscreen pin.
 
 From 768 px, screens are arranged by their own width with CSS container queries, three ways: wide
 (1240 px and more), medium (1000 to 1239 px: the right panel stands under the picture, the Matrix

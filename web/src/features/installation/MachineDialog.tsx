@@ -1,10 +1,10 @@
 /* Registering a machine, by hand or from one seen, and editing a service account
    (docs/design/reference/access-services-register-*). Permissions apply on every project of the
    organisations an account covers. */
+import { useConfirmedWrite } from '../../app/useConfirmedWrite.js';
 import { useRef, useState } from 'react';
 import { useAccount } from '../../app/account.js';
 import { AccessSheet } from '../../components/AccessSheet.js';
-import { problemOf } from './member-data.js';
 import {
   machinePermissions,
   register,
@@ -169,26 +169,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** Sends the form once; the lists are read again before the dialog closes. */
-function useSubmit(send: () => Promise<unknown>, onClose: () => void) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const changed = useMachinesChanged();
-  const submit = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
-      await send();
-      await changed();
-      onClose();
-    } catch (error) {
-      setProblem(problemOf(error));
-      setBusy(false);
-    }
-  };
-  return { busy, problem, submit };
-}
-
 export function MachineDialog({ target, returnFocus, onClose }: Props) {
   const { account } = target;
   const first = useRef<HTMLInputElement>(null);
@@ -196,10 +176,14 @@ export function MachineDialog({ target, returnFocus, onClose }: Props) {
   const [chosen, setChosen] = useState<ReadonlySet<MachinePermission>>(new Set(account?.permissions));
   const set = (key: keyof typeof fields) => (value: string) => setFields({ ...fields, [key]: value });
   const cover = useCover(account);
-  const { busy, problem, submit } = useSubmit(() => {
-    const sent = { ...fields, ...cover.sent, name: fields.name.trim(), permissions: chosenOf(chosen) };
-    return account ? save(account, sent) : register(sent);
-  }, onClose);
+  const { busy, problem, submit } = useConfirmedWrite(
+    () => {
+      const sent = { ...fields, ...cover.sent, name: fields.name.trim(), permissions: chosenOf(chosen) };
+      return account ? save(account, sent) : register(sent);
+    },
+    useMachinesChanged(),
+    onClose,
+  );
   return (
     <AccessSheet
       {...wordsOf(target)}

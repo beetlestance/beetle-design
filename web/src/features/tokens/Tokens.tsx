@@ -1,5 +1,6 @@
 /* The token list: one's own, and everyone's for the Owner and Admins (decision 022, stage 3;
    docs/design/reference/access-tokens-*). */
+import { useConfirmedWrite } from '../../app/useConfirmedWrite.js';
 import { useRef, useState, type ReactNode } from 'react';
 import { runsInstallation, useAccount } from '../../app/account.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
@@ -54,21 +55,7 @@ function Row({ token, everyone, onRevoke }: { token: Token; everyone: boolean; o
 
 /** Confirms one revocation; focus returns to the row's button, or to the list once it is gone. */
 function Revoke({ token, returnFocus, onClose }: RevokeProps) {
-  const changed = useTokensChanged();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const revoke = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
-      await revokeToken(token);
-      await changed();
-      onClose();
-    } catch (error) {
-      setProblem(problemOf(error));
-      setBusy(false);
-    }
-  };
+  const { busy, problem, submit: revoke } = useConfirmedWrite(() => revokeToken(token), useTokensChanged(), onClose);
   return (
     <ConfirmDialog
       title={`Revoke ${token.name}?`}

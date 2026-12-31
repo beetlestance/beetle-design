@@ -22,9 +22,15 @@
   .rv > * {
     --row2: calc(var(--space-edge) + 116px);
     --stage-top: 136px;
-    /* Where the right panel starts under the picture: below a desktop-shaped page at the width
-       left to it, and never leaving the panel less than 260px. */
-    --sheet-top: min(calc(var(--space-edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
+    /* Prefer room for the desktop-shaped page and the comments below it. */
+    --sheet-top: max(
+      var(--sheet-floor),
+      min(calc(var(--space-edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px))
+    );
+    /* Share the space left between toolbars when magnification makes the window short. */
+    --sheet-floor: calc(
+      var(--stage-top) + clamp(0px, (100dvh - var(--stage-top) - var(--panel-bottom)) / 2, 4 * var(--space-40))
+    );
   }
 }
 

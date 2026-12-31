@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.3
+
+Changes whose answer is lost are checked again, and comments fit a short window. No database change.
+
+- When the answer to a change of a project, organisation, session, service account or token is lost, the page reads
+  the list again and says the change could not be confirmed. Its dialogs take one press while saving.
+- In a short window, or with the browser zoomed in, comments leave room for the design, and a long comment box scrolls.
+- Enter and Escape that belong to a language's input method no longer send or close a comment.
+- The instructions for agents start a checkout with one command, `npm run dev`.
+
 ## 0.108.2
 
 A busy renderer is waited for, and a comment sent again is saved once. No database change.

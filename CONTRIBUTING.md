@@ -47,4 +47,6 @@ a fresh installation. The launcher ignores inherited `BEETLE_DESIGN_*` settings.
 | Renderer is unavailable | The local launcher starts web and backend only. Use the [Compose setup](README.md#quick-start) for isolated Chromium. |
 
 Use `npm run dev -- --help` for the command summary. For separately managed processes,
-build both artifacts above before following [Develop](AGENTS.md#develop).
+build both artifacts above, then start the backend with `BEETLE_DESIGN_DATA=.agent-work/data
+BEETLE_DESIGN_LISTEN_HOST=127.0.0.1 npm run dev:backend` and the frontend with `npm run dev:web`
+in a second terminal. The defaults use ports 4571 and 4570 respectively.

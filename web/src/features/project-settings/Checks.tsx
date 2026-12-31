@@ -2,8 +2,7 @@
    right to left, which is only read. */
 import { Segment } from '../../components/Segment.js';
 import { SetRow } from '../../components/SetRow.js';
-import { problemOf } from '../installation/member-data.js';
-import { useSettingsChange, type ProjectSettings } from './data.js';
+import { settingsProblem, useSettingsChange, type ProjectSettings } from './data.js';
 
 type Size = ProjectSettings['largestText'];
 const SIZES: readonly Size[] = [100, 130, 150, 200];
@@ -38,7 +37,7 @@ export function Checks({ project, settings, change }: Props) {
     <>
       {save.error && (
         <p className="up-problem" role="alert">
-          Not saved: {problemOf(save.error)}
+          {settingsProblem(save.error)}
         </p>
       )}
       <div className="hp-list settings">
