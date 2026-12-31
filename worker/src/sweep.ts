@@ -6,13 +6,15 @@ import { measure, checkNames, withParts } from './analysis.js';
 import { version, drawPreview, reusePreview, type Target } from './preview.js';
 import { count, timed } from './meter.js';
 import { each, openLanes, sharing } from './lanes.js';
+import { openFirst, openness } from './open-screens.js';
 import type { Open, Session } from './surface.js';
 
 type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string };
 type Job = { names: string[]; at: Target; colourOnly: boolean; load: string };
 type Results = DesignResults['results'];
 
-/** Screens looked after at once, so that no page waits for a small one's last check. */
+/** Batches at work at once, of a screen each where they can be, so that no page waits for a small one's
+    last check. */
 const GROUPS = 4;
 /** Checks whose names are asked for together. */
 const ASKED = 40;
@@ -153,15 +155,44 @@ async function complete(sweeping: Sweep, jobs: Job[]) {
   );
 }
 
-async function checkScreen(sweeping: Sweep, group: Group) {
-  const { reader, backend } = sweeping;
-  for (const jobs of inBatches(checks(reader, group))) await complete(sweeping, jobs);
-  await backend.beat();
+/** Some of the checks, a batch at a time. */
+interface Line {
+  /** Without one it is of every screen. */
+  screen?: string;
+  batches: Iterator<Job[]>;
+  /** Its batches at work. */
+  going: number;
 }
 
-function* places(design: Target['design']): Generator<Target> {
+/** What goes first: a screen someone has open, then the line of every screen, then screens in their
+    order, those with nothing at work before those with. */
+const rank = (project: string, { screen, going }: Line) => {
+  if (screen === undefined) return 1;
+  return openness(project, screen) || (going > 0 ? -1 : 0);
+};
+
+/** The next batch, chosen when one is wanted: a screen may be opened while the pass goes on. */
+function* inTurn(project: string, lines: Line[]): Generator<{ line: Line; jobs: Job[] }> {
+  while (lines.length > 0) {
+    const ranks = lines.map((line) => rank(project, line));
+    const at = ranks.indexOf(Math.max(...ranks));
+    const line = lines[at] as Line;
+    const next = line.batches.next();
+    if (next.done) lines.splice(at, 1);
+    else yield { line, jobs: next.value };
+  }
+}
+
+async function completeBatch(sweeping: Sweep, { line, jobs }: { line: Line; jobs: Job[] }) {
+  line.going += 1;
+  await complete(sweeping, jobs);
+  line.going -= 1;
+  await sweeping.backend.beat();
+}
+
+function* places(design: Target['design'], project: string): Generator<Target> {
   const { skins, viewports } = design.file;
-  for (const screen of design.screens)
+  for (const screen of openFirst(project, design.screens, (s) => s.id))
     for (const profile of screen.profiles)
       for (const viewport of viewports)
         for (const { id: skin } of skins)
@@ -169,6 +200,7 @@ function* places(design: Target['design']): Generator<Target> {
 }
 
 export async function sweep(wire: Channel, open: Open, job: unknown[]) {
+  const project = String(job[3]);
   const design = await version(wire, JSON.stringify([job[3], job[1], null]));
   const reader = await open('first');
   const sessions = await openLanes(open);
@@ -182,12 +214,15 @@ export async function sweep(wire: Channel, open: Open, job: unknown[]) {
   );
   // One state of every screen before the rest of any: what is wrong with a piece they share shows at once.
   const firsts = groups.flatMap((group) => checks(reader, group).next().value ?? []);
-  for (const jobs of inBatches(firsts)) await complete(sweeping, jobs);
-  await each(groups, GROUPS, (group) => checkScreen(sweeping, group));
+  const lines = [
+    { batches: inBatches(firsts), going: 0 },
+    ...groups.map((group) => ({ screen: group.screen.id, batches: inBatches(checks(reader, group)), going: 0 })),
+  ];
+  await each(inTurn(project, lines), GROUPS, (batch) => completeBatch(sweeping, batch));
   await backend.flush();
   // The pictures Matrix shows, after every check: a release that draws differently leaves none that fit.
   await timed('matrix', () =>
-    each(places(design), sweeping.width, async (at) => {
+    each(places(design, project), sweeping.width, async (at) => {
       await sweeping.lane((session) => drawPreview(session, at));
       await backend.beat();
     }),
