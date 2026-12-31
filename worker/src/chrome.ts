@@ -10,7 +10,10 @@ import type { Readable, Writable } from 'node:stream';
 /** The browser itself did not answer: none of its pages can be trusted. */
 export class BrowserFailed extends Error {}
 
-const shared = new Set(['css', 'components', 'schema', 'tokens']);
+const SHARED = ['css', 'components', 'schema', 'tokens'] as const;
+const isShared = (key: string) => SHARED.some((name) => name === key);
+/** The parts of a payload a page keeps from one drawing of a side to the next. */
+const sharedOf = (payload: object) => SHARED.map((name): unknown => Reflect.get(payload, name));
 type Reply = { id: number; error?: unknown; result: Record<string, unknown> };
 type Size = { width: number; height: number };
 const field = (value: unknown) => {
@@ -144,7 +147,7 @@ function driverCall(send: ReturnType<typeof pipe>, session: string, objectId: st
 }
 
 /** What the page says of its own time. */
-function parts(stage: string, took: Record<string, number> = {}) {
+function spentOn(stage: string, took: Record<string, number> = {}) {
   for (const [name, ms] of Object.entries(took)) spent(`${stage}.${name}`, ms);
 }
 const STAGES: Partial<Record<keyof typeof Driver, string>> = {
@@ -172,7 +175,7 @@ function operations(call: ReturnType<typeof driverCall>) {
         method === 'check' || method === 'listChecks',
       ),
     );
-    if (method === 'check') parts('check', (result as { took?: Record<string, number> }).took);
+    if (method === 'check') spentOn('check', (result as { took?: Record<string, number> }).took);
     if (method === 'select') last = args[0] as object;
     return result as Awaited<ReturnType<(typeof Driver)[K]>>;
   }
@@ -210,7 +213,7 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
   const targetId = field((await send('Target.createTarget', { url: 'about:blank', browserContextId })).targetId);
   const session = field((await send('Target.attachToTarget', { targetId, flatten: true })).sessionId);
   const call = await initialise(send, session, driver);
-  const sent = new Map<string, unknown>();
+  const sent = new Map<string, unknown[]>();
   let size = '';
   let frames = 0;
   async function resize(width: number, height: number) {
@@ -230,18 +233,19 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
       if (++frames % 12 === 0) await timed('garbage', () => send('HeapProfiler.collectGarbage', {}, session));
       // Keep the function source fixed. Re-evaluating megabytes of new source
       // per drawing retains compiled scripts for the lifetime of the page.
-      const args =
-        sent.has(side) && sent.get(side) === Reflect.get(payload, 'components')
-          ? Object.fromEntries(Object.entries(payload).filter(([key]) => !shared.has(key)))
-          : payload;
+      // The components' own pages have the design's components, and content of their own.
+      const parts = sharedOf(payload);
+      const args = sent.get(side)?.every((part, i) => part === parts[i])
+        ? Object.fromEntries(Object.entries(payload).filter(([key]) => !isShared(key)))
+        : payload;
       const body = clocked('payload', () => JSON.stringify(args));
       count('payloadKiB', Math.round(body.length / 1024));
       const draw = 'function(side,json,size,only){return this.draw(side,JSON.parse(json),size,only)}';
       const drawn = (await timed('draw', () => call(draw, [side, body, { width, height }, loadOnly]))) as Drawn;
       const { answer: result, load, read } = drawn;
-      parts('draw.load', drawn.took);
-      parts('draw', loadOnly ? { load } : { load, fingerprint: read });
-      sent.set(side, Reflect.get(payload, 'components'));
+      spentOn('draw.load', drawn.took);
+      spentOn('draw', loadOnly ? { load } : { load, fingerprint: read });
+      sent.set(side, parts);
       if (loadOnly) {
         return result === null ? '' : field(result);
       }

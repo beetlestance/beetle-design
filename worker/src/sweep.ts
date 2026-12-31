@@ -1,9 +1,8 @@
 /** Run missing Checks and Styles in use after comparisons finish. */
 import type { Channel } from '@beetle-design/contracts/render';
 import type { DesignResults } from '@beetle-design/contracts';
-import { isBoard, type Unit } from '../../web/renderer.js';
-import { identify } from './inputs.js';
-import { run, measure, checkNames, withParts } from './analysis.js';
+import { isBoard, loadName, type Unit } from '../../web/renderer.js';
+import { measure, checkNames, withParts } from './analysis.js';
 import { version, drawPreview, reusePreview, type Target } from './preview.js';
 import { count, timed } from './meter.js';
 import { each, openLanes, sharing } from './lanes.js';
@@ -18,7 +17,7 @@ const GROUPS = 4;
 /** Checks whose names are asked for together. */
 const ASKED = 40;
 
-function* checks(session: Session, { design, screen, profile }: Group, stamp: string): Generator<Job> {
+function* checks(session: Session, { design, screen, profile }: Group): Generator<Job> {
   const { skins, viewports } = design.file;
   const wide = viewports.reduce((a, b) => (b.width > a.width ? b : a));
   for (const viewport of viewports)
@@ -35,8 +34,8 @@ function* checks(session: Session, { design, screen, profile }: Group, stamp: st
         yield {
           at,
           colourOnly,
-          names: checkNames(at, stamp, colourOnly),
-          load: ['c', stamp, state.id, 'load'].join('|'),
+          names: checkNames(at, colourOnly),
+          load: loadName(design, at),
         };
       }
     }
@@ -91,18 +90,18 @@ function speaking(wire: Channel) {
 }
 
 interface Sweep {
-  /** Reads what the checks are named by, on the page that keeps it. */
+  /** Reads the components' pages, and links pictures. */
   reader: Session;
   lane: ReturnType<typeof sharing>;
   width: number;
   backend: ReturnType<typeof speaking>;
 }
 
-/** Whether a check is still to be made: its state loads, and an answer is missing. */
+/** Whether a check is still to be made: an answer is missing, and its state is not known not to load. */
 function wanted(session: Session, { load, names, at }: Job, known: Map<string, boolean>) {
   count('checks');
-  const loads = known.get(load) === true;
-  const missing = names.some((n) => !known.has(n));
+  const loads = known.get(load) !== false;
+  const missing = !known.has(load) || names.some((n) => !known.has(n));
   if (!loads) count('notLoading');
   else if (!missing) {
     count('checksKnown');
@@ -111,27 +110,27 @@ function wanted(session: Session, { load, names, at }: Job, known: Map<string, b
   return loads && missing;
 }
 
-async function checked({ lane, backend }: Sweep, { at, colourOnly }: Job) {
+async function checked({ lane, backend }: Sweep, { at, colourOnly, load }: Job, known: Map<string, boolean>) {
+  // Another size of a state found not to load meanwhile.
+  if (known.get(load) === false) return;
   const answer = await lane((session) =>
     // Only a screen's drawing is a side of a comparison.
     session.exclusive(() => measure(session, at, colourOnly, !isBoard(at.screen.id))),
   );
   count('checked');
-  await backend.tell(answer.results.filter((r) => !r.name.endsWith('|load')));
+  // That it loads is said once, by the first of its checks to end.
+  const told = known.has(load);
+  for (const { name, result } of answer.results) if (name === load) known.set(load, 'loads' in result && result.loads);
+  await backend.tell(answer.results.filter((r) => r.name !== load || !told));
 }
 
-async function complete(sweeping: Sweep, { design, screen, profile }: Group, jobs: Job[]) {
+async function complete(sweeping: Sweep, jobs: Job[]) {
   const { reader, backend, width } = sweeping;
   const known = await backend.ask([...new Set(jobs.flatMap((j) => [j.load, ...j.names]))]);
-  if (jobs.some((j) => !known.has(j.load))) {
-    const loads = await run(reader, design, { kind: 'coverage', screen: screen.id, profile });
-    for (const r of loads.results) if ('loads' in r.result) known.set(r.name, r.result.loads);
-    await backend.tell(loads.results);
-  }
   const again: Job[] = [];
   const attempt = (failed: (job: Job) => void) => async (job: Job) => {
     try {
-      await checked(sweeping, job);
+      await checked(sweeping, job, known);
     } catch {
       reader.signal.throwIfAborted();
       failed(job);
@@ -156,8 +155,7 @@ async function complete(sweeping: Sweep, { design, screen, profile }: Group, job
 
 async function checkScreen(sweeping: Sweep, group: Group) {
   const { reader, backend } = sweeping;
-  const stamp = await reader.exclusive(() => identify(reader, group, group.profile));
-  for (const jobs of inBatches(checks(reader, group, stamp))) await complete(sweeping, group, jobs);
+  for (const jobs of inBatches(checks(reader, group))) await complete(sweeping, jobs);
   await backend.beat();
 }
 
@@ -182,6 +180,9 @@ export async function sweep(wire: Channel, open: Open, job: unknown[]) {
   const groups = [design, parts].flatMap((of) =>
     of.screens.flatMap((screen) => screen.profiles.map((profile) => ({ design: of, screen, profile }))),
   );
+  // One state of every screen before the rest of any: what is wrong with a piece they share shows at once.
+  const firsts = groups.flatMap((group) => checks(reader, group).next().value ?? []);
+  for (const jobs of inBatches(firsts)) await complete(sweeping, jobs);
   await each(groups, GROUPS, (group) => checkScreen(sweeping, group));
   await backend.flush();
   // The pictures Matrix shows, after every check: a release that draws differently leaves none that fit.

@@ -35,9 +35,11 @@ function scoped(rule: CSSRule) {
   return false;
 }
 
-// Only rules that set content can generate a button's before/after boxes.
-// Restrict the shortcut to plain terminal pseudos and let the browser match
-// the entire originating selector. Fall back for anything context dependent.
+// Only rules that set content can generate before/after boxes, but for a
+// quotation's, which the browser's own style makes: asking for the style of one
+// that is not there costs as much as for one that is. Restrict the shortcut to
+// plain terminal pseudos and let the browser match the entire originating
+// selector. Fall back for anything context dependent.
 class Generated {
   private readonly owners = new Set<string>();
   private possible?: Set<Element>;
@@ -72,7 +74,7 @@ class Generated {
   }
 
   needed(el: Element) {
-    if (this.all || !(el instanceof HTMLButtonElement)) return true;
+    if (this.all || el.localName === 'q') return true;
     if (!this.owners.size) return false;
     try {
       this.possible ??= new Set(document.querySelectorAll([...this.owners].join(', ')));
