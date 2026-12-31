@@ -59,7 +59,7 @@ import { openTargets } from './frame/address.js';
 import { reasonOf, NO_TARGET } from './frame/render.js';
 import { parseMarkup, parseComponent } from './src/features/design/markup.js';
 import { boardsOf } from './src/features/design/sampleBoards.js';
-import { keptNames as namesOf, listChecks as listOf, type Said } from './src/features/design/listing.js';
+import { fieldsOn, keptNames as namesOf, listChecks as listOf, type Said } from './src/features/design/listing.js';
 import type { DesignResults } from '@beetle-design/contracts';
 
 let design: Design;
@@ -129,6 +129,8 @@ export const rects = (anchors: Anchor[]) => frame.rects(anchors);
    there can be more of them than one message holds. */
 const kept = new Map<string, DesignResults['results'][number]>();
 export const keptNames = () => namesOf(design);
+/** Read ahead of the list, a screen a call, so that no one call takes as long as all of them. */
+export const countFields = (id: string) => fieldsOn(design, screenFor(id));
 export function forget() {
   kept.clear();
 }
