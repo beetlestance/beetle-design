@@ -18,7 +18,11 @@ const asRow = ([decision, ...before]: DesignDecision[]): StoredDecision | undefi
   decision && (before.length > 0 ? { ...decision, before: before.slice(0, kept) } : decision);
 
 /** The decision alone, as everything outside the store reads it. */
-export const decisionOf = ({ before: _, ...decision }: StoredDecision): DesignDecision => decision;
+export function decisionOf(row: StoredDecision): DesignDecision {
+  const decision = { ...row };
+  delete decision.before;
+  return decision;
+}
 
 /** The row of a decision that replaces another and can be withdrawn. */
 export const placedOver = (decision: DesignDecision, replaced: StoredDecision | undefined): StoredDecision =>
