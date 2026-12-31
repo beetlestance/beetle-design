@@ -91,6 +91,30 @@ function seenAs({ rule, element, other, happens, level: own }: Raw, screenPath: 
 
 const rank = ({ level }: Seen) => ['broken', 'ugly', 'fragile'].indexOf(level);
 
+const cutOff = (): Raw[] => [...fromChecks(clipping()), ...named('text-cut-off', hiddenLines())];
+const scrolling = () => fromChecks(overflow('innermost'));
+
+/** The checks that can say each rule, for asking about one of them alone. */
+const BY_RULE: Record<Rule, () => Raw[]> = {
+  'page-scrolls-sideways': scrolling,
+  'scrolls-both-ways': scrolling,
+  'out-of-reach': () => named('out-of-reach', outOfReach()),
+  'text-cut-off': cutOff,
+  'text-spills-out': () => fromChecks(spill()),
+  'lies-over-another': () => fromChecks(overlap()),
+  'unformatted-value': () => fromChecks(formatting()),
+  'touches-neighbour': () => named('touches-neighbour', touching()),
+  squashed: () => named('squashed', squashed()),
+  'badge-wraps': () => named('badge-wraps', wrappedBadges()),
+  'word-broken': () => named('word-broken', brokenWords()),
+  'letters-cut': () => fromChecks(lettersCut(clipping())),
+  'cut-no-way-to-read': () => named('cut-no-way-to-read', unread()),
+};
+
+/** Whether the page has this problem, by `lookKey`: far less to read than all of them. */
+export const has = (rule: Rule, key: string, screenPath: string): boolean =>
+  BY_RULE[rule]().some((raw) => raw.rule === rule && lookKey(seenAs(raw, screenPath)) === key);
+
 /** Worst first; equal problems on one element, or on the copies of a list's row, are one. It
     changes nothing on the page. */
 export function lookOver(screenPath: string): Seen[] {
