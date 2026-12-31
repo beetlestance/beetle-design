@@ -67,7 +67,10 @@
   --motion-wait-ease: ease-in-out;
   --motion-play-1: 320ms;
   --motion-play-2: 640ms;
+  --motion-play-3: 960ms;
   --motion-play-4: 1280ms;
+  --motion-play-even: linear;
+  --motion-play-held: -96ms;
   --motion-play-ease: ease-out;
   --motion-fast: 100ms;
   --motion-short: 150ms;
