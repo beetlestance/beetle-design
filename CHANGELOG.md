@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.106.0
+
+A press can change part of the page on view. No database change.
+
+- In a screen's `interactions.json` a press may `add` states of the screen to what is on view and `remove` them, in
+  place of a `target`: one menu, dialog or folded panel opens from every state without a state drawn for each. Play,
+  flows, Checks, Inspect and the handoff's `preview.html` follow it.
+- In Play, going to another state of the same screen leaves its lists and panels scrolled where they were.
+- In the left panel a screen no longer repeats its group's name, and a group that is one screen of the same name has
+  no heading of its own.
+- The server and the `beetle-design` command say the release's own version; 0.105.2 said 0.105.1.
+
 ## 0.105.2
 
 Lists open in Play, and a pinch zooms only the board. No database change.

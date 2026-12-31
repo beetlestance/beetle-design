@@ -13,6 +13,7 @@ import { useTheme } from '../../components/Theme.js';
 import { useTooSmall } from '../../components/TooSmall.js';
 import { viewing } from '../design/actors.js';
 import { useDesign, useDesignFiles } from '../design/data.js';
+import { useLaid } from '../design/laid.js';
 import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
 import { drawingOf, type Design, type Flow, type ParsedDesign } from '../design/model.js';
 import { PlayRings } from '../design/PlayRings.js';
@@ -53,9 +54,10 @@ function Playing({ project, design, flow, place }: PlayingProps) {
   const [result, setResult] = useState<FrameResult>();
   const { screen, state } = place;
   const look = lookOf(design, params, theme);
+  const over = useLaid(true, screen.id, state.id);
   const play = usePlay({
     design,
-    here: { screen: screen.id, state: state.id },
+    here: { screen: screen.id, state: state.id, over },
     run: true,
     flow: flow.id,
     path: (to, named) => {
@@ -68,7 +70,7 @@ function Playing({ project, design, flow, place }: PlayingProps) {
     const match = id === null ? defaultState(screen) : screen.states.find((s) => s.open === id);
     if (match) change({ screen: screen.id, state: match.id });
   };
-  const drawing = drawingOf(design, { screen, state, profile: look.profile.id, skin: look.skin.id, run: true });
+  const drawing = drawingOf(design, { screen, state, profile: look.profile.id, skin: look.skin.id, run: true, over });
   const failed = drawing.ok ? (result?.ok === false ? result.reason : undefined) : drawing.reason;
   return (
     <main id="design-main" className="proto">

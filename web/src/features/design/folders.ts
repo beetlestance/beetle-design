@@ -1,7 +1,7 @@
 /* What a design kept as folders adds to a parsed one: each state's own page and the content it reads
    (contracts/src/folders.ts). Plain data, since a parsed design is handed on to the renderer. A design
    of flat files has none of it, and is read as before. */
-import { contentFiles, folderStates, idsShown, mergeContent, pageOf } from '@beetle-design/contracts/folders';
+import { contentFiles, folderStates, idsShown, laidPage, mergeContent, pageOf } from '@beetle-design/contracts/folders';
 import type { Design, FileProblem, ScreenDef } from './model.js';
 
 type Content = Record<string, unknown>;
@@ -91,6 +91,17 @@ function mergedOf(design: Design, names: readonly string[]): Content {
   const made = known.get(key) ?? mergeContent(names.map(read));
   known.set(key, made);
   return made;
+}
+
+/** A state with others laid over it: its page, what it opens and its content in a profile. */
+export function laidPageOf(
+  design: Design,
+  flat: Files,
+  spot: { screen: string; state: string; over: readonly string[] },
+  profile: string,
+) {
+  const page = laidPage(flat, spot);
+  return page && { ...page, fixture: mergedOf(design, contentFiles(flat, spot.screen, profile, page.data)) };
 }
 
 /** What a screen reads in a profile, in one of its states; the first without one. */

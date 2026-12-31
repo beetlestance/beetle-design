@@ -1,6 +1,7 @@
 /* Both sandboxed pages draw in place and answer the viewer.
    In Run mode a [data-press] control tells the viewer what was pressed; Escape or a click outside
    what is open closes it, and the viewer is told so it can follow the state. */
+import { statesOn } from './play-protocol.js';
 import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { focusPart, elementsShown, hitAt, rectsOf, reveal } from './marks.js';
@@ -25,6 +26,7 @@ import { closeAll, follow, pickedPress } from './press.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
 import { version, type Templates } from './versions.js';
+import { keepScrolled } from './scrolled.js';
 import { laps } from './laps.js';
 import { calm, calmly, fontsReady, hold, settle, sized, still } from './still.js';
 import { moveIn } from './transition.js';
@@ -114,9 +116,11 @@ const stage = {
   say,
 };
 
+const sameStates = (a: LoadPayload, b: LoadPayload) => statesOn(a).join() === statesOn(b).join();
+
 /** Another screen or state than the one shown, asked for with a motion. */
 const movesTo = (next: LoadPayload) =>
-  shown && (shown.screenPath !== next.screenPath || shown.open !== next.open || shown.state !== next.state)
+  shown && (shown.screenPath !== next.screenPath || shown.open !== next.open || !sameStates(shown, next))
     ? next.move
     : undefined;
 
@@ -175,8 +179,18 @@ function cursor(payload: LoadPayload) {
   return payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';
 }
 
+/** Play goes on on the same screen, which stays scrolled as it was. */
+const stays = ({ run, screenPath }: LoadPayload) => run && shown?.run === true && shown.screenPath === screenPath;
+
+/** The page put back to how far it was scrolled. */
+function scrolledTo(top: number, kept: (() => void) | undefined) {
+  window.scrollTo(0, top);
+  kept?.();
+}
+
 function redrawn(payload: LoadPayload, shared: number, lap?: (name: string) => void): string | null {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
+  const kept = stays(payload) ? keepScrolled() : undefined;
   const holding = still(payload.still === true, readsMotion(payload));
   clearConditions();
   lap?.('reset');
@@ -188,7 +202,7 @@ function redrawn(payload: LoadPayload, shared: number, lap?: (name: string) => v
   drawnAnew();
   // Never reuse a reduced drawing or retain detached nodes through its bindings.
   drawn = reason === null && !partial ? { shared, reads, byState } : undefined;
-  window.scrollTo(0, scroll);
+  scrolledTo(scroll, kept);
   over = '';
   document.documentElement.style.cursor = cursor(payload);
   lap?.('finish');

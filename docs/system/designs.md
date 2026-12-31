@@ -102,7 +102,9 @@ placed from outside that screen; and in screens' markup (their own components ap
 
 A screen's `states.json` may say `group`, up to 40 characters: one level, named as written.
 The viewer lists the screens of a group together under its name, at the place of the group's first
-screen; screens without one stay where they are. It only says where a screen is listed: setting,
+screen; screens without one stay where they are. In the panel's
+list a screen leaves out the group's name it starts with (Settings appearance is Appearance under Settings), and
+a group of one screen with the group's name has no heading. It only says where a screen is listed: setting,
 changing or removing it marks no state Changed and lapses no approval
 (`drawnEntry`, `domain/handoff-parts.ts`). Agents set it with
 `{ "setJson": { "file": "screens/<id>/states.json", "pointer": "/group", "value": "Account" } }`,
@@ -413,6 +415,28 @@ and [approves interactions](#approving-interactions).
   inherited. A `target` is a state of this screen or `screen.state` (at the top only the latter), or
   `back`: the place before, in this play, else the screen's default state. No state may be called
   `back`. `by` is `itself` or `typing`, for what nobody presses; `or` names other outcomes.
+- Instead of a `target`, a rule of a screen may change what is on view: `add` lays states of this screen over it,
+  `remove` takes them off again, or both. A state laid over another gives what it says itself, its own `show`,
+  `data` and `open`, and not what the screen says for all its states. So one menu opens from every state, and is
+  drawn and reviewed once:
+
+  ```json
+  { "on": {
+    "open-models": { "add": ["model-menu"] },
+    "pick-sonnet": { "add": ["sonnet"], "remove": ["model-menu"] },
+    "close-menu": { "remove": ["model-menu"] }
+  } }
+  ```
+
+  Several may lie over one state, the last on top; one added again comes on top. Where the state that is taken off
+  is the one stood in, the screen's default state is under the rest. One state over a default state that says
+  nothing of its own is that state, with its address. Rules of the states laid over win, the last first, then
+  those of the state under them. `back` undoes the last press. A `target` leaves all of it. The page stays
+  scrolled where it was and moves by the rule's own `move` alone, never the design's. An actor's `instead` is not
+  read. It holds in Play, a flow's address and `preview.html`; the address does not say it, the history entry does
+  (`features/design/laid.ts`). `data-when="state:…"` holds in every state that is on view. Such a change is an
+  [interaction](#approving-interactions) inside its screen, `screen.press.screen`. A design with one hands its
+  screens' files to `preview.html`, which puts the page together. The top `interactions.json` takes no change.
 - `move` is the motion between the two places, `design.json`'s `move` without one. The new screen runs
   the motion over the old, which runs `<motion>-out` if there is one, both for `motion.move` (else 240
   ms) with `motion.ease`. None with reduced motion or where the browser has no view transitions.
@@ -430,7 +454,7 @@ and [approves interactions](#approving-interactions).
   is said in Play to be not drawn for them. Play shows **View as** from two actors on.
 - The handoff lists the flows that start and end on an included screen, and the actors that start on
   one; `preview.html` follows the interactions and applies no actor.
-- Refused on saving, with file and line: an unknown screen, state or motion in an interaction, a
+- Refused on saving, with file and line: a state to add or remove that the screen lacks, an unknown screen, state or motion in an interaction, a
   flow's `start` or `ends`, or an actor's `start`, `sees` or `instead`; an unknown actor of a flow; a
   repeated flow or actor id; a press that is not a name. What a half-finished design may still have
   is a finding, not a refusal ([ways](#ways)).

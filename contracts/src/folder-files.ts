@@ -14,6 +14,8 @@ export interface FolderState {
   show: Record<string, string | null>;
   /** The data files read over `data/default.json`, in order. */
   data: string[];
+  /** What the state itself says of both, over the screen's: what it lays over another state. */
+  own: Pick<FolderState, 'show' | 'data'>;
 }
 
 /** Where a line was written. */
@@ -44,13 +46,34 @@ const names = (v: unknown): string[] =>
 export function statesOf(files: Files, screen: string): FolderState[] {
   const said = readJson(files.get(`screens/${screen}/states.json`));
   const base = (said?.show ?? {}) as FolderState['show'];
-  return (Array.isArray(said?.states) ? (said.states as Json[]) : []).map((state) => ({
-    id: String(state.id),
-    open: typeof state.open === 'string' ? state.open : null,
-    show: { ...base, ...(state.show as FolderState['show'] | undefined) },
-    data: [...names(said?.data), ...names(state.data)],
-  }));
+  return (Array.isArray(said?.states) ? (said.states as Json[]) : []).map((state) => {
+    const own = { show: (state.show ?? {}) as FolderState['show'], data: names(state.data) };
+    return {
+      id: String(state.id),
+      open: typeof state.open === 'string' ? state.open : null,
+      show: { ...base, ...own.show },
+      data: [...names(said?.data), ...own.data],
+      own,
+    };
+  });
 }
+
+/** One state with others of its screen laid over it, the later over the earlier: each adds what it
+    says itself, not what the screen says for all. */
+export const laidOver = (under: FolderState, over: readonly FolderState[]): FolderState =>
+  over.reduce(
+    (at, { open, own }) => ({
+      ...at,
+      open: open ?? at.open,
+      show: { ...at.show, ...own.show },
+      data: [...at.data, ...own.data],
+    }),
+    under,
+  );
+
+/** Whether the state says nothing of its own, so that laying another over it gives that other. */
+export const saysNothing = ({ open, own }: FolderState) =>
+  open === null && own.data.length === 0 && Object.keys(own.show).length === 0;
 
 const inQuotes = `(?:"[^"]*"|'[^']*'|[^'">])*`;
 const PART = new RegExp(`<slot\\b(${inQuotes})>\\s*</slot\\s*>`, 'g');

@@ -163,6 +163,8 @@ const markup = `## Read the markup
 \`design/interactions.json\` and each screen's say where a press leads: \`on\` for all states, \`states.<id>.on\` for one.
 The state's rule wins, then the screen's, then the design's; \`null\` switches one off. \`target\` is a state of the
 screen, \`screen.state\` or \`back\`; \`by\` marks what nobody presses, and \`or\` other outcomes.
+Without a \`target\`, the page on view stays: \`add\` lays what those states say of their own over it, such as an open
+menu, and \`remove\` takes them away.
 
 They do not say what your product does on the way, or which values it works out itself, such as a count. Ask when
 it is not plain. If the \`extreme\` content breaks a layout here and no known limit names it, say so instead of

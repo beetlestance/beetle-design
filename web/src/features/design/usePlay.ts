@@ -4,10 +4,11 @@
    and full screen. */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { interactionAt, resolve } from '@beetle-design/contracts/interactions';
+import { interactionAt, isChange, resolve } from '@beetle-design/contracts/interactions';
 import { isMotionName } from '@beetle-design/contracts/links';
 import { viewing } from './actors.js';
-import { sameSpot, type Move, type Spot } from './moves.js';
+import { laidAt, type Laid } from './laid.js';
+import { plainSpot, sameSpot, viewKey, type Move, type Spot } from './moves.js';
 import { placeOf, type Place } from './places-named.js';
 import { placeAt } from './moves.js';
 import { usePlayGuide } from './usePlayGuide.js';
@@ -24,11 +25,13 @@ export interface Came {
   played?: number;
   from?: Spot;
   start?: Spot;
+  /** What presses have laid over the state on view. */
+  laid?: Laid;
 }
 
 export interface Playing {
   design: Design;
-  /** The screen and state on view. */
+  /** The screen and state on view, and what is laid over it. */
   here: Spot;
   run: boolean;
   /** The address of a place, in the flow and as the actor named, or the link's. */
@@ -64,7 +67,7 @@ function useHeld(playing: Playing) {
 
 const moveOf = (from: Spot, to: Spot | undefined, motion: string | undefined): Move | undefined => {
   if (!to || sameSpot(from, to)) return undefined;
-  return { from, to, ...(motion !== undefined && isMotionName(motion) && { motion }) };
+  return { from: plainSpot(from), to: plainSpot(to), ...(motion !== undefined && isMotionName(motion) && { motion }) };
 };
 
 /** Where Restart goes: the start, unless the play is there with nothing counted past it. */
@@ -80,6 +83,7 @@ const ARRIVES_MS = 700;
     arrival picked from the list. */
 function useByItself(press: string | undefined, at: Spot, go: (press: string) => void, after = ITSELF_MS) {
   const latest = useRef(go);
+  const where = viewKey(at);
   useEffect(() => {
     latest.current = go;
   });
@@ -87,7 +91,7 @@ function useByItself(press: string | undefined, at: Spot, go: (press: string) =>
     if (press === undefined) return;
     const timer = setTimeout(() => latest.current(press), after);
     return () => clearTimeout(timer);
-  }, [press, at.screen, at.state, after]);
+  }, [press, where, after]);
 }
 
 interface Going {
@@ -98,7 +102,7 @@ interface Going {
   hold: (move: Move | undefined) => void;
   picks: InteractionPlay;
   next: { current: string | undefined };
-  push: (place: Place, start: Spot) => void;
+  push: (place: Place, start: Spot, to?: Spot) => void;
   back: () => void;
 }
 
@@ -107,7 +111,7 @@ function pressedFrom({ playing: { here }, view, came, guide }: Going, press: str
   const result = guide.wanted?.do === press ? guide.wanted.result : undefined;
   const from = (came.played ?? 0) > 0 ? came.from : undefined;
   const found = resolve(view.model, { ...here, press, result, actor: view.actor, from });
-  return found.ok ? { to: found.to, move: found.rule.move, back: found.back && from !== undefined } : undefined;
+  return found.ok ? { to: found.to, rule: found.rule, back: found.back && from !== undefined } : undefined;
 }
 
 /** A control was pressed: play goes where the interactions say it leads. */
@@ -116,13 +120,14 @@ const goWith = (going: Going) => (press: string) => {
   const found = pressedFrom(going, press);
   const place = found && placeAt(playing.design, found.to);
   if (!found || !place) return void guide.nowhere();
-  const motion = found.move ?? playing.design.file.move;
+  // What only changes the page on view moves by its own motion or none: no other screen arrives.
+  const motion = found.rule.move ?? (isChange(found.rule) ? undefined : playing.design.file.move);
   const made = interactionAt(view.model, playing.here, press);
   if (made !== undefined) picks.made(made, { from: playing.here, to: found.to, motion });
   next.current = motion;
   hold(moveOf(playing.here, found.to, motion));
   if (found.back) back();
-  else push(place, came.start ?? playing.here);
+  else push(place, came.start ?? playing.here, found.to);
 };
 
 /** Where Play began, or a flow's start as the one viewed as has it. */
@@ -197,8 +202,10 @@ function useTravel(playing: Playing, hold: (move: Move | undefined) => void) {
   const flows = design.flows.filter((f) => placeOf(design, f.start));
   const flow = flows.find((f) => f.id === (playing.flow ?? params.get('flow')));
   const view = viewing(design, params.get('as') ?? flow?.actor ?? null);
-  const push = (place: Place, start: Spot) =>
-    void navigate(path(place), { state: { played: played + 1, from: here, start, begun: came.begun } });
+  const push = (place: Place, start: Spot, to?: Spot) => {
+    const state: Came = { played: played + 1, from: here, start, ...(to && laidAt(to)) };
+    void navigate(path(place), { state: { ...state, begun: came.begun } });
+  };
   const { picks, aim } = usePicks(playing);
   const guide = usePlayGuide(playing, { flow, view, came, aim });
   const restartTo = restartsAt(startOf(design, flow, view, came.start), here, guide.advanced);

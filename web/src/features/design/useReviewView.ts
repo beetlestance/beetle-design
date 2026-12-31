@@ -5,6 +5,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { usePlayKeys } from './PlayControls.js';
+import { useLaid } from './laid.js';
 import { defaultState, usePlay, type Place } from './usePlay.js';
 import { carried, lookOf, screenPath, toMode, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -36,9 +37,10 @@ function useSteps(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef)
 /** Play on this screen: where its places are, and Escape out of it. */
 function usePlayOf(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef, run: boolean) {
   const [params, change] = useQueryChange();
+  const over = useLaid(run, screen.id, state.id);
   const play = usePlay({
     design: workspace.design,
-    here: { screen: screen.id, state: state.id },
+    here: { screen: screen.id, state: state.id, over },
     run,
     onState: (id) => change({ state: id }),
     path: (to, named) => {
@@ -55,7 +57,7 @@ function usePlayOf(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef
     const plain = defaultState(screen);
     change(state.id === plain.id ? toMode('comment') : { state: plain.id, break: undefined });
   };
-  return { play, escape };
+  return { play, escape, over };
 }
 
 /** The part Inspect's "Goes to" names, opened with Inspect still on. */
@@ -81,7 +83,7 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef, play
   // Comparing has no Inspect, whatever the link says.
   const inspect = !run && !params.has('against') && params.get('inspect') === '1';
   const steps = useSteps(workspace, screen, state);
-  const { play, escape } = usePlayOf(workspace, screen, state, run);
+  const { play, escape, over } = usePlayOf(workspace, screen, state, run);
   const reset = () => state.id !== defaultState(screen).id && steps.pick(defaultState(screen));
   const visit = useVisit(workspace, screen);
   const after = (list: readonly { id: string }[], current: string) =>
@@ -98,7 +100,7 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef, play
   };
   // Pressed again, a mode's key goes back to commenting.
   const toggle = (mode: 'inspect' | 'play') => change(toMode((mode === 'play' ? run : inspect) ? 'comment' : mode));
-  return { look, state, run, inspect, change, reset, opened, toggle, play, escape, visit, ...steps };
+  return { look, state, run, inspect, change, reset, opened, toggle, play, over, escape, visit, ...steps };
 }
 
 export type ReviewView = ReturnType<typeof useReviewView>;

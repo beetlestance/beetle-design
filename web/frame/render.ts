@@ -3,6 +3,7 @@
    state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
 import { binds, type Written } from './attrs.js';
+import { statesOn } from './play-protocol.js';
 import { statesNamed } from '@beetle-design/contracts/address';
 import {
   ATTR_PREFIX,
@@ -10,9 +11,9 @@ import {
   isMarkName,
   MARK_PREFIX,
   PROP_PREFIX,
+  TEXT_ATTR,
   VARS_ATTR,
 } from '@beetle-design/contracts/attributes';
-import { TEXT_ATTR } from '@beetle-design/contracts/attributes';
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
@@ -87,7 +88,7 @@ export const contentOf = (p: LoadPayload, key: string, at: At) => valueOf(p, key
 export interface Effect {
   el: Element;
   undo: () => void;
-  apply: (state: string) => void;
+  apply: (states: readonly string[]) => void;
 }
 
 /** What a drawing did for its state and what it opened. */
@@ -160,7 +161,7 @@ function asWas(el: Element, names: readonly string[]): () => void {
 /** Does `apply` for the state drawn, and notes it. */
 function byState(b: Binding, el: Element, names: readonly string[], apply: Effect['apply']) {
   b.effects.push({ el, undo: asWas(el, names), apply });
-  apply(b.p.state ?? '');
+  apply(statesOn(b.p));
 }
 
 /** `data-mark-busy="state:loading"` sets `data-busy="true"` in those states. */
@@ -170,8 +171,8 @@ function bindMark(b: Binding, el: Element, { name, value }: Written) {
   if (!states || !isMarkName(mark))
     throw new DesignError(`${name}="${value}" in ${b.p.screenPath} is not a mark by state`);
   if (el.hasAttribute(`data-bind-${mark}`)) b.unsure = true;
-  byState(b, el, [`data-${mark}`], (state) => {
-    if (states.includes(state)) el.setAttribute(`data-${mark}`, 'true');
+  byState(b, el, [`data-${mark}`], (on) => {
+    if (on.some((state) => states.includes(state))) el.setAttribute(`data-${mark}`, 'true');
   });
 }
 
@@ -180,8 +181,8 @@ const outOfRows = (el: Element): At => ({ scope: undefined, base: chainOf(el).jo
 
 /** Shown only in the states named; the design's own `display` does not bring it back. */
 function bindStates(b: Binding, el: HTMLElement, states: string[]) {
-  byState(b, el, ['hidden', 'style'], (state) => {
-    el.hidden = !states.includes(state);
+  byState(b, el, ['hidden', 'style'], (on) => {
+    el.hidden = !on.some((state) => states.includes(state));
     if (el.hidden) el.style.setProperty('display', 'none', 'important');
   });
 }
@@ -315,7 +316,7 @@ function start(p: LoadPayload): () => void {
 export function restate(p: LoadPayload, drawn: ByState): boolean {
   drawn.close();
   for (let i = drawn.effects.length - 1; i >= 0; i -= 1) drawn.effects[i]?.undo();
-  for (const effect of drawn.effects) effect.apply(p.state ?? '');
+  for (const effect of drawn.effects) effect.apply(statesOn(p));
   return attempt(() => (drawn.close = start(p))) === null;
 }
 

@@ -29,6 +29,7 @@ import { PicksDialog, type Asked } from './PicksDialog.js';
 import { usePicks, type Picking } from './usePicks.js';
 import { useVariant } from './useVariant.js';
 import { TODAY, type VariantsView } from './useVariantsView.js';
+import { useLaid } from '../design/laid.js';
 import { placeIn, useWidth, type ColumnProps, type Shown } from './VariantColumn.js';
 import { VariantsBar } from './VariantsBar.js';
 import { VariantsBoard } from './VariantsBoard.js';
@@ -60,9 +61,10 @@ function lookedAt(design: ReadyWorkspace['design'], at: Shown, run: boolean, pla
 /** Play in the variant in focus: its links, its flows and its last move. */
 function useVariantPlay({ workspace, view }: Props, design: ReadyWorkspace['design'], at: Shown) {
   const state = placeIn(design, at)?.state.id ?? at.state ?? '';
+  const over = useLaid(view.run, at.screen, state);
   const play = usePlay({
     design,
-    here: { screen: at.screen, state },
+    here: { screen: at.screen, state, over },
     run: view.run,
     onState: (id) => view.go(at.screen, id),
     path: (place, named) => {
