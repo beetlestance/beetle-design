@@ -10,6 +10,7 @@ import { madeOf, readVersion, type Memo } from '../domain/screen-differs.js';
 import { comparing } from '../domain/screen-pair.js';
 import type { Outcome } from '../domain/upload.js';
 import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
+import { inLine } from './in-turns.js';
 
 export interface Comparison {
   /** The screens added, removed or made of something else, by name. */
@@ -91,7 +92,7 @@ export async function comparisonOf(
   const make = async (): Promise<Outcome<Comparison>> => {
     const files = await read();
     if (!files.ok) return files;
-    const value = await compare(...files.value);
+    const value = await inLine(() => compare(...files.value));
     if (comparisonBytes(value, key) <= megabytes(4)) kept.set(key, value);
     return { ok: true, value };
   };

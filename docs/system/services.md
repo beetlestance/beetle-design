@@ -186,8 +186,10 @@ review are bounded by the estimated bytes of what they hold, and keep only what 
 a version (hashes, verdicts, names, what a screen draws by address, what a file breaks), never a version that was
 read: that holds every element and JSON value parsed from its files. So a parsed file keeps no more than is asked
 of it, and versions that leave out the same links hold one copy of each text. One answer, or one save of a design
-of 360 files, needs up to about 100 MB while it is made; the first review answer after a start reads several
-versions, and two may be under way at once.
+of 1,400 files, needs up to about 100 MB while it is made; the first review answer after a start reads several
+versions, and two may be under way at once. The check of a save, a version's ways and the comparison of two
+versions each hold what they parsed until they end, about 35 to 70 MB for 1,400 files, so at most two of them run
+at once and the others wait (`application/in-turns.ts`). A check reads each JSON file once.
 
 The first review answer after a start is the slow one: it parses every version an approval was made at. Later
 ones answer from what was concluded. So the backend works out the review of the five designs worked on last right
