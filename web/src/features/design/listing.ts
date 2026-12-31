@@ -61,10 +61,31 @@ const loadedFrom = (design: Design, combos: Combination[], kept: Kept) =>
     }),
   );
 
+const joined = new WeakMap<Design, Design>();
+
+/** The components' pages as a design, one for each version: the names worked out for it are kept by it. */
+function withParts(design: Design): Design {
+  const known = joined.get(design) ?? withBoards(design, boardsOf(design));
+  joined.set(design, known);
+  return known;
+}
+
+const counts = new WeakMap<Design, Map<string, number>>();
+
+/** How many fields of content a screen shows. Kept, as reading every state of a large screen is slow:
+    the renderer asks screen by screen before it asks for the list. */
+export function fieldsOn(design: Design, screen: ScreenDef): number {
+  const mine = counts.get(design) ?? new Map<string, number>();
+  counts.set(design, mine);
+  const count = mine.get(screen.id) ?? screenContent(design, screen, profileOf(screen)).fields.length;
+  mine.set(screen.id, count);
+  return count;
+}
+
 /** Every name under which something the list is made of may be kept. */
 export function keptNames(design: Design): string[] {
   const jobs = everyJob(design);
-  const parts = withBoards(design, boardsOf(design));
+  const parts = withParts(design);
   return [
     ...new Set([
       ...everyJob(parts).map((job) => checkName(parts, job)),
@@ -96,7 +117,7 @@ type Answers = ReturnType<typeof answersOf>;
 
 /** What was found on the components' own pages, and the components with a page not yet checked. */
 function pagesOf(design: Design, kept: Kept) {
-  const parts = withBoards(design, boardsOf(design));
+  const parts = withParts(design);
   const jobs = everyJob(parts);
   const results = new Map(
     jobs.flatMap((job) => {
@@ -137,8 +158,7 @@ const NOT_RUN = { state: 'none' as const, done: 0, findings: [], held: [], unsee
 
 function breakResult(design: Design, screen: ScreenDef, kept: Kept): ScreenResult {
   const run = kept.get(breakName(stampFor(design, screen)))?.result as Run | undefined;
-  const fields = screenContent(design, screen, profileOf(screen)).fields.length;
-  return { ...(run ?? { ...NOT_RUN, reason: null }), fields, tried: '', looked: [] };
+  return { ...(run ?? { ...NOT_RUN, reason: null }), fields: fieldsOn(design, screen), tried: '', looked: [] };
 }
 
 function componentsOf(design: Design) {

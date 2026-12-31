@@ -200,7 +200,8 @@ start is still preparing does not read them again. A design of 1,000 files with 
 2,000 reads: about 5 s at 50 ms a read, 12 s at 200 ms. The backend closes a connection that stays quiet for 30 s
 while a `GET` is worked on, so this answer has to stay well under that. The list of Checks
 (`GET …/versions/{v}/checks`) and design analysis may take longer: they [wait their turn](#busy-and-unavailable) and
-the worker first reads a large new version. A proxy in front has to allow for that; nginx gives a minute unless told
+the worker first reads a large new version. The worker counts each screen's content in a call of its own
+(`countFields`, `worker/src/list.ts`) before the list is put together, as one call may take 30 s at most. A proxy in front has to allow for that; nginx gives a minute unless told
 otherwise.
 
 ## Busy and unavailable

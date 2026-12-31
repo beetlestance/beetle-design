@@ -43,6 +43,7 @@ export async function list(wire: Channel, open: () => Promise<Session>, job: unk
     await session.browser.inspect('sources', files);
     await session.browser.inspect('forget');
     for (const results of kept) await session.browser.inspect('keep', results);
+    for (const { id } of data.screens) await session.browser.inspect('countFields', id);
     return session.browser.inspect('listChecks', rest);
   });
   await wire.send({ list: answer });

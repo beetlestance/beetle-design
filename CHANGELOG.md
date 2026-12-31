@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.6
+
+The list of what Checks found opens on designs with very many states. No database change.
+
+- `beetle-design design checks`, the API and MCP answered "Renderer unavailable" for a design whose list took over
+  30 seconds to put together. The slow part is now read a screen at a time, and nothing is read twice.
+
 ## 0.108.5
 
 Compare no longer lists some states that look the same. No database change.
