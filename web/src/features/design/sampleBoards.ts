@@ -3,7 +3,9 @@
 import { boardId, type Board } from './boards.js';
 import { boardOf, labelOf, stageOf } from './componentBoard.js';
 import { isPiece } from './componentUses.js';
+import { schemaFor } from './fitted.js';
 import { titleOf, type Design } from './model.js';
+import { readPage } from './page.js';
 
 const made = new WeakMap<Design, Board[]>();
 
@@ -11,12 +13,14 @@ function boardFor(design: Design, component: string): Board {
   const uses = { total: 0, screens: [], kinds: [] };
   const staged = stageOf(design, [{ name: component, uses }], {});
   const screen = { ...staged.screen, id: boardId(component), title: titleOf(component), profiles: [first(design)] };
+  const html = boardOf(staged, { room: 1, bare: true });
   return {
     component,
     screen,
-    html: boardOf(staged, { room: 1, bare: true }),
+    html,
     fixture: staged.fixture,
-    schema: staged.design.schema,
+    // All the pages cross to the worker in one message, which a large schema in each would not fit.
+    schema: schemaFor(staged.design.schema, readPage(design.components, html, false).keys),
     kinds: staged.kinds.map((_, k) => labelOf(staged, k)),
   };
 }
