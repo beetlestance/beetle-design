@@ -967,15 +967,22 @@ A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. The
 point under the pointer stays there as far as the stage scrolls; a board smaller than its stage keeps
 to the middle through the pinch.
 
-After a pinch over a live page, the viewer keeps the pointer from its frame until it moves
-(`features/review/pinchShield.ts`), and from a frame just put up or resized for 1.5 s
-(`features/design/useSettling.ts`). The browser goes by a pinch's first event to decide whether the
-pinch is the page's, and a pinch over a frame new or just drawn at another size was seen to go to the
-browser, though the frame cancels every one: the whole window was magnified. The viewer's own page keeps
-such a pinch. A click made meanwhile is passed on to the frame (`tapped`), and a plain scroll gives the
-frame the pointer again at once, so a page taller than its window scrolls. A page counts as drawn anew only
-when what it draws differs: what it is sent is made again with every render. Keeping the page from
-zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
+On a desktop with a fine pointer and hover, the viewer takes the pointer over a live reading
+board on the design stage, including Stylesheet pages, even after it settles. The browser can
+decide on the first wheel event to magnify the whole window if a sandboxed frame takes that event.
+The board wrapper therefore stays under the pointer through moves, clicks and plain scrolls
+(`features/review/pinchShield.ts`, `styles/frame.css`). It passes a primary click to the frame
+in the page's coordinates (`tapped`). It sends plain wheel movement there too (`pan`), from
+the innermost scrolling element out to the page. The stage takes the remainder (`unscrolled`)
+from the current drawing. Pins and controls above the frame take their own input. Keyboard focus
+and the tab order are unchanged.
+
+Play and Inspect need the frame's own pointer for hover and presses. As on other unshielded
+surfaces, the viewer takes it temporarily for 1.5 s after a new drawing or resize
+(`features/design/useSettling.ts`) and after a relayed pinch until the pointer moves.
+A plain scroll releases this temporary shield.
+
+The app (`app/App.tsx`) puts `features/review/PinchGuard.tsx` around
 every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
 message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere
 (bars, panels, dialogs, a view with no boards) it does nothing. Ordinary pages keep the browser's

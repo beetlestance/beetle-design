@@ -395,6 +395,8 @@ and [approves interactions](#approving-interactions).
   use gives none; not passed on through a nested use). `data-attr-press` on a use and
   `data-attr-data-press` on an element take the name from the content, so rows of one list may press
   different things ([per use](#per-use)). It may be written on what is put into a slot.
+- A `<select>` needs no press to open: write its `<option>`s, from the content with `data-each`. Picking a value is
+  the press, not opening the list: the picked option's `data-press`, else the select's.
 - `interactions.json` at the top holds what is the same on every screen, `screens/<id>/interactions.json`
   what is one screen's, in all its states or some:
 

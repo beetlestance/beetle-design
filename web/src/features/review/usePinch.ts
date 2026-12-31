@@ -67,10 +67,10 @@ export const magnified = () => (window.visualViewport?.scale ?? 1) > 1.01;
 
 /** Cancels every Ctrl/⌘ wheel event and Safari gesture event in the document, over bars, panels and
     dialogs too, so none zooms the browser page; a live frame's own are told to it (`relayPinch`).
-    The listeners are not passive, which React's `onWheel` cannot do. A plain two-finger scroll is
-    left alone, so it pans. While the page is magnified, a pinch out is the browser's. */
+    The listeners are not passive, which React's `onWheel` cannot do. A plain two-finger scroll pans
+    the page first, then the stage. While the page is magnified, a pinch out is the browser's. */
 export function catchPinch(at: Document, guard: Guard): () => void {
-  const options = { passive: false } as const;
+  const options = { capture: true, passive: false } as const;
   /** The event's target, the event cancelled; nothing while the browser's zoom is kept. */
   const taken = (event: Event): Element | null => {
     if (guard.released > 0) return null;
@@ -80,6 +80,7 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   const left = browsersWheel(magnified);
   const shield = pinchShield(at.documentElement);
   const onWheel = (event: WheelEvent) => {
+    if (guard.released > 0) return;
     if (!event.ctrlKey && !event.metaKey) return shield.scrolled(event);
     if (left(event)) return;
     const target = taken(event);
@@ -101,6 +102,7 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   };
   const onEnd = (event: Event) => void (theirs(event as GestureEvent) || taken(event));
   const onRelayed = (event: Event) => {
+    if (guard.released > 0) return;
     const { x, y } = (event as CustomEvent<Pinched>).detail;
     const point = shield.on({ x, y });
     if (guard.zooms) relayed(event, point, guard.zooms);
@@ -113,12 +115,12 @@ export function catchPinch(at: Document, guard: Guard): () => void {
   at.addEventListener('pointermove', shield.moved, { passive: true });
   at.addEventListener('click', shield.clicked, true);
   return () => {
-    shield.off();
+    shield.dispose();
     at.removeEventListener('click', shield.clicked, true);
-    at.removeEventListener('wheel', onWheel);
-    at.removeEventListener('gesturestart', onStart);
-    at.removeEventListener('gesturechange', onChange);
-    at.removeEventListener('gestureend', onEnd);
+    at.removeEventListener('wheel', onWheel, true);
+    at.removeEventListener('gesturestart', onStart, true);
+    at.removeEventListener('gesturechange', onChange, true);
+    at.removeEventListener('gestureend', onEnd, true);
     at.removeEventListener(RELAYED, onRelayed);
     at.removeEventListener('pointermove', shield.moved);
   };

@@ -1,6 +1,7 @@
 /* Inside the preview's sandboxed frame: draws what the page around it asks for, and says what was
    pressed. A page opened from disk has no origin to name, so each side knows the other by its window. */
 import { openTarget } from '../frame/address.js';
+import { clickedPress, pickedPress } from '../frame/press.js';
 import type { LoadPayload } from '../frame/protocol.js';
 import { render } from '../frame/render.js';
 import { calm, still } from '../frame/still.js';
@@ -30,7 +31,7 @@ function draw(page: LoadPayload) {
 
 /** A control says what was pressed; a press on anything else, outside what is open, closes it. */
 function pressed(target: Element, { open, screenPath }: LoadPayload) {
-  const press = target.closest('[data-press]')?.getAttribute('data-press');
+  const press = clickedPress(target);
   if (press != null) return say({ type: 'press', press });
   if (open !== null && !openTarget(document.body, screenPath, open)?.contains(target)) say({ type: 'close' });
 }
@@ -40,6 +41,10 @@ document.addEventListener('click', (event) => {
   // A design's links never leave the frame.
   if (event.target.closest('a, area')) event.preventDefault();
   if (shown) pressed(event.target, shown);
+});
+document.addEventListener('change', (event) => {
+  const press = pickedPress(event.target);
+  if (press) say({ type: 'press', press });
 });
 document.addEventListener('auxclick', (event) => event.preventDefault());
 document.addEventListener('submit', (event) => event.preventDefault());

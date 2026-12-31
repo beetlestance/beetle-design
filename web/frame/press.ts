@@ -15,8 +15,19 @@ export function closeAll(): boolean {
 /** What takes a press by itself, with nothing for the design to say. */
 const OWN_PRESS = 'input, textarea, select, label, summary, [contenteditable]';
 
+/** What a click says was pressed. A list opens on a click and says nothing until a value is picked. */
+export const clickedPress = (target: Element) =>
+  target.closest('select') ? undefined : target.closest('[data-press]')?.getAttribute('data-press');
+
+/** What picking a value in a list says: the picked option's own press, else the list's. */
+export function pickedPress(target: EventTarget | null) {
+  if (!(target instanceof HTMLSelectElement)) return undefined;
+  const from = target.selectedOptions[0]?.closest('option[data-press]:not([data-press=""])') ?? target;
+  return from.getAttribute('data-press');
+}
+
 export function follow(target: Element, at: LoadPayload, say: Say) {
-  const press = target.closest('[data-press]')?.getAttribute('data-press');
+  const press = clickedPress(target);
   if (press) say({ bd: 1, type: 'went', key: at.key, press });
   else if (!target.closest('[data-open]') && closeAll()) say({ bd: 1, type: 'opened', key: at.key, id: null });
   else if (!target.closest(OWN_PRESS)) say({ bd: 1, type: 'nowhere', key: at.key });
