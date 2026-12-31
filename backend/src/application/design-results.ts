@@ -13,8 +13,8 @@ export interface ResultDeps extends DesignDeps {
 export const resultLimits = {
   /** In one write. */
   batch: 200,
-  /** Characters of one result as JSON. */
-  one: 256 * 1024,
+  /** Characters of one result as JSON. Break UI's of a screen with hundreds of states is the largest. */
+  one: 2 * 1024 * 1024,
   /** Of one project. */
   rows: 30_000,
   bytes: 64 * 1024 * 1024,

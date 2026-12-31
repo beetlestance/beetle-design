@@ -20,6 +20,9 @@ type Drawn = Parameters<Parameters<Bench['page']>[3]>[0];
 type Saved = { findings: Awaited<ReturnType<Drawn['look']>>; rects: Awaited<ReturnType<Drawn['rects']>> };
 const saved = measurements(4 * 1024 * 1024);
 const contents = new WeakMap<Screen['screen'], WeakRef<ScreenContent>>();
+/** The screens read last stay: a sweep has several going, and comes back to each for every state. */
+const recent: ScreenContent[] = [];
+const RECENT = 6;
 const reading = new WeakMap<Screen['screen'], Promise<ScreenContent>>();
 async function content(session: Session, at: Screen) {
   const previous = contents.get(at.screen)?.deref();
@@ -41,6 +44,8 @@ async function readContent(session: Session, { design, screen }: Screen) {
   const read = { ...c, states, at: new Map(c.at), alike: new Map(c.alike), navigation: new Set(c.navigation) };
   const value = perState(design, screen, profileOf(screen), read);
   contents.set(screen, new WeakRef(value));
+  recent.push(value);
+  if (recent.length > RECENT) recent.shift();
   return value;
 }
 export async function baseline(session: Session, at: Unit['to'], key: string, findings: Saved['findings']) {
