@@ -13,11 +13,10 @@ you want to ship. When the app is ready, put its screenshots beside the approved
 
 <p align="center">
   <a href=".github/media/beetle-design-demo.mp4">
-    <img src=".github/media/beetle-design-demo.gif" width="900" alt="Beetle Design in use: clicking through a live design, pinning a comment, finding layout breaks and swiping between two versions.">
+    <img src=".github/media/beetle-design-demo.webp" width="900" alt="An animated tour of Beetle Design: draw a screen, use it, see every state, break it with long text, comment on it, compare two versions, approve it, then build it.">
   </a>
 </p>
 
-[Watch the 55-second film](.github/media/beetle-design-demo.mp4) ·
 [View a still](.github/media/beetle-design-demo-poster.jpg) ·
 [Read the docs](https://www.beetlestance.com/design/docs/)
 
