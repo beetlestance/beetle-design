@@ -7,7 +7,7 @@ import { counted, worstProblems } from '../checks/problems.js';
 import { breakName, stampFor } from './breaking/names.js';
 import type { ScreenResult } from './breaking/findings.js';
 import type { Run } from './breaking/results.js';
-import { profileOf, screenContent } from './breaking/screen.js';
+import { fieldCount, profileOf } from './breaking/screen.js';
 import { breakProblems } from './breakUi/breakProblems.js';
 import { rowsOf } from './breakUi/rowsOf.js';
 import type { Sorting } from './breakUi/sorting.js';
@@ -77,7 +77,7 @@ const counts = new WeakMap<Design, Map<string, number>>();
 export function fieldsOn(design: Design, screen: ScreenDef): number {
   const mine = counts.get(design) ?? new Map<string, number>();
   counts.set(design, mine);
-  const count = mine.get(screen.id) ?? screenContent(design, screen, profileOf(screen)).fields.length;
+  const count = mine.get(screen.id) ?? fieldCount(design, screen, profileOf(screen));
   mine.set(screen.id, count);
   return count;
 }

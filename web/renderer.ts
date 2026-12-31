@@ -8,3 +8,5 @@ export type * as Driver from './driver.js';
 export { runScreen, type Control } from './src/features/design/breaking/run.js';
 export { perState, profileOf, type ScreenContent } from './src/features/design/breaking/screen.js';
 export type { Run } from './src/features/design/breaking/results.js';
+export { rulesFor } from './src/features/design/styles.js';
+export type { LoadPayload } from './frame/protocol.js';

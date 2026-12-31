@@ -141,13 +141,29 @@ export const isProperty = (name: string) =>
 export const usesIn = (root: ParentNode): Element[] =>
   [...root.querySelectorAll('*')].filter((el) => usedBy(el.localName) !== undefined);
 
-/** Takes out what is for another kind than the use's (`data-kind`), and the attribute itself. */
-function ofKind(node: Element, use: Element) {
-  const kind = use.getAttribute('kind');
+/** Takes out what is for another kind than this (`data-kind`), and the attribute itself. */
+function keepKind(node: Element, kind: string | null) {
   for (const el of node.querySelectorAll(`[${KIND_ATTR}]`))
     if (drawnForKind(el.getAttribute(KIND_ATTR), kind)) el.removeAttribute(KIND_ATTR);
     else el.remove();
   node.removeAttribute(KIND_ATTR);
+}
+
+/** By a parsed template's element, what each kind of it is drawn from. */
+const kinds = new WeakMap<Element, Map<string | null, Element>>();
+
+/** The element of a component's template as a use of this kind draws it, made once and shared: take
+    clones from it. A set of icons in one file is far larger than the one icon a use draws. */
+function ofKind(template: Element, kind: string | null): Element {
+  const known = kinds.get(template) ?? new Map<string | null, Element>();
+  kinds.set(template, known);
+  const found = known.get(kind);
+  if (found) return found;
+  const node = template.cloneNode(true) as Element;
+  unstamp(node);
+  keepKind(node, kind);
+  known.set(kind, node);
+  return node;
 }
 
 /** How many lists' rows an element is in. */
@@ -188,9 +204,7 @@ function arrive(node: Element, use: Element, fed: ReadonlyMap<string, Fed>) {
     ids, and what its `data-attr-*` take from the use. */
 function component(source: Source, use: Element, ids: Set<string>): Element {
   const name = usedBy(use.localName) ?? '';
-  const node = templateRoot(source, name).cloneNode(true) as Element;
-  unstamp(node);
-  ofKind(node, use);
+  const node = ofKind(templateRoot(source, name), use.getAttribute('kind')).cloneNode(true) as Element;
   // Its template as written, before anything is put into its slots.
   const own = [node, ...node.querySelectorAll('*')];
   ownIds(own, ids);

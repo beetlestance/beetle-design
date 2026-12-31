@@ -3,7 +3,7 @@ import { count } from './meter.js';
 
 // Only validated check and style bodies, never names, approval evidence or DOM.
 // Names belong to the receiving screen's current stamp.
-const LIMIT = 16 * 1024 * 1024;
+const LIMIT = 64 * 1024 * 1024;
 export function checkCache(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS checks(id TEXT PRIMARY KEY,body BLOB,used INTEGER);
     CREATE INDEX IF NOT EXISTS recent_check ON checks(used);`);

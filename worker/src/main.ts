@@ -1,220 +1,89 @@
 import { sweep } from './sweep.js';
 import { analysis } from './analysis.js';
 import { preview } from './preview.js';
-import type { Session } from './surface.js';
+import type { Open, Session } from './surface.js';
 import { createServer, type Socket } from 'node:net';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
-import { canOverlap, count, metered, spent, timed } from './meter.js';
-import { CheckTimeout, DRAWN_WITH, chrome } from './chrome.js';
-import { archive, digest } from './images.js';
+import { metered } from './meter.js';
+import { DRAWN_WITH, chrome, type BrowserPage } from './chrome.js';
+import { archive } from './images.js';
+import { digest } from './digest.js';
+import { pages } from './pages.js';
+import type { Want } from './turns.js';
 import { compare } from './compare.js';
 import { list } from './list.js';
 
 const socketPath = process.env.BEETLE_DESIGN_RENDER_SOCKET ?? '/run/render/compare.sock';
 const driver = readFileSync(new URL('./driver.js', import.meta.url), 'utf8');
+// The frame alone decides what is drawn and found; the page around it also puts lists together.
+const drawnBy = driver.slice(driver.lastIndexOf('beetleDesignFrame.start('));
 const fonts = readFileSync(process.env.FONT_MANIFEST ?? '/app/fonts.sha256', 'utf8');
 process.umask(0o077);
 const images = archive(process.env.RENDER_CACHE ?? '/cache/render.sqlite');
-// Even input reads need an idle page: Chromium can block its driver while
-// the drawing's frame is busy. Comparison and shutdown own both pages.
-type Page = 'current' | 'secondary' | 'both';
-type Request = Page | 'either';
-type Turn = { scope: string; page: Request; start: (page: Page) => void };
-const pending: Turn[] = [];
-// Each page at work, with since when.
-const running = new Map<Page, number>();
-let runningScope: string | undefined;
-let retire = false;
-// After two priority requests, run the oldest eligible turn. Only use spare
-// capacity before a waiting comparison or project change.
-let passed = 0;
-function nextTurn() {
-  if (running.has('both') || running.size === 2) return -1;
-  const scope = pending[0]!.scope;
-  if (running.size && (scope !== runningScope || active?.scope !== scope || !canOverlap())) return -1;
-  if (passed < 2) {
-    const priority = interactive(scope);
-    if (priority >= 0) return priority;
-  }
-  return ordinary(scope);
-}
-
-function interactive(scope: string) {
-  for (const [index, turn] of pending.entries()) {
-    if (turn.scope !== scope) break;
-    if (turn.page === 'either') return index;
-  }
-  return -1;
-}
-
-function ordinary(scope: string) {
-  if (!running.size) return 0;
-  for (const [index, turn] of pending.entries()) {
-    if (turn.scope !== scope || turn.page === 'both') break;
-    if (turn.page === 'either' || !running.has(turn.page)) return index;
-  }
-  return -1;
-}
-
-function reserve(request: Request): Page {
-  if (request !== 'either') return request;
-  // When both are idle, leave the first page available for a waiting check.
-  const firstBusy = running.has('current') || (!running.size && pending[0]?.page === 'current');
-  return firstBusy ? 'secondary' : 'current';
-}
-
-function advance() {
-  if (retire) return;
-  while (pending.length) {
-    const index = nextTurn();
-    if (index < 0) return;
-    const next = pending.splice(index, 1)[0]!;
-    runningScope = next.scope;
-    clearTimeout(idle);
-    if (index === 0) passed = 0;
-    else if (next.page === 'either' && passed < 2) passed++;
-    const page = reserve(next.page);
-    running.set(page, Date.now());
-    next.start(page);
-  }
-}
-async function exclusive<T>(task: (page: Page) => Promise<T>, scope = '', request: Request = 'both') {
-  const asked = performance.now();
-  const page = await new Promise<Page>((start) => {
-    pending.push({ scope, page: request, start });
-    advance();
-  });
-  spent('waiting', performance.now() - asked);
-  try {
-    return await task(page);
-  } finally {
-    running.delete(page);
-    if (!running.size) {
-      // Never tear down a browser while its other page is in use.
-      if (retire) {
-        retire = false;
-        void close();
-      } else idle = setTimeout(close, 10000);
-    }
-    advance();
-  }
-}
 // The immutable image records its bundled Headless Shell at build time.
 // A custom browser still has to identify itself through the debugging pipe.
 const manifest = '/app/chromium.product';
 let product =
   process.env.CHROME === undefined && existsSync(manifest) ? readFileSync(manifest, 'utf8').trim() : undefined;
-let active: { scope: string; browser: Awaited<ReturnType<typeof chrome>> } | undefined;
-let idle: ReturnType<typeof setTimeout> | undefined;
-let closing = Promise.resolve();
-// The next browser waits for this, so that two never share the memory limit.
-function close() {
-  clearTimeout(idle);
-  if (active) closing = active.browser.close();
-  active = undefined;
-  return closing;
-}
-async function ensure(scope: string) {
-  if (active?.scope !== scope) {
-    await timed('browser', close);
-    const browser = await timed('browser', () => chrome(driver, new AbortController().signal));
-    count('browsers');
-    if (product && product !== browser.product) {
-      await browser.close();
-      throw new Error('Renderer changed. Restart worker.');
-    }
-    active = { scope, browser };
-    product = browser.product;
-    advance();
+const browsers = pages(async () => {
+  const browser = await chrome(driver, new AbortController().signal);
+  if (product && product !== browser.product) {
+    await browser.close();
+    throw new Error('Renderer changed. Restart worker.');
   }
-  return active.browser;
-}
-// An expired check may still be executing. Destroy its context before
-// releasing the page, leaving the other lane undisturbed.
-async function recover(error: unknown, scope: string, page: Page) {
-  const instance = active?.browser;
-  if (error instanceof CheckTimeout && page !== 'both' && instance && active?.scope === scope) {
-    try {
-      await timed('discard', () => instance.discard(page));
-      count('pagesDiscarded');
-      return;
-    } catch {
-      count('discardFailures');
-    }
-  }
-  retire = true;
-}
+  product = browser.product;
+  return browser;
+});
 
-async function openSession(scope: string, signal: AbortSignal, request: Request, variant: boolean): Promise<Session> {
+async function openSession(scope: string, signal: AbortSignal, want: Want, variant: boolean): Promise<Session> {
   signal.throwIfAborted();
   if (!product)
-    await exclusive(async () => {
+    await browsers.turn(scope, want, async () => {
       signal.throwIfAborted();
-      await ensure(scope);
+      await browsers.browserFor(scope);
     });
-  // A pair can miss both caches after an idle close or a project switch.
-  // Share one browser launch for this exclusive turn, including any failure.
-  let page: Page = 'current';
-  let opening: ReturnType<typeof ensure> | undefined;
-  const browser = () => (opening ??= ensure(scope));
-  const setup = JSON.stringify([product, process.arch, DRAWN_WITH, digest(fonts), digest(driver), scope]);
+  // A page can miss after an idle close or a project switch. Share one
+  // launch for this turn, including any failure.
+  let number = 0;
+  // One turn at a time: what the task draws and reads is on the page of its own turn.
+  let before: Promise<unknown> = Promise.resolve();
+  let opening: Promise<BrowserPage> | undefined;
+  const page = async () => {
+    const found = await (opening ??= browsers.browserFor(scope).then((browser) => browser.page(number)));
+    signal.throwIfAborted();
+    return found;
+  };
+  const setup = JSON.stringify([product, process.arch, DRAWN_WITH, digest(fonts), digest(drawnBy), scope]);
   return {
     setup,
     variant,
     images,
     signal,
-    exclusive: (task) =>
-      exclusive(
-        async (reserved) => {
-          page = reserved;
-          // A cancellation in the queue has not touched the current browser.
+    exclusive(task) {
+      const turn = () =>
+        browsers.turn(scope, want, async (reserved) => {
+          // A cancellation in the queue has not touched the browser.
           signal.throwIfAborted();
+          number = reserved;
+          opening = undefined;
           try {
             return await task();
           } catch (error) {
-            await recover(error, scope, reserved);
+            if (opening) await browsers.recover(error, scope, reserved);
             throw error;
-          } finally {
-            opening = undefined;
           }
-        },
-        scope,
-        request,
-      ),
+        });
+      const mine = before.then(turn);
+      before = mine.catch(() => undefined);
+      return mine;
+    },
     browser: {
-      async read(data, method, ...args) {
-        signal.throwIfAborted();
-        const instance = await browser();
-        const target = page === 'secondary' ? await instance.secondary() : instance.current;
-        return target.read(data, method, ...args);
-      },
-      inspect(method, ...args) {
-        signal.throwIfAborted();
-        return browser()
-          .then((b) => (page === 'secondary' ? b.secondary() : b.current))
-          .then((target) => target.inspect(method, ...args));
-      },
-      async draw(side, payload, size, only) {
-        const instance = await browser();
-        signal.throwIfAborted();
-        if (page === 'both') return instance.draw(side, payload, size, only);
-        const target = page === 'secondary' ? await instance.secondary() : instance.current;
-        return target.draw(side, payload, size, only);
-      },
-      async focus(anchor) {
-        signal.throwIfAborted();
-        const instance = await browser();
-        const target = page === 'secondary' ? await instance.secondary() : instance.current;
-        return target.focus(anchor);
-      },
-      async capture(side) {
-        signal.throwIfAborted();
-        const instance = await browser();
-        if (page === 'both') return instance.capture(side);
-        const target = page === 'secondary' ? await instance.secondary() : instance.current;
-        return target.capture();
-      },
+      read: (data, method, ...args) => page().then((target) => target.read(data, method, ...args)),
+      inspect: (method, ...args) => page().then((target) => target.inspect(method, ...args)),
+      draw: async (...args) => (await page()).draw(...args),
+      focus: async (anchor) => (await page()).focus(anchor),
+      capture: async () => (await page()).capture(),
     },
   };
 }
@@ -234,19 +103,19 @@ function aboutOf([kind, version, query, project]: unknown[]) {
   return { about: { kind: 'comparison', project, version: id(version), against: id(kind) }, quiet: 1000 };
 }
 
-function pageFor([kind, , query]: unknown[]): Request {
+function wantOf([kind, , query]: unknown[]): Want {
   const operation = (query as { kind?: unknown } | null)?.kind;
-  if (kind === 'preview' || (kind === 'analysis' && operation === 'coverage')) return 'either';
-  if (kind === 'analysis') return operation === 'break' ? 'secondary' : 'current';
-  return kind === 'sweep' || kind === 'list' ? 'current' : 'both';
+  if (kind === 'list') return 'first';
+  if (kind === 'preview' || (kind === 'analysis' && operation !== 'break')) return 'soon';
+  return 'work';
 }
 
 /** Someone waits for these, and the backend gives a silent worker up sooner than a wait for a page can
-    take. A page held longer than any job may be quiet is stuck, not busy: then nothing is said. */
+    take. Once a page is stuck nothing is said. */
 function sayAtWork(wire: Channel, kind: unknown) {
   if (kind !== 'list' && kind !== 'analysis') return () => undefined;
   const timer = setInterval(() => {
-    if ([...running.values()].every((since) => Date.now() - since < QUIET_MS)) wire.beat();
+    if (browsers.atWork()) wire.beat();
   }, 15_000);
   return () => clearInterval(timer);
 }
@@ -260,9 +129,8 @@ async function run(socket: Socket) {
   const job = await wire.read();
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
-  const page = pageFor(job);
-  const open = (target: Request = page) =>
-    openSession(scope, stop.signal, target, job[0] === 'analysis' && job[4] != null);
+  const want = wantOf(job);
+  const open: Open = (other = want) => openSession(scope, stop.signal, other, job[0] === 'analysis' && job[4] != null);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
   const { about, quiet } = aboutOf(job);
@@ -273,7 +141,7 @@ async function run(socket: Socket) {
     done();
   }
 }
-async function serve(wire: Channel, open: (page?: Page) => Promise<Session>, job: unknown[], signal: AbortSignal) {
+async function serve(wire: Channel, open: Open, job: unknown[], signal: AbortSignal) {
   if (job[0] === 'sweep') return sweep(wire, open, job);
   if (job[0] === 'analysis') return analysis(wire, open, job);
   if (job[0] === 'list') return list(wire, open, job);
@@ -291,12 +159,7 @@ async function serve(wire: Channel, open: (page?: Page) => Promise<Session>, job
   // A save replaces a running comparison: the next waits while the old one lets go of its pages.
   const task = comparing.then(async () => {
     signal.throwIfAborted();
-    try {
-      await compare(wire, open, job);
-    } finally {
-      // Discard both sides before accepting a different version pair.
-      await exclusive(() => timed('browser', close));
-    }
+    await compare(wire, open, job);
   });
   comparing = task.catch(() => undefined);
   await task;

@@ -2,6 +2,7 @@
    where that is enough, at the smallest size that breaks there, else what the run's own page of
    that place had. A place without such a page is not listed. */
 import { blame, longestFit, type Shows } from './attribute.js';
+import { together } from './going.js';
 import type { Observed, Page } from './observed.js';
 import type { Place } from './places.js';
 import type { Use } from './rounds.js';
@@ -35,14 +36,16 @@ export async function settle(
   places: readonly Place[],
   showsAt: (one: Observed, state: string, place: Place) => Shows | undefined,
 ): Promise<void> {
-  for (const members of findings)
-    for (const place of places)
-      for (const one of members) {
-        if (!one.places.includes(place.id)) continue;
-        const key = pageKey(members, place.id);
-        const state = members[0]?.state ?? one.state;
-        const shows = one.pages.has(key) ? undefined : showsAt(one, state, place);
-        if (shows) one.pages.set(key, await pageFor(content, one, place.id, shows));
-        if (one.pages.get(key)) break;
-      }
+  async function at(members: readonly Observed[], place: Place) {
+    for (const one of members) {
+      if (!one.places.includes(place.id)) continue;
+      const key = pageKey(members, place.id);
+      const state = members[0]?.state ?? one.state;
+      const shows = one.pages.has(key) ? undefined : showsAt(one, state, place);
+      if (shows) one.pages.set(key, await pageFor(content, one, place.id, shows));
+      if (one.pages.get(key)) break;
+    }
+  }
+  // No finding or place reads what another writes.
+  await together(findings.flatMap((members) => places.map((place) => at(members, place))));
 }
