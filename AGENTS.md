@@ -5,7 +5,7 @@ assigned plan. Current behaviour lives in `docs/system/`; future work in `docs/p
 
 - Standalone public product. Do not depend on any private service, and do not name or
   describe private infrastructure in this repository. CI is GitHub Actions in this
-  repository only. Beetle Lab is an optional integration through its public API.
+  repository only.
 - One task, one worktree and branch, explicit file ownership. No nested delegation.
   Workers do not push, merge, rebase, switch, reset, deploy, change rulesets or use real
   credentials.
