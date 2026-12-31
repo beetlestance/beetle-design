@@ -1,4 +1,4 @@
-import { digest } from './images.js';
+import { digest } from './digest.js';
 import type { Session } from './surface.js';
 
 export function measurementKey(session: Session, stamp: string, state: string, inputs: string) {

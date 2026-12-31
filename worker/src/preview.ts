@@ -10,25 +10,38 @@ import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, withBoards } from '../../web/renderer.js';
 import { clocked, count, timed } from './meter.js';
 import { design } from './inputs.js';
-import { address, surface, surfaceKey, type Session } from './surface.js';
+import { address, surface, surfaceKey, type Open, type Session } from './surface.js';
 
 type Version = ReturnType<typeof design>;
 let recent: { id: string; data: Version } | undefined;
+/** What is worked out about a version is kept with it, so opening another of its screens is quick. */
+const HELD_MS = 120_000;
 let release: ReturnType<typeof setTimeout> | undefined;
 
-export async function version(wire: Channel, id: string) {
-  if (recent?.id !== id) {
-    const files = await timed('backend', async () => {
-      await wire.send('files');
-      return wire.read();
-    });
-    recent = { id, data: clocked('plan', () => design(files)) };
-  }
+/** Keeps a version just read for the job after this one. */
+export function keepVersion(project: string, data: Version) {
+  hold(JSON.stringify([project, data.versionId, null]), data);
+}
+
+function hold(id: string, data: Version) {
+  recent = { id, data };
   clearTimeout(release);
   release = setTimeout(() => {
     recent = undefined;
-  }, 15000);
-  return recent.data;
+  }, HELD_MS);
+  return data;
+}
+
+export async function version(wire: Channel, id: string) {
+  if (recent?.id === id) return hold(id, recent.data);
+  const files = await timed('backend', async () => {
+    await wire.send('files');
+    return wire.read();
+  });
+  return hold(
+    id,
+    clocked('plan', () => design(files)),
+  );
 }
 
 function first(d: Version, theme: string) {
@@ -84,7 +97,7 @@ async function capture(session: Session, { payload, viewport }: Page, q: DesignP
     name,
     session.setup,
     async () => hash,
-    () => session.browser.capture('preview'),
+    () => session.browser.capture(),
   );
   if (image.hash !== hash) throw new Error('Preview differs from saved surface');
   const png = await image.pixels();
@@ -120,7 +133,7 @@ async function requestPicture(session: Session, page: Page, q: DesignPreviewRequ
   return found;
 }
 
-export async function preview(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
+export async function preview(wire: Channel, open: Open, job: unknown[]) {
   const query = checkDesignPreviewRequest(job[2]);
   if (!query.ok || typeof job[1] !== 'string') throw new Error('Invalid preview');
   const session = await open();
@@ -194,7 +207,7 @@ async function original(session: Session, key: string, image?: Image) {
     images.remember(key, image.id);
     return image.id;
   }
-  const png = image ? await image.pixels() : await browser.capture('analysis');
+  const png = image ? await image.pixels() : await browser.capture();
   const id = image?.id ?? images.savePreview(key, png);
   images.remember(key, id);
   await images.thumbnail(id, png);
@@ -222,7 +235,7 @@ async function outlines(
     const marks = await browser.focus(anchor);
     if (!marks.scrolled) images.remember(marked, id, marks);
     else {
-      const png = await browser.capture('analysis');
+      const png = await browser.capture();
       const moved = images.savePreview(marked, png);
       images.remember(marked, moved, marks);
       await images.thumbnail(moved, png);
@@ -295,6 +308,8 @@ export async function drawPreview(session: Session, at: Target) {
   const key = address(session, design.versionId, query);
   try {
     session.signal.throwIfAborted();
+    if (session.images.saved(key)) return;
+    reusePreview(session, at);
     if (session.images.saved(key)) return;
     const page = drawingOf(design, at);
     if (!page.ok) return;

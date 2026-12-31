@@ -6,13 +6,22 @@ export function fingerprint() {
     c = 0xdeadbeef ^ 2,
     d = 0x41c6ce57 ^ 2;
   function append(text: string) {
+    // Locals: a variable the closures share is stored anew, boxed, for every character.
+    let w = a,
+      x = b,
+      y = c,
+      z = d;
     for (let i = 0; i < text.length; i += 1) {
       const code = text.charCodeAt(i);
-      a = Math.imul(a ^ code, 2654435761);
-      b = Math.imul(b ^ code, 1597334677);
-      c = Math.imul(c ^ code, 2654435761);
-      d = Math.imul(d ^ code, 1597334677);
+      w = Math.imul(w ^ code, 2654435761);
+      x = Math.imul(x ^ code, 1597334677);
+      y = Math.imul(y ^ code, 2654435761);
+      z = Math.imul(z ^ code, 1597334677);
     }
+    a = w;
+    b = x;
+    c = y;
+    d = z;
   }
   function finish(x: number, y: number) {
     x = Math.imul(x ^ (x >>> 16), 2246822507) ^ Math.imul(y ^ (y >>> 13), 3266489909);

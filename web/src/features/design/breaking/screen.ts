@@ -31,14 +31,23 @@ export const profileOf = (screen: ScreenDef) =>
 
 const NO_CONTENT: Content['fixture'] = {};
 
-/** `profile` is the one whose fixture is the Demo content. */
-export function screenContent(design: Design, screen: ScreenDef, profile: string): ScreenContent {
+/** What the screen binds, and the fields its content has, by name. */
+function fieldsBound(design: Design, screen: ScreenDef, profile: string) {
   const fixture = contentAt(design, screen.id, profile) ?? NO_CONTENT;
   const folder = design.folders?.pages[screen.id] ? { screen, profile } : undefined;
   const bound = boundOn(design, screen);
   const known = folder ? folderFields(design, folder, bound) : fieldsOf(design.schema, fixture);
   const all = new Map<string, ContentField>(known.map((f) => [f.name, f]));
-  const { shownIn, at } = placed(bound, all);
+  return { fixture, folder, all, ...placed(bound, all) };
+}
+
+/** As many as `screenContent` has fields, without drawing the screen to mark where each one is. */
+export const fieldCount = (design: Design, screen: ScreenDef, profile: string): number =>
+  fieldsBound(design, screen, profile).shownIn.size;
+
+/** `profile` is the one whose fixture is the Demo content. */
+export function screenContent(design: Design, screen: ScreenDef, profile: string): ScreenContent {
+  const { fixture, folder, all, shownIn, at } = fieldsBound(design, screen, profile);
   const states = new Map(
     [...shownIn].map(([name, shown]) => {
       const field = all.get(name) as ContentField;

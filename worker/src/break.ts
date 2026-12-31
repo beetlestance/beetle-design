@@ -16,7 +16,8 @@ import { identify, validated } from './inputs.js';
 
 type Screen = Pick<Unit['to'], 'design' | 'screen'>;
 type Bench = Control['bench'];
-type Saved = { findings: Awaited<ReturnType<Bench['look']>>; rects: Awaited<ReturnType<Bench['rects']>> };
+type Drawn = Parameters<Parameters<Bench['page']>[3]>[0];
+type Saved = { findings: Awaited<ReturnType<Drawn['look']>>; rects: Awaited<ReturnType<Drawn['rects']>> };
 const saved = measurements(4 * 1024 * 1024);
 const contents = new WeakMap<Screen['screen'], WeakRef<ScreenContent>>();
 const reading = new WeakMap<Screen['screen'], Promise<ScreenContent>>();
@@ -51,64 +52,79 @@ export async function baseline(session: Session, at: Unit['to'], key: string, fi
   saved.put(key, { findings, rects });
 }
 
-// A fixture owns the frame until look, rects and explanation are complete.
-// Between fixtures release it to previews and comparisons.
-function latch() {
-  let resolve!: () => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<void>((yes, no) => {
-    resolve = yes;
-    reject = no;
-  });
-  return { promise, resolve, reject };
-}
-function pages(session: Session, stamp: string) {
-  let release = () => {};
-  let cached: Saved | undefined;
-  let current: Promise<void> = Promise.resolve();
-  const bench: Bench = {
-    async load(payload, size, original) {
-      release();
-      await current;
-      session.signal.throwIfAborted();
-      const { conditions, ...plain } = payload;
-      const body =
-        original && !conditions?.length && saved.get(measurementKey(session, stamp, original, surfaceKey(plain, size)));
-      cached = body ? (JSON.parse(body) as Saved) : undefined;
-      const kind = original ? 'baseline' : 'fixture';
-      count(cached ? 'baselinesReused' : `${kind}s`);
-      let failure: string | null = null;
-      const ready = latch();
-      const end = latch();
-      release = () => end.resolve();
-      current = session
-        .exclusive(() =>
-          // From its drawing until the last thing asked about it.
-          timed('break.' + kind, async () => {
-            if (!cached) failure = (await session.browser.draw('break', payload, size, true)) || null;
-            ready.resolve();
-            await end.promise;
-          }),
-        )
-        .catch((error) => ready.reject(error));
-      await ready.promise;
-      return failure;
+/** The sessions not at work, handed out in the order they are asked for. */
+function crew(sessions: readonly Session[]) {
+  const free = [...sessions];
+  const waiting: ((session: Session) => void)[] = [];
+  return {
+    spare: () => sessions.length > 1 && free.length > 0,
+    take: () => {
+      const session = free.shift();
+      return session ? Promise.resolve(session) : new Promise<Session>((give) => waiting.push(give));
     },
-    async look() {
-      return cached?.findings ?? session.browser.inspect('look');
-    },
-    async rects(anchors) {
-      return cached?.rects ?? session.browser.inspect('rects', anchors);
-    },
-    async explain(wanted) {
-      return session.browser.inspect('explain', wanted);
+    give: (session: Session) => {
+      const next = waiting.shift();
+      if (next) next(session);
+      else free.push(session);
     },
   };
-  return { bench, close: () => release() };
 }
 
-export async function breakScreen(session: Session, at: Screen, wire?: Channel) {
+const kept = (saved: Saved): Drawn => ({
+  look: async () => saved.findings,
+  rects: async () => saved.rects,
+  explain: async (): Promise<never> => {
+    throw new Error('A kept page cannot be explained');
+  },
+});
+const shownOn = (session: Session): Drawn => ({
+  look: () => session.browser.inspect('look'),
+  rects: (anchors) => session.browser.inspect('rects', anchors),
+  explain: (wanted) => session.browser.inspect('explain', wanted),
+});
+
+// A drawing owns its page until everything about it is asked. Between drawings
+// the page is released to previews and comparisons.
+function pages(sessions: readonly Session[], stamp: string) {
+  const { take, give, spare } = crew(sessions);
+  const [any] = sessions as [Session, ...Session[]];
+  // Once one page has failed, those waiting for one are not drawn.
+  let failed: { error: unknown } | undefined;
+  const bench: Bench = {
+    spare,
+    async page(payload, size, original, task) {
+      any.signal.throwIfAborted();
+      const { conditions, ...plain } = payload;
+      const body =
+        original && !conditions?.length && saved.get(measurementKey(any, stamp, original, surfaceKey(plain, size)));
+      count(body ? 'baselinesReused' : original ? 'baselines' : 'fixtures');
+      if (body) return { answer: await task(kept(JSON.parse(body) as Saved)) };
+      const session = await take();
+      try {
+        if (failed) throw failed.error;
+        session.signal.throwIfAborted();
+        return await session.exclusive(() =>
+          // From its drawing until the last thing asked about it.
+          timed('break.' + (original ? 'baseline' : 'fixture'), async () => {
+            const failure = await session.browser.draw('break', payload, size, true);
+            return failure ? { failure } : { answer: await task(shownOn(session)) };
+          }),
+        );
+      } catch (error) {
+        failed ??= { error };
+        throw error;
+      } finally {
+        give(session);
+      }
+    },
+  };
+  return bench;
+}
+
+/** `sessions` hold one page each; as many pages are drawn at once as there are sessions. */
+export async function breakScreen(sessions: readonly Session[], at: Screen, wire?: Channel) {
   const { design, screen } = at;
+  const [session] = sessions as [Session, ...Session[]];
   const [stamp, fields] = await session.exclusive(
     async () => [await identify(session, at, profileOf(screen)), await content(session, at)] as const,
   );
@@ -123,7 +139,7 @@ export async function breakScreen(session: Session, at: Screen, wire?: Channel) 
     worst: {},
     reason: null,
   };
-  const page = pages(session, stamp);
+  const bench = pages(sessions, stamp);
   // Results are kept per text size; the drawings kept above are the same at every one.
   const name = 'b|' + stamp + textSuffix(design);
   const snapshot = () => validated([{ name, browser: 'Chromium renderer', result: { ...result } }]);
@@ -140,7 +156,7 @@ export async function breakScreen(session: Session, at: Screen, wire?: Channel) 
   }, 1000);
   try {
     await runScreen(design, screen, fields, {
-      bench: page.bench,
+      bench,
       stopped: () => session.signal.aborted,
       update: (change) => Object.assign(result, change),
     });
@@ -149,6 +165,5 @@ export async function breakScreen(session: Session, at: Screen, wire?: Channel) 
     return validated([{ name, browser: 'Chromium renderer', result }]);
   } finally {
     clearInterval(timer);
-    page.close();
   }
 }

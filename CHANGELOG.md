@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.110.0
+
+Comparisons, Checks, Styles in use and Break UI are faster, above all for large designs. No database change.
+
+- A save draws only the states it can have changed. Before, a change to any one component, piece of content, token or
+  description had every state of the design drawn again. Checks are kept in the same way, but run again when a
+  token changes, as they may offer any token in place of a value.
+- The worker draws on as many browser pages at once as it has processors, up to eight, instead of two. Give it more
+  than the two CPUs and 1 GiB of the Compose file for large designs.
+- Break UI tries its values on several pages at once.
+- A component that holds many kinds, such as a set of icons, is no longer copied whole for each one drawn.
+- The list of Checks needs far less memory to put together, and is kept for when it is asked again.
+- A release that does not change how pages are drawn no longer has every picture made again.
+
 ## 0.109.1
 
 The server no longer runs out of memory when a large design is saved. No database change.

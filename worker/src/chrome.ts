@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
-export class CheckTimeout extends Error {}
+/** The browser itself did not answer: none of its pages can be trusted. */
+export class BrowserFailed extends Error {}
 
 const shared = new Set(['css', 'components', 'schema', 'tokens']);
 type Reply = { id: number; error?: unknown; result: Record<string, unknown> };
@@ -17,7 +18,7 @@ const field = (value: unknown) => {
   return value;
 };
 
-// Both pages use the same pipe. Replies may arrive in either order.
+// All pages use the same pipe. Replies may arrive in either order.
 function pipe(input: Writable, output: Readable) {
   let id = 0;
   const pending = new Map<number, (r?: Reply) => void>();
@@ -53,7 +54,7 @@ function pipe(input: Writable, output: Readable) {
           count(checking ? 'checkTimeouts' : 'browserTimeouts');
           if (checking) {
             pending.delete(request);
-            reject(new CheckTimeout('Check timed out'));
+            reject(new DrawingFailed('Check timed out'));
           } else finish();
         },
         checking ? ANSWER_MS : 25_000,
@@ -61,7 +62,7 @@ function pipe(input: Writable, output: Readable) {
       const finish = (reply?: Reply) => {
         clearTimeout(timer);
         pending.delete(request);
-        if (!reply || reply.error) reject(new Error('Browser failed at ' + method));
+        if (!reply || reply.error) reject(new BrowserFailed('Browser failed at ' + method));
         else resolve(reply.result);
       };
       if (output.destroyed || input.destroyed) return finish();
@@ -82,7 +83,8 @@ function launch(signal: AbortSignal) {
       '--headless',
       // The profile is discarded after this job.
       '--disable-gpu-shader-disk-cache',
-      '--js-flags=--max-old-space-size=96',
+      // A page reads a whole version, and holds two while it compares them.
+      '--js-flags=--max-old-space-size=192',
       ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
       '--remote-debugging-pipe',
       '--disable-background-networking',
@@ -266,32 +268,20 @@ export async function chrome(driver: string, signal: AbortSignal) {
   try {
     const send = pipe(child.stdio[3] as Writable, child.stdio[4] as Readable);
     const product = field((await send('Browser.getVersion')).product);
-    let current = await page(send, driver);
-    // Only a comparison routes by side. Other jobs own a specific page.
-    let previous: ReturnType<typeof page> | undefined;
-    const secondary = () => (previous ??= page(send, driver));
-    const target = (side: string) => (side === 'from' ? secondary() : current);
+    // Opened when first asked for: each has a process of its own.
+    const opened = new Map<number, ReturnType<typeof page>>();
     return {
       product,
       close,
-      get current() {
-        return current;
+      page(number: number) {
+        const found = opened.get(number) ?? page(send, driver);
+        opened.set(number, found);
+        return found;
       },
-      secondary,
-      async discard(which: 'current' | 'secondary') {
-        if (which === 'current') {
-          await current.dispose();
-          current = await page(send, driver);
-        } else {
-          await (await secondary()).dispose();
-          previous = undefined;
-        }
-      },
-      async draw(...args: Parameters<typeof current.draw>) {
-        return (await target(args[0])).draw(...args);
-      },
-      async capture(side = 'preview') {
-        return (await target(side)).capture();
+      async discard(number: number) {
+        const found = opened.get(number);
+        opened.delete(number);
+        await (await found)?.dispose();
       },
     };
   } catch (error) {
@@ -299,3 +289,5 @@ export async function chrome(driver: string, signal: AbortSignal) {
     throw error;
   }
 }
+export type Browser = Awaited<ReturnType<typeof chrome>>;
+export type BrowserPage = Awaited<ReturnType<typeof page>>;
