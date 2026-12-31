@@ -304,7 +304,7 @@ export const designResultsSchema = {
                         },
                         "uses": {
                           "type": "array",
-                          "maxItems": 500,
+                          "maxItems": 10000,
                           "items": {
                             "type": "object",
                             "additionalProperties": true,
