@@ -3,9 +3,9 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.107.0
 
-No database change.
+Interrupted reviews, uploads and comparisons recover, and a worktree starts with one command. No database change.
 
 - Start a local worktree with `npm run dev -- 4810`. The launcher prints both URLs and the data directory.
 - Retrying a screenshot comment whose answer was lost does not add it twice. Changes to a review are saved
