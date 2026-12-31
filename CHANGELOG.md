@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.2
+
+A busy renderer is waited for, and a comment sent again is saved once. No database change.
+
+- Checks no longer say the renderer is unavailable while it is busy, as with a very large design. A request waits
+  its turn, the page goes on showing how far it is, and `design checks` asks again. It is said only when the
+  renderer cannot be reached, refused the work or stopped answering.
+- Sending a design comment or reply again after a lost answer adds no second one, and text changed before trying
+  again is saved on that comment. The command line and MCP work as before; both may now send an `id`.
+
 ## 0.108.1
 
 The app's own style values match its design's v8. No database change.

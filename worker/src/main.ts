@@ -22,7 +22,8 @@ type Page = 'current' | 'secondary' | 'both';
 type Request = Page | 'either';
 type Turn = { scope: string; page: Request; start: (page: Page) => void };
 const pending: Turn[] = [];
-const running = new Set<Page>();
+// Each page at work, with since when.
+const running = new Map<Page, number>();
 let runningScope: string | undefined;
 let retire = false;
 // After two priority requests, run the oldest eligible turn. Only use spare
@@ -74,7 +75,7 @@ function advance() {
     if (index === 0) passed = 0;
     else if (next.page === 'either' && passed < 2) passed++;
     const page = reserve(next.page);
-    running.add(page);
+    running.set(page, Date.now());
     next.start(page);
   }
 }
@@ -240,6 +241,16 @@ function pageFor([kind, , query]: unknown[]): Request {
   return kind === 'sweep' || kind === 'list' ? 'current' : 'both';
 }
 
+/** Someone waits for these, and the backend gives a silent worker up sooner than a wait for a page can
+    take. A page held longer than any job may be quiet is stuck, not busy: then nothing is said. */
+function sayAtWork(wire: Channel, kind: unknown) {
+  if (kind !== 'list' && kind !== 'analysis') return () => undefined;
+  const timer = setInterval(() => {
+    if ([...running.values()].every((since) => Date.now() - since < QUIET_MS)) wire.beat();
+  }, 15_000);
+  return () => clearInterval(timer);
+}
+
 let comparing = Promise.resolve();
 let serving = false;
 async function run(socket: Socket) {
@@ -255,7 +266,12 @@ async function run(socket: Socket) {
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);
   const { about, quiet } = aboutOf(job);
-  await metered(about, { quiet, signal: stop.signal }, () => serve(wire, open, job, stop.signal));
+  const done = sayAtWork(wire, job[0]);
+  try {
+    await metered(about, { quiet, signal: stop.signal }, () => serve(wire, open, job, stop.signal));
+  } finally {
+    done();
+  }
 }
 async function serve(wire: Channel, open: (page?: Page) => Promise<Session>, job: unknown[], signal: AbortSignal) {
   if (job[0] === 'sweep') return sweep(wire, open, job);

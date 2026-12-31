@@ -1,7 +1,7 @@
 /* Commenting on the screen under review, and approving its state on view: the panel, the selected comment (in the
    link), the comment being written, and the state's status. */
 import type { DesignCommentRequest, DesignReviewResponse } from '@beetle-design/contracts';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { thisBrowser } from '../../app/browser.js';
@@ -20,16 +20,9 @@ import { onPart, partName } from './partName.js';
 import { changedBy } from './partStands.js';
 import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview } from './reviewData.js';
+import { useDraft, type Draft } from './useDraft.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-export interface Draft {
-  screen: string;
-  /** Undefined until a press on the frame or the element list says which. */
-  hit: Hit | undefined;
-  /** The move it was started after, while playing: it keeps that. */
-  move?: Move | undefined;
-}
 
 /** The component a press was last on, and, where it shares a sheet, the sheet's components. */
 export interface Component {
@@ -184,30 +177,6 @@ const marksOf = (
   boxes: [],
 });
 
-/** `screen` names what a draft belongs to: a screen's id, or a component's file. */
-function useDraft(screen: string, { run, inspect }: Pick<Looked, 'run' | 'inspect'>) {
-  const [draft, setDraft] = useState<Draft>();
-  // A draft belongs to the screen it was started on; Run and Inspect hide it, but for one that was
-  // started in Run, after a move.
-  const hidden = inspect === true || (run && draft?.move === undefined);
-  const current = draft?.screen === screen && !hidden ? draft : undefined;
-  const [missed, setMissed] = useState(false);
-  return {
-    draft: current,
-    missed,
-    start: (hit?: Hit, move?: Move) => {
-      setMissed(false);
-      setDraft({ screen, hit, move });
-    },
-    close: () => setDraft(undefined),
-    pick: (hit: Hit | null) => {
-      setMissed(hit === null);
-      if (hit) setDraft({ screen, hit, move: draft?.move });
-    },
-    choose: (anchor: Anchor) => current && setDraft({ ...current, hit: { ...anchor, fx: 0.5, fy: 0.5 } }),
-  };
-}
-
 const LEFT_PLAY: Change = { run: undefined, as: undefined, back: undefined };
 
 /** How the screen on view was drawn, kept with a comment on it. */
@@ -240,10 +209,11 @@ function elementOf(design: ReadyWorkspace['design'], at: Looked, { file, id, fx,
 function requestOf(
   design: ReadyWorkspace['design'],
   at: Looked,
-  { hit, move }: { hit: Hit; move?: Move | undefined },
+  { hit, move, id }: { hit: Hit; move?: Move | undefined; id: string },
   text: string,
 ) {
   return {
+    id,
     // Nothing is under a part where the design has no screen.
     ...(at.screen.id !== '' && { screen: at.screen.id, state: at.state.id }),
     version: design.versionId,
@@ -317,7 +287,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const comments = useComments(workspace, { screen, state: at.state.id, states, page: at.page, components }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
-  const writing = useDraft(drafts, at);
+  const writing = useDraft(drafts, at, workspace.direction?.id);
   const sending = useRef(false);
   const exporting = useExportDialog();
   /** A comment being written on a paused move of Play: the page takes it as in Comment. */
@@ -356,7 +326,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     if (!hit || sending.current) return;
     sending.current = true;
     try {
-      const comment = await writes.add.mutateAsync(requestOf(design, at, { hit, move }, text));
+      const comment = await writes.add.mutateAsync(requestOf(design, at, { hit, move, id: writing.idFor(hit) }, text));
       writing.close();
       // Sent from Play, the comment is read in Comment.
       select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments', at.run ? LEFT_PLAY : {});

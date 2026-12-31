@@ -21,6 +21,7 @@ import { percent, tagOf } from './elements.js';
 import { listedAt, onRowSaid } from './listRows.js';
 import { MoveLine } from './MoveLine.js';
 import { useDesignFiles } from './data.js';
+import { newReplyId } from './reviewData.js';
 import { titleOf } from './model.js';
 import { onPart, partName } from './partName.js';
 import { isUnfixed, type Placed } from './places.js';
@@ -218,7 +219,17 @@ function onComponentSaid(
   return `${onPart(name, element.id)} in ${whole}`;
 }
 
+/** The id a reply is sent under, kept while its box is open so that sending it again adds no second one. */
+function useReplyId({ open }: Answering) {
+  const id = useRef<string>(undefined);
+  useEffect(() => {
+    if (open !== 'reply') id.current = undefined;
+  }, [open]);
+  return () => (id.current ??= newReplyId());
+}
+
 function Answers({ placed: { comment: c }, reviewing, answering }: ItemProps & { answering: Answering }) {
+  const replyId = useReplyId(answering);
   if (reviewing.readOnly) return null;
   const { move, saving } = reviewing.writes;
   return (
@@ -231,7 +242,7 @@ function Answers({ placed: { comment: c }, reviewing, answering }: ItemProps & {
         move.mutate({ id: c.id, step: 'resolve' });
       }}
       onReopen={(text, done) => move.mutate({ id: c.id, step: 'reopen', ...(text && { text }) }, { onSuccess: done })}
-      onReply={(text, done) => move.mutate({ id: c.id, step: 'reply', text }, { onSuccess: done })}
+      onReply={(text, done) => move.mutate({ id: c.id, step: 'reply', text, reply: replyId() }, { onSuccess: done })}
     />
   );
 }

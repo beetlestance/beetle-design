@@ -13,7 +13,7 @@ import { openManifest } from './design.js';
 import { findDesignResults, type ResultDeps } from './design-results.js';
 import { waysOf } from './design-ways.js';
 import { readManifest, type Place, type VersionFiles, type WorkspaceDeps } from './direction-files.js';
-import { takePlace } from './render-analysis.js';
+import { ASKED_MS, takePlace } from './render-places.js';
 
 export type CheckListDeps = WorkspaceDeps & ResultDeps & { designReviews: DesignReviewStore };
 
@@ -53,7 +53,7 @@ async function ask(
   const { id } = opened.version;
   const said = await saidOf(deps, project, opened);
   const path = process.env.BEETLE_DESIGN_RENDER_SOCKET ?? '/run/render/compare.sock';
-  const socket = createConnection({ path, signal });
+  const socket = createConnection({ path, signal: AbortSignal.any([signal, AbortSignal.timeout(ASKED_MS)]) });
   const wire = channel(socket);
   try {
     await wire.send(['list', id, said, project, direction]);
@@ -71,20 +71,27 @@ async function ask(
   }
 }
 
+type Manifest = Parameters<typeof openManifest>[1];
 type Going = { answer: Promise<DesignChecksResponse>; stop: AbortController; waiting: number };
 
 /** Those being put together: asked for again meanwhile, one answer serves all. */
 const going = new Map<string, Going>();
 
-function start(deps: CheckListDeps, key: string, at: Place, opened: VersionFiles): Going {
-  const leave = takePlace();
-  const stop = new AbortController();
-  const forget = () => {
-    if (going.get(key)?.stop === stop) going.delete(key);
-  };
-  const answer = ask(deps, at, opened, stop.signal).finally(() => {
-    forget();
+async function inTurn(deps: CheckListDeps, at: Place, manifest: Manifest, signal: AbortSignal) {
+  const leave = await takePlace(signal);
+  try {
+    const opened = await openManifest(deps, manifest);
+    signal.throwIfAborted();
+    return await ask(deps, at, opened, signal);
+  } finally {
     leave();
+  }
+}
+
+function start(deps: CheckListDeps, key: string, at: Place, manifest: Manifest): Going {
+  const stop = new AbortController();
+  const answer = inTurn(deps, at, manifest, stop.signal).finally(() => {
+    if (going.get(key)?.stop === stop) going.delete(key);
   });
   const job = { answer, stop, waiting: 0 };
   going.set(key, job);
@@ -117,12 +124,6 @@ export async function renderChecks(
   signal.throwIfAborted();
   if (!manifest.ok) return manifest;
   const key = JSON.stringify([target.project, target.direction, manifest.value.version.id]);
-  let job = going.get(key);
-  if (!job) {
-    const opened = await openManifest(deps, manifest.value);
-    signal.throwIfAborted();
-    // Another may have started while the files were read.
-    job = going.get(key) ?? start(deps, key, target, opened);
-  }
+  const job = going.get(key) ?? start(deps, key, target, manifest.value);
   return { ok: true, value: await wait(key, job, signal) };
 }

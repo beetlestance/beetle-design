@@ -28,6 +28,11 @@ export const designCommentRequestSchema = {
     "text"
   ],
   "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^c[0-9a-f]{12}$",
+      "description": "The new comment's id, chosen by the sender, so that sending it again after a lost answer adds no second one: the comment saved under it is answered as it is, also when the text sent now differs. Left out, the installation chooses."
+    },
     "screen": {
       "description": "With state, where the comment was made. A comment on a component or the Stylesheet of a design without screens has neither.",
       "type": "string",

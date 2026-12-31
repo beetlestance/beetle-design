@@ -44,7 +44,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, the project's Admin for an existing project, or an organisation's Admin (`organisation` optional) | Creates a design from its files ([designs](designs.md#api)) |
 | `GET /api/v1/projects/{p}/sides` | Token or session | Which sides a project has ([designs](designs.md#design-and-implementation)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes`, `/versions/{v}/ways` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
-| `GET /api/v1/projects/{p}/design/versions/{v}/checks` | Token (**read**) or session | What Checks lists for a version (`design-checks-response`), made of what is kept and drawing nothing; `?direction=` for a direction; 503 `checks_unavailable` where the renderer is not there ([web](web.md#checks)) |
+| `GET /api/v1/projects/{p}/design/versions/{v}/checks` | Token (**read**) or session | What Checks lists for a version (`design-checks-response`), made of what is kept and drawing nothing; `?direction=` for a direction; 503 `checks_unavailable` where the renderer is not there, `renderer_busy` where it had no turn yet ([web](web.md#checks)) |
 | `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff`, `/handoff/files`, `/handoff.zip` | Token or session | One named version for whoever builds it ([handoff](designs.md#handoff)) |
 | `POST /api/v1/projects/{p}/design/app-files` | Token (**read**) or session + CSRF (Viewer) | The [files an app takes](designs.md#the-files-an-app-takes) from a named version, and which version each checksum sent is from; changes nothing |
@@ -53,7 +53,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `POST /api/v1/projects/{p}/design/directions/{d}/use`, `DELETE …/{d}` | Project Admin session + CSRF, no token | Make it the design's next version; remove a used or closed one |
 | `POST /api/v1/projects/{p}/design/directions/picks` | Project Admin session + CSRF, no token | The next version from a direction picked per screen; `dryRun` changes nothing ([designs](designs.md#directions)) |
 | `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions, sorted content breaks and people. `?screen`, `?direction`; `?limit` (1 to 200, default 50) or `?cursor` answers one page ([designs](designs.md#pages-of-a-review)) |
-| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen\|reply]`; `PATCH`, `DELETE /design/comments/{id}`; `PATCH /design/comments/{id}/reply`; `PUT`, `DELETE /design/decisions/{screen}` (`state` for one state) | Token or session + CSRF (`fix` project Admin, the rest Reviewer; `PATCH` and `DELETE` of a comment its author only) | [Comments and decisions](designs.md#comments-and-decisions) |
+| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen\|reply]`; `PATCH`, `DELETE /design/comments/{id}`; `PATCH /design/comments/{id}/reply`; `PUT`, `DELETE /design/decisions/{screen}` (`state` for one state) | Token or session + CSRF (`fix` project Admin, the rest Reviewer; `PATCH` and `DELETE` of a comment its author only) | [Comments and decisions](designs.md#comments-and-decisions); a new comment or reply may carry its `id`, to be [sent again safely](designs.md#sending-a-comment-again) |
 | `PUT`, `DELETE /api/v1/projects/{p}/design/approvals` | Token or session + CSRF (Reviewer) | [Approving components and pages](designs.md#approving-components-and-pages) |
 | `POST /api/v1/projects/{p}/design/sorted`, `DELETE /design/sorted/{id}` | Token or session + CSRF (Reviewer) | [Sorted breaks](designs.md#sorted-breaks) |
 | `GET /api/v1/projects/{p}/events` | Session | Server-Sent Events: one word for each thing of the design that changed ([live updates](services.md#live-updates)); 404 `project_not_found`, 429 `too_many_streams` |
@@ -185,4 +185,9 @@ profile, skin and viewport. Board selects a state, skin, profile, dimensions and
 optional fixture and conditions for temporary marks. These return `design-results`.
 Break selects one screen, with `largestText` when the project's is not 200, and streams one `design-results` per line as
 `application/x-ndjson`. A completed run ends with state `done`. An interrupted
-stream leaves only local progress. The public results upload route is removed.
+stream leaves only local progress; empty lines only keep the connection. The public results upload route is removed.
+
+Eight of these and of the list of Checks are asked of the renderer at once; the next wait their turn. One that has
+none after 45 seconds is answered 503 `renderer_busy` with `Retry-After`, and is to be asked again; a Break UI run
+waits in its stream instead. `analysis_unavailable` says the renderer cannot be reached, refused the work or stopped
+answering ([busy and unavailable](services.md#busy-and-unavailable)).

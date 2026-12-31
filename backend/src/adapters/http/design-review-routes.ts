@@ -175,7 +175,7 @@ function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: Ac
   scope.post<Item>(`${design}/comments/:id/reply`, async (request, reply) => {
     const body = checkDesignReplyRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
-    return change(request, reply, { kind: 'reply', text: body.value.text });
+    return change(request, reply, { kind: 'reply', ...body.value });
   });
 }
 

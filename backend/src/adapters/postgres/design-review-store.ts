@@ -17,6 +17,7 @@ const q = {
   decisions: 'SELECT body FROM design_decisions WHERE project_id = $1 ORDER BY screen',
   byId: `SELECT body FROM design_comments WHERE project_id = $1 AND id = $2
          AND direction IS NOT DISTINCT FROM $3::text`,
+  held: 'SELECT direction, body FROM design_comments WHERE project_id = $1 AND id = $2',
   directed: 'SELECT direction, body FROM design_comments WHERE project_id = $1 AND direction IS NOT NULL',
   state: 'SELECT state FROM directions WHERE project_id = $1 AND id = $2',
   count: `SELECT count(*) AS n FROM design_comments WHERE project_id = $1
@@ -76,6 +77,13 @@ function remove(
   });
 }
 
+/** What has that id already, wherever it is; undefined when it is free. */
+async function held(sql: Sql, projectId: string, id: string, direction: string | undefined) {
+  const had = await one<{ direction: string | null; body: string }>(sql, q.held, [projectId, id]);
+  if (!had) return undefined;
+  return had.direction === (direction ?? null) ? { saved: JSON.parse(had.body) as DesignComment } : 'taken';
+}
+
 type Comments = Pick<DesignReviewStore, 'comment' | 'directionCounts' | 'add' | 'change' | 'remove'>;
 
 function comments(pool: pg.Pool): Comments {
@@ -86,6 +94,8 @@ function comments(pool: pg.Pool): Comments {
     add: (projectId, comment, limit, direction) =>
       transaction(pool, async (sql) => {
         if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
+        const had = await held(sql, projectId, comment.id, direction);
+        if (had) return had;
         const refused = await shut(sql, projectId, direction);
         if (refused) return refused;
         const count = await one<{ n: string | number }>(sql, q.count, [projectId, direction ?? null]);

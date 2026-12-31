@@ -118,7 +118,7 @@ export type CommentStep =
   | ({ kind: 'fix' } & DesignFixRequest)
   | { kind: 'resolve' }
   | { kind: 'reopen'; text?: string }
-  | { kind: 'reply'; text: string }
+  | { kind: 'reply'; text: string; id?: string | undefined }
   | { kind: 'edit'; text: string }
   /** `of`: the kind of the history step whose words change, made `at`. */
   | { kind: 'editReply'; of: ReplyRef['kind']; at: string; text: string };
@@ -163,7 +163,8 @@ function taken(
   said: Said,
 ): [Partial<DesignComment>, Entry] {
   const { at, by } = said;
-  if (step.kind === 'reply') return [{}, { kind: 'replied', ...said, text: step.text }];
+  if (step.kind === 'reply')
+    return [{}, { kind: 'replied', ...said, text: step.text, ...(step.id !== undefined && { id: step.id }) }];
   if (step.kind === 'resolve')
     return [
       { status: 'resolved', resolvedAt: at, resolvedBy: by },
@@ -193,6 +194,10 @@ function reworded(
   return { ...comment, history: withWords<Entry>(comment, index, text) };
 }
 
+/** The reply saved under this id. */
+export const replyWith = (comment: DesignComment, id: string | undefined): Entry | undefined =>
+  id === undefined ? undefined : comment.history?.find((step) => step.id === id);
+
 /** The comment after a step; undefined when the step is not this writer's to take now. */
 export function stepComment(
   comment: DesignComment,
@@ -200,6 +205,9 @@ export function stepComment(
   writer: Writer,
   at: string,
 ): DesignComment | undefined {
+  // A reply sent again after a lost answer is there already, whatever has happened to the comment since.
+  const sent = step.kind === 'reply' ? replyWith(comment, step.id) : undefined;
+  if (sent) return sent.by === writer.name ? comment : undefined;
   if (!allowed[step.kind](comment, writer)) return undefined;
   if (step.kind === 'edit') return { ...comment, text: step.text };
   if (step.kind === 'editReply') return reworded(comment, step, writer);
