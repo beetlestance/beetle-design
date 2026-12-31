@@ -3,8 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.105.1
 
+Large designs are drawn and checked again. No database change.
+
+- A version whose components with a sample are many and whose `content.schema.json` is large is drawn, compared and
+  checked on the server; every job for it failed, so its Checks, pictures and list of changes stayed empty.
 - `design checks` and the list of Checks answer for a large design that was just saved; after 30 seconds the
   request was cut off with a 502.
 

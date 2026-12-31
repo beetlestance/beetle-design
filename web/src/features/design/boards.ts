@@ -8,7 +8,7 @@ export interface Board {
   screen: ScreenDef;
   html: string;
   fixture: Record<string, unknown>;
-  /** What the sample's content is read as, beside the design's own keys. */
+  /** What the content the page reads is read as, beside the design's own keys. */
   schema: Record<string, unknown>;
   /** The name of each kind drawn, in the order of the page's `bdk<n>` uses; empty for a lone one. */
   kinds: string[];
