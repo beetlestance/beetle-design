@@ -263,7 +263,7 @@ let checking: Promise<void> | undefined;
 
 function heard(message: ToFrame, page: CheckPage | undefined): void {
   // Of the pointer's next move, not of the page: it waits for nothing.
-  if (isOfPinch(message)) return ofPinch(message);
+  if (isOfPinch(message)) return ofPinch(message, shown, say);
   if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message);
   if (message.type === 'check' || message.type === 'look' || message.type === 'explain') {

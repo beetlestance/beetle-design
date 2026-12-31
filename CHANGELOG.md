@@ -5,12 +5,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## 0.105.2
 
-A list in Play opens, and leads somewhere once a value is picked. No database change.
+Lists open in Play, and a pinch zooms only the board. No database change.
 
 - A press on a `<select>` is told when a value is picked. It was told on the click that opens the list, so the page
   moved on before anything could be picked.
 - An `<option>` may have its own `data-press`, which wins over the list's: each value can lead to its own state.
   A list with neither opens and keeps what is picked.
+- On desktop, a pinch over a live reading board such as Stylesheet Type zooms the board even after
+  it has been still or scrolled. Edge could magnify the whole viewer and cut off both side panels. Hover effects and
+  lists on such a board work in Play.
 
 ## 0.105.1
 

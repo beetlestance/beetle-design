@@ -12,11 +12,13 @@ export type Pinched =
 
 export type PinchToFrame =
   | { bd: 1; type: 'magnified'; on: boolean }
-  /** A click the viewer took after a pinch, in the frame's own pixels. */
+  | { bd: 1; type: 'pan'; x: number; y: number; dx: number; dy: number }
+  /** A click the viewer took, in the frame's own pixels. */
   | { bd: 1; type: 'tapped'; x: number; y: number };
 
 export const PINCH_COMMANDS: Record<PinchToFrame['type'], shape.Shape> = {
   magnified: { on: (v) => typeof v === 'boolean' },
+  pan: { x: shape.isWithin, y: shape.isWithin, dx: shape.isWithin, dy: shape.isWithin },
   tapped: { x: shape.isWithin, y: shape.isWithin },
 };
 
