@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.1
+
+The app's own style values match its design's v8. No database change.
+
+- `tokens.css` has the three motion values that the design gained for Play.
+
 ## 0.108.0
 
 A Brand page, and variants on components and Stylesheet pages. No database change.
