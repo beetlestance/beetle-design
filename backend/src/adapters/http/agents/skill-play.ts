@@ -9,6 +9,8 @@ leads; \`flows.json\` says which presses make a journey and who goes through it.
 - \`press="open-message"\` on a use, \`data-press="open-message"\` on a plain element. A component passes its use’s on
   with \`data-press="prop:press"\`. For rows that press different things, take the name from the content:
   \`data-attr-press="key"\` on a use, \`data-attr-data-press="key"\` on an element; empty text means none.
+- A \`<select>\` opens by itself: write its options, from the content. Picking a value presses: the option's own
+  \`data-press\`, else the select's. Neither is needed when the pick changes only what the list shows.
 - Name a press for what the person does: \`add-project\`, \`delete-comment\`, \`sign-in\`. Not the element
   (\`button-2\`) and not the screen it happens to open (\`goto-settings\`): the same press may lead elsewhere in
   another state. One action has one name everywhere. Rename with \`renamePress\`, never file by file.

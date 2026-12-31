@@ -151,6 +151,7 @@ const markup = `## Read the markup
 | \`data-attr-help="hint"\` on a use | Give the component's \`help\` from this field, read where the use is written |
 | \`press="add-project"\`, \`data-press="add-project"\` | What the person did here, on a use or a plain element. It does not say where it leads: \`interactions.json\` does |
 | \`data-press="prop:press"\`, \`data-attr-press="key"\` | The name comes from the use, or from the content; empty text means none |
+| \`data-press\` on a \`<select>\` or \`<option>\` | What picking that value did, not opening the list; the option's own wins |
 | \`data-mark-busy="state:loading"\` | In those states, set \`data-busy="true"\` |
 | \`data-v="profile.name"\` | Fill an input with this field |
 | \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
