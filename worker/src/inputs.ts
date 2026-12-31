@@ -31,10 +31,19 @@ export async function identify(session: Session, at: Screen, profile: string) {
   return names.get(key)!;
 }
 
-// One driver turn avoids waiting behind a long audit between the two reads.
+/** The stamp and every state's reason. One driver turn does both reads where it can; a screen of many
+    states takes several turns, and others may have the page between them. */
 export async function coverage(session: Session, at: Screen, profile: string) {
   const { names, key } = stampEntry(at, profile);
-  const result = await session.browser.read(at.design, 'coverage', at.screen.id, profile, names.get(key) ?? null);
-  names.set(key, result.stamp);
-  return result;
+  const reasons: (string | null)[] = [];
+  do {
+    const known = names.get(key) ?? null;
+    const part = await session.exclusive(() =>
+      session.browser.read(at.design, 'coverage', at.screen.id, profile, known, reasons.length),
+    );
+    if (!part.reasons.length && at.screen.states.length) throw new Error('Incomplete coverage');
+    names.set(key, part.stamp);
+    reasons.push(...part.reasons);
+  } while (reasons.length < at.screen.states.length);
+  return { stamp: names.get(key)!, reasons };
 }
