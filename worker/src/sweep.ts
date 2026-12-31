@@ -1,16 +1,24 @@
 /** Run missing Checks and Styles in use after comparisons finish. */
 import type { Channel } from '@beetle-design/contracts/render';
 import type { DesignResults } from '@beetle-design/contracts';
-import { ANSWER_MS, isBoard, type Unit } from '../../web/renderer.js';
+import { isBoard, type Unit } from '../../web/renderer.js';
 import { identify } from './inputs.js';
 import { run, measure, checkNames, withParts } from './analysis.js';
 import { version, drawPreview, reusePreview, type Target } from './preview.js';
-import { count, timed, checkWidth } from './meter.js';
-import type { Session } from './surface.js';
+import { count, timed } from './meter.js';
+import { each, openLanes, sharing } from './lanes.js';
+import type { Open, Session } from './surface.js';
 
-type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string; serial: boolean };
+type Group = Pick<Unit['to'], 'design' | 'screen'> & { profile: string };
 type Job = { names: string[]; at: Target; colourOnly: boolean; load: string };
-function* checks(session: Session, { design, screen, profile }: Group, stamp: string) {
+type Results = DesignResults['results'];
+
+/** Screens looked after at once, so that no page waits for a small one's last check. */
+const GROUPS = 4;
+/** Checks whose names are asked for together. */
+const ASKED = 40;
+
+function* checks(session: Session, { design, screen, profile }: Group, stamp: string): Generator<Job> {
   const { skins, viewports } = design.file;
   const wide = viewports.reduce((a, b) => (b.width > a.width ? b : a));
   for (const viewport of viewports)
@@ -29,9 +37,65 @@ function* checks(session: Session, { design, screen, profile }: Group, stamp: st
           colourOnly,
           names: checkNames(at, stamp, colourOnly),
           load: ['c', stamp, state.id, 'load'].join('|'),
-        } satisfies Job;
+        };
       }
     }
+}
+
+function* inBatches(jobs: Iterable<Job>) {
+  let batch: Job[] = [];
+  for (const job of jobs) {
+    batch.push(job);
+    if (batch.length < ASKED) continue;
+    yield batch;
+    batch = [];
+  }
+  if (batch.length) yield batch;
+}
+
+/** What is said to the backend: one question at a time, and results a batch at a time. */
+function speaking(wire: Channel) {
+  let results: Results = [];
+  let sent = Date.now();
+  let asking: Promise<unknown> = Promise.resolve();
+  const flush = async () => {
+    const batch = results;
+    results = [];
+    sent = Date.now();
+    if (batch.length) await timed('backend', () => wire.send({ results: batch }));
+  };
+  const question = async (names: string[]) => {
+    await wire.send({ names });
+    const entries = await wire.read();
+    if (!Array.isArray(entries)) throw new Error('Invalid answers');
+    return new Map<string, boolean>(entries);
+  };
+  return {
+    flush,
+    ask(names: string[]) {
+      const answer = asking.then(() => timed('backend', () => question(names)));
+      asking = answer.catch(() => undefined);
+      return answer;
+    },
+    async tell(more: Results) {
+      results.push(...more);
+      if (results.length >= ASKED || Date.now() - sent >= 2000) await flush();
+    },
+    /** Nothing else may be said for long, and the backend gives up a silent worker. */
+    async beat() {
+      if (Date.now() - sent < 20_000) return;
+      sent = Date.now();
+      await wire.send({ results: [] });
+    },
+  };
+}
+
+interface Sweep {
+  /** Reads what the checks are named by, on the page that keeps it. */
+  reader: Session;
+  lane: ReturnType<typeof sharing>;
+  width: number;
+  backend: ReturnType<typeof speaking>;
 }
 
 /** Whether a check is still to be made: its state loads, and an answer is missing. */
@@ -47,114 +111,85 @@ function wanted(session: Session, { load, names, at }: Job, known: Map<string, b
   return loads && missing;
 }
 
-async function nextBatch(sessions: Session[], group: Group, pending: Job[], offset: number) {
-  const width = group.serial ? 1 : checkWidth(pending.length - offset);
-  if (group.serial) count('slowScreenBatches');
-  const started = performance.now();
-  sessions[0]!.signal.throwIfAborted();
-  const answers = await Promise.allSettled(
-    pending.slice(offset, offset + width).map(({ at, colourOnly }, index) => {
-      const lane = sessions[index]!;
-      // Only a screen's drawing is a side of a comparison.
-      return lane.exclusive(() => measure(lane, at, colourOnly, !isBoard(at.screen.id)));
+async function checked({ lane, backend }: Sweep, { at, colourOnly }: Job) {
+  const answer = await lane((session) =>
+    // Only a screen's drawing is a side of a comparison.
+    session.exclusive(() => measure(session, at, colourOnly, !isBoard(at.screen.id))),
+  );
+  count('checked');
+  await backend.tell(answer.results.filter((r) => !r.name.endsWith('|load')));
+}
+
+async function complete(sweeping: Sweep, { design, screen, profile }: Group, jobs: Job[]) {
+  const { reader, backend, width } = sweeping;
+  const known = await backend.ask([...new Set(jobs.flatMap((j) => [j.load, ...j.names]))]);
+  if (jobs.some((j) => !known.has(j.load))) {
+    const loads = await run(reader, design, { kind: 'coverage', screen: screen.id, profile });
+    for (const r of loads.results) if ('loads' in r.result) known.set(r.name, r.result.loads);
+    await backend.tell(loads.results);
+  }
+  const again: Job[] = [];
+  const attempt = (failed: (job: Job) => void) => async (job: Job) => {
+    try {
+      await checked(sweeping, job);
+    } catch {
+      reader.signal.throwIfAborted();
+      failed(job);
+    }
+  };
+  const pending = jobs.filter((job) => wanted(reader, job, known));
+  await each(
+    pending,
+    width,
+    attempt((job) => again.push(job)),
+  );
+  // One that failed beside others is tried once more by itself.
+  await each(
+    again,
+    1,
+    attempt(() => {
+      count('failed');
+      console.warn('Check incomplete. A later request can retry it.');
     }),
   );
-  sessions[0]!.signal.throwIfAborted();
-  // If a pair used half the check deadline or failed, leave the other
-  // page free for interactive work for the rest of this screen/profile.
-  if (width === 2 && (performance.now() - started >= ANSWER_MS / 2 || answers.some((a) => a.status === 'rejected')))
-    group.serial = true;
-  return answers;
 }
 
-async function complete(wire: Channel, sessions: Session[], group: Group, jobs: Job[]) {
-  const session = sessions[0]!;
-  const names = [...new Set(jobs.flatMap((j) => [j.load, ...j.names]))];
-  const entries = await timed('backend', async () => {
-    await wire.send({ names });
-    return wire.read();
-  });
-  if (!Array.isArray(entries)) throw new Error('Invalid answers');
-  const known = new Map<string, boolean>(entries);
-  const { design, screen, profile } = group;
-  let results: DesignResults['results'] = [];
-  let sent = Date.now();
-  const flush = async () => {
-    if (results.length) await timed('backend', () => wire.send({ results }));
-    results = [];
-    sent = Date.now();
-  };
-  const due = () => results.length >= 12 || Date.now() - sent >= 2000;
-  if (jobs.some((j) => !known.has(j.load))) {
-    const loads = await run(session, design, { kind: 'coverage', screen: screen.id, profile });
-    for (const r of loads.results) if ('loads' in r.result) known.set(r.name, r.result.loads);
-    results.push(...loads.results);
-    await flush();
-  }
-  const pending = jobs.filter((job) => wanted(session, job, known));
-  for (let i = 0; i < pending.length;) {
-    const answers = await nextBatch(sessions, group, pending, i);
-    i += answers.length;
-    for (const answer of answers) {
-      if (answer.status === 'fulfilled') {
-        count('checked');
-        results.push(...answer.value.results.filter((r) => !r.name.endsWith('|load')));
-      } else {
-        count('failed');
-        console.warn('Check incomplete. A later request can retry it.');
-        await wire.send({ results: [] });
-      }
-    }
-    if (due()) await flush();
-  }
-  await flush();
+async function checkScreen(sweeping: Sweep, group: Group) {
+  const { reader, backend } = sweeping;
+  const stamp = await reader.exclusive(() => identify(reader, group, group.profile));
+  for (const jobs of inBatches(checks(reader, group, stamp))) await complete(sweeping, group, jobs);
+  await backend.beat();
 }
 
-/** The pictures Matrix shows, after every check: a release that draws differently leaves none that fit. */
-async function pictures(wire: Channel, sessions: Session[], design: Target['design']) {
-  let said = Date.now();
+function* places(design: Target['design']): Generator<Target> {
   const { skins, viewports } = design.file;
   for (const screen of design.screens)
     for (const profile of screen.profiles)
       for (const viewport of viewports)
         for (const { id: skin } of skins)
-          for (let i = 0; i < screen.states.length; i += sessions.length) {
-            // Each capture reserves its own page through the same scheduler as Checks.
-            const batch = screen.states.slice(i, i + sessions.length);
-            await Promise.all(
-              batch.map((state, index) =>
-                drawPreview(sessions[index]!, { design, screen, state, profile, skin, viewport }),
-              ),
-            );
-            // Nothing else is said meanwhile, and the backend gives up a silent worker.
-            if (Date.now() - said < 20_000) continue;
-            await wire.send({ results: [] });
-            said = Date.now();
-          }
+          for (const state of screen.states) yield { design, screen, state, profile, skin, viewport };
 }
 
-export async function sweep(wire: Channel, open: (page?: 'secondary') => Promise<Session>, job: unknown[]) {
+export async function sweep(wire: Channel, open: Open, job: unknown[]) {
   const design = await version(wire, JSON.stringify([job[3], job[1], null]));
-  const session = await open();
-  const sessions = [session, await open('secondary')];
+  const reader = await open('first');
+  const sessions = await openLanes(open);
+  const backend = speaking(wire);
+  const sweeping = { reader, backend, lane: sharing(sessions), width: sessions.length };
   for (const screen of design.screens) count('states', screen.states.length);
   // The screens, then the components drawn from their samples, each on its own page.
-  const parts = await session.exclusive(() => withParts(session, design));
-  const checked = [design, parts].flatMap((of) => of.screens.map((screen) => ({ design: of, screen })));
-  for (const { design: of, screen } of checked)
-    for (const profile of screen.profiles) {
-      const group = { design: of, screen, profile, serial: false };
-      const stamp = await session.exclusive(() => identify(session, group, profile));
-      let jobs: Job[] = [];
-      for (const next of checks(session, group, stamp)) {
-        jobs.push(next);
-        if (jobs.length === 40) {
-          await complete(wire, sessions, group, jobs);
-          jobs = [];
-        }
-      }
-      if (jobs.length) await complete(wire, sessions, group, jobs);
-    }
-  await timed('matrix', () => pictures(wire, sessions, design));
+  const parts = await reader.exclusive(() => withParts(reader, design));
+  const groups = [design, parts].flatMap((of) =>
+    of.screens.flatMap((screen) => screen.profiles.map((profile) => ({ design: of, screen, profile }))),
+  );
+  await each(groups, GROUPS, (group) => checkScreen(sweeping, group));
+  await backend.flush();
+  // The pictures Matrix shows, after every check: a release that draws differently leaves none that fit.
+  await timed('matrix', () =>
+    each(places(design), sweeping.width, async (at) => {
+      await sweeping.lane((session) => drawPreview(session, at));
+      await backend.beat();
+    }),
+  );
   await wire.send('done');
 }

@@ -3,10 +3,12 @@ import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, isBoard, profileOf, sizedDesign, withBoards, type Unit } from '../../web/renderer.js';
 import { preparePreview, reusePreview, version, type Target } from './preview.js';
-import { digest } from './images.js';
-import { surface, surfaceKey, type Session } from './surface.js';
+import { digest } from './digest.js';
+import { DrawingFailed } from './chrome.js';
+import { surface, surfaceKey, tokensKey, type Open, type Payload, type Session } from './surface.js';
 import { measurementKey } from './measurements.js';
 import { clocked, count } from './meter.js';
+import { openLanes } from './lanes.js';
 import { baseline, breakScreen } from './break.js';
 
 const browser = 'Chromium renderer';
@@ -48,7 +50,7 @@ function batchOf(names: string[], bodies: unknown[], load: ReturnType<typeof loa
 // On a first save, or when comparison skipped a combination, prepare the
 // next comparison side before Checks can alter the page. Only the ordinary
 // fingerprint and pristine capture flow into comparison storage.
-async function drawCheck(session: Session, at: Target, payload: object, sweep: boolean, inputs: string) {
+async function drawCheck(session: Session, at: Target, payload: Payload, sweep: boolean, inputs: string) {
   if (sweep && !session.variant) {
     try {
       const image = await surface(session, payload, at.viewport, 'analysis', inputs);
@@ -62,7 +64,8 @@ async function drawCheck(session: Session, at: Target, payload: object, sweep: b
       count('fingerprintsDeferred');
     }
   }
-  if (await session.browser.draw('analysis', payload, at.viewport, true)) throw new Error('Page failed to load');
+  if (await session.browser.draw('analysis', payload, at.viewport, true))
+    throw new DrawingFailed('Page failed to load');
 }
 
 // A screen stamp also covers sibling states and other viewports. Only reuse
@@ -77,7 +80,9 @@ export async function measure(session: Session, at: Target, colourOnly: boolean,
   const load = loaded(stamp, state.id, null);
   const wanted = { colourOnly, styles: names.length === 2, baseline: options.baseline };
   const inputs = clocked('payload', () => surfaceKey(page.payload, viewport, at));
-  const slot = digest(JSON.stringify([session.setup, profile, state.id, viewport.id, wanted, inputs]));
+  const slot = digest(
+    JSON.stringify([session.setup, profile, state.id, viewport.id, wanted, inputs, tokensKey(page.payload)]),
+  );
   const cache = session.images.checks;
   const saved = cache.get(slot, (bodies) => batchOf(names, bodies, load));
   if (saved) {
@@ -87,7 +92,7 @@ export async function measure(session: Session, at: Target, colourOnly: boolean,
   }
   await drawCheck(session, at, page.payload, sweep, inputs);
   const answer = await session.browser.inspect('check', wanted);
-  if (answer.reason !== null) throw new Error('Check failed');
+  if (answer.reason !== null) throw new DrawingFailed('Check failed');
   const { findings, dropped } = answer;
   const bodies: unknown[] = [{ loads: true, reason: null, findings, dropped }];
   if (answer.styles) bodies.push(answer.styles);
@@ -103,12 +108,16 @@ export async function withParts(session: Session, design: Unit['to']['design']) 
   return withBoards(design, await session.browser.read(design, 'boards'));
 }
 
-export async function run(session: Session, design: Unit['to']['design'], q: DesignAnalysisRequest, wire?: Channel) {
-  const data = isBoard(q.screen) ? await session.exclusive(() => withParts(session, design)) : design;
-  const screen = data.screens.find((s) => s.id === q.screen);
+function screenOf(design: Unit['to']['design'], id: string) {
+  const screen = design.screens.find((s) => s.id === id);
   if (!screen) throw new Error('Missing screen');
-  const at = { design: data, screen };
-  if (q.kind === 'break') return breakScreen(session, at, wire);
+  return { design, screen };
+}
+
+export async function run(session: Session, design: Unit['to']['design'], q: DesignAnalysisRequest) {
+  const data = isBoard(q.screen) ? await session.exclusive(() => withParts(session, design)) : design;
+  const at = screenOf(data, q.screen);
+  const { screen } = at;
   if (q.kind === 'board') return board(session, at, q);
   const profile = q.profile;
   if (!profile || !screen.profiles.includes(profile)) throw new Error('Missing profile');
@@ -124,14 +133,16 @@ export async function run(session: Session, design: Unit['to']['design'], q: Des
     return measure(session, { ...at, profile, state, viewport, skin: skin.id }, !!q.colourOnly, false);
   });
 }
-export async function analysis(wire: Channel, open: () => Promise<Session>, job: unknown[]) {
+export async function analysis(wire: Channel, open: Open, job: unknown[]) {
   const query = checkDesignAnalysisRequest(job[2]);
   if (!query.ok) throw new Error('Invalid request');
   const read = await version(wire, JSON.stringify([job[3], job[1], job[4]]));
   const data = sizedDesign(read, query.value.largestText);
-  const session = await open();
-  const answer = await run(session, data, query.value, wire);
-  await wire.send(answer);
+  await wire.send(
+    query.value.kind === 'break'
+      ? await breakScreen(await openLanes(open), screenOf(data, query.value.screen), wire)
+      : await run(await open(), data, query.value),
+  );
 }
 
 async function board(

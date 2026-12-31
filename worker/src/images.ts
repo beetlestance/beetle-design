@@ -1,13 +1,12 @@
 import { checkCache } from './check-cache.js';
 import { thumbnails } from './thumbnails.js';
-import { createHash } from 'node:crypto';
+import { digest } from './digest.js';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
 import { clocked, count, timed } from './meter.js';
 
 sharp.cache(false);
 sharp.concurrency(1);
-export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 export const imageId = (setup: string, key: string) => digest(setup + key);
 export type Image = { fresh: boolean; id: string; hash: string; pixels: () => Promise<Uint8Array> };
 

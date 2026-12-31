@@ -1,18 +1,24 @@
-import { preparePreview } from './preview.js';
+import { setImmediate } from 'node:timers/promises';
+import { keepVersion, preparePreview, reusePreview, type Target } from './preview.js';
+import { each, openLanes, sharing } from './lanes.js';
 import { design } from './inputs.js';
 import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
 import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
 import { DrawingFailed } from './chrome.js';
 import { clocked, count, timed } from './meter.js';
-import { digest, equivalent } from './images.js';
-import { address, surface, surfaceKey, type Session } from './surface.js';
+import { equivalent } from './images.js';
+import { digest } from './digest.js';
+import { surface, surfaceKey, type Open, type Session } from './surface.js';
 type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
 function planned(value: unknown) {
   if (!Array.isArray(value) || value.length !== 4) throw new Error('Invalid job');
   const changes = checkDesignDiffersResponse(value[2]);
   if (!changes.ok) throw new Error('Invalid screens');
-  return planOf(design(value[1]), design(value[0]), changes.value.screens);
+  const now = design(value[1]);
+  // Its checks come next, and read the same version.
+  keepVersion(String(value[3]), now);
+  return planOf(now, design(value[0]), changes.value.screens);
 }
 /** What the job was asked for. A state that differs without a drawing is not among them. */
 function counted({ screens }: ReturnType<typeof planOf>) {
@@ -41,27 +47,44 @@ function* batches(value: unknown) {
   if (steps.length) yield steps;
 }
 
-async function image(session: Session, { unit, drawing }: Step, side: 'from' | 'to') {
+type Side = 'from' | 'to';
+/** One side of a step: what its page is drawn from, and the name of that. */
+function sideOf({ unit, drawing: { viewport } }: Step, side: Side) {
+  const { profile, skin } = unit;
+  const at: Target = { ...unit[side], profile, skin, viewport };
+  return clocked('payload', () => {
+    const page = drawingOf(at.design, at);
+    if (!page.ok) throw new DrawingFailed('Invalid page');
+    return { at, payload: page.payload, inputs: surfaceKey(page.payload, viewport, at) };
+  });
+}
+
+async function image(session: Session, { at, payload, inputs }: ReturnType<typeof sideOf>, side: Side) {
   session.signal.throwIfAborted();
-  const { design, screen, state } = unit[side];
-  const page = clocked('payload', () => drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }));
-  if (!page.ok) throw new Error('Invalid page');
-  const inputs = clocked('payload', () => surfaceKey(page.payload, drawing.viewport, unit[side]));
-  const image = await surface(session, page.payload, drawing.viewport, side, inputs);
-  const target = { design, screen, state, profile: unit.profile, skin: unit.skin, viewport: drawing.viewport };
-  if (side === 'to') await preparePreview(session, target, image);
-  else if (session.images.available(image.id))
-    session.images.remember(
-      address(session, design.versionId, {
-        screen: screen.id,
-        state: state.id,
-        profile: unit.profile,
-        skin: unit.skin,
-        viewport: drawing.viewport.id,
-      }),
-      image.id,
-    );
-  return image;
+  const drawn = await surface(session, payload, at.viewport, side, inputs);
+  if (side === 'to') await preparePreview(session, at, drawn);
+  else reusePreview(session, at, inputs);
+  return drawn;
+}
+
+/** Whether a state looks the same in both versions. Where nothing its drawing reads has changed,
+    nothing is drawn. */
+async function verdict(use: ReturnType<typeof sharing>, step: Step) {
+  const from = sideOf(step, 'from');
+  const to = sideOf(step, 'to');
+  return use(async (session) => {
+    if (from.inputs === to.inputs) {
+      count('sameInputs');
+      reusePreview(session, to.at, to.inputs);
+      return true;
+    }
+    // One page draws both, the version's own first: its picture is kept while it shows.
+    return session.exclusive(async () => {
+      const after = await image(session, to, 'to');
+      const before = await image(session, from, 'from');
+      return equivalent(before, after);
+    });
+  });
 }
 
 type Answers = DesignResults['results'];
@@ -80,21 +103,17 @@ function missing(steps: Step[], existing: Map<string, boolean>, settled: Set<Uni
     .filter(({ drawing }) => !existing.has(drawing.name))
     .sort((a, b) => a.drawing.viewport.width - b.drawing.viewport.width);
 }
-function reader() {
+function reader(use: ReturnType<typeof sharing>, signal: AbortSignal) {
   let failures = 0;
-  return async (session: Session, step: Step) => {
+  return async (step: Step) => {
     try {
-      // Both pages must finish before the exclusive turn ends, even on failure.
-      const [before, after] = await Promise.allSettled([image(session, step, 'from'), image(session, step, 'to')]);
-      if (before.status === 'rejected') throw before.reason;
-      if (after.status === 'rejected') throw after.reason;
-      const same = await equivalent(before.value, after.value);
+      const same = await verdict(use, step);
       failures = 0;
       count(same ? 'same' : 'different');
       return { same };
     } catch (error) {
-      session.signal.throwIfAborted();
-      // No result for a state that does not load. Its other drawings would fail too, one browser
+      signal.throwIfAborted();
+      // No result for a state that does not load. Its other drawings would fail too, one page
       // each, so they are left out; every other state can still finish.
       count(error instanceof DrawingFailed ? 'notLoading' : 'failed');
       if (error instanceof DrawingFailed) return { same: undefined };
@@ -103,52 +122,57 @@ function reader() {
     }
   };
 }
-export async function compare(wire: Channel, open: () => Promise<Session>, value: unknown) {
-  const read = reader();
+
+/** Sends results a batch at a time. */
+function telling(wire: Channel) {
+  let results: Answers = [];
+  let last = Date.now();
+  const flush = async () => {
+    const batch = results;
+    results = [];
+    last = Date.now();
+    if (batch.length) await timed('backend', () => wire.send({ results: batch }));
+  };
+  return {
+    flush,
+    async tell(result: Answers[number]) {
+      results.push(result);
+      if (results.length >= 40 || Date.now() - last >= 2000) await flush();
+    },
+  };
+}
+
+async function start(open: Open) {
+  const sessions = await openLanes(open);
+  const [{ setup, signal }] = sessions as [Session];
+  return {
+    width: sessions.length,
+    browser: 'worker/' + digest(setup).slice(0, 40),
+    read: reader(sharing(sessions), signal),
+  };
+}
+
+export async function compare(wire: Channel, open: Open, value: unknown) {
   // States that need no more drawings: known to differ, or not loading.
   const settled = new Set<Unit[]>();
-  let session: Session | undefined;
-  let results: Answers = [];
-  const flush = async () => {
-    if (!results.length) return;
-    await timed('backend', () => wire.send({ results }));
-    results = [];
-  };
-  const drawn = new Set<string>();
-  const drawing = ({ place }: Unit) => {
-    if (!drawn.has(place)) count('statesDrawn');
-    drawn.add(place);
-  };
-  let last = Date.now();
-  const due = () => results.length >= 40 || Date.now() - last >= 2000;
-  const skipped = (group: Unit[]) => {
-    if (settled.has(group)) count('drawingsSkipped');
-    return settled.has(group);
-  };
+  const { flush, tell } = telling(wire);
+  let started: Awaited<ReturnType<typeof start>> | undefined;
   for (const steps of batches(value)) {
     const existing = await known(wire, steps);
     count('drawingsKnown', existing.size);
-    for (const step of missing(steps, existing, settled)) {
-      const {
-        group,
-        drawing: { name },
-      } = step;
-      if (skipped(group)) continue;
-      session ??= await open();
-      const browser = 'worker/' + digest(session.setup).slice(0, 40);
-      const current = session;
-      drawing(step.unit);
-      const answer = await current.exclusive(() => read(current, step));
-      if (!answer) continue;
+    const left = missing(steps, existing, settled);
+    if (!left.length) continue;
+    const { width, browser, read } = (started ??= await start(open));
+    await each(left, width, async (step) => {
+      // Let a request that came meanwhile have its turn: most steps may draw nothing.
+      await setImmediate();
+      if (settled.has(step.group)) return count('drawingsSkipped');
+      const answer = await read(step);
+      if (!answer) return;
       const { same } = answer;
-      if (!same) settled.add(group);
-      if (same === undefined) continue;
-      results.push({ name, browser, result: { same } });
-      if (due()) {
-        await flush();
-        last = Date.now();
-      }
-    }
+      if (!same) settled.add(step.group);
+      if (same !== undefined) await tell({ name: step.drawing.name, browser, result: { same } });
+    });
     await flush();
   }
   await wire.send('done');

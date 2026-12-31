@@ -114,11 +114,17 @@ const joined = (rules: Kept[], names: Names): string =>
     })
     .join('');
 
-let last: { css: string; rules: Kept[] } | undefined;
+// A comparison goes back and forth between the sheets of two versions.
+let recent: { css: string; rules: Kept[] }[] = [];
+
+function rulesOf(css: string): Kept[] {
+  const known = recent.find((sheet) => sheet.css === css) ?? { css, rules: sorted(css) };
+  if (recent[0] !== known) recent = [known, ...recent.filter((sheet) => sheet !== known)].slice(0, 2);
+  return known.rules;
+}
 
 /** The style sheet without the rules that cannot apply, the rest exactly as written, for a page that
     is drawn with it. Keep the original text so the worker and viewer agree across CSS engines. */
 export function rulesFor(css: string, names: Names): string {
-  if (last?.css !== css) last = { css, rules: sorted(css) };
-  return joined(last.rules, names);
+  return joined(rulesOf(css), names);
 }

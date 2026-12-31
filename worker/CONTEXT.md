@@ -4,19 +4,21 @@ One job per Unix socket connection. The backend owns scheduling, access, version
 result persistence and live events. The worker has no database credentials or IP network.
 It uses the shared contracts and the public renderer entry in web.
 
-- `src/main.ts` owns the socket, project scope, page scheduling and lazy browser lifetime. Coverage and cold previews reserve either idle page within the project and resource budget. A comparison reserves both pages.
+- `src/main.ts` owns the socket and opens each job's sessions.
+- `src/turns.ts` decides whose turn it is on the pages; `src/pages.ts` owns the browser's lifetime; `src/lanes.ts` shares a job's sessions between its drawings.
+- `src/drawn-from.ts` names what a drawing can read of its version, so that what cannot have changed is not drawn again.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
 - `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
 - `src/measurements.ts` bounds baseline findings and geometry by serialized size.
 - `src/check-cache.ts` stores validated Checks and Styles in use by exact frame inputs on disk.
-- `src/sweep.ts` requests missing results after save, using up to two pages and slowing to one after a slow or failed pair in a screen profile.
-- `src/list.ts` answers with what Checks lists: the driver page puts it together from kept results and draws nothing.
-- `src/break.ts` reuses baseline measurements and runs altered fixtures on demand.
+- `src/sweep.ts` requests missing results after save, several screens and drawings at once.
+- `src/list.ts` answers with what Checks lists: the driver page puts it together from kept results and draws nothing. The last four are kept in memory.
+- `src/break.ts` reuses baseline measurements and runs altered fixtures on demand, on several pages at once.
 - `src/surface.ts` keys original captures for both comparison and previews.
 - `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.
 - `src/thumbnails.ts` keeps the byte-limited SQLite address index and scaled PNGs.
-- `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a separate page and browser context for each side of a comparison. A timed-out check loses its own context before the page is reused.
+- `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a browser context for each page. A page whose task failed loses its context before it is used again.
 - `src/meter.ts` times the parts of each job and logs them ([what they mean](../docs/system/services.md#where-a-job-spends-its-time)).
 - `src/images.ts` holds the private, byte-limited PNG cache and the pixel tolerance.
 - `../tools/build-worker.ts` bundles the Node entry and the offline driver into dist/worker.

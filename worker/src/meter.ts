@@ -76,21 +76,21 @@ function used() {
 const mib = (file: string) => Math.round(Number(read(file)) / 1024 / 1024);
 /** What the processes hold themselves: the rest of `now` is mostly files kept in memory, which can go. */
 const own = () => Math.round(Number(/^anon (\d+)/m.exec(read('memory.stat'))?.[1] ?? 0) / 1024 / 1024);
+/** More pages than this gain little: the browser and this process are one each. */
+const MOST_LANES = 8;
+/** How many drawings can be made at once: one for each processor the container may use. */
+export function lanes() {
+  const [quota, period] = read('cpu.max').trim().split(' ').map(Number);
+  const limit = quota && period ? Math.floor(quota / period) : Infinity;
+  return Math.max(1, Math.min(MOST_LANES, limit, availableParallelism()));
+}
+
 // Leave at least a third of the container for another page's working set.
 // Without cgroup limits use one page unless the host has spare CPU capacity.
 export function canOverlap() {
-  if (availableParallelism() < 2) return false;
-  const [quota, period] = read('cpu.max').trim().split(' ').map(Number);
-  if (quota && period && quota < 2 * period) return false;
+  if (lanes() < 2) return false;
   const limit = mib('memory.max');
   return !(limit > 0) || (limit >= 1024 && own() < (limit * 2) / 3);
-}
-
-export function checkWidth(remaining: number) {
-  if (remaining < 2) return 1;
-  const parallel = canOverlap();
-  count(parallel ? 'parallelBatches' : 'memoryLimitedBatches');
-  return parallel ? 2 : 1;
 }
 
 const rounded = (all: Map<string, Spent>) =>
