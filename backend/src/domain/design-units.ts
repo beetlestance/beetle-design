@@ -7,6 +7,9 @@ import {
   iconKinds,
   stylePageOf,
   stylesheetPages,
+  drawnPieces,
+  isBrandColour,
+  type DrawnPiece,
   type DesignInteractionApproval,
   type DesignPartApproval,
   type DesignPartRef,
@@ -57,17 +60,21 @@ export function hasIcons(files: Files, memo: Memo): boolean {
   return iconKinds(source, kindsSaid(source, memo)).length > 0;
 }
 
-/** `artwork` or `piece` for a component whose template says `data-piece` (artwork also on the
-    element in it); undefined for one that is a component. */
-export function pieceOf(files: Files, path: string, memo: Memo): 'artwork' | 'piece' | undefined {
+/** `brand`, `artwork` or `piece` for a component whose template says `data-piece` (the first two
+    also on the element in it); undefined for one that is a component. */
+export function pieceOf(files: Files, path: string, memo: Memo): DrawnPiece | 'piece' | undefined {
   const text = files.get(path);
   const template = text === undefined ? undefined : memo.elements(text).find((el) => el.tag === 'template');
-  if ([template, template?.children[0]].some((el) => el?.attrs.get('data-piece') === 'artwork')) return 'artwork';
-  return template?.attrs.has('data-piece') ? 'piece' : undefined;
+  const marked = [template, template?.children[0]];
+  const drawn = drawnPieces.find((piece) => marked.some((el) => el?.attrs.get('data-piece') === piece));
+  return drawn ?? (template?.attrs.has('data-piece') ? 'piece' : undefined);
 }
 
-const artworkIn = (files: Files, memo: Memo) =>
-  [...files.keys()].filter((p) => componentPath.test(p) && pieceOf(files, p, memo) === 'artwork').sort();
+const isDrawnPiece = (name: string): name is DrawnPiece => drawnPieces.some((piece) => piece === name);
+
+/** The components a page of drawings shows. */
+const drawnIn = (files: Files, piece: DrawnPiece, memo: Memo) =>
+  [...files.keys()].filter((p) => componentPath.test(p) && pieceOf(files, p, memo) === piece).sort();
 
 type Sets = Record<string, Record<string, string> | undefined>;
 interface TokenFile {
@@ -98,8 +105,8 @@ const motionsIn = (files: Files): [string, string][] =>
     .filter((rule) => keyframes.test(rule.selector))
     .map((rule) => [rule.selector, rule.body]);
 
-/** The pieces a component draws, also through other pieces, without artwork, which its page covers.
-    A component it places is approved by itself. */
+/** The pieces a component draws, also through other pieces, without the brand and artwork, which
+    their pages cover. A component it places is approved by itself. */
 function piecesIn(files: Files, path: string, memo: Memo, found: Set<string>): Set<string> {
   for (const el of memo.elements(files.get(path) ?? '')) {
     const name = usedBy(el.tag);
@@ -112,6 +119,13 @@ function piecesIn(files: Files, path: string, memo: Memo, found: Set<string>): S
   return found;
 }
 
+/** The Brand page also shows the brand colours, so a change of one ends its approval too. */
+function drawnCover(files: Files, piece: DrawnPiece, drawings: Map<string, string>): Map<string, string> {
+  if (piece !== 'brand' || drawings.size === 0) return drawings;
+  const colours = [...tokenValues(files, 'colours')].filter(([name]) => isBrandColour(name));
+  return new Map([...drawings, ...colours]);
+}
+
 /** What the part covers in a version, by file or token; empty when there is nothing of it there. */
 export function coverOf(files: Files, { kind, name }: PartRef, memo: Memo): Map<string, string> {
   const paths = (list: string[]) => new Map(list.flatMap((p) => (files.has(p) ? [[p, files.get(p) ?? '']] : [])));
@@ -122,7 +136,7 @@ export function coverOf(files: Files, { kind, name }: PartRef, memo: Memo): Map<
     return paths([own, ...[...piecesIn(files, own, memo, new Set())].sort()]);
   }
   if (name === 'icons') return paths(hasIcons(files, memo) ? [componentFile(iconComponent)] : []);
-  if (name === 'artwork') return paths(artworkIn(files, memo));
+  if (isDrawnPiece(name)) return drawnCover(files, name, paths(drawnIn(files, name, memo)));
   const tokens = tokenValues(files, name);
   if (name !== 'motion') return tokens;
   return new Map([...tokens, ...motionsIn(files)]);
@@ -148,7 +162,8 @@ export function partsIn(files: Files, memo: Memo): PartRef[] {
 function filesOfPart(before: Files, after: Files, { kind, name }: PartRef, memo: Memo): string[] {
   if (kind === 'component') return [componentFile(name)];
   if (name === 'icons') return [componentFile(iconComponent)];
-  return name === 'artwork' ? [...new Set([...artworkIn(before, memo), ...artworkIn(after, memo)])] : [];
+  if (!isDrawnPiece(name)) return [];
+  return [...new Set([...drawnIn(before, name, memo), ...drawnIn(after, name, memo)])];
 }
 
 function putTokens(target: TokenFile, from: TokenFile, page: string): TokenFile {
@@ -169,7 +184,8 @@ export function withPartsOf(before: Files, after: Files, parts: readonly PartRef
       if (text === undefined) out.delete(path);
       else out.set(path, text);
     }
-    if (ref.kind !== 'page' || ref.name === 'icons' || ref.name === 'artwork') continue;
+    // The brand colours are put back with Colours, whose tokens they are.
+    if (ref.kind !== 'page' || ref.name === 'icons' || isDrawnPiece(ref.name)) continue;
     out.set('tokens.json', JSON.stringify(putTokens(tokensIn(out), tokensIn(before), ref.name)));
   }
   return out;

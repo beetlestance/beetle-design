@@ -2,6 +2,7 @@
    them (docs/system/designs.md#approving-components-and-pages). Decided here from the versions'
    files; nothing is stored for a state, so withdrawing an approval asks for those states again. */
 import {
+  drawnPieces,
   iconComponent,
   type DesignComment,
   type DesignPartApproval,
@@ -85,15 +86,16 @@ async function heldAt(read: Read, project: string, shown: string, approvals: rea
   return out;
 }
 
-/** The comments a part counts: its component's, or its page's, also those on the icons and artworks
-    the page shows. */
+/** The comments a part counts: its component's, or its page's, also those on the drawings the page
+    shows. */
 function commentsOf(now: Covers, ref: PartRef, comments: readonly DesignComment[]) {
-  const artwork = now.get(partKey({ kind: 'page', name: 'artwork' }))?.cover;
+  const cover = now.get(partKey(ref))?.cover;
   const on = (c: DesignComment): boolean => {
     if (c.component === undefined) return ref.kind === 'page' && c.style?.page === ref.name;
     if (ref.kind === 'component') return c.component === ref.name;
     if (ref.name === 'icons') return c.component === iconComponent;
-    return ref.name === 'artwork' && artwork?.has(componentFile(c.component)) === true;
+    // A token page covers tokens and no component's file.
+    return cover?.has(componentFile(c.component)) === true;
   };
   return comments.filter(on) as (DesignComment & StatusComment)[];
 }
@@ -152,11 +154,12 @@ function withoutStates(files: Files, screen: string): Files {
 export function reachingOf(versions: Version[], screen: string, changed: PartRef[]): PartRef[] {
   const drawn = versions.map((v) => ({ v, paths: [...placedBy(v, screen).components] }));
   const paths = new Set(drawn.flatMap((d) => d.paths));
-  const artwork = () => versions.some((v) => [...paths].some((path) => pieceOf(v.files, path, v.memo) === 'artwork'));
+  const drawnOn = (page: string) =>
+    versions.some((v) => [...paths].some((path) => pieceOf(v.files, path, v.memo) === page));
   return changed.filter(({ kind, name }) => {
     if (kind === 'component') return paths.has(componentFile(name));
     if (name === 'icons') return paths.has(componentFile(iconComponent));
-    return name !== 'artwork' || artwork();
+    return !drawnPieces.some((piece) => piece === name) || drawnOn(name);
   });
 }
 

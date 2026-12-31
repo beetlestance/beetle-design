@@ -1,4 +1,5 @@
-/* Compare on variants: what it says while there is nothing to draw, else the variants. */
+/* Compare on variants: what it says while there is nothing to draw, else the variants, of a screen
+   or of the component or Stylesheet page the link puts over it. */
 import { useState, type ReactNode } from 'react';
 import { useProjectRole } from '../../app/account.js';
 import type { Mode, Off } from '../../components/Modes.js';
@@ -18,6 +19,9 @@ import { ClosedDialog } from './ClosedDialog.js';
 import { CopyLine } from './CopyLine.js';
 import { useDirections, type Direction } from './data.js';
 import { defaultStateOf } from './model.js';
+import { hasPart, linkedPart, partNamed, type VariantPart } from './parts.js';
+import { PartVariants } from './PartVariants.js';
+import { useParts, type Parts } from './useParts.js';
 import { useVariantsChanged } from './useVariantsChanged.js';
 import { useVariantsView, type VariantsView } from './useVariantsView.js';
 import { useTray } from './VariantsBar.js';
@@ -116,41 +120,80 @@ function Gone(shell: Pick<Shell, 'workspace' | 'screen' | 'view'>) {
   );
 }
 
-function NoneYet(shell: Pick<Shell, 'workspace' | 'screen' | 'view'>) {
+function NoneYet(props: Pick<Shell, 'workspace' | 'screen' | 'view'> & { part: VariantPart | undefined }) {
+  const { part, ...shell } = props;
+  const what = part?.title ?? shell.view.screen?.title ?? shell.screen;
   return (
     <Nothing {...shell} art="empty" title="No variants yet">
       <p>Ask your agent:</p>
-      <CopyLine words={`Show me three variants of ${shell.view.screen?.title ?? shell.screen}.`} />
+      <CopyLine words={`Show me three variants of ${what}.`} />
     </Nothing>
   );
 }
 
-/** How every open variant, and a closed one the link names, looks against today's design; the one in
-    focus is drawn first. */
-function useCompared(workspace: ReadyWorkspace, screen: string, directions: readonly Direction[]) {
+/** Those to read: the open ones, and a closed one the link names, that one first. */
+function useRead(directions: readonly Direction[]) {
   const [params] = useQueryChange();
   const asked = params.get('direction');
+  return directions
+    .filter((d) => d.state === 'open' || d.id === asked)
+    .sort((a, b) => Number(b.id === asked) - Number(a.id === asked));
+}
+
+/** How each of them looks against today's design; the one in focus is drawn first. */
+function useCompared(workspace: ReadyWorkspace, screen: string, read: readonly Direction[]) {
+  const [params] = useQueryChange();
   const own = workspace.design.screens.find((s) => s.id === screen);
-  return useVariantsChanged(
-    workspace,
-    directions
-      .filter((d) => d.state === 'open' || d.id === asked)
-      .sort((a, b) => Number(b.id === asked) - Number(a.id === asked)),
-    params.get('state') ?? (own && defaultStateOf(own)?.id),
-  );
+  return useVariantsChanged(workspace, read, params.get('state') ?? (own && defaultStateOf(own)?.id));
+}
+
+/** The part on the stage, as the view of the variants is told it. */
+function partHere(parts: Parts, today: ReadyWorkspace['design'], part: VariantPart | undefined) {
+  if (!part) return undefined;
+  return {
+    key: part.key,
+    looks: (d: Direction) => parts.looks(d, part),
+    has: (d: Direction) => {
+      const design = parts.designs.get(d.id)?.design;
+      return hasPart(today, part, parts.skin) || (design !== undefined && hasPart(design, part, parts.skin));
+    },
+    // A sheet and a Stylesheet page are as long as they are, and are not laid over another.
+    overlayable: part.ref.kind === 'component' && !part.sheet,
+  };
 }
 
 export function VariantsScreen({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
   const { data } = useDirections(workspace.project);
   const directions = data?.directions ?? [];
-  const compared = useCompared(workspace, screen, directions);
-  const view = useVariantsView(workspace, directions, screen, compared);
+  const read = useRead(directions);
+  const compared = useCompared(workspace, screen, read);
+  const [params] = useQueryChange();
+  const { design } = workspace;
+  const parts = useParts(workspace, read, lookOf(design, params, useTheme()).skin.id);
+  const linked = linkedPart(design, params);
+  const part = linked && partNamed(parts.lists, linked);
+  const view = useVariantsView(workspace, directions, screen, { compared, part: partHere(parts, design, part) });
+  const at = { workspace, view, directions, parts, screen, part };
+  return <Drawn {...at} data={data} />;
+}
+
+/** What there is to draw, once the list of variants is read. */
+function Drawn(
+  props: Omit<Parameters<typeof VariantsReview>[0], 'people'> & {
+    screen: string;
+    part: VariantPart | undefined;
+    data: ReturnType<typeof useDirections>['data'];
+  },
+) {
+  const { data, screen, part, ...rest } = props;
+  const { workspace, view, directions } = rest;
   const shell = { workspace, screen, view };
   if (!data) return <Nothing {...shell} role="status" title="Opening the variants" />;
   if (view.gone) return <Gone {...shell} />;
-  if (directions.length === 0) return <NoneYet {...shell} />;
-  const props = { workspace, view, directions, people: data.people };
-  if (view.open.length === 0 && !view.closed) return <AllClosed {...props} screen={screen} />;
+  if (directions.length === 0) return <NoneYet {...shell} part={part} />;
+  const all = { ...rest, people: data.people };
+  if (view.open.length === 0 && !view.closed) return <AllClosed {...all} screen={screen} />;
+  if (part) return <PartVariants {...all} screen={screen} part={part} />;
   if (!view.screen) return <NoScreen workspace={workspace} id={screen} />;
-  return <VariantsReview {...props} />;
+  return <VariantsReview {...all} />;
 }

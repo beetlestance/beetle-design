@@ -15,8 +15,9 @@ import type { Reviewing } from '../design/useReviewing.js';
 import type { Play } from '../design/usePlay.js';
 import { moving } from '../../components/boardMoves.js';
 
-/** The ways of comparing, which `b` steps. Swipe and Difference need a variant to lay over. */
-export function useTray(view: VariantsView) {
+/** The ways of comparing, which `b` steps. Swipe and Difference need a variant to lay over;
+    `noOverlay` says why they are off where there is one. */
+export function useTray(view: VariantsView, noOverlay = view.against ? '' : 'no variant changes this state') {
   const name = view.against?.name ?? 'the variant';
   const options = liveModes(
     {
@@ -25,7 +26,7 @@ export function useTray(view: VariantsView) {
       swipe: `today’s design on the left of the handle, ${name} on its right`,
       diff: `what differs between today’s design and ${name}, in red`,
     },
-    view.against ? '' : 'no variant changes this state',
+    noOverlay,
   );
   useReviewKeys({ b: moving(() => view.setWay(nextMode(options, view.way) as LiveWay)) });
   return <WayTray options={options} way={view.way} onPick={view.setWay} />;

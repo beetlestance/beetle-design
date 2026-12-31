@@ -176,7 +176,8 @@
 .vr-page.is-empty {
   box-shadow: none;
 }
-.vr-page:has(> .vr-wait) {
+.vr-page:has(> .vr-wait),
+.vr-part:has(> .vr-wait) {
   background: var(--color-track);
   box-shadow: none;
 }
@@ -209,7 +210,8 @@
   cursor: pointer;
 }
 /* The pins stay above it. */
-.vr-page .dz-overlay {
+.vr-page .dz-overlay,
+.vr-part .dz-overlay {
   z-index: 4;
 }
 .rv .vr-back,
@@ -382,4 +384,29 @@
   .vr-grid:not(.is-tall) {
     --cols: 1;
   }
+}
+
+/* A component or Stylesheet page in a column: a box of the size's shape, or, for one as long as it
+   is, as tall as the stage leaves, scrolling inside. */
+.vr-part {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 240px;
+  aspect-ratio: var(--ratio);
+  overflow: auto;
+}
+.vr-part.is-long {
+  min-height: max(360px, calc(100dvh - 320px));
+  height: max(360px, calc(100dvh - 320px));
+  aspect-ratio: auto;
+}
+.vr-part > .kept {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+/* The column's heading says whose it is. */
+.vr-part .dz-fig figcaption {
+  display: none;
 }

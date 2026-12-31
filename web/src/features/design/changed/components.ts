@@ -16,7 +16,7 @@ function placedIn(source: string): string[] {
 }
 
 /** Without an earlier design to read, every component is new to it, as every screen is. */
-function changedSince(now: Design, before: Design | undefined): Set<string> {
+export function changedSince(now: Design, before: Design | undefined): Set<string> {
   const was = before?.components;
   const changed = new Set(
     Object.entries(now.components).flatMap(([name, source]) => (was?.[name] === source ? [] : [name])),

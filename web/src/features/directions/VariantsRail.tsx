@@ -1,7 +1,8 @@
 /* The side panel of Compare on variants: theme and content for every design drawn, then the
    screens and states of today's design and of every open variant, each screen saying how many
    variants change it and whether one is picked. Changed lists the states at least one variant
-   changes, saying which, and the steps go through them. In Play with no flow running the list is
+   changes, saying which, and the steps go through them. Components and Stylesheet follow, as in
+   Review (partSections.ts), with the one filter and search over all of them. In Play with no flow running the list is
    Review's of interactions, of the one played. */
 import { useSearchParams } from 'react-router-dom';
 import { ScreenTree, type Folding } from '../../components/ScreenTree.js';
@@ -11,6 +12,7 @@ import {
   REASON_SHOWN,
   stepsThrough,
   type Choice,
+  type Since,
   type TreeScreen,
   type TreeState,
 } from '../../components/screenRows.js';
@@ -25,6 +27,8 @@ import type { Reviewing } from '../design/useReviewing.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { designsOf, looksOfVariant } from './compared.js';
+import { usePartSections, type PartSections } from './partSections.js';
+import type { Parts } from './useParts.js';
 import type { Direction } from './data.js';
 import { useSeen } from './sameVariants.js';
 import { changing, movedOn, statesOf, variantsSaid } from './model.js';
@@ -46,8 +50,7 @@ interface Props {
   reviewing: Reviewing;
   /** The screens with a pick. */
   picked: readonly string[];
-  choice: Choice;
-  onChoice: (choice: Choice) => void;
+  parts: Parts;
 }
 
 /** A screen's states across today's design and every variant. */
@@ -113,8 +116,13 @@ function sinceOf({ compared, open }: VariantsView, today: string) {
 const after = (list: readonly { id: string }[], current: string) =>
   list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
 
-/** Screens, then the flows while there is Play and the design has any. */
-function useSections(playing: Play | undefined, change: VariantsView['change']): Folding | undefined {
+/** The section of what is on the stage. */
+const stagedIn = (params: URLSearchParams) =>
+  params.has('style') ? 'stylesheet' : params.has('component') ? 'components' : 'screens';
+
+/** The sections after Screens, which of them is open, and the way through its list where it is a
+    part's. In Play, the flows alone. */
+function useSections(playing: Play | undefined, change: VariantsView['change'], parts: PartSections) {
   const [params] = useSearchParams();
   const flows =
     playing &&
@@ -127,9 +135,12 @@ function useSections(playing: Play | undefined, change: VariantsView['change']):
       marks: new Map(),
       onPick: playing.pick,
     });
-  if (!flows) return undefined;
-  const open = params.get('list') === 'flows' ? 'flows' : 'screens';
-  return { others: [flows.section], open, onOpen: (id) => change({ list: id }) };
+  const others = playing ? [flows?.section].flatMap((s) => s ?? []) : parts.sections;
+  const asked = params.get('list') ?? stagedIn(params);
+  const open = others.find((s) => s.id === asked)?.id ?? 'screens';
+  const sections: Folding | undefined =
+    others.length > 0 ? { others, open, onOpen: (id) => change({ list: id }) } : undefined;
+  return { sections, open, steps: playing ? undefined : parts.steps[open] };
 }
 
 /* The interactions' filter and search, kept by the one played while the panel is away. */
@@ -159,13 +170,15 @@ function usePlayList({ workspace, played, playing }: Props) {
   };
 }
 
-export function VariantsRail(props: Props) {
-  const { workspace, view, directions, reviewing, picked } = props;
-  const { file } = workspace.design;
+/** Every screen's row; none is open while a part is on the stage. */
+function useScreenRows(props: Props) {
+  const { workspace, view, directions, picked } = props;
+  const [params] = useSearchParams();
+  const onPart = params.has('style') || params.has('component');
   const seen = useSeen(workspace.project, workspace.version.id);
   const same = (direction: Direction, screen: string) => seen(direction, screen)?.same === true;
-  const screens = view.screens.map((screen): TreeScreen => {
-    const open = screen.id === view.screen?.id;
+  return view.screens.map((screen): TreeScreen => {
+    const open = !onPart && screen.id === view.screen?.id;
     const variants = changing(directions, screen.id, same);
     return {
       id: screen.id,
@@ -179,17 +192,48 @@ export function VariantsRail(props: Props) {
       ...changedRows(props, screen.id),
     };
   });
-  const since = sinceOf(view, workspace.version.id);
-  const choice = choiceIn(screens, props.choice, since);
-  const { waiting, ...listed } = usePlayList(props) ?? {
+}
+
+/* The one filter and search of the panel, by project: the panel is made anew between a screen and a
+   part. */
+const filters = new Map<string, Choice>();
+const words = new Map<string, string>();
+
+/** The screens' rows with the filter, the search and the sections after them; in Play, the list of
+    interactions in their place. */
+function useListing(props: Props) {
+  const { workspace, view, parts } = props;
+  const screens = useScreenRows(props);
+  const [chosen, setChoice] = useHeld<Choice>(filters, workspace.project, 'changed');
+  const [query, onQuery] = useHeld(words, workspace.project, '');
+  const partsOf = usePartSections(workspace.design, parts, view.open);
+  const played = usePlayList(props);
+  const since: Since | undefined = sinceOf(view, workspace.version.id);
+  const everyRow = [...screens, ...partsOf({ choice: 'all', query: '', since }).rows];
+  const held = since && { ...since, settling: since.settling || partsOf({ choice: 'all', query, since }).settling };
+  const choice = choiceIn(everyRow, chosen, held);
+  const listed = partsOf({ choice, query, since: held });
+  const { sections, open, steps } = useSections(props.playing, view.change, listed);
+  if (played) return { ...played, sections };
+  const onChoice = (to: Choice) =>
+    pickChoice(open === 'screens' ? screens : listed.rows.filter((r) => r.id === open), to, setChoice);
+  return {
     screens,
-    since,
+    since: held,
     choice,
-    onChoice: props.onChoice,
+    onChoice,
     choices: ['changed'] as const,
-    steps: stepsThrough(screens, choice, true),
+    steps: steps ?? stepsThrough(screens, choice, true, query),
+    find: { query, onQuery, rows: listed.rows, first: listed.first },
     waiting: undefined,
+    sections,
   };
+}
+
+export function VariantsRail(props: Props) {
+  const { workspace, view, reviewing } = props;
+  const { file } = workspace.design;
+  const { waiting, ...listed } = useListing(props);
   const { steps } = listed;
   useReviewKeys({
     j: () => steps.onStep(1),
@@ -197,13 +241,11 @@ export function VariantsRail(props: Props) {
     s: () => view.change({ skin: after(file.skins, view.look.skin.id) }),
     v: moving(() => view.change({ vp: after(file.viewports, view.look.viewport.id) })),
   });
-  const sections = useSections(props.playing, view.change);
   const gone = reviewing.gone.length;
   const goneOpen = reviewing.panel === 'gone';
   return (
     <ScreenTree
       {...listed}
-      sections={sections}
       selects={<Selects workspace={workspace} />}
       foot={
         <>

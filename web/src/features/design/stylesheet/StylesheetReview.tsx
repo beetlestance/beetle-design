@@ -17,7 +17,7 @@ import type { ScreenDef } from '../model.js';
 import { PartApproving } from '../partApproval.js';
 import { PartSide } from '../PartSide.js';
 import { partModes } from '../usePartInspect.js';
-import { isUnfixed } from '../places.js';
+import { isUnfixed, type Placed } from '../places.js';
 import { StageBar } from '../StageBar.js';
 import { useBoardZoom } from '../useBoardZoom.js';
 import { defaultState } from '../usePlay.js';
@@ -29,26 +29,37 @@ import type { ReadyWorkspace } from '../workspace.js';
 import { PAGE_ID, PLAY_ID } from './board.js';
 import { anchorOn, choicesOn, namedOn, pageOfComment, saidOn, subjectOn } from './comments.js';
 import { usePageInspect } from './pageInspect.js';
-import { changedIn, pageOfComponent, type Page, type PageId } from './pages.js';
+import { changedIn, isDrawn, pageOfComponent, type Page, type PageId } from './pages.js';
 import { toPage } from './section.js';
 import { StylesheetStage } from './StylesheetStage.js';
 import { usePages } from './usePages.js';
 
-/** The page's comments: they are its own, and the screen says only where one was made from. */
-export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
-  const { design } = workspace;
-  return useReviewing(workspace, {
+/** What the page's comments are told is on view; `page` is undefined where the design lacks it,
+    which leaves nothing to press. */
+export function pageLooked(
+  { design }: ReadyWorkspace,
+  screen: ScreenDef,
+  view: Pick<ReviewView, 'inspect' | 'look'>,
+  { id, page }: { id: string; page: Page | undefined },
+) {
+  return {
     screen,
     state: defaultState(screen),
     page: {
-      key: `style/${page.id}`,
-      holds: ({ comment }) => pageOfComment(design, comment) === page.id,
-      said: (hit) => saidOn(design, page, hit),
+      key: `style/${id}`,
+      holds: ({ comment }: Placed) => pageOfComment(design, comment) === id,
+      said: (hit: Hit) =>
+        page ? saidOn(design, page, hit) : { element: { file: 'tokens.json', id: 'style', fx: hit.fx, fy: hit.fy } },
     },
     run: false,
     inspect: view.inspect,
     look: view.look,
-  });
+  };
+}
+
+/** The page's comments: they are its own, and the screen says only where one was made from. */
+export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
+  return useReviewing(workspace, pageLooked(workspace, screen, view, { id: page.id, page }));
 }
 
 /** The pins, each on its item. */
@@ -62,11 +73,11 @@ export function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: 
   return { ...marks, pins };
 }
 
-/** A press places a comment, but for one on a motion's Play; an icon or artwork page takes none
-    beside its items. */
+/** A press places a comment, but for one on a motion's Play; a page of drawings takes none beside
+    them. */
 export function picked(page: Page, reviewing: Reviewing, hit: Hit | null) {
   if (reviewing.readOnly || (hit && PLAY_ID.test(hit.id))) return;
-  const beside = hit?.id === PAGE_ID && (page.id === 'icons' || page.id === 'artwork');
+  const beside = hit?.id === PAGE_ID && isDrawn(page.id);
   reviewing.writing.pick(beside ? null : hit);
 }
 

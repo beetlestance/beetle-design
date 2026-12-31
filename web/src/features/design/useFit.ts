@@ -15,8 +15,9 @@ function roomOf(element: Element) {
 }
 
 /** `across`: how many sides share the stage, for one that can grow past its share; the room is then
-    the stage's, whatever the sides hold. `gap`: what stands between them, not scaled. */
-export function useFit(width: number, height: number, across?: number, gap = GAP) {
+    the stage's, whatever the sides hold. `gap`: what stands between them, not scaled. `caption`: the
+    room kept for the line above the page, none where it is not shown. */
+export function useFit(width: number, height: number, across?: number, { gap = GAP, caption = CAPTION } = {}) {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [space, setSpace] = useState({ width: 0, height: 0 });
   const ref = useCallback((el: HTMLElement | null) => setElement(el), []);
@@ -36,13 +37,13 @@ export function useFit(width: number, height: number, across?: number, gap = GAP
     watch.observe(stage);
     return () => watch.disconnect();
   });
-  const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
+  const scale = Math.min(1, space.width / width, (space.height - caption) / height);
   /** As large as fits with nothing else there, however much that is. */
   const filled = Math.min(space.width / width, space.height / height);
   return {
     ref,
     /** The room there is, under the caption. */
-    room: { width: space.width, height: Math.max(0, space.height - CAPTION) },
+    room: { width: space.width, height: Math.max(0, space.height - caption) },
     scale: Math.max(0.05, scale),
     wide: Math.max(0.05, space.width / width),
     filled: Math.max(0.05, filled),

@@ -36,20 +36,21 @@ import { VariantsBoard } from './VariantsBoard.js';
 import { VariantsOverlay } from './VariantsOverlay.js';
 import { VariantsPanels } from './VariantsPanels.js';
 import { VariantsRail } from './VariantsRail.js';
-import type { Choice } from '../../components/screenRows.js';
+import type { Parts } from './useParts.js';
 
 interface Props {
   workspace: ReadyWorkspace;
   view: VariantsView;
   directions: Direction[];
   people: People | undefined;
+  parts: Parts;
 }
 
 const NONE: ScreenDef = { id: '', title: '', profiles: [], states: [] };
 const NO_STATE: StateDef = { id: '', open: null };
 
 /** The pages of the board, or the one page area of Swipe and Difference. */
-const VARIANT_BOARDS = { stage: '.vr-main', boxes: ':is(.vr-page[data-w], .dz-fw)' };
+export const VARIANT_BOARDS = { stage: '.vr-main', boxes: ':is(.vr-page[data-w], .dz-fw)' };
 
 /** What is on view, as the comments are told it; a design that lacks the screen has no state. */
 function lookedAt(design: ReadyWorkspace['design'], at: Shown, run: boolean, play: Play | undefined): Looked {
@@ -122,7 +123,7 @@ function marksOf({ marks, panel, finding }: Reviewing, { findings }: CheckedHere
 }
 
 /** `a` goes to the foot's Approve, which says why it is off here. */
-function pointAtApprove({ panel, setPanel }: Reviewing) {
+export function pointAtApprove({ panel, setPanel }: Reviewing) {
   if (panel !== 'comments' && panel !== 'checks') setPanel('comments');
   // Once the panel is on the page.
   setTimeout(() => document.querySelector<HTMLElement>('.ap-foot .is-approve')?.focus(), 50);
@@ -267,7 +268,7 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
 }
 
 /** The picks, said, and what making the next version from them asks first. */
-function useMaking({ workspace, view, directions }: Props) {
+export function useMaking({ workspace, view, directions }: Pick<Props, 'workspace' | 'view' | 'directions'>) {
   const { project, answer, design } = workspace;
   const picking = usePicks(project, directions);
   const navigate = useNavigate();
@@ -310,7 +311,6 @@ export function VariantsReview(props: Props) {
   const { picking, bar, dialog } = useMaking(props);
   const { play } = focused;
   useKeys(view, reviewing, escapeOf(view, play));
-  const [choice, setChoice] = useState<Choice>('changed');
   const { direction } = view;
   const top = (
     <DesignTop
@@ -342,8 +342,7 @@ export function VariantsReview(props: Props) {
               current={at.state}
               playing={view.run ? play : undefined}
               picked={Object.keys(picking.picks)}
-              choice={choice}
-              onChoice={setChoice}
+              parts={props.parts}
             />
           )}
           <VariantsBar

@@ -1122,6 +1122,27 @@ design is the head, whatever `version` says, and picks are used onto it.
   board once the reader has pressed or commented on it there, or a comment's link names it. Where no
   variant changes the state, today's design stands with "No variant changes this state" and the way
   to the first that one does.
+- <a id="variants-of-a-part"></a>**Components and Stylesheet pages** (`PartVariants.tsx`, `PartBoard.tsx`). The left panel
+  lists **Components** and **Stylesheet** after Screens, as Review's does, with the parts of today's design and
+  of every open variant; one that variants change says how many ("2 variants"), and **Changed**, the search,
+  previous, next, `j` and `k` cover them too. Going between a screen and a part (`component=` or `style=`)
+  keeps Compare and the variant in focus. With a part in the link, today's and each open variant that changes
+  it stand side by side as variants of a screen do, each drawn as on the part's own page, in the theme and
+  size chosen: name, sentence, comment count, **Open**, "Same here:", **All variants**, Close (Admins, alone),
+  Closed N. A component takes a press on its box as a screen does; a sheet and a Stylesheet page scroll, and
+  open by name or **Open**. A column whose design lacks the part says so ("Not in Logo A"). Where no variant
+  changes it, "No variant changes this component" (or page) leads to the first part or screen that one does.
+  A variant changes a part when it differs from the version it began from, by what
+  [Changed](#changed-since-the-version-before) counts, worked out in the browser (`parts.ts`): a component's
+  own file or one it places, not shared styles or tokens; a page's items, which are marked with the page's dot.
+  **Swipe** and **Difference** are for a single component; a sheet and a Stylesheet page are beside or alone.
+  Inspect and Play are off.
+- Comments on a part in a variant's column are that variant's (`direction` with `component` or `style`), and a
+  comment's link opens the variant.
+- **Use** (project Admins; on a part a variant changes, which has no pick since screens share it)
+  takes the whole variant (`POST …/directions/{d}/use`). It first asks, naming the next version, the screens,
+  components and pages changed (counted beyond four) and that the other open variants close; a refusal stays in
+  the dialog as the picks' does (`MakeDialog.tsx`). The new version then opens on the same part.
 - **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
   read only.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,
@@ -1628,7 +1649,7 @@ An answer from before `also` was kept holds for the whole finding of the field i
 ### Components in Review
 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,
-**Screens** and **Components**, and a third, [Stylesheet](#stylesheet). Icons and artwork are not
+**Screens** and **Components**, and a third, [Stylesheet](#stylesheet). Icons, the logo and artwork are not
 among them ([designs](designs.md#icons-and-artwork)). The Components list (`features/design/componentSection.tsx`) has
 a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
 comment, amber for a fix to check, blue for changed, the approved mark once approved, else hollow; at the end the word
@@ -1784,7 +1805,7 @@ stands in a row of its own, **Interactions**.
 ### Stylesheet
 
 The third section of a design's Review panel (`features/design/stylesheet/`), with the pages that
-hold something, in this order: **Colours**, **Type**, **Spacing**, **Radius**, **Shadow** (the tokens
+hold something, in this order: [**Brand**](#brand-page) (the logo), **Colours**, **Type**, **Spacing**, **Radius**, **Shadow** (the tokens
 of `tokens.json` whose names start `color.`, `font.`/`text.`/`type.`, `space.`/`spacing.`, `radius.`
 and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles/motion.css`),
 **Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts the pages
@@ -1798,7 +1819,7 @@ A page is drawn live on the stage by the frame, in the theme chosen and laid out
 stage (or the size chosen where that is narrower) at 100 %, so its values, styles,
 icons and motions are the design's own; a long page scrolls inside. Each token says its value in that
 theme and how often the design reads it with `var()`; a dot marks what changed. Spacing and Radius
-run from small to large, the rest as the file has them. **Play** runs a motion on a sample: keyframes
+run from small to large, the rest as the file has them. Brand is [a composed page](#brand-page). **Play** runs a motion on a sample: keyframes
 with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
 on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
 of every drawing, one for each kind of a file that has kinds, under the file's and the kind's name,
@@ -1811,24 +1832,41 @@ when written `loading="lazy"`, and the drawing is measured again once they are r
 room, or is an `svg` with nothing shown in it, is said to draw nothing; each is laid out and painted
 only when near the view (`content-visibility`). Changed marks a drawing whose file, without the
 elements of its other kinds, differs. There is nothing to edit
-on these pages, and no Play. A link to an icon's or an artwork's component, or to a comment on one,
+on these pages, and no Play. A link to an icon's, the logo's or an artwork's component, or to a comment on one,
 opens its page. The page's **Approve** stands at the foot of the comments panel (`partApproval.tsx`,
 also `a`; [designs](designs.md#approving-components-and-pages)).
 
 A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
 panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). Until the page
 is approved, a line over its comments says where it stands. A press on
-an item comments on it, a press beside them on the page; on Icons and Artwork only items take
+an item comments on it, a press beside them on the page; on Icons, Brand and Artwork only drawings take
 comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
 gone comments.
 
 [Inspect](#comment-inspect-and-play) works here too (`stylesheet/pageInspect.tsx`), on the items
-and, on Icons and Artwork, on the elements of their drawings. A token says its name, value and how
+and, on Icons, Brand and Artwork, on the elements of their drawings. A token says its name, value and how
 often it is used, and a motion its name and `animation` value, from the design's files: the cards
 drawn around them are the viewer's own and are not measured, but for the size shown. An element of a
 drawing says what a screen's part does. An icon says the screens that use that kind, an artwork
 those that use it, or that kind of it. A motion does not play while inspecting. **Comment on this** comments as a press
 on that place does.
+
+<a id="brand-page"></a>**Brand** ([designs](designs.md#brand); `stylesheet/brand.ts` places, `board.ts` draws) reads as the
+logo pages of a brand guide. A section is there only when the design has what it needs:
+
+1. **Logo**: the `horizontal` drawing, else `symbol`, else the first, large and alone.
+2. **Versions**: each other kind by its plain name, any other by its own.
+3. **On backgrounds**: on light, on dark (a `dark` theme), on the brand colour (`color.brand-primary`, else the
+   first `color.brand-*`; the main drawing's one-colour version where there is one, its ink `color.on-brand`, else
+   `color.bg`) and each one-colour version. A ground takes the design's theme and says `data-ground`.
+4. **Clear space and smallest size**: the margin drawn dashed with its measure, and the drawing at the smallest
+   height, both as the design's template says them, else left out.
+5. **Small sizes**: the `symbol` at 16, 24, 32 and 48 px.
+6. **App icon**: the `app-icon` drawing large, and at 32 px in a browser tab with the project's name.
+7. **Brand colours**: the `color.brand-*` tokens with their values. They are commented on on Colours.
+
+A drawing is commented on, inspected, marked changed and compared once, where it first stands; a press on it
+elsewhere on the page is on the same one. The page is approved whole.
 
 The screens list may have named groups ([designs](designs.md#groups-of-screens),
 `components/ScreenGroups.tsx`): a heading that folds, with a rule around it, saying while folded the
@@ -1849,8 +1887,11 @@ markup, its own states.json entry or its own content changed stays listed. So do
 approved, and each state that a part approved alone changed ("changed by Button"). The counts and the
 link leave out states whose approval stands again; those states stay off Screens.
 
-On a component or Stylesheet page the dock's Compare has one thing to offer, the named version before,
-so a press compares with it (`ComparePart`); the path then changes which. The picker's Compare keeps the
+On a component or Stylesheet page the dock's Compare (`ComparePart`) has the named version before, and a
+press compares with it; the path then changes which. Once the design has had a variant it is a menu, as on
+a screen: **An earlier version** and [**Variants**](#variants-of-a-part), which says "2 for this page" (or
+component), "none change this page", "N closed", or "N open" while the variants are being read, which is
+when the menu is asked for. The picker's Compare keeps the
 part on view too. While comparing, a component or Stylesheet page is drawn as both versions have it
 (`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
 difference; a page side by side or alone. Its panel is the part's own, with **Uses** (components),

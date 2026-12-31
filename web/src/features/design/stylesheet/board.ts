@@ -1,6 +1,7 @@
 /* A Stylesheet page as markup for the live frame, so that it is drawn with the design's own tokens,
    styles, components and motions, in the theme chosen. Token values reach the styles only as
    `var()`; text is escaped. */
+import { brandSections, WIDE, type Cell, type Section, type Slot } from './brand.js';
 import { variableOf, type Item, type Page } from './pages.js';
 
 /** The page's own name; no screen of a design can take it. */
@@ -11,6 +12,8 @@ export const BOARD_FILE = `screens/${BOARD}.html`;
 export const PAGE_ID = 'bdp';
 export const cellId = (k: number) => `bds${k}`;
 export const useId = (k: number) => `bda${k}`;
+/** A drawing on the Brand page: the item's own id where it is first drawn. */
+export const slotId = ({ k, copy }: Pick<Slot, 'k' | 'copy'>) => (copy ? `${useId(k)}x${copy}` : useId(k));
 /** A motion's Play, a press of which starts no comment. */
 export const PLAY_ID = /^bdy\d+$/;
 
@@ -36,7 +39,7 @@ const CSS = `
 .bd-sm-art>div{display:flex;flex:none;align-items:center;justify-content:center;width:${ART.width}px;contain:layout}
 .bd-sm-art>div>*{flex:none}
 .bd-sm-blank{position:absolute;font-size:12px}
-:where(.bd-sm-art svg[viewBox]:not([width])){width:${ART.width}px}
+:where(.bd-sm-art svg[viewBox]:not([width]),.bd-br-slot svg[viewBox]:not([width])){width:${ART.width}px}
 .bd-sm-icon{display:flex;align-items:center;height:40px}
 .bd-sm-row{display:flex;align-items:center;gap:24px;min-height:96px;box-shadow:inset 0 -1px 0 ${LINE}}
 .bd-sm-row.is-tight{min-height:68px}
@@ -53,6 +56,23 @@ const CSS = `
 .bd-sm-play{flex:none;min-height:32px;padding:0 16px;border:0;border-radius:16px;background:var(--color-surface,transparent);box-shadow:inset 0 0 0 1px ${LINE};color:inherit;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .bd-sm-play:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @keyframes bd-sm-run{from{left:4px}}
+.bd-br{display:flex;flex-direction:column;gap:48px}
+.bd-br-head{margin:0 0 16px;padding-bottom:8px;box-shadow:inset 0 -1px 0 ${LINE};font-size:13px;font-weight:600}
+.bd-br-grid{display:grid;gap:24px;align-items:end}
+.bd-br-cell{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bd-br-ground{align-items:center;padding:24px;border-radius:8px;box-shadow:inset 0 0 0 1px ${LINE};background:var(--color-bg,Canvas);color:var(--color-ink,var(--color-text,CanvasText))}
+.bd-br-slot{position:relative;display:flex;align-items:center;max-width:100%;overflow:hidden}
+:is(.bd-br>:first-child,.bd-br-ground) .bd-br-slot{justify-content:center;margin:0 auto}
+.bd-br-slot:has(>.is-clear){overflow:visible}
+.bd-br-size{position:relative;flex:none;contain:layout}
+.bd-br-size>[data-bd-cell]{display:flex;align-items:center;justify-content:center;width:max-content}
+.bd-br-size>[data-bd-cell]>*{flex:none}
+.bd-br-size.is-clear{border-style:dashed;border-color:${ACCENT}}
+.bd-br-size.is-clear>[data-bd-cell]{outline-style:dashed;outline-color:${ACCENT}}
+.bd-br-tick{position:absolute;background:${ACCENT}}
+.bd-br-tab{display:flex;align-items:center;gap:8px;align-self:flex-start;max-width:100%;padding:8px 16px;border-radius:12px 12px 0 0;box-shadow:inset 0 0 0 1px ${LINE};background:var(--color-surface,transparent)}
+.bd-br-tab .bd-br-slot{flex:none}
+.bd-br-product{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 `;
 
 const times = (used: number) => (used === 0 ? 'unused' : used === 1 ? 'used once' : `used ${used} times`);
@@ -129,19 +149,112 @@ export interface Art {
   blank: ReadonlySet<string>;
   /** By index, the `data` a drawing that says words reads under (artContent.ts). */
   data?: Record<number, string>;
+  /** The board's width and the product's name, which the Brand page is laid out with. */
+  width?: number;
+  product?: string;
 }
 
-/** An artwork's cell, shown as a component sheet shows its own (`data-bd-cell`, frame/shown.ts):
-    what the design's styles hide outside its place is revealed. */
-function artCell({ drawing, name }: Item, k: number, { zooms, blank, data }: Art): string {
+/** One drawing as a use of its component, with the kind and the content it is asked with. */
+function use({ drawing, name }: Item, k: number, id: string, data: Art['data']): string {
   const { component, kind } = drawing ?? { component: name };
   const asked =
     (kind === undefined ? '' : ` kind="${escaped(kind)}"`) + (data?.[k] ? ` data="${escaped(data[k])}"` : '');
-  const said = blank.has(useId(k)) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
+  return `<ui-${component} data-id="${id}"${asked}></ui-${component}>`;
+}
+
+const nothing = (id: string, blank: Art['blank']) =>
+  blank.has(id) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
+
+/** An artwork's cell, shown as a component sheet shows its own (`data-bd-cell`, frame/shown.ts):
+    what the design's styles hide outside its place is revealed. */
+function artCell(item: Item, k: number, { zooms, blank, data }: Art): string {
   return (
     `<div class="bd-sm-art"><div data-bd-cell="art" style="zoom:${zooms[useId(k)] ?? 1}">` +
-    `<ui-${component} data-id="${useId(k)}"${asked}></ui-${component}></div>${said}</div>`
+    `${use(item, k, useId(k), data)}</div>${nothing(useId(k), blank)}</div>`
   );
+}
+
+/** The clear space as a measured guide: the margin dashed, with a mark as long as it is above and
+    beside the drawing. The lines keep their width at any zoom. */
+function guide(pad: number, zoom: number) {
+  const line = 1 / zoom;
+  const tick = (style: string) => `<span class="bd-br-tick" style="${style}"></span>`;
+  const marks =
+    tick(`top:${-pad}px;left:50%;width:${line}px;height:${pad}px`) +
+    tick(`left:${-pad}px;top:50%;height:${line}px;width:${pad}px`);
+  return {
+    border: `padding:${pad}px;border-width:${line}px`,
+    outline: `position:relative;outline-width:${line}px`,
+    marks,
+  };
+}
+
+function brandSlot(slot: Slot, item: Item, art: Art): string {
+  const id = slotId(slot);
+  const zoom = art.zooms[id] ?? 1;
+  const clear = slot.pad === undefined ? undefined : guide(slot.pad, zoom);
+  // The marks stand round the cell, whose one element stays the drawing.
+  const drawn = `<div data-bd-cell="art"${clear ? ` style="${clear.outline}"` : ''}>${use(item, slot.k, id, art.data)}</div>`;
+  const inside = clear ? `<div style="position:relative">${drawn}${clear.marks}</div>` : drawn;
+  return (
+    `<div class="bd-br-slot" style="width:${slot.width}px;height:${slot.height}px">` +
+    `<div class="bd-br-size${clear ? ' is-clear' : ''}" style="zoom:${zoom}${clear ? `;${clear.border}` : ''}">${inside}</div>` +
+    `${slot.copy ? '' : nothing(id, art.blank)}</div>`
+  );
+}
+
+interface BrandBoard {
+  page: Page;
+  changed: ReadonlySet<string>;
+  art: Art;
+}
+
+/** What a cell says under it, with the dot where its drawing is marked, once for each drawing. */
+function caption({ page, changed }: BrandBoard, { slot, said }: Cell): string {
+  const marked = slot.copy === 0 && changed.has((page.items[slot.k] as Item).name);
+  if (!said && !marked) return '';
+  const dot = marked
+    ? '<span class="bd-sm-changed" aria-hidden="true"></span><span class="bd-sm-sr">Changed: </span>'
+    : '';
+  return `<span class="bd-sm-meta">${dot}${escaped(said ?? '')}</span>`;
+}
+
+function brandCell(board: BrandBoard, cell: Cell): string {
+  const { slot, ground, tab } = cell;
+  const drawn = brandSlot(slot, board.page.items[slot.k] as Item, board.art);
+  if (tab)
+    return `<div class="bd-br-cell"><div class="bd-br-tab">${drawn}<span class="bd-br-product">${escaped(board.art.product ?? '')}</span></div>${caption(board, cell)}</div>`;
+  if (!ground) return `<div class="bd-br-cell">${drawn}${caption(board, cell)}</div>`;
+  // The design's own theme for the ground, and a mark its styles can turn a drawing over by.
+  const fill = ground.colour
+    ? ` style="background:var(${variableOf(ground.colour)});color:var(--color-on-brand,var(--color-bg,Canvas))"`
+    : '';
+  return (
+    `<div class="bd-br-cell"><div class="bd-br-cell bd-br-ground" data-skin="${ground.skin}" data-ground="${ground.name}"${fill}>` +
+    `${drawn}</div>${caption(board, cell)}</div>`
+  );
+}
+
+/** The colours as the Colours page draws them, without ids: they are commented on there. */
+function brandSwatch({ page, changed }: BrandBoard, k: number): string {
+  const item = page.items[k] as Item;
+  return (
+    `<div class="bd-br-cell"><span class="bd-sm-swatch" style="background:${reading(item)}"></span>` +
+    `${named(item, changed.has(item.name))}${meta(given(item))}</div>`
+  );
+}
+
+function brandSection(board: BrandBoard, { title, columns, cells, swatches }: Section): string {
+  const inside = swatches ? swatches.map((k) => brandSwatch(board, k)) : cells.map((cell) => brandCell(board, cell));
+  return (
+    `<section><h2 class="bd-br-head">${title}</h2>` +
+    `<div class="bd-br-grid" style="grid-template-columns:repeat(${columns},minmax(0,1fr))">${inside.join('')}</div></section>`
+  );
+}
+
+function brand(board: BrandBoard): string {
+  const sections = brandSections(board.page, board.art.width ?? WIDE);
+  return `<div class="bd-br">${sections.map((section) => brandSection(board, section)).join('')}</div>`;
 }
 
 function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] | undefined {
@@ -165,22 +278,28 @@ function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] |
   return page.items.map((item, k) => cell(`${artCell(item, k, art)}${name(item)}`, k));
 }
 
-/** The page's markup; `art` scales the artworks that are larger than their cells. */
-export function boardOf(page: Page, changed: ReadonlySet<string>, art: Art): string {
-  const cells = cellsOf(page, changed, art);
-  const look = { artwork: ' is-art', icons: ' is-icons' }[page.id as string] ?? '';
-  const grid = `bd-sm-grid${look}`;
+/** Rows, one item a line: the token pages of shapes, and Motion. */
+function rows(page: Page, changed: ReadonlySet<string>): string {
   const shape = SHAPES[page.id];
+  if (!shape) return motions(page, changed);
   const tight = page.id === 'spacing' ? ' is-tight' : '';
-  const body = cells
-    ? `<div class="${grid}">${cells.join('')}</div>`
-    : shape
-      ? page.items
-          .map(
-            (item, k) =>
-              `<div data-id="${cellId(k)}" class="bd-sm-row${tight}"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
-          )
-          .join('')
-      : motions(page, changed);
-  return `<div data-id="${PAGE_ID}" class="bd-sm"><style>${CSS}</style>${body}</div>`;
+  return page.items
+    .map(
+      (item, k) =>
+        `<div data-id="${cellId(k)}" class="bd-sm-row${tight}"><span class="bd-sm-stage">${shape(item)}</span>${facts(item, changed.has(item.name), valued(item))}</div>`,
+    )
+    .join('');
+}
+
+function bodyOf(page: Page, changed: ReadonlySet<string>, art: Art): string {
+  if (page.brand) return brand({ page, changed, art });
+  const cells = cellsOf(page, changed, art);
+  if (!cells) return rows(page, changed);
+  const look = { artwork: ' is-art', icons: ' is-icons' }[page.id as string] ?? '';
+  return `<div class="bd-sm-grid${look}">${cells.join('')}</div>`;
+}
+
+/** The page's markup; `art` scales the drawings to their places. */
+export function boardOf(page: Page, changed: ReadonlySet<string>, art: Art): string {
+  return `<div data-id="${PAGE_ID}" class="bd-sm"><style>${CSS}</style>${bodyOf(page, changed, art)}</div>`;
 }

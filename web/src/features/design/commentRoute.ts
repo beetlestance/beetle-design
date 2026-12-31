@@ -6,7 +6,7 @@ import { carried, screenPath, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 export function commentRoute(
-  { project, design }: ReadyWorkspace,
+  { project, design, direction }: ReadyWorkspace,
   search: URLSearchParams,
   { comment, screen }: { comment: DesignComment; screen?: string | undefined },
   change: Change,
@@ -21,6 +21,8 @@ export function commentRoute(
   const at = {
     ...(own && { list: 'components', component: name }),
     ...(paged && { list: 'stylesheet', style: page }),
+    // A variant's comment is read on the variant.
+    ...(direction && { direction: direction.id }),
   };
   return screenPath(project, to) + carried(search, { ...change, ...at });
 }

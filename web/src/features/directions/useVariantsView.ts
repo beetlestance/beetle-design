@@ -9,11 +9,21 @@ import type { LiveWay } from '../review/compare/modes.js';
 import { lookOf, NO_COMPARE, overlayOf, screenPath, useQueryChange, withQuery, type Change } from '../design/view.js';
 import type { Design } from '../design/model.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
-import { designsOf, looksOfVariant, type ComparedBy } from './compared.js';
+import { designsOf, looksOfVariant, type ComparedBy, type Looks } from './compared.js';
 import type { Direction } from './data.js';
 import { defaultStateOf, screenList, statesOf } from './model.js';
 
 export const TODAY = 'today';
+
+/** The component or Stylesheet page on the stage, in place of a state of a screen. */
+export interface PartHere {
+  key: string;
+  looks: (direction: Direction) => Looks;
+  /** Today's design or the variant has it, so that it can be said to be the same there. */
+  has: (direction: Direction) => boolean;
+  /** Swipe and Difference can lay one over the other. */
+  overlayable: boolean;
+}
 
 interface Place {
   today: ReadyWorkspace;
@@ -21,21 +31,24 @@ interface Place {
   compared: ComparedBy;
   screen: string;
   state: string | undefined;
+  part: PartHere | undefined;
 }
 
 /** The open variants drawn beside today's design: those that look different at the state on view, or
     are still being compared, and any the reader is at. The others that change this screen look the
     same here. */
-function drawnAt({ today, open, compared, screen, state }: Place, held: (id: string) => boolean) {
-  const shown = open.filter((d) => held(d.id) || looksOfVariant(compared, d, screen, state) !== 'same');
+function drawnAt(place: Place, held: (id: string) => boolean) {
+  const { today, open, compared, screen, state, part } = place;
+  const looks = (d: Direction) => (part ? part.looks(d) : looksOfVariant(compared, d, screen, state));
+  const shown = open.filter((d) => held(d.id) || looks(d) !== 'same');
   const has = (design: Design | undefined) =>
     design?.screens.find((s) => s.id === screen)?.states.some((s) => s.id === state) === true;
   // Named where today's design or the variant has the state.
-  const same = open.filter(
-    (d) => d.differs.includes(screen) && !shown.includes(d) && (has(today.design) || has(compared.get(d.id)?.design)),
-  );
+  const hasHere = (d: Direction) =>
+    part ? part.has(d) : d.differs.includes(screen) && (has(today.design) || has(compared.get(d.id)?.design));
+  const same = open.filter((d) => !shown.includes(d) && hasHere(d));
   /** No open variant changes this state: all are compared, and none does. */
-  const unchanged = open.every((d) => looksOfVariant(compared, d, screen, state) === 'same');
+  const unchanged = open.every((d) => looks(d) === 'same');
   return { shown, same, unchanged };
 }
 
@@ -47,7 +60,7 @@ function focusOf({ open }: Place, shown: Direction[], params: URLSearchParams) {
 }
 
 /** The state on view: the link's, else the screen's own default. */
-function stateOn({ today, open, compared, screen }: Omit<Place, 'state'>, params: URLSearchParams) {
+function stateOn({ today, open, compared, screen }: Omit<Place, 'state' | 'part'>, params: URLSearchParams) {
   const own = today.design.screens.find((s) => s.id === screen);
   const first = own ? defaultStateOf(own) : statesOf(designsOf(today.design, compared, open), screen)[0];
   return params.get('state') ?? first?.id;
@@ -72,11 +85,15 @@ function useHeld(place: string, params: URLSearchParams) {
 
 /** How the variants are compared: one over today's design (`way` in the link, the one in focus, or
     the first shown when today's design is), one alone (`one=1`), or side by side. */
-function wayIn(params: URLSearchParams, shown: Direction[], focus: string, direction?: Direction) {
+function wayIn(
+  params: URLSearchParams,
+  { shown, focus, overlayable }: { shown: Direction[]; focus: string; overlayable: boolean },
+  direction?: Direction,
+) {
   const closed = direction !== undefined && direction.state !== 'open';
   // With no variant to lay over today's design, the link's way says nothing.
   const against = focus === TODAY ? shown[0] : direction;
-  const overlay = against && overlayOf(params);
+  const overlay = against && overlayable ? overlayOf(params) : undefined;
   const alone = !overlay && (closed || params.get('one') === '1');
   const way: LiveWay = overlay ?? (alone ? 'alone' : 'beside');
   return { against, overlay, closed, alone, way };
@@ -97,9 +114,11 @@ function useWays({ today, screen, focus, closed, alone, hold }: Stand) {
   const navigate = useNavigate();
   const { project, design } = today;
   const another: Change = { comment: undefined, finding: undefined };
-  /** Another screen or state, with everything else as it is. */
+  /** Another screen or state, with everything else as it is; a part on the stage is left. */
   const go = (id: string, state?: string) => {
-    const next: Change = { state, ...another };
+    const onPart = params.has('style') || params.has('component');
+    const left: Change = onPart ? { style: undefined, component: undefined, list: undefined } : {};
+    const next: Change = { state, ...left, ...another };
     if (id === screen) return change(next);
     // From the address itself: the router's own copy is a render behind during quick presses.
     const query = withQuery(new URLSearchParams(window.location.search), next).toString();
@@ -162,21 +181,23 @@ export function useVariantsView(
   today: ReadyWorkspace,
   directions: readonly Direction[],
   screen: string,
-  compared: ComparedBy,
+  { compared, part }: { compared: ComparedBy; part?: PartHere | undefined },
 ) {
   const [params] = useQueryChange();
   const { design } = today;
   const open = directions.filter((d) => d.state === 'open');
   const at = { today, open, compared, screen };
   const state = stateOn(at, params);
-  const place = { ...at, state };
-  const { holds, hold } = useHeld(`${screen}/${state}`, params);
+  const place = { ...at, state, part };
+  const { holds, hold } = useHeld(part?.key ?? `${screen}/${state}`, params);
   const { shown, same, unchanged } = drawnAt(place, holds);
   const focus = focusOf(place, shown, params);
   const direction = directions.find((d) => d.id === focus);
   // A used or closed one is not among the variants: it is shown alone.
-  const { against, overlay, closed, alone, way } = wayIn(params, shown, focus, direction);
-  const run = alone && params.get('run') === '1';
+  const overlayable = part?.overlayable !== false;
+  const { against, overlay, closed, alone, way } = wayIn(params, { shown, focus, overlayable }, direction);
+  // A component or page has no Play.
+  const run = !part && alone && params.get('run') === '1';
   // A closed one in view may have a screen of its own.
   const screens = screenList(design, closed && direction ? [...open, direction] : open);
   const ways = useWays({ today, screen, focus, closed, alone, hold });

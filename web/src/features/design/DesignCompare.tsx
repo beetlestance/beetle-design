@@ -185,7 +185,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   // Side by side, two pages share the width; below a desktop they stand one above the other.
   const stacked = way === 'beside' && isStacked();
   const across = way === 'beside' && !stacked ? 2 : 1;
-  const fit = useFit(viewport.width, viewport.height, across, GAP);
+  const fit = useFit(viewport.width, viewport.height, across, { gap: GAP });
   const stop = () => change(stopComparing(params));
   // Held here, so that Approve goes on to the next with the panel away too.
   const list = useDesignList({
