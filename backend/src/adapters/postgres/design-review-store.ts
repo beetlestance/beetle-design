@@ -4,7 +4,7 @@
 import type pg from 'pg';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
-import { decisionKey } from '../decision-rows.js';
+import { decisionKey, decisionOf, placedOver, withdrawnFrom, type StoredDecision } from '../decision-rows.js';
 import { approvalsOf, partKey, type StoredApproval } from '../../domain/design-units.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
@@ -156,13 +156,20 @@ function parts(pool: pg.Pool): Parts {
       transaction(pool, async (sql) => {
         if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
         for (const a of approvals) await sql.query(q.approvePart, [projectId, partKey(a), JSON.stringify(a)]);
-        for (const d of decisions) await sql.query(q.decide, [projectId, decisionKey(d), JSON.stringify(d)]);
+        for (const d of decisions) {
+          const [replaced] = await items<StoredDecision>(sql, q.decided, [projectId, decisionKey(d)]);
+          await sql.query(q.decide, [projectId, decisionKey(d), JSON.stringify(placedOver(d, replaced))]);
+        }
         return 'done';
       }),
-    clearParts: (projectId, keys, decisions) =>
+    clearParts: (projectId, keys, gone) =>
       transaction(pool, async (sql) => {
         for (const key of keys) await sql.query(q.clearPart, [projectId, key]);
-        for (const d of decisions) await sql.query(q.clear, [projectId, decisionKey(d)]);
+        for (const row of await items<StoredDecision>(sql, q.decisions, [projectId])) {
+          const left = withdrawnFrom(row, gone);
+          if (left === undefined) await sql.query(q.clear, [projectId, decisionKey(row)]);
+          else if (left !== row) await sql.query(q.decide, [projectId, decisionKey(row), JSON.stringify(left)]);
+        }
       }),
   };
 }
@@ -174,7 +181,7 @@ export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
     ...comments(pool),
     read: async (projectId, direction) => ({
       comments: await items<DesignComment>(pool, q.comments, [projectId, direction ?? null]),
-      decisions: await only<DesignDecision>(direction, q.decisions, [projectId]),
+      decisions: (await only<StoredDecision>(direction, q.decisions, [projectId])).map(decisionOf),
       sorted: await only<DesignSorted>(direction, q.sorted, [projectId]),
       ...approvalsOf(await only<StoredApproval>(direction, q.parts, [projectId])),
     }),

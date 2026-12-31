@@ -1171,11 +1171,13 @@ draws a component or page changed since, is in the review's `mixedChanges`
 gone, content, themes or sizes, the screen's entry in `states.json`). It says what may have
 changed the state, not that it did. Approving a part can take such states along: `states` in `PUT /approvals`
 stores an ordinary decision for each, all or none, with the part's time. `DELETE /approvals` takes
-back the decisions of the parts' own action with them. A state only parts changed, one of which is gone from the
+back the decisions of the parts' own action with them, and each of those states has again the decision that action
+replaced, if any. A state only parts changed, one of which is gone from the
 version, is here as well, since nothing can approve that part.
 
 Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>`. `alone` is in the row's JSON, so it needs no step; a row without it settles as
-before, and a release before `alone` reads such a row as one that settles. Decisions on states are unchanged and need no conversion.
+before, and a release before `alone` reads such a row as one that settles. A state approved along with a part keeps up to
+five decisions it replaced in its row's `before`, newest first (`adapters/decision-rows.ts`); only the store reads them.
 
 ## Approving interactions
 
@@ -1188,7 +1190,8 @@ handoff count states only.
 
 A flow has no approval of its own: it is approved while every interaction its steps make and every state it goes
 through is. Review's **Approve flow** sends those that wait in one request, `interactions` with `states`.
-Withdrawing takes back the states approved in the same action once no interaction of that action is left.
+Withdrawing takes back the states approved in the same action once no interaction of that action is left; each then
+has again the decision it had before.
 
 `GET …/versions/{v}/ways` lists under `interactions` those whose control a state draws, and those with `by`,
 each with the states it can start in. The review answers `interactions`: each approved one as the version on view

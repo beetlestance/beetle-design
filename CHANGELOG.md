@@ -9,6 +9,8 @@ The screen you have open is compared and checked first. No database change; noth
 
 - After a large change, the screens someone has open go before the rest in the comparison, in Checks and in Matrix's
   pictures, also when they are opened while the work goes on. The whole takes as long as before.
+- Withdrawing the approval of a component, page or flow puts back the approvals its states had before. They were deleted,
+  so states approved long ago came back as not decided. Only approvals made from this release on can be put back.
 
 ## 0.111.1
 

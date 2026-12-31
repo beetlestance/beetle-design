@@ -125,8 +125,7 @@ export function announcedReviews(store: DesignReviewStore, feed: LiveFeed): Desi
     ...announcedComments(store, feed),
     approveParts: (project, approvals, decisions) =>
       after(feed, project, store.approveParts(project, approvals, decisions), done),
-    clearParts: (project, parts, decisions) =>
-      after(feed, project, store.clearParts(project, parts, decisions), always),
+    clearParts: (project, parts, gone) => after(feed, project, store.clearParts(project, parts, gone), always),
     decide: (project, decision) => after(feed, project, store.decide(project, decision), done),
     clear: (project, screen) => after(feed, project, store.clear(project, screen), always),
     clearState: (project, at, split) => after(feed, project, store.clearState(project, at, split), done),
