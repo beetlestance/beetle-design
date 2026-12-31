@@ -111,8 +111,13 @@ function* markupProblems(
     yield;
   }
   const seen = new Set<string>();
-  const json = (path: string) => JSON.parse(files.get(path) ?? 'null') as unknown;
-  // Read once, and only when some screen takes a press from content.
+  // Read once, and only when some screen takes a press from content: each file is a layer of many
+  // contents, and the schema is part of them all.
+  const parsed = new Map<string, unknown>();
+  const json = (path: string) => {
+    if (!parsed.has(path)) parsed.set(path, JSON.parse(files.get(path) ?? 'null'));
+    return parsed.get(path);
+  };
   const read = new Map<string, Content>();
   const contents = (screen: string) =>
     (known.profiles.get(screen) ?? []).flatMap((profile) =>

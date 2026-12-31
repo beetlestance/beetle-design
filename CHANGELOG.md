@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.109.1
+
+The server no longer runs out of memory when a large design is saved. No database change.
+
+- The check of a save read the content schema again for every set of content on every screen and kept each copy. For a
+  design of 1,400 files that was 180 MB, so two saves at once could stop the server. It is now read once: such a check
+  needs about 60 MB and takes about half the time.
+- Checks of saves, comparisons of versions and the ways through a design run at most two at a time; others wait.
+
 ## 0.109.0
 
 Beetle Design has a logo of its own. No database change.
