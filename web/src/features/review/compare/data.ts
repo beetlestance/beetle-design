@@ -31,10 +31,11 @@ const AGAIN_MS = 300;
 export function useRevisionList(project: string, enabled = true) {
   const query = useInfiniteQuery({
     queryKey: ['revisions', project],
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       getJson(
         `${path(project)}/revisions?limit=${PAGE}${pageParam ? `&cursor=${pageParam}` : ''}`,
         checkRevisionListResponse,
+        signal,
       ),
     initialPageParam: '',
     getNextPageParam: (last) => last.next ?? undefined,
@@ -52,10 +53,10 @@ export type RevisionList = ReturnType<typeof useRevisionList>;
 export function useEarlier(project: string, after: string) {
   const list = useRevisionList(project);
   const at = list.revisions.findIndex((r) => r.id === after);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list.query;
+  const { hasNextPage, isFetching, isError, fetchNextPage } = list.query;
   useEffect(() => {
-    if (at < 0 && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [at, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (at < 0 && hasNextPage && !isFetching && !isError) void fetchNextPage({ cancelRefetch: false });
+  }, [at, hasNextPage, isFetching, isError, fetchNextPage]);
   const earlier = at < 0 ? [] : list.revisions.slice(at + 1);
   return { list, earlier, previous: earlier[0], found: at >= 0 };
 }
@@ -65,10 +66,11 @@ export function useEarlier(project: string, after: string) {
 export function useComparison(project: string, before: string | undefined, after: string) {
   return useQuery({
     queryKey: ['compare', project, before, after],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       getJson(
         `${path(project)}/compare?before=${encodeURIComponent(before ?? '')}&after=${encodeURIComponent(after)}`,
         checkComparisonResponse,
+        signal,
       ).then(buildIndex),
     enabled: before !== undefined && isRevisionId(before),
     staleTime: Infinity,
@@ -86,10 +88,11 @@ const BUSY_TRIES = 10;
 export function useRegions(project: string, before: string | undefined, after: string | undefined) {
   return useQuery({
     queryKey: ['regions', project, before, after],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       getJson(
         `${path(project)}/compare/regions?before=${before ?? ''}&after=${after ?? ''}`,
         checkChangedRegionsResponse,
+        signal,
       ),
     enabled: before !== undefined && after !== undefined && before !== after,
     staleTime: Infinity,

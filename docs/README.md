@@ -11,6 +11,12 @@ Internal docs for people and agents changing the code. User documentation lives 
 | [plans/](plans/README.md) | Roadmap, backlog and plans not yet built |
 | [design/](design/README.md) | What the interface should look like (reference screenshots) |
 
+## Working locally
+
+After `npm ci`, [launch a worktree](../CONTRIBUTING.md#local-launch) with `npm run dev -- 4810`
+using an available port pair. The launcher reports the web URL, API base and data directory as JSON.
+For code navigation, start at the [area map](system/README.md#areas) and the package's `CONTEXT.md`.
+
 ## Rules
 
 - A change updates the system doc of the area it affects and the [changelog](../CHANGELOG.md)

@@ -16,7 +16,7 @@ import {
   type DesignSortRequest,
   type ReplyRef,
 } from '@beetle-design/contracts';
-import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
+import { csrfToken, deletePath, getJson, unconfirmedWrite, write } from '../../app/api.js';
 import { useLive } from '../live/useLive.js';
 import { pathOf, useKnownDesign } from './data.js';
 import { newestNamed } from './versions.js';
@@ -207,7 +207,10 @@ export function useReviewWrites(project: string, direction?: string) {
     unsort.mutateAsync(id).then(onUndone, () => undefined);
   };
   const all = [add, move, edit, reword, remove, decide, sort, unsort];
-  const error = all.find((m) => m.error)?.error ?? null;
+  const failure = all.find((m) => m.error)?.error ?? null;
+  const error = unconfirmedWrite(failure)
+    ? new Error('Could not confirm the change. Check the latest review before trying again.')
+    : failure;
   const reset = () => all.forEach((m) => m.reset());
   return {
     add,

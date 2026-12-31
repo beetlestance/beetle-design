@@ -2,6 +2,22 @@
 
 `.github/workflows/release.yml` and `tools/release/`. No smoke test or vulnerability scan.
 
+## Version support
+
+Target the [latest published release](https://github.com/beetlestance/beetle-design/releases/latest).
+There is no promised maintenance window for older versions. A database that can be upgraded
+does not imply that the old release still receives fixes. Use the Compose file, renderer
+profile and three image pins from the same release. Keep your own installation settings.
+
+| Starting point | Upgrade path |
+| --- | --- |
+| Older than 0.95.0 | Start 0.95.0 once before upgrading further. Restore an older archive on 0.95.0 first. |
+| 0.95.0 or newer | Back up with the running release, read the intervening changelog entries and upgrade the services together. |
+| Rollback after migration | Restore the pre-upgrade backup to an empty volume and run the previous images. Later writes are lost. |
+
+Restore refuses archives from newer releases. The [backup and restore guide](../../site/src/content/docs/guides/backup-restore.md)
+covers the default storage setup. For external databases and buckets see [services](services.md).
+
 ## Trigger
 
 After every CI run on `main` that succeeded on its first attempt for a push, the workflow

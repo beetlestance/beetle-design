@@ -10,14 +10,34 @@ import {
 import { createPortal } from 'react-dom';
 import { come, useComeAndGo } from './motion.js';
 
-const focusable = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const focusable = 'button, [href], input, select, textarea, summary, [contenteditable="true"], [tabindex]';
+
+function tabStops(box: HTMLElement) {
+  return [...box.querySelectorAll<HTMLElement>(focusable)].filter(
+    (item) =>
+      item.tabIndex >= 0 &&
+      !item.matches(':disabled') &&
+      !item.closest('[inert], [hidden]') &&
+      item.getClientRects().length > 0 &&
+      getComputedStyle(item).visibility === 'visible',
+  );
+}
 
 /** Keeps Tab and Shift+Tab inside the dialog. */
 function trapTab(event: KeyboardEvent<HTMLDivElement>) {
-  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(focusable)];
+  const items = tabStops(event.currentTarget);
   const first = items[0];
   const last = items[items.length - 1];
-  if (!first || !last) return event.preventDefault();
+  if (!first || !last) {
+    event.preventDefault();
+    event.currentTarget.focus();
+    return;
+  }
+  if (!items.some((item) => item === document.activeElement)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+    return;
+  }
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
     last.focus();
@@ -89,9 +109,14 @@ export function Dialog(props: DialogProps) {
   useReturnFocus(props.returnFocus);
   const { initialFocus } = props;
   useEffect(() => {
-    if (layer) initialFocus.current?.focus();
+    if (!layer || !box.current) return;
+    initialFocus.current?.focus();
+    if (!box.current.contains(document.activeElement)) (tabStops(box.current)[0] ?? box.current).focus();
   }, [layer, initialFocus]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // A dialog opened over this one sends its keys up here through React, though it is not inside.
+    if (!event.currentTarget.contains(event.target as Node)) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     if (event.key === 'Tab') trapTab(event);
     if (event.key === 'Escape' && props.canClose) {
       event.preventDefault();
@@ -106,6 +131,7 @@ export function Dialog(props: DialogProps) {
         ref={box}
         className={`dialog${props.wide ? ' is-wide' : ''}${props.className ? ` ${props.className}` : ''}`}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={props.labelledBy}
         aria-describedby={props.describedBy}

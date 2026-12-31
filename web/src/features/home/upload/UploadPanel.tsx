@@ -61,7 +61,14 @@ function Line({ row }: { row: Row }) {
         <span>{row.said}</span>
       </div>
       {row.progress && (
-        <div className="up-prog" aria-hidden="true">
+        <div
+          className="up-prog"
+          role="progressbar"
+          aria-label={row.name}
+          aria-valuenow={total > 0 ? Math.min(done, total) : undefined}
+          aria-valuemax={total > 0 ? total : undefined}
+          aria-valuetext={row.said}
+        >
           <span style={{ width: `${total > 0 ? Math.min(100, (done / total) * 100) : 0}%` }} />
         </div>
       )}
@@ -77,7 +84,9 @@ export function UploadPanel({ rows, onClose }: { rows: readonly Row[]; onClose: 
   return (
     <section className={`up-panel${folded ? ' is-folded' : ''}`} aria-label="Uploads">
       <div className="up-head">
-        <h2 role="status">{title}</h2>
+        <h2>
+          <span role="status">{title}</span>
+        </h2>
         <button
           type="button"
           className="icon-btn up-fold"

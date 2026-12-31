@@ -111,7 +111,9 @@ export async function sendBundle(
   on: Sending,
   organisation?: string,
 ): Promise<UploadStatus> {
+  on.signal?.throwIfAborted();
   const csrf = await csrfToken();
+  on.signal?.throwIfAborted();
   const listing = files.map(({ path, size, sha256: hash }) => ({ path, size, sha256: hash }));
   const body = { files: listing, ...(organisation ? { organisation } : {}) };
   const upload = await write('/uploads', { method: 'POST', csrf, ...json(body) }, checkUploadResponse);

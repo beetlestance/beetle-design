@@ -1,0 +1,22 @@
+name: Feature request
+description: Members can propose a change to a workflow.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Who needs this and what are they trying to do?
+      description: Describe the current workflow and where it falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a successful change look like?
+      description: Give a concrete example using synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alternatives and scope
+      description: Mention related roadmap work and what can wait.

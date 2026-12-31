@@ -1,0 +1,31 @@
+name: Bug report
+description: Members can report a reproducible problem in Beetle Design.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples. Follow [SECURITY.md](https://github.com/beetlestance/beetle-design/blob/main/SECURITY.md) for sensitive reports.
+  - type: input
+    id: version
+    attributes:
+      label: Release or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the OS, browser, input device and installation method where relevant.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a sample project if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behaviour
+      description: Include the impact and any workaround.
+    validations:
+      required: true

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { UploadStatus } from '@beetle-design/contracts';
-import { ApiError, deletePath } from '../../../app/api.js';
+import { ApiError, deletePath, notFound } from '../../../app/api.js';
 import { fileSource, readBundle } from './bundle.js';
 import { sendBundle } from './send.js';
 import { notScreenshots, sniffArchive } from './sniff.js';
@@ -17,7 +17,7 @@ export type UploadState =
   | { step: 'sending'; name: string; id: string; sent: number; total: number }
   | { step: 'checking'; name: string; id: string }
   | { step: 'published'; name: string; id: string; project: { id: string; name: string }; revision: string }
-  | { step: 'failed'; name: string; id?: string | undefined; message: string };
+  | { step: 'failed'; name: string; id?: string | undefined; message: string; poll?: boolean };
 
 export const busy = (state: UploadState) => ['reading', 'sending', 'checking'].includes(state.step);
 
@@ -38,6 +38,7 @@ function settled(name: string, status: UploadStatus): UploadState {
 /** One upload's way through this page: what it sends and how it is stopped. */
 interface Job {
   file: File;
+  organisation: string | undefined;
   abort: AbortController;
 }
 
@@ -46,19 +47,38 @@ const discard = (id: string) => deletePath(`/activity/uploads/${id}?cancel=true`
 
 interface Sent {
   job: Job;
-  organisation: string | undefined;
+  previous?: string | undefined;
   /** Ignored once the job is cancelled. */
   put: (state: UploadState) => void;
   refresh: () => void;
 }
 
-async function sendFile({ job, organisation, put, refresh }: Sent): Promise<void> {
-  const { file, abort } = job;
+/** A lost seal response can mean the revision is already published. Only start over
+    after the server confirms the old upload is gone or accepts its removal. */
+async function recover(id: string) {
+  try {
+    const status = await followUpload(id);
+    if (status.state === 'sealed') return status;
+    await deletePath(`/activity/uploads/${id}?cancel=true`);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404 && error.code === 'upload_not_found')) throw error;
+  }
+  return undefined;
+}
+
+async function sendFile({ job, previous, put, refresh }: Sent): Promise<void> {
+  const { file, abort, organisation } = job;
   const { name } = file;
   const { signal } = abort;
-  let id: string | undefined;
-  put({ step: 'reading', name, done: 0, total: 0 });
+  let id = previous;
   try {
+    if (id) {
+      put({ step: 'checking', name, id });
+      const published = await recover(id);
+      if (published) return put(settled(name, published));
+      id = undefined;
+    }
+    put({ step: 'reading', name, done: 0, total: 0 });
     const source = fileSource(file);
     const files = await readBundle(source, (done, total) => {
       signal.throwIfAborted();
@@ -92,15 +112,43 @@ function useCurrent() {
   const [unseen, setUnseen] = useState(false);
   const job = useRef<Job | undefined>(undefined);
   /** A new upload takes the place of the last. */
-  const begin = useCallback((file?: File) => {
-    const next = file && { file, abort: new AbortController() };
+  const begin = useCallback((next?: Job) => {
     job.current = next;
     setTurn((n) => n + 1);
     setUnseen(true);
-    return next;
   }, []);
   const acknowledge = useCallback(() => setUnseen(false), []);
   return { state, setState, turn, unseen, job, begin, acknowledge };
+}
+
+/** A published import may only need another status read. Never re-submit the archive here. */
+function usePublishedUpload(
+  begin: () => void,
+  setState: ReturnType<typeof useCurrent>['setState'],
+  refresh: () => void,
+) {
+  const polling = useRef<string | undefined>(undefined);
+  return useCallback(
+    (name: string, uploadId: string) => {
+      if (polling.current === uploadId) return;
+      polling.current = uploadId;
+      begin();
+      setState({ step: 'checking', name, id: uploadId });
+      refresh();
+      const finish = (result: UploadState) =>
+        setState((active) => (active.step === 'checking' && active.id === uploadId ? result : active));
+      followUpload(uploadId)
+        .then((status) => finish(settled(name, status)))
+        .catch((error: unknown) =>
+          finish({ step: 'failed', name, id: uploadId, message: messageOf(error), poll: !notFound(error) }),
+        )
+        .finally(() => {
+          if (polling.current === uploadId) polling.current = undefined;
+          refresh();
+        });
+    },
+    [begin, refresh, setState],
+  );
 }
 
 /** Upload screenshots: one .zip at a time. Its central directory says what it is: a bundle is read
@@ -114,30 +162,19 @@ export function useBundleUpload(organisation?: string) {
     void client.invalidateQueries({ queryKey: ['projects'] });
   }, [client]);
 
-  /** An upload the installation already has (a published import): its checks, then the result. */
-  const follow = useCallback(
-    (name: string, uploadId: string) => {
-      begin();
-      setState({ step: 'checking', name, id: uploadId });
-      refresh();
-      followUpload(uploadId)
-        .then((status) => setState(settled(name, status)))
-        .catch((error: unknown) => setState({ step: 'failed', name, id: uploadId, message: messageOf(error) }))
-        .finally(refresh);
-    },
-    [begin, refresh, setState],
-  );
+  const follow = usePublishedUpload(begin, setState, refresh);
   const dialog = useImportDialog(follow, organisation);
 
   const send = useCallback(
-    async (file: File) => {
-      const mine = begin(file) as Job;
+    async (file: File, destination: string | undefined, previous?: string) => {
+      const mine = { file, organisation: destination, abort: new AbortController() };
+      begin(mine);
       const put = (next: UploadState) => {
         if (job.current === mine && !mine.abort.signal.aborted) setState(next);
       };
-      await sendFile({ job: mine, organisation, put, refresh });
+      await sendFile({ job: mine, previous, put, refresh });
     },
-    [begin, job, setState, refresh, organisation],
+    [begin, job, setState, refresh],
   );
 
   const { open, refuse } = dialog;
@@ -150,9 +187,9 @@ export function useBundleUpload(organisation?: string) {
         if (error instanceof ZipRefusal && error.message === notScreenshots) return refuse(file, error.message);
       }
       // A bundle, or an archive the reader refuses: the bundle path says why in the status line.
-      await send(file);
+      await send(file, organisation);
     },
-    [open, refuse, send],
+    [open, refuse, send, organisation],
   );
 
   /** Stops reading or sending; what the installation already has of it is deleted. */
@@ -161,15 +198,22 @@ export function useBundleUpload(organisation?: string) {
     setState({ step: 'idle' });
   }, [job, setState]);
 
-  /** Sends the same file again, without the refused record of the last try. */
-  const retry = async () => {
-    const file = job.current?.file;
-    if (!file) return;
-    if (state.step === 'failed' && state.id) await discard(state.id);
-    await start(file);
-  };
-  const retries = state.step === 'failed' && job.current !== undefined;
-  return { state, turn, unseen, start, cancel, retry: retries ? retry : undefined, acknowledge, dialog };
+  /** Keep the destination even if the person switched organisations. A second click
+      on the same row cannot start another send once begin has replaced the job. */
+  const failed = state.step === 'failed' ? job.current : undefined;
+  const resend =
+    failed && state.step === 'failed'
+      ? () => {
+          if (job.current === failed) void send(failed.file, failed.organisation, state.id);
+        }
+      : undefined;
+  const retry =
+    state.step === 'failed' && state.poll && state.id
+      ? () => {
+          if (state.id) follow(state.name, state.id);
+        }
+      : resend;
+  return { state, turn, unseen, start, cancel, retry, acknowledge, dialog };
 }
 
 export type BundleUpload = ReturnType<typeof useBundleUpload>;

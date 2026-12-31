@@ -1,6 +1,6 @@
 {
   "name": "beetle-design",
-  "version": "0.106.0",
+  "version": "0.107.0",
   "description": "Self-hosted workbench for reviewing every screen and state of a product before its API is built.",
   "private": true,
   "type": "module",
@@ -16,6 +16,7 @@
     "worker"
   ],
   "scripts": {
+    "dev": "node --import tsx tools/dev.ts",
     "dev:web": "vite --config web/vite.config.ts --host 127.0.0.1",
     "dev:backend": "BEETLE_DESIGN_PREVIEW_FILE=dist/preview.html BEETLE_DESIGN_CLI_FILE=dist/cli.mjs node --import tsx backend/src/bootstrap/main.ts",
     "build": "npm run build:web && npm run build:cli && npm run build:backend && npm run build:worker",
