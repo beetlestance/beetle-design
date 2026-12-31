@@ -156,7 +156,7 @@ export async function runScreen(
     control,
     places,
     bench: control.bench,
-    ...{ before: new Map(), seen: new Map(), looks: new Map(), shown: new Set(), early: [] },
+    ...{ before: new Map(), seen: new Map(), looks: new Map(), drawn: new Map(), shown: new Set(), early: [] },
   };
   control.update({ state: 'running', fields: content.fields.length, unknown: unknownIn(content.fields) });
   try {
