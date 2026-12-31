@@ -128,24 +128,56 @@ export function useApproveParts(project: string) {
   });
 }
 
+const newId = (prefix: 'c' | 'r') =>
+  prefix + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/** A new comment's id, and a reply's: one for each attempt to say something, kept while it is sent
+    again, so that a try whose answer was lost does not add it twice. */
+export const newDesignCommentId = () => newId('c');
+export const newReplyId = () => newId('r');
+
+/** Adds the comment. One already saved under its id by a try whose answer was lost, with other words,
+    takes the words sent now as any edit of one's own comment does. */
+async function addComment(comments: string, direction: string | undefined, request: DesignCommentRequest) {
+  const at = inDirection(comments, direction);
+  const saved = await write(at, await json('POST', request), checkDesignComment);
+  if (saved.text === request.text) return saved;
+  const path = inDirection(`${comments}/${saved.id}`, direction);
+  return write(path, await json('PATCH', { text: request.text }), checkDesignComment);
+}
+
+interface Step {
+  id: string;
+  step: 'resolve' | 'reopen' | 'reply';
+  /** A reply's words, or what is still wrong on reopening. */
+  text?: string;
+  /** A reply's own id. */
+  reply?: string;
+}
+
+/** Resolves, reopens or replies. A reply saved before with other words is reworded to these. */
+async function takeStep(comments: string, direction: string | undefined, { id, step, text, reply }: Step) {
+  const saved = await write(
+    inDirection(`${comments}/${id}/${step}`, direction),
+    text === undefined
+      ? { method: 'POST', csrf: await csrfToken() }
+      : await json('POST', { text, ...(reply !== undefined && { id: reply }) }),
+    checkDesignComment,
+  );
+  const had = reply === undefined ? undefined : saved.history?.find((s) => s.id === reply);
+  if (!had || had.text === text) return saved;
+  const path = inDirection(`${comments}/${id}/reply`, direction);
+  return write(path, await json('PATCH', { kind: had.kind, at: had.at, text }), checkDesignComment);
+}
+
 /** What is written of comments; `onSettled` reads the review again. */
 function useCommentWrites(project: string, direction: string | undefined, onSettled: () => Promise<void>) {
   const comments = `${pathOf(project)}/comments`;
   const add = useMutation({
-    mutationFn: async (request: DesignCommentRequest) =>
-      write(inDirection(comments, direction), await json('POST', request), checkDesignComment),
+    mutationFn: (request: DesignCommentRequest) => addComment(comments, direction, request),
     onSettled,
   });
-  const move = useMutation({
-    /** `text`: a reply's words, or what is still wrong on reopening. */
-    mutationFn: async ({ id, step, text }: { id: string; step: 'resolve' | 'reopen' | 'reply'; text?: string }) =>
-      write(
-        inDirection(`${comments}/${id}/${step}`, direction),
-        text === undefined ? { method: 'POST', csrf: await csrfToken() } : await json('POST', { text }),
-        checkDesignComment,
-      ),
-    onSettled,
-  });
+  const move = useMutation({ mutationFn: (asked: Step) => takeStep(comments, direction, asked), onSettled });
   const edit = useMutation({
     mutationFn: async ({ id, text }: { id: string; text: string }) =>
       write(inDirection(`${comments}/${id}`, direction), await json('PATCH', { text }), checkDesignComment),

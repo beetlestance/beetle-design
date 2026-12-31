@@ -261,6 +261,11 @@ export const designReviewResponseSchema = {
                     "resolved"
                   ]
                 },
+                "id": {
+                  "type": "string",
+                  "pattern": "^r[0-9a-f]{12}$",
+                  "description": "Of a reply sent with one."
+                },
                 "at": {
                   "type": "string",
                   "format": "date-time"

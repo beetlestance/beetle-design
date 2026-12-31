@@ -1,5 +1,6 @@
 /* What a design's Checks page lists, read from the installation and printed to be read. The list is
    made of what is already kept, so it says what was never checked rather than count it as clean. */
+import { setTimeout as pause } from 'node:timers/promises';
 import { checkDesignChecksResponse, type DesignChecksResponse } from '@beetle-design/contracts';
 import { inDirection, projectOf } from './design-folder.js';
 import { Failure } from './failure.js';
@@ -58,13 +59,28 @@ const entry = ({ severity, kind, title, where, address }: Problem) =>
 const readable = (list: DesignChecksResponse) =>
   `${[[totals(list), ...notes(list)].join('\n'), ...list.problems.map(entry)].join('\n\n')}\n`;
 
+const busy = (error: unknown) =>
+  error instanceof Failure && (error.answer as { error?: unknown } | undefined)?.error === 'renderer_busy';
+
+/** A renderer busy with other work says so after a while in line; the list is asked for again. */
+async function listOf(at: Settings, path: string): Promise<unknown> {
+  for (let again = 10; ; again--) {
+    try {
+      return await sendJson(at, 'GET', path);
+    } catch (error) {
+      if (!again || !busy(error)) throw error;
+      await pause(2000);
+    }
+  }
+}
+
 export async function designChecks(
   at: Settings,
   version: string,
   { direction, json }: { direction?: string | undefined; json: boolean },
 ) {
   const path = `${projectOf(at)}/versions/${encodeURIComponent(version)}/checks${inDirection(direction)}`;
-  const list = checkDesignChecksResponse(await sendJson(at, 'GET', path));
+  const list = checkDesignChecksResponse(await listOf(at, path));
   if (!list.ok) throw new Failure('The installation returned an invalid Checks list. See beetle-design status.');
   return json ? list.value : readable(list.value);
 }

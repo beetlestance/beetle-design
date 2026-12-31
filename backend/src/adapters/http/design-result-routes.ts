@@ -1,13 +1,44 @@
 import { PassThrough } from 'node:stream';
 import { renderAnalysis } from '../../application/render-analysis.js';
 import { renderChecks, type CheckListDeps } from '../../application/render-checks.js';
-import type { FastifyInstance } from 'fastify';
+import { RendererBusy } from '../../application/render-places.js';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { checkDesignAnalysisRequest, checkDesignResultsFindRequest } from '@beetle-design/contracts';
 import { findDesignResults } from '../../application/design-results.js';
 import { placeOf, answer, design, designScope, invalid, projectOf, type DesignSession } from './design-http.js';
 
 /** Thousands of names, or a batch of full results. */
 const bodyLimit = 4 * 1024 * 1024;
+
+/** A renderer at work is told apart from one that cannot be reached or refused: the first is asked again. */
+function notAnswered(reply: FastifyReply, unavailable: string, error: unknown) {
+  if (!(error instanceof RendererBusy))
+    return reply.code(503).send({ error: unavailable, message: 'Renderer unavailable.' });
+  return reply
+    .code(503)
+    .header('Retry-After', '2')
+    .send({ error: 'renderer_busy', message: 'The renderer is busy. Try again shortly.' });
+}
+
+/** A Break UI run's lines as they come, with an empty one while it waits or works without news, so that
+    the connection is kept. */
+function breakStream(
+  reply: FastifyReply,
+  run: (progress: (line: string) => void) => ReturnType<typeof renderAnalysis>,
+) {
+  const stream = new PassThrough();
+  const progress = (line: string) => {
+    if (!stream.writableNeedDrain) stream.write(line);
+  };
+  const quiet = setInterval(() => progress('\n'), 20_000);
+  void run(progress)
+    .then(
+      (answer) => stream.end(answer.ok ? JSON.stringify(answer.value) + '\n' : ''),
+      () => stream.end(),
+    )
+    .finally(() => clearInterval(quiet));
+  return reply.header('X-Accel-Buffering', 'no').type('application/x-ndjson').send(stream);
+}
 
 export function designResultRoutes(app: FastifyInstance, deps: CheckListDeps, session: DesignSession): void {
   designScope(app, session, (scope) => {
@@ -23,8 +54,8 @@ export function designResultRoutes(app: FastifyInstance, deps: CheckListDeps, se
       const target = { ...placeOf(request), version: request.params.version };
       try {
         return answer(reply, await renderChecks(deps, target, stop.signal));
-      } catch {
-        return reply.code(503).send({ error: 'checks_unavailable', message: 'Renderer unavailable.' });
+      } catch (error) {
+        return notAnswered(reply, 'checks_unavailable', error);
       }
     });
     scope.post<{ Params: { version: string } }>(
@@ -35,35 +66,14 @@ export function designResultRoutes(app: FastifyInstance, deps: CheckListDeps, se
         if (!body.ok) return invalid(reply, body.errors);
         const stop = new AbortController();
         reply.raw.once('close', () => stop.abort());
-        if (body.value.kind === 'break') {
-          const stream = new PassThrough();
-          const progress = (line: string) => {
-            if (!stream.writableNeedDrain) stream.write(line);
-          };
-          void renderAnalysis(
-            deps,
-            { ...placeOf(request), version: request.params.version },
-            body.value,
-            stop.signal,
-            progress,
-          ).then(
-            (answer) => stream.end(answer.ok ? JSON.stringify(answer.value) + '\n' : ''),
-            () => stream.end(),
-          );
-          return reply.header('X-Accel-Buffering', 'no').type('application/x-ndjson').send(stream);
-        }
+        const target = { ...placeOf(request), version: request.params.version };
+        const run = (progress?: (line: string) => void) =>
+          renderAnalysis(deps, target, body.value, stop.signal, progress);
+        if (body.value.kind === 'break') return breakStream(reply, run);
         try {
-          return answer(
-            reply,
-            await renderAnalysis(
-              deps,
-              { ...placeOf(request), version: request.params.version },
-              body.value,
-              stop.signal,
-            ),
-          );
-        } catch {
-          return reply.code(503).send({ error: 'analysis_unavailable', message: 'Renderer unavailable.' });
+          return answer(reply, await run());
+        } catch (error) {
+          return notAnswered(reply, 'analysis_unavailable', error);
         }
       },
     );

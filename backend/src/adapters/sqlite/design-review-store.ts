@@ -17,6 +17,7 @@ function statements(db: DatabaseSync) {
     ),
     decisions: db.prepare('SELECT body FROM design_decisions WHERE project_id = ? ORDER BY screen'),
     byId: db.prepare('SELECT body FROM design_comments WHERE project_id = ? AND id = ? AND direction IS ?'),
+    held: db.prepare('SELECT direction, body FROM design_comments WHERE project_id = ? AND id = ?'),
     directed: db.prepare('SELECT direction, body FROM design_comments WHERE project_id = ? AND direction IS NOT NULL'),
     state: db.prepare('SELECT state FROM directions WHERE project_id = ? AND id = ?'),
     count: db.prepare('SELECT count(*) AS n FROM design_comments WHERE project_id = ? AND direction IS ?'),
@@ -93,6 +94,13 @@ function remove(
   });
 }
 
+/** What has that id already, wherever it is; undefined when it is free. */
+function held(q: Statements, projectId: string, id: string, direction: string | undefined) {
+  const had = q.held.get(projectId, id) as { direction: string | null; body: string } | undefined;
+  if (!had) return undefined;
+  return had.direction === (direction ?? null) ? { saved: item<DesignComment>(had) } : 'taken';
+}
+
 type Comments = Pick<DesignReviewStore, 'comment' | 'directionCounts' | 'add' | 'change' | 'remove'>;
 
 function comments(db: DatabaseSync, q: Statements): Comments {
@@ -103,6 +111,8 @@ function comments(db: DatabaseSync, q: Statements): Comments {
     add: async (projectId, comment, limit, direction) =>
       transaction(db, () => {
         if (q.design.get(projectId) === undefined) return 'missing';
+        const had = held(q, projectId, comment.id, direction);
+        if (had) return had;
         const refused = shut(q, projectId, direction);
         if (refused) return refused;
         if (Number((q.count.get(projectId, direction ?? null) as { n: number }).n) >= limit) return 'full';

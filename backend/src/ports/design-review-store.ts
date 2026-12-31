@@ -10,6 +10,9 @@ import type { AuditEvent } from '../domain/audit.js';
 export type CommentChange =
   { kind: 'missing' } | { kind: 'refused'; comment: DesignComment } | { kind: 'changed'; comment: DesignComment };
 
+/** `saved` is the comment already there under that id, in the same place; `taken`, one in another. */
+export type CommentAddition = 'added' | 'full' | 'missing' | 'closed' | 'taken' | { saved: DesignComment };
+
 export type CommentRemoval =
   { kind: 'missing' } | { kind: 'closed' } | { kind: 'refused'; comment: DesignComment } | { kind: 'removed' };
 
@@ -58,14 +61,9 @@ export interface DesignReviewStore {
   comment(projectId: string, id: string, direction?: string): Promise<DesignComment | undefined>;
   /** How many comments each direction has in each status. */
   directionCounts(projectId: string): Promise<Map<string, CommentCounts>>;
-  /** Adds a comment unless the design is gone, the direction is not open, or `limit` comments are
-      there already. */
-  add(
-    projectId: string,
-    comment: DesignComment,
-    limit: number,
-    direction?: string,
-  ): Promise<'added' | 'full' | 'missing' | 'closed'>;
+  /** Adds a comment unless one has its id already, the design is gone, the direction is not open, or
+      `limit` comments are there already. All of it in one transaction. */
+  add(projectId: string, comment: DesignComment, limit: number, direction?: string): Promise<CommentAddition>;
   /** Reads, changes and writes one comment in one transaction; `change` answers undefined to refuse. */
   change(
     projectId: string,

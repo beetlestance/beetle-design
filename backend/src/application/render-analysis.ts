@@ -3,6 +3,7 @@ import { checkDesignResults, type DesignAnalysisRequest } from '@beetle-design/c
 import { channel, QUIET_MS } from '@beetle-design/contracts/render';
 import { keepDesignResults, type ResultDeps } from './design-results.js';
 import { openManifest } from './design.js';
+import { ASKED_MS, takePlace } from './render-places.js';
 import type { Job } from './render-pair.js';
 import { readManifest, type Place, type WorkspaceDeps } from './direction-files.js';
 
@@ -26,17 +27,6 @@ async function saveAnalysis(deps: ResultDeps, project: string, message: unknown)
   return batch.value;
 }
 
-let active = 0;
-
-/** Takes a place among the renderer's jobs that someone waits for; the answer gives it back. */
-export function takePlace() {
-  if (active >= 8) throw new Error('Busy');
-  active++;
-  return () => {
-    active--;
-  };
-}
-
 export async function renderAnalysis(
   deps: WorkspaceDeps & ResultDeps,
   target: Place & { version: string },
@@ -44,14 +34,16 @@ export async function renderAnalysis(
   signal: AbortSignal,
   progress?: (chunk: string) => void,
 ) {
-  const leave = takePlace();
+  // A Break UI run says how far it is as it goes, so it waits its turn however long that is.
+  const run = query.kind === 'break';
+  const leave = await takePlace(signal, run ? Infinity : undefined);
   try {
     const manifest = await readManifest(deps, target, target.version);
     if (!manifest.ok) return manifest;
     signal.throwIfAborted();
     const socket = createConnection({
       path: process.env.BEETLE_DESIGN_RENDER_SOCKET ?? '/run/render/compare.sock',
-      signal,
+      signal: run ? signal : AbortSignal.any([signal, AbortSignal.timeout(ASKED_MS)]),
     });
     const wire = channel(socket);
     try {

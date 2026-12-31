@@ -23,6 +23,7 @@ import {
   reviewActors,
   sortProblems,
   onScreen,
+  replyWith,
   stateKey,
   stepComment,
   type CommentStep,
@@ -32,7 +33,7 @@ import { peopleOf, type Directory } from '../domain/people.js';
 import { pageOf, type PageAsked } from '../domain/review-page.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
-import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
+import type { CommentAddition, DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import { standingShown } from './review-standing.js';
 import { stateDecisions } from './state-decisions.js';
@@ -153,6 +154,13 @@ export async function versionFiles(deps: DesignReviewDeps, at: Place, version: s
 /** An element as a comment keeps it: in its screen or component, whichever file of a folder writes it. */
 const asKept = <T extends { file: string }>(element: T): T => ({ ...element, file: flatPath(element.file) });
 
+const takenId = () => comment422('that id is another comment’s; send it with a new one');
+
+/** What a try whose answer was lost saved under this id, as it is: its author changes the words, if
+    theirs have changed, as they would any comment of theirs. */
+const savedBefore = (saved: DesignComment, by: string): Outcome<DesignComment> =>
+  saved.by === by ? { ok: true, value: saved } : takenId();
+
 export async function addDesignComment(
   deps: DesignReviewDeps,
   at: Place,
@@ -161,21 +169,32 @@ export async function addDesignComment(
 ): Promise<Outcome<DesignComment>> {
   const gone = await absent(deps, at);
   if (gone) return gone;
+  const { id, ...said } = request;
+  // Before the checks of the place: the version it was sent with now may no longer take it.
+  const had = id === undefined ? undefined : await deps.designReviews.comment(at.project, id, at.direction);
+  if (had) return savedBefore(had, actor.name);
   const files = await versionFiles(deps, at, request.version);
   if (!files) return refused('comment_refused', [unknownVersion(request.version, at)]);
-  const pinned = { ...request, element: asKept(request.element) };
+  const pinned = { ...said, element: asKept(said.element) };
   const problems = [...anchorProblems(files, pinned), ...moveProblems(files, pinned)];
   if (problems.length) return refused('comment_refused', problems);
   const comment: DesignComment = {
-    id: `c${deps.runtime.newId().slice(0, 12)}`,
+    id: id ?? `c${deps.runtime.newId().slice(0, 12)}`,
     ...pinned,
     status: 'open',
     at: deps.runtime.now().toISOString(),
     by: actor.name,
   };
   const added = await deps.designReviews.add(at.project, comment, designReviewLimits.comments, at.direction);
+  return addition(added, at, comment);
+}
+
+/** What came of adding it. */
+function addition(added: CommentAddition, at: Place, comment: DesignComment): Outcome<DesignComment> {
   if (added === 'missing') return at.direction === undefined ? missing() : noDirection();
   if (added === 'closed') return directionClosed();
+  if (added === 'taken') return takenId();
+  if (typeof added === 'object') return savedBefore(added.saved, comment.by);
   if (added === 'full')
     return refused('comment_refused', [
       { path: '/', message: `there are ${designReviewLimits.comments} comments here already` },
@@ -199,9 +218,18 @@ function replyRefusal(comment: DesignComment, { of, at }: Extract<CommentStep, {
     : fail(404, 'reply_not_found', 'That reply is no longer there.');
 }
 
+/** Why a reply could not be added. */
+function addedReplyRefusal(comment: DesignComment, { id }: Extract<CommentStep, { kind: 'reply' }>) {
+  if (replyWith(comment, id)) return comment422('that id is another reply’s; send it with a new one');
+  if (comment.status !== 'resolved')
+    return comment422(`comment ${comment.id} has ${historyLimit} steps already; it takes no more replies`);
+  return comment422(`comment ${comment.id} is resolved; it cannot be ${commentSteps.reply}`);
+}
+
 /** Why the step was not this writer's to take on this comment. */
 function stepRefusal(comment: DesignComment, step: CommentStep | { kind: 'delete' }, by: string) {
   if (step.kind === 'editReply') return replyRefusal(comment, step, by);
+  if (step.kind === 'reply') return addedReplyRefusal(comment, step);
   const { kind } = step;
   const rewrite = kind === 'edit' || kind === 'delete';
   if (rewrite && comment.by !== by) return notAuthor();
@@ -210,8 +238,6 @@ function stepRefusal(comment: DesignComment, step: CommentStep | { kind: 'delete
     return comment422(
       `comment ${comment.id} is ${comment.status}; only its author or an Admin, signed in, resolves it before it is fixed`,
     );
-  if (kind === 'reply' && comment.status !== 'resolved')
-    return comment422(`comment ${comment.id} has ${historyLimit} steps already; it takes no more replies`);
   return comment422(`comment ${comment.id} is ${comment.status}; it cannot be ${done}`);
 }
 

@@ -26,12 +26,17 @@ export function channel(socket: Socket) {
         parts = [];
         length = 0;
         start = end + 1;
-        yield JSON.parse(line) as unknown;
+        // An empty line says only that the other end is at work.
+        if (line) yield JSON.parse(line) as unknown;
       }
     }
   }
   const stream = lines();
   return {
+    /** Says nothing but that this end is at work, which keeps the other from giving it up. */
+    beat() {
+      if (!socket.destroyed) socket.write('\n');
+    },
     async send(value: unknown) {
       const body = JSON.stringify(value);
       if (body.length > 31 * 1024 * 1024 || socket.destroyed) throw new Error('Cannot send renderer message');

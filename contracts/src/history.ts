@@ -6,6 +6,8 @@ export const historyLimit = 200;
 
 export interface HistoryStep {
   kind: 'fixed' | 'reopened' | 'replied' | 'resolved';
+  /** Of a reply whose sender chose one. */
+  id?: string;
   at?: string;
   by?: string;
   /** A fix's note, what is still wrong, or a reply. */
