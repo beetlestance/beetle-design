@@ -1,13 +1,42 @@
-/* After a pinch over a live page, the viewer takes the pointer from its frame until it moves, and
-   from a frame just put up or resized for a moment (../design/useSettling.ts). The
-   browser asks only a pinch's first event whether the page wants the pinch. A frame in a process of
-   its own, just drawn at another size, can fail to answer for the next pinch, and the browser then
-   magnifies the whole window. The viewer's own page always answers. A pinch under way stays with the
-   frame it began on, whatever the pointer is over. */
+/* Keep the first pinch on the viewer for reading boards. Play and Inspect need native hover
+   and presses, so their frames take the pointer again once settled and after a pinch moves on. */
 import { NUDGE, type PinchToFrame } from '../../../frame/pinch-protocol.js';
 import type { Point } from './usePinch.js';
 
+/** A reading board fills its wrapper. Only the wrapper itself may forward input, never a
+    comment, control or overlay above it. Leave the shield in place throughout hit testing. */
+function reading(event: MouseEvent) {
+  const box = event.target;
+  if (!(box instanceof Element) || !box.matches('.dz-stage :is(.dz-fw, .cp-page, .vr-page)')) return null;
+  const frame = box.querySelector<HTMLIFrameElement>(':scope > iframe[data-reading]');
+  if (!frame || getComputedStyle(frame).pointerEvents !== 'none') return null;
+  return frame;
+}
+
+function position(frame: HTMLIFrameElement, event: MouseEvent) {
+  const rect = frame.getBoundingClientRect();
+  const scale = rect.width / frame.offsetWidth;
+  if (!(scale > 0) || !Number.isFinite(scale)) return;
+  const x = (event.clientX - rect.left) / scale;
+  const y = (event.clientY - rect.top) / scale;
+  if (x >= 0 && y >= 0 && x < frame.offsetWidth && y < frame.offsetHeight) return { x, y };
+}
+
+function movement(event: WheelEvent, frame: HTMLIFrameElement) {
+  const mode = event.deltaMode;
+  const across = event.shiftKey && !event.deltaX;
+  const unit = mode === 1 ? 16 : 1;
+  const dx = (across ? event.deltaY : event.deltaX) * (mode === 2 ? frame.clientWidth : unit);
+  const dy = across ? 0 : event.deltaY * (mode === 2 ? frame.clientHeight : unit);
+  return { dx, dy };
+}
+
+export function scrollStage(frame: HTMLIFrameElement, { dx, dy }: { dx: number; dy: number }) {
+  frame.closest('.dz-stage')?.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+}
+
 export function pinchShield(root: HTMLElement) {
+  root.dataset['guarded'] = '';
   let at: Point | undefined;
 
   const off = () => {
@@ -41,21 +70,37 @@ export function pinchShield(root: HTMLElement) {
 
   /** A click the shield took is the frame's: it is made there. */
   const clicked = (event: MouseEvent) => {
-    const frame = under(event);
-    if (!(frame instanceof HTMLIFrameElement) || frame.offsetWidth === 0) return;
+    if (event.detail === 0 || event.button !== 0) return;
+    const frame = reading(event) ?? under(event);
+    if (!(frame instanceof HTMLIFrameElement) || !frame.matches('.dz-iframe:not(.is-inert)')) return;
+    const point = position(frame, event);
+    if (!point) return;
+    off();
     event.preventDefault();
     event.stopPropagation();
-    const rect = frame.getBoundingClientRect();
-    const scale = rect.width / frame.offsetWidth;
-    const [x, y] = [(event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale];
-    frame.contentWindow?.postMessage({ bd: 1, type: 'tapped', x, y } satisfies PinchToFrame, '*');
+    frame.contentWindow?.postMessage({ bd: 1, type: 'tapped', ...point } satisfies PinchToFrame, '*');
   };
 
-  /** A plain scroll the shield took: it is no pinch, so the frame has the pointer again. */
+  /** A plain scroll must not expose a reading board to the next pinch. */
   const scrolled = (event: WheelEvent) => {
-    const frame = under(event);
-    if (frame instanceof HTMLIFrameElement) frame.removeAttribute('data-settling');
+    const frame = reading(event);
+    if (!frame) {
+      const found = under(event);
+      if (found instanceof HTMLIFrameElement) found.removeAttribute('data-settling');
+      return;
+    }
+    const point = position(frame, event);
+    if (!point || !event.cancelable) return;
+    event.preventDefault();
+    off();
+    const delta = movement(event, frame);
+    frame.contentWindow?.postMessage({ bd: 1, type: 'pan', ...point, ...delta } satisfies PinchToFrame, '*');
   };
 
-  return { on, off, moved, clicked, scrolled };
+  const dispose = () => {
+    off();
+    delete root.dataset['guarded'];
+  };
+
+  return { on, dispose, moved, clicked, scrolled };
 }

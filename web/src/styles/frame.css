@@ -304,3 +304,10 @@
 :root[data-pinched] .dz-iframe {
   pointer-events: none;
 }
+/* The first wheel of a pinch must hit the viewer even on a settled board. Leave direct touch,
+   Play and Inspect to the frame. */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-guarded] .dz-stage :is(.dz-fw, .cp-page, .vr-page) > .dz-iframe[data-reading] {
+    pointer-events: none;
+  }
+}

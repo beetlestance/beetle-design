@@ -1,7 +1,5 @@
 /* A design's page, live, in an `<iframe sandbox="allow-scripts">`: opaque origin, no cookies, the
-   runtime its only script (frame/). The viewer posts what to draw once the runtime says it is
-   ready, and again when that changes. Only messages from this frame, well formed and answering
-   the latest load, are heard. */
+   runtime its only script (frame/). Only this frame's validated answers to the latest load are heard. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { anchorKey, parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../frame/protocol.js';
 import type { PartsFromFrame } from '../../../frame/parts-protocol.js';
@@ -13,6 +11,7 @@ import { acted } from './quiet.js';
 import { sameDrawing, sharing } from './sharing.js';
 import type { FrameResult, LiveFrameProps } from './liveFrameProps.js';
 import { atOnce, seconds } from '../../components/motion.js';
+import { scrollStage } from '../review/pinchShield.js';
 import { relayPinch } from '../review/usePinch.js';
 import { useMagnified } from './useMagnified.js';
 import { useFocusBack } from './useFocusBack.js';
@@ -36,7 +35,6 @@ interface LinkState {
   drawn: Omit<LoadPayload, 'key'> | undefined;
   turn: number | undefined;
   open: string | null;
-  /** Of the page last asked for. */
   answered: boolean;
   /** What the frame was last told of the page's magnification. */
   magnified: boolean;
@@ -59,7 +57,7 @@ interface Links {
 /** `checked`, `looked` and `explained` are the check page's answers and `seen` the comparer's
     (changed/eyes.ts); a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained' | 'seen' | 'focused';
-type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' }>;
+type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' | 'unscrolled' }>;
 type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | 'motion' | 'motion-at' | OfChecks }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
 
@@ -120,17 +118,18 @@ interface Heard {
   send: () => void;
 }
 
-const BY_HAND: readonly string[] = ['acted', 'wheel', 'gesture', 'pressed'] satisfies ByHand['type'][];
+const BY_HAND: readonly string[] = ['acted', 'wheel', 'gesture', 'pressed', 'unscrolled'] satisfies ByHand['type'][];
 const isByHand = (message: FromFrame): message is ByHand => BY_HAND.includes(message.type);
 
 /** What the reader's hand did in the page. */
 function handled(message: ByHand, { state, to }: Links, frame: HTMLIFrameElement) {
   const { inert, play } = to.current;
-  if (message.type === 'acted') {
-    // A thumbnail takes no pointer and no key, so it has nothing to say.
-    if (!inert) acted();
-  } else if (message.type !== 'pressed') relayPinch(frame, message);
-  else if (play && !inert && message.key === state.key) {
+  if (inert) return;
+  if (message.type === 'acted') return acted();
+  if (message.type === 'wheel' || message.type === 'gesture') return relayPinch(frame, message);
+  if (message.key !== state.key) return;
+  if (message.type === 'unscrolled') return scrollStage(frame, message);
+  if (play) {
     // As if pressed here: whoever has the shortcut takes it, by the reader's own settings.
     const init = { key: message.press, bubbles: true, cancelable: true };
     frame.dispatchEvent(new KeyboardEvent('keydown', init));
@@ -378,6 +377,7 @@ function Frame(props: LiveFrameProps & { onLeft: () => void }) {
     <iframe
       ref={frame}
       className={inert ? 'dz-iframe is-inert' : 'dz-iframe'}
+      data-reading={!inert && !props.payload.run && !props.payload.inspect ? '' : undefined}
       sandbox="allow-scripts"
       src={FRAMES.live}
       title={title}

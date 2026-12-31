@@ -21,7 +21,7 @@ import { isMotionCommand, type MotionToFrame } from './motion-protocol.js';
 import { VIEWER_KEYS } from './play-protocol.js';
 import { isOfPinch } from './pinch-protocol.js';
 import { ofPinch, pinches } from './pinches.js';
-import { closeAll, follow } from './press.js';
+import { closeAll, follow, pickedPress } from './press.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
 import { version, type Templates } from './versions.js';
@@ -48,6 +48,11 @@ function onClick(event: MouseEvent) {
   if (target.closest('a, area')) event.preventDefault();
   if (shown?.run) follow(target, shown, say);
   else if (shown?.pin) picked(shown, target, event);
+}
+
+function onChange(event: Event) {
+  const press = shown?.run ? pickedPress(event.target) : undefined;
+  if (shown && press) say({ bd: 1, type: 'went', key: shown.key, press });
 }
 
 /** The part last told under the pointer, so that a move within it says nothing. */
@@ -258,7 +263,7 @@ let checking: Promise<void> | undefined;
 
 function heard(message: ToFrame, page: CheckPage | undefined): void {
   // Of the pointer's next move, not of the page: it waits for nothing.
-  if (isOfPinch(message)) return ofPinch(message);
+  if (isOfPinch(message)) return ofPinch(message, shown, say);
   if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message);
   if (message.type === 'check' || message.type === 'look' || message.type === 'explain') {
@@ -358,6 +363,7 @@ export function listen(page?: CheckPage, target = window.location.origin, cache?
   // A picture has no size until it is read, and its event does not bubble.
   document.addEventListener('load', moved, true);
   document.addEventListener('click', onClick);
+  document.addEventListener('change', onChange);
   document.addEventListener('auxclick', (event) => event.preventDefault());
   document.addEventListener('submit', (event) => event.preventDefault());
   points();

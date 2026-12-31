@@ -237,13 +237,13 @@ export type FromFrame =
   | { bd: 1; type: 'measured'; key: number; look: string; elements: Measured[] }
   /** Null when the page could not be read. */
   | { bd: 1; type: 'seen'; key: number; hash: string | null }
-  /** The page scrolled or was resized: rects asked before are stale. */
   | { bd: 1; type: 'moved'; key: number }
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
   | ({ bd: 1; type: 'checked'; key: number; reason: string | null } & Checked)
   | { bd: 1; type: 'looked'; key: number; reason: string | null; findings: LookFinding[]; dropped: number }
   /** Those asked for that are on the page and were reached in time: ask again for the others. */
   | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
+  | { bd: 1; type: 'unscrolled'; key: number; dx: number; dy: number }
   | Pinched;
 
 const isCount = (v: unknown) => Number.isInteger(v) && Number(v) >= 0;
@@ -366,6 +366,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   },
   seen: { key: Number.isInteger, hash: (v) => v === null || shape.isShort(v) },
   moved: { key: Number.isInteger },
+  unscrolled: { key: Number.isInteger, dx: shape.isWithin, dy: shape.isWithin },
   wheel: { delta: shape.isWithin, mode: (v) => v === 0 || v === 1 || v === 2, x: shape.isWithin, y: shape.isWithin },
   gesture: {
     start: (v) => typeof v === 'boolean',
