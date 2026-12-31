@@ -800,7 +800,8 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   is `comments`, `checks`, `changes` while comparing, or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
-  combination is checked by the renderer. A successful draw also answers Coverage.
+  combination is checked by the renderer. A successful draw also answers Coverage. While the renderer is busy the
+  progress stays and the page asks again by itself ([busy and unavailable](services.md#busy-and-unavailable)).
   For missing load results, the worker expands a screen once per profile and checks each
   state's opening target in the expanded tree. A failed load prevents visual checks.
   The pass works in short batches and publishes its answers together, at most ten

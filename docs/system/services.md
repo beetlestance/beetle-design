@@ -199,7 +199,21 @@ That answer is mostly reads of stored files. A version's files are read 48 at a 
 start is still preparing does not read them again. A design of 1,000 files with approvals at 9 versions takes about
 2,000 reads: about 5 s at 50 ms a read, 12 s at 200 ms. The backend closes a connection that stays quiet for 30 s
 while a `GET` is worked on, so this answer has to stay well under that. The list of Checks
-(`GET …/versions/{v}/checks`) may take longer, a minute through nginx: the worker first reads a large new version.
+(`GET …/versions/{v}/checks`) and design analysis may take longer: they [wait their turn](#busy-and-unavailable) and
+the worker first reads a large new version. A proxy in front has to allow for that; nginx gives a minute unless told
+otherwise.
+
+## Busy and unavailable
+
+Code: `application/render-places.ts`, `worker/src/main.ts`, `web/src/features/design/analysis.ts`.
+
+The backend asks the worker for at most eight list and analysis jobs at once. The next stand in line for 45 s and
+are then told `renderer_busy`; the page and `beetle-design design checks` ask again (the command ten times), and a
+Break UI run stays in line, its stream kept open. In the worker a job may wait for a page behind a comparison or a
+pass for longer than the backend lets a connection be quiet (90 s), so while such a job is open the worker sends an
+empty line every 15 s. It stops when a page has been held for five minutes, so a stuck renderer is given up, as is one
+whose process no longer runs its timers. A job is also given up after ten minutes. Both, and a renderer that cannot be
+reached or refuses the job, answer `analysis_unavailable` or `checks_unavailable`.
 
 ## Live updates
 
