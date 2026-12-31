@@ -1,6 +1,6 @@
 /* Comments on the Stylesheet's pages. Colours to Motion keep their own: the page and, when an item
-   was pressed, its token or motion by name (`style`). Icons and Artwork keep the comment on a
-   component: `icon` with the kind as its variant, or the artwork's own. Pure. */
+   was pressed, its token or motion by name (`style`). Icons, Brand and Artwork keep the comment on a
+   component: `icon` with the kind as its variant, or the drawing's own. Pure. */
 import type { DesignComment, DesignCommentRequest } from '@beetle-design/contracts';
 import type { Anchor, Hit } from '../../../../frame/protocol.js';
 import { templateRoot } from '../componentUses.js';
@@ -8,7 +8,7 @@ import { elementIn } from '../elements.js';
 import type { Design } from '../model.js';
 import type { Placed } from '../places.js';
 import { BOARD_FILE, cellId, PAGE_ID, useId as artUse } from './board.js';
-import { ICON, pageOfComponent, pagesOf, type Item, type Page, type PageId } from './pages.js';
+import { ICON, isDrawn, pageOfComponent, pagesOf, type Item, type Page, type PageId } from './pages.js';
 
 type Commented = Pick<DesignComment, 'component' | 'variant' | 'style'>;
 
@@ -30,7 +30,7 @@ export function styleHeld(design: Design, { page, name }: NonNullable<DesignComm
 /** Which of the page's items a comment is on; -1 for the page. */
 function itemOf(page: Page, { component, variant = '', style }: Commented): number {
   const kind = /\bkind=([\w-]+)/.exec(variant)?.[1];
-  if (page.id === 'artwork' && !style) {
+  if (page.id !== 'icons' && isDrawn(page.id) && !style) {
     const of = (item: Item, wanted?: string) =>
       item.drawing?.component === component && (wanted === undefined || item.drawing?.kind === wanted);
     // A comment from before its file had this kind, or any, goes to the file's first drawing.
@@ -48,7 +48,7 @@ const onBoard = (id: string): Anchor => ({ file: BOARD_FILE, id });
 export function anchorOn(page: Page, { comment, spot }: Placed): Anchor {
   const k = itemOf(page, comment);
   if (k < 0) return onBoard(PAGE_ID);
-  const drawn = page.id === 'icons' || page.id === 'artwork';
+  const drawn = isDrawn(page.id);
   return onBoard(drawn ? `${artUse(k)}/${spot.element.id}` : cellId(k));
 }
 
@@ -56,15 +56,19 @@ const shown = (name: string) => name.replaceAll('.', '-');
 
 const kindOfItem = (page: Page, item: Item | undefined) => {
   if (page.id === 'icons') return 'icon';
-  if (page.id === 'artwork') return 'drawing';
+  if (isDrawn(page.id)) return 'drawing';
   if (!item) return 'page';
   return item.motion ? 'motion' : 'token';
 };
 
+/** An item, or an element of its drawing, wherever it is drawn: not the page around them, nor a
+    motion's Play. */
+export const ON_ITEM = /^bd[as](\d+)(x\d+)?(\/|$)/;
+
 /** The item a place on the board is in: its index, and the element of its drawing that was meant. */
 function placeOn(id: string) {
-  const [first = '', inner] = id.split('/');
-  const found = /^bd[as](\d+)$/.exec(first);
+  const [, inner] = id.split('/');
+  const found = ON_ITEM.exec(id);
   return { k: found ? Number(found[1]) : -1, inner };
 }
 
@@ -76,8 +80,9 @@ export function namedOn(page: Page, anchor: Anchor) {
 
 /** What a comment can be pinned to from the list: the page, where it takes one, and its items. */
 export function choicesOn(page: Page): Anchor[] {
-  const items = page.items.map((_, k) => onBoard(cellId(k)));
-  return page.id === 'icons' || page.id === 'artwork' ? items : [onBoard(PAGE_ID), ...items];
+  if (!isDrawn(page.id)) return [onBoard(PAGE_ID), ...page.items.map((_, k) => onBoard(cellId(k)))];
+  // The Brand page's colours are commented on where they are a token's: on Colours.
+  return page.items.flatMap((item, k) => (page.id !== 'brand' || item.drawing ? [onBoard(cellId(k))] : []));
 }
 
 type Said = Pick<DesignCommentRequest, 'element' | 'component' | 'variant' | 'style'>;
@@ -87,7 +92,7 @@ export function drawingOf(page: Page, item: Item): NonNullable<Item['drawing']> 
   return page.id === 'icons' ? { component: ICON, kind: item.name } : (item.drawing ?? { component: item.name });
 }
 
-/** An icon or an artwork: a comment on the element of its component's file. */
+/** A drawing: a comment on the element of its component's file. */
 function onDrawing(design: Design, page: Page, item: Item, hit: Hit): Said {
   const { component, kind } = drawingOf(page, item);
   const file = `components/${component}.html`;
@@ -105,8 +110,7 @@ function onDrawing(design: Design, page: Page, item: Item, hit: Hit): Said {
 export function saidOn(design: Design, page: Page, hit: Hit): Said {
   const item = page.items[placeOn(hit.id).k];
   const { fx, fy } = hit;
-  if (page.id === 'icons' || page.id === 'artwork')
-    return onDrawing(design, page, item ?? (page.items[0] as Item), hit);
+  if (isDrawn(page.id)) return onDrawing(design, page, item ?? (page.items[0] as Item), hit);
   // A token is in tokens.json; a motion, and the Motion page, in styles/motion.css.
   const motion = item ? item.motion !== undefined : page.id === 'motion' && design.motion !== '';
   return {

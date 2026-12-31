@@ -1,18 +1,39 @@
 /* The Stylesheet's pages, read from a design's own files: tokens.json, styles/motion.css, the kinds of
-   components/icon.html and the components marked as artwork. Only pages that hold something are
-   listed. Pure. */
-import { aliasOf, iconKinds, stylePageOf, tokenValue, type StylePage } from '@beetle-design/contracts';
+   components/icon.html and the components marked as the brand's or as artwork. Only pages that hold
+   something are listed. Pure. */
+import {
+  aliasOf,
+  drawnPieces,
+  iconKinds,
+  isBrandColour,
+  stylePageOf,
+  tokenValue,
+  type DrawnPiece,
+  type StylePage,
+} from '@beetle-design/contracts';
 import { isPiece, kindsNamed } from '../componentUses.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
 
-export type PageId = StylePage | 'icons' | 'artwork';
+export type PageId = StylePage | 'icons' | DrawnPiece;
+
+/** A page of components' drawings: comments are kept on the component, and Inspect reads the elements. */
+export const isDrawn = (id: PageId) => id === 'icons' || drawnPieces.some((piece) => piece === id);
+
+/** What the Brand page needs beside its items: the skins for a light and a dark ground, and the
+    designer's clear space and smallest size, in px, where the design gives them. */
+export interface Brand {
+  light: string;
+  dark: string | undefined;
+  clear: number | undefined;
+  min: number | undefined;
+}
 
 export interface Item {
   /** As the design names it: a token, a motion, an icon's kind or a component; a drawing of one of
       a component's kinds is "component · kind". */
   name: string;
-  /** An artwork's component and, where it has kinds, which this drawing is. */
+  /** A brand drawing's or an artwork's component and, where it has kinds, which this drawing is. */
   drawing?: { component: string; kind?: string };
   /** What is held against the version before. */
   said: string;
@@ -34,12 +55,14 @@ export interface Page {
   items: Item[];
   /** A file the whole page is drawn from. */
   file?: string;
+  brand?: Brand;
 }
 
 /** The component whose kinds are the icons. */
 export const ICON = 'icon';
 
 const PAGES: [PageId, string, string][] = [
+  ['brand', 'Brand', 'drawing'],
   ['colours', 'Colours', 'token'],
   ['type', 'Type', 'token'],
   ['spacing', 'Spacing', 'token'],
@@ -68,11 +91,14 @@ function iconItems(design: Design, icons: string[]): Item[] {
   });
 }
 
-function isArtwork(source: string): boolean {
-  if (!source.includes('data-piece')) return false;
-  const template = parseComponent(source).querySelector('template');
+const templateOf = (source: string) => parseComponent(source).querySelector('template');
+
+/** The page a component's `data-piece` puts it on, said on its template or the template's element. */
+function drawnOn(source: string): DrawnPiece | undefined {
+  if (!source.includes('data-piece')) return undefined;
+  const template = templateOf(source);
   const marked = [template, template?.content.firstElementChild];
-  return marked.some((el) => el?.getAttribute('data-piece') === 'artwork');
+  return drawnPieces.find((piece) => marked.some((el) => el?.getAttribute('data-piece') === piece));
 }
 
 /** What one kind's drawing is made of: the file without the elements of other kinds. */
@@ -84,8 +110,9 @@ function saidOfKind(source: string, kind: string): string {
   return own.innerHTML.replace(/\s+/g, ' ').replace(/> </g, '><');
 }
 
-/** A drawing for each kind of an artwork, read as the icons' are; one for a file without kinds. */
-function artworkItems(design: Design, component: string): Item[] {
+/** A drawing for each kind of a brand or artwork component, read as the icons' are; one for a file
+    without kinds. */
+function drawingItems(design: Design, component: string): Item[] {
   const source = design.components[component] as string;
   const kinds = iconKinds(source, kindsNamed(source));
   if (kinds.length === 0) return [{ name: component, drawing: { component }, said: source }];
@@ -96,24 +123,36 @@ function artworkItems(design: Design, component: string): Item[] {
   }));
 }
 
-const sorted = new WeakMap<Design, { artwork: string[]; icons: string[] }>();
+interface Pieces {
+  drawn: Map<string, DrawnPiece>;
+  icons: string[];
+}
 
-function piecesOf(design: Design) {
+const sorted = new WeakMap<Design, Pieces>();
+
+function piecesOf(design: Design): Pieces {
   const found = sorted.get(design) ?? {
-    artwork: Object.keys(design.components)
-      .filter((name) => isArtwork(design.components[name] as string))
-      .sort(),
+    drawn: new Map(
+      Object.keys(design.components)
+        .sort()
+        .flatMap((name) => {
+          const piece = drawnOn(design.components[name] as string);
+          return piece ? [[name, piece] as const] : [];
+        }),
+    ),
     icons: iconKinds(iconSource(design), kindsNamed(iconSource(design))),
   };
   sorted.set(design, found);
   return found;
 }
 
+const drawingsOn = (design: Design, piece: DrawnPiece): Item[] =>
+  [...piecesOf(design).drawn].flatMap(([name, on]) => (on === piece ? drawingItems(design, name) : []));
+
 /** The Stylesheet page that shows this component, which Components then does not list. */
 export function pageOfComponent(design: Design, name: string): PageId | undefined {
-  const { artwork, icons } = piecesOf(design);
-  if (artwork.includes(name)) return 'artwork';
-  return name === ICON && icons.length > 0 ? 'icons' : undefined;
+  const { drawn, icons } = piecesOf(design);
+  return drawn.get(name) ?? (name === ICON && icons.length > 0 ? 'icons' : undefined);
 }
 
 /** The components people look at as components: no pieces, icons or artwork. */
@@ -195,21 +234,57 @@ export function pagesOf(design: Design, skin: string): Page[] {
   return found;
 }
 
+/** A length the brand's template gives, such as `24` or `24px`. */
+function brandLength(design: Design, attribute: string): number | undefined {
+  for (const [name, piece] of piecesOf(design).drawn) {
+    if (piece !== 'brand') continue;
+    const said = templateOf(design.components[name] as string)?.getAttribute(attribute);
+    const length = Number(/^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(said ?? '')?.[1]);
+    if (length > 0 && length <= 1000) return length;
+  }
+  return undefined;
+}
+
+function brandOf(design: Design): Brand {
+  const skins = design.file.skins.map((skin) => skin.id);
+  return {
+    light: skins.includes('light') ? 'light' : (skins.find((id) => id !== 'dark') ?? 'dark'),
+    dark: skins.includes('dark') ? 'dark' : undefined,
+    clear: brandLength(design, 'data-clear-space'),
+    min: brandLength(design, 'data-min-size'),
+  };
+}
+
+/** The brand's drawings, then its colours; nothing without a drawing. */
+function brandItems(design: Design, colours: Item[]): Item[] {
+  const drawings = drawingsOn(design, 'brand');
+  return drawings.length === 0 ? [] : [...drawings, ...colours.filter((item) => isBrandColour(item.name))];
+}
+
+function pageOf(design: Design, [id, title, one]: (typeof PAGES)[number], held: Item[]): Page {
+  // The Brand page's colours are not counted: its row says how many drawings it has.
+  const count = id === 'brand' ? held.filter((item) => item.drawing).length : held.length;
+  const holds = `${count} ${count === 1 ? one : `${one}s`}`;
+  const file = id === 'icons' ? design.components[ICON] : undefined;
+  return {
+    id,
+    title,
+    holds,
+    items: held,
+    ...(file === undefined ? {} : { file }),
+    ...(id === 'brand' && { brand: brandOf(design) }),
+  };
+}
+
 function read(design: Design, skin: string): Page[] {
   const items = tokenItems(design, skin);
-  const { artwork, icons } = piecesOf(design);
   items.set('motion', [...(items.get('motion') ?? []), ...motionItems(design, design.motion)]);
-  items.set('icons', iconItems(design, icons));
-  items.set(
-    'artwork',
-    artwork.flatMap((name) => artworkItems(design, name)),
-  );
-  return PAGES.flatMap(([id, title, one]) => {
-    const held = items.get(id) ?? [];
-    if (held.length === 0) return [];
-    const holds = `${held.length} ${held.length === 1 ? one : `${one}s`}`;
-    const file = id === 'icons' ? design.components[ICON] : undefined;
-    return [{ id, title, holds, items: held, ...(file === undefined ? {} : { file }) }];
+  items.set('icons', iconItems(design, piecesOf(design).icons));
+  items.set('artwork', drawingsOn(design, 'artwork'));
+  items.set('brand', brandItems(design, items.get('colours') ?? []));
+  return PAGES.flatMap((page) => {
+    const held = items.get(page[0]) ?? [];
+    return held.length === 0 ? [] : [pageOf(design, page, held)];
   });
 }
 

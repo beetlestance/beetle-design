@@ -173,7 +173,8 @@ together: `segmented-control` and `segmented-control-item`. Saving does not chec
   them. A `<style>` inside the template, or in a screen, is ordinary markup and reaches the whole
   page, as before.
 - **`<template data-piece>`**: markup a design only repeats, such as a picture, a sample drawing or
-  a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
+  a page frame (`data-piece="artwork"` says it too, and `data-piece="brand"` for the logo, which has the
+  Stylesheet's [Brand page](#brand)). It is used and drawn as any component, but is
   not listed or counted as one, and Inspect names the nearest component around it that is not a
   piece. A comment on one still opens it.
 - **`<template data-sheet="Controls">`**: a label of 1 to 40 characters. Components with the same
@@ -348,6 +349,23 @@ or walked in Components.
 - **Artwork** is a component whose `<template>`, or the template's element, has
   `data-piece="artwork"`: a picture or a sample drawing. Where it has kinds, read from its own file
   as the icons' are, each kind is a drawing of its own, listed by file, then in the order written.
+- <a id="brand"></a>**Brand** is a component marked the same way with `data-piece="brand"`: the logo. Its drawings are
+  told as artwork's are, and the [page](web.md#brand-page) places them by kind: `symbol`, `horizontal`, `stacked`,
+  `wordmark`, `app-icon`, a kind ending `one-colour`, or any other name. The tokens named `color.brand-*` are its
+  brand colours, shown there and on Colours; a change of one changes both pages. The template may say
+  `data-clear-space` and `data-min-size`, lengths in px (`24` or `24px`, of the drawing at its own size): the clear
+  space on every side, and the smallest height. Neither is made up where the design says nothing. A design with no
+  `brand` component has no Brand page, whatever its tokens. A release before this one reads `brand` as any other
+  `data-piece`: the logo is not listed and has no page.
+
+  ```html
+  <template data-piece="brand" data-clear-space="24" data-min-size="20">
+    <span class="logo">
+      <svg data-kind="symbol horizontal app-icon" …>…</svg>
+      <b data-kind="horizontal wordmark">Acme</b>
+    </span>
+  </template>
+  ```
 
 ### Comments on the Stylesheet
 
@@ -362,7 +380,7 @@ viewer lists it with the gone comments. `?screen=` leaves it out. A handoff list
 one, with the token or motion to change. Nothing is migrated; a release before this one refuses to
 show a review that holds such a comment.
 
-Icons and Artwork take [comments on a component](#comments-on-a-component) instead: `icon` with the
+Icons, Brand and Artwork take [comments on a component](#comments-on-a-component) instead: `icon` with the
 variant `kind=<name>`, or the artwork's own, with that variant where the drawing is of a kind, pinned
 in that component's file.
 
@@ -1100,7 +1118,8 @@ named version. The pages are those of the [Stylesheet](web.md#stylesheet): **Col
 (`space.*`, `spacing.*`), **Radius** (`radius.*`), **Shadow** (`shadow.*`), **Motion** (`motion.*` and the
 `@keyframes` of `styles/motion.css`), **Icons** (`components/icon.html`, when it has kinds; `icon` is then
 not approved as a component; its [kinds](#kinds) keep a change to one icon from the screens that do
-not draw it) and **Artwork** (the files whose template says `data-piece="artwork"`). Any other
+not draw it), **Brand** (the files whose template says `data-piece="brand"`, and the `color.brand-*` tokens) and
+**Artwork** (the files whose template says `data-piece="artwork"`). Any other
 `<template data-piece>` is never approved by itself.
 
 | Route under `/api/v1/projects/{p}/design` | Who | Answer |

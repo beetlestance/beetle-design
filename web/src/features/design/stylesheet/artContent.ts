@@ -1,4 +1,4 @@
-/* What a drawing on the Artwork page reads from the content: a kind that says words or takes an
+/* What a drawing on the Brand or Artwork page reads from the content: a kind that says words or takes an
    attribute from a key is drawn with what one of its uses reads. Pure. */
 import { componentIndex } from '../componentUses.js';
 import { firstDrawable, trialOf, withSchema } from '../componentResolve.js';
@@ -36,7 +36,7 @@ export function artContent(design: Design, page: Page, profile: string): ArtCont
   const out: ArtContent = { data: {}, content: {}, schema: design.schema };
   const read: Record<string, unknown> = {};
   page.items.forEach(({ drawing, said }, k) => {
-    if (page.id !== 'artwork' || drawing?.kind === undefined || !READS.test(said)) return;
+    if (drawing?.kind === undefined || !READS.test(said)) return;
     const use = useOf(design, drawing, k, profile);
     if (!use) return;
     out.data[k] = `bda${k}.${use.data}`;

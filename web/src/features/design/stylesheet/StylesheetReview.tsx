@@ -29,7 +29,7 @@ import type { ReadyWorkspace } from '../workspace.js';
 import { PAGE_ID, PLAY_ID } from './board.js';
 import { anchorOn, choicesOn, namedOn, pageOfComment, saidOn, subjectOn } from './comments.js';
 import { usePageInspect } from './pageInspect.js';
-import { changedIn, pageOfComponent, type Page, type PageId } from './pages.js';
+import { changedIn, isDrawn, pageOfComponent, type Page, type PageId } from './pages.js';
 import { toPage } from './section.js';
 import { StylesheetStage } from './StylesheetStage.js';
 import { usePages } from './usePages.js';
@@ -72,11 +72,11 @@ export function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: 
   return { ...marks, pins };
 }
 
-/** A press places a comment, but for one on a motion's Play; an icon or artwork page takes none
-    beside its items. */
+/** A press places a comment, but for one on a motion's Play; a page of drawings takes none beside
+    them. */
 export function picked(page: Page, reviewing: Reviewing, hit: Hit | null) {
   if (reviewing.readOnly || (hit && PLAY_ID.test(hit.id))) return;
-  const beside = hit?.id === PAGE_ID && (page.id === 'icons' || page.id === 'artwork');
+  const beside = hit?.id === PAGE_ID && isDrawn(page.id);
   reviewing.writing.pick(beside ? null : hit);
 }
 

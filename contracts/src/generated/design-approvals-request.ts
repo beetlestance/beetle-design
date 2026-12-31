@@ -38,7 +38,7 @@ export const designApprovalsRequestSchema = {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
       },
-      "description": "Stylesheet pages: colours, type, spacing, radius, shadow, motion, icons or artwork."
+      "description": "Stylesheet pages: brand, colours, type, spacing, radius, shadow, motion, icons or artwork."
     },
     "interactions": {
       "type": "array",

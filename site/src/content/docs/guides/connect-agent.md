@@ -80,6 +80,8 @@ The skill and the MCP server tell your agent to work this way:
   and are approved together.
 - **Icons are one component**, `components/icon.html`, with each icon a kind. Icons, and pictures marked
   `data-piece="artwork"`, have their own Stylesheet pages.
+- **The logo is one component**, `<template data-piece="brand">`, with a kind for each version. The Stylesheet's first
+  page, Brand, lays them out as a brand guide does.
 - **Each page of your product is one screen.** Its tabs, dialogs, menus, empty and error looks are states of it, at
   most 200.
 - **It edits the design on your installation**, in small steps, so you can watch and comment while it works, and names

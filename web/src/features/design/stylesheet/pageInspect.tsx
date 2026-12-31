@@ -1,5 +1,5 @@
 /* Inspect on a Stylesheet page. Its parts are the items, said as the design's files have them, and,
-   on Icons and Artwork, the elements of their drawings, read as a screen's are. */
+   on Icons, Brand and Artwork, the elements of their drawings, read as a screen's are. */
 import { useMemo } from 'react';
 import type { PartDetail, PartRef, PartRow } from '../../../../frame/parts-protocol.js';
 import { componentAt } from '../inspectContent.js';
@@ -11,13 +11,10 @@ import { usePartInspect } from '../usePartInspect.js';
 import type { Reviewing } from '../useReviewing.js';
 import type { ReviewView } from '../useReviewView.js';
 import { BOARD, boardOf } from './board.js';
-import { drawingOf, namedOn } from './comments.js';
-import type { Item, Page } from './pages.js';
+import { drawingOf, namedOn, ON_ITEM } from './comments.js';
+import { isDrawn, type Item, type Page } from './pages.js';
 
-/** An item, or an element of its drawing: not the page around them, nor a motion's Play. */
-const HELD = /^bd[as](\d+)(\/|$)/;
-
-const itemOf = (page: Page, part: PartRef): Item | undefined => page.items[Number(HELD.exec(part.id)?.[1])];
+const itemOf = (page: Page, part: PartRef): Item | undefined => page.items[Number(ON_ITEM.exec(part.id)?.[1])];
 
 const row = (group: PartRow['group'], label: string, value: string, more: Partial<PartRow> = {}): PartRow => ({
   group,
@@ -40,8 +37,6 @@ function itemRows({ name, value = '', used = 0, motion }: Item): PartRow[] {
   ];
 }
 
-const isDrawing = ({ id }: Page) => id === 'icons' || id === 'artwork';
-
 function subjectOf(design: Design, page: Page, profile: string): Subject {
   // The elements' ids are the same whatever has changed and however the artworks are scaled.
   const html = boardOf(page, new Set(), { zooms: {}, blank: new Set() });
@@ -63,17 +58,17 @@ function subjectOf(design: Design, page: Page, profile: string): Subject {
     rows: (detail) => {
       const item = itemOf(page, detail);
       if (inDrawing(detail) || !item) return drawn.rows(detail);
-      return isDrawing(page) ? [] : itemRows(item);
+      return isDrawn(page.id) ? [] : itemRows(item);
     },
     uses: (detail) => <Uses {...{ design, board, page, detail, profile }} />,
   };
 }
 
-/** For an icon or an artwork, the screens that use it; in a drawing, another component it places. */
+/** For a drawing, the screens that use it; in a drawing, another component it places. */
 function Uses(props: { design: Design; board: Design; page: Page; detail: PartDetail; profile: string }) {
   const { design, board, page, detail, profile } = props;
   const item = itemOf(page, detail);
-  if (!isDrawing(page) || !item) return null;
+  if (!isDrawn(page.id) || !item) return null;
   const { component: own, kind: drawn } = drawingOf(page, item);
   const component = (detail.id.includes('/') && componentAt(board, detail)?.name) || own;
   const shown = component === own;
@@ -86,7 +81,7 @@ export function usePageInspect(design: Design, view: ReviewView, page: Page, rev
   const inspect = usePartInspect(view, `style ${page.id}`);
   const subject = useMemo(() => subjectOf(design, page, profile), [design, page, profile]);
   return {
-    inspect: holding(inspect, (part) => HELD.test(part.id)),
+    inspect: holding(inspect, (part) => ON_ITEM.test(part.id)),
     subject,
     onComment: reviewing.readOnly ? undefined : reviewing.commentOn,
   };

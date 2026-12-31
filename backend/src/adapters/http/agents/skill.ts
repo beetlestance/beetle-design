@@ -122,7 +122,7 @@ Build from the bottom up:
    never make a screen only to show components, Components shows each with its options.
 4. Small components name a shared sheet, \`<template data-sheet="Controls">\` (Controls, Fields, Menus, Bars, Rows,
    Dialogs), so people review them together, as in a Figma library; pictures are \`data-piece="artwork"\` and show on the
-   Stylesheet's Artwork page.
+   Stylesheet's Artwork page; the logo is \`data-piece="brand"\` and has the Stylesheet's Brand page.
 5. Screens hold a layout and uses. Give each page of the product one screen: its tabs, dialogs, menus, empty
    and error looks are states of it (at most 200), each [a record](#a-state-is-a-record) of what it shows and reads.
    What can show on any page goes in one Common screen.
@@ -198,7 +198,7 @@ state of the screen. \`stateStatuses\` has each state's status, and a screen is 
 is the first of: \`approved\`, with no comment or reopening of it by a person since; \`changes\`, an open or reopened comment by a
 person; \`fixed\`, fixed ones waiting to be checked; \`undecided\`. A person is someone signed in to the browser: what a token writes,
 yours included, changes no status. There is no request for changes (\`changes\` is refused): add a comment that says what to change.
-Components and the pages of the Stylesheet section (\`colours\`, \`type\`, \`spacing\`, \`radius\`, \`shadow\`,
+Components and the pages of the Stylesheet section (\`brand\`, \`colours\`, \`type\`, \`spacing\`, \`radius\`, \`shadow\`,
 \`motion\`, \`icons\`, \`artwork\`) are approved too: \`approve_parts\` and \`clear_part_approvals\`, several at once, all or
 none. \`read_review\` has each in \`parts\`, with what changed since its approval, and in \`partChanges\` the states that look
 different only because of some of them (\`by\`): once none is left in \`needs\`, the state's approval holds. A part

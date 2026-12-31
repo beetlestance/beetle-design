@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A design's logo has its own **Brand** page, first in the Stylesheet: the main logo, its versions, on light, dark
+  and the brand colour, clear space and smallest size, small sizes, the app icon and the brand colours. Mark the
+  logo's component `data-piece="brand"`.
 - Variants work on components and Stylesheet pages as on screens. Compare there offers **Variants**, today's
   and each variant that changes the part stand side by side with their comments, the left panel lists
   components and pages too, and an Admin can **Use this variant** from there. A comment's link opens the

@@ -16,7 +16,17 @@ export type DesignInteractionStand = DesignReviewResponse['interactions'][number
 export type DesignPartStand = DesignReviewResponse['parts'][number];
 export type DesignPartRef = DesignReviewResponse['partChanges'][number]['by'][number];
 
+/** The values of `data-piece` that have a Stylesheet page of their own, under that name. A component
+    marked with one is on that page, and is no component elsewhere. */
+export const drawnPieces = ['brand', 'artwork'] as const;
+
+export type DrawnPiece = (typeof drawnPieces)[number];
+
+/** The design's brand colours: the tokens the Brand page shows beside its drawings. */
+export const isBrandColour = (token: string): boolean => token.startsWith('color.brand-');
+
 export const stylesheetPages = [
+  'brand',
   'colours',
   'type',
   'spacing',
