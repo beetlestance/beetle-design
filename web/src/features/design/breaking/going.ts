@@ -1,6 +1,7 @@
 /* What the parts of one run share, and how they ask for a page. Many pages are asked for at once;
    the bench decides how many are drawn. What is made of them is put together in the order one page
    after another would give. */
+import { hashOf } from '../../../../frame/hash.js';
 import { lookKey, type Condition, type LookFinding } from '../../../../frame/protocol.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from '../model.js';
 import type { Eyes } from '../changed/eyes.js';
@@ -54,6 +55,8 @@ export interface Going {
   measuring: Map<string, Observed>;
   /** When those are told next. */
   due?: ReturnType<typeof setTimeout> | undefined;
+  /** What the looks find, by all a page is drawn from. */
+  drawn: Map<string, Promise<Set<string>>>;
   /** Looks asked for, by state, place and the values on the page. */
   looks: Map<string, Promise<Set<string>>>;
   /** Those asked before they were wanted. Waited for before the run ends. */
@@ -73,29 +76,67 @@ export async function together<T>(tasks: readonly Promise<T>[]): Promise<T[]> {
   });
 }
 
-/** Draws a state at a place and asks about it; the reason where it does not load. */
-export async function onPage<T>(
-  going: Going,
-  { state, place, fixture }: { state: StateDef; place: Place; fixture?: Fixture },
-  task: (page: Drawn) => Promise<T>,
-): Promise<{ failure: string } | { answer: T }> {
+interface At {
+  state: StateDef;
+  place: Place;
+  fixture?: Fixture;
+}
+
+/** The design's own parts: the same on every page of a run. */
+const OF_DESIGN = new Set(['tokens', 'css', 'schema', 'components']);
+
+/** What a page is drawn from, and a key that two pages share when nothing they are given differs. */
+function drawingAt(going: Going, { state, place, fixture }: At) {
   if (going.control.stopped()) throw new Stopped();
   const { design, screen } = going;
   const skin = design.file.skins[0]?.id ?? '';
   const drawing = drawingOf(design, { screen, state, profile: profileOf(screen), skin, fixture });
-  if (!drawing.ok) return { failure: drawing.reason };
+  if (!drawing.ok) return drawing;
   const conditions: Condition[] = place.conditions;
-  const original = fixture === undefined ? state.id : undefined;
-  return going.bench.page({ ...drawing.payload, conditions }, place, original, task);
+  const payload = { ...drawing.payload, conditions };
+  const own = Object.entries(payload).filter(([name]) => !OF_DESIGN.has(name));
+  return { ok: true as const, payload, key: hashOf(JSON.stringify([place.width, place.height, own])) };
+}
+
+/** Draws a state at a place and asks about it; the reason where it does not load. What the page's
+    look finds is kept, so that the same page is not drawn to be looked at again. */
+export async function onPage<T>(
+  going: Going,
+  at: At,
+  task: (page: Drawn) => Promise<T>,
+): Promise<{ failure: string } | { answer: T }> {
+  const drawing = drawingAt(going, at);
+  if (!drawing.ok) return { failure: drawing.reason };
+  const { payload, key } = drawing;
+  const original = at.fixture === undefined ? at.state.id : undefined;
+  return going.bench.page(payload, at.place, original, (page) =>
+    task({
+      rects: (anchors) => page.rects(anchors),
+      explain: (wanted) => page.explain(wanted),
+      look: async () => {
+        const found = await page.look();
+        going.drawn.set(key, Promise.resolve(new Set(found.map(lookKey))));
+        return found;
+      },
+    }),
+  );
 }
 
 export const atPlace = (state: StateDef, place: Place | string) =>
   `${state.id}|${typeof place === 'string' ? place : place.id}`;
 
 /** The problems of a page with these values on it. */
-export async function lookAt(going: Going, state: StateDef, place: Place, fixture: Fixture): Promise<Set<string>> {
-  const drawn = await onPage(going, { state, place, fixture }, (page) => page.look());
-  return new Set('answer' in drawn ? drawn.answer.map(lookKey) : []);
+export function lookAt(going: Going, state: StateDef, place: Place, fixture: Fixture): Promise<Set<string>> {
+  const drawing = drawingAt(going, { state, place, fixture });
+  if (!drawing.ok) return Promise.resolve(new Set());
+  let found = going.drawn.get(drawing.key);
+  if (!found) {
+    found = onPage(going, { state, place, fixture }, (page) => page.look()).then(
+      (drawn) => new Set('answer' in drawn ? drawn.answer.map(lookKey) : []),
+    );
+    going.drawn.set(drawing.key, found);
+  }
+  return found;
 }
 
 /** The problems of a page with only these values on it, looked at once. */

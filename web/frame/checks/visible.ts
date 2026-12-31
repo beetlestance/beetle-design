@@ -55,33 +55,28 @@ function holds({ position, transform, filter, perspective }: CSSStyleDeclaration
   return moved || (lifted === 'absolute' && position !== 'static');
 }
 
-/** The element and its ancestors, without those a positioned element between them is not held by. */
-function holders(el: Element): { at: Element; style: CSSStyleDeclaration }[] {
-  const out: { at: Element; style: CSSStyleDeclaration }[] = [];
-  let lifted: string | undefined;
-  for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
-    const style = styleOf(at);
-    if (lifted && !holds(style, lifted)) continue;
-    lifted = /^(absolute|fixed)$/.test(style.position) ? style.position : undefined;
-    out.push({ at, style });
-  }
-  return out;
-}
-
 /** Everything from the element up that hides what does not fit, the nearest first. An inline
     element hides nothing, and the page itself scrolls. */
-export const edgesOf = (el: Element): Edge[] => kept('edges', el, () => measureEdges(el));
+export const edgesOf = (el: Element): Edge[] => edgesFrom(el, '');
 
-function measureEdges(el: Element): Edge[] {
-  const out: Edge[] = [];
-  for (const { at, style } of holders(el)) {
-    const { overflowX, overflowY, display } = style;
-    const edge = { x: kind(overflowX), y: kind(overflowY) };
-    if (display === 'inline' || (!edge.x && !edge.y)) continue;
-    const r = rectOf(at);
-    out.push({ element: at, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, ...edge });
-  }
-  return out;
+/** As `edgesOf`, above a positioned element (`lifted` is how): an ancestor that does not hold it
+    does not cut it. Kept for each way, as all inside a box go up through the same ancestors. */
+function edgesFrom(el: Element | null, lifted: string): Edge[] {
+  if (!el || el === document.body) return [];
+  return kept(`edges ${lifted}`, el, () => {
+    const style = styleOf(el);
+    if (lifted && !holds(style, lifted)) return edgesFrom(el.parentElement, lifted);
+    const above = edgesFrom(el.parentElement, /^(absolute|fixed)$/.test(style.position) ? style.position : '');
+    const own = edgeOf(el, style);
+    return own ? [own, ...above] : above;
+  });
+}
+
+function edgeOf(element: Element, { overflowX, overflowY, display }: CSSStyleDeclaration): Edge | undefined {
+  const edge = { x: kind(overflowX), y: kind(overflowY) };
+  if (display === 'inline' || (!edge.x && !edge.y)) return undefined;
+  const { left, top, right, bottom } = rectOf(element);
+  return { element, box: { left, top, right, bottom }, ...edge };
 }
 
 /** The part of a box that the edges leave on screen; undefined when none of it is. */
@@ -116,7 +111,9 @@ const SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as cons
 
 /** Taken out of the flow, or moved from its place in it, other than by a margin: over something
     else on purpose. */
-export function placed(el: Element): boolean {
+export const placed = (el: Element): boolean => kept('placed', el, () => isPlaced(el));
+
+function isPlaced(el: Element): boolean {
   const style = styleOf(el);
   if (layered(el)) return true;
   if (style.position === 'relative' && [style.top, style.left, style.right, style.bottom].some((v) => parseFloat(v)))
@@ -125,4 +122,5 @@ export function placed(el: Element): boolean {
 }
 
 /** Also pulled there by a negative margin. */
-export const lifted = (el: Element): boolean => placed(el) || SIDES.some((side) => parseFloat(styleOf(el)[side]) < 0);
+export const lifted = (el: Element): boolean =>
+  kept('lifted', el, () => placed(el) || SIDES.some((side) => parseFloat(styleOf(el)[side]) < 0));

@@ -2,7 +2,7 @@
    says so. Text hidden whole is taken as meant (a closed panel), and what scrolls can be reached. */
 import { styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
-import { edgesOf, linesOf, sizeOf, type Box, type Edge } from './visible.js';
+import { edgesOf, linesOf, sizeOf, textNodes, type Box, type Edge } from './visible.js';
 
 /** Less than this is a rounding, or the edge of a letter. */
 const SLACK = 2;
@@ -32,6 +32,8 @@ function cutBy(line: Box, edges: Edge[], side: Side): { by: number; edge: Edge }
 }
 
 function clippedText(el: Element): Problem[] {
+  // With no text of its own there is no line to cut.
+  if (textNodes(el).length === 0) return [];
   const edges = edgesOf(el);
   if (edges.length === 0) return [];
   const cuts = (['x', 'y'] as const).flatMap((side) =>
