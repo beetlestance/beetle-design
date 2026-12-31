@@ -6,7 +6,6 @@ It uses the shared contracts and the public renderer entry in web.
 
 - `src/main.ts` owns the socket and opens each job's sessions.
 - `src/turns.ts` decides whose turn it is on the pages; `src/pages.ts` owns the browser's lifetime; `src/lanes.ts` shares a job's sessions between its drawings.
-- `src/drawn-from.ts` names what a drawing can read of its version, so that what cannot have changed is not drawn again.
 - `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
 - `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
@@ -15,7 +14,7 @@ It uses the shared contracts and the public renderer entry in web.
 - `src/sweep.ts` requests missing results after save, several screens and drawings at once.
 - `src/list.ts` answers with what Checks lists: the driver page puts it together from kept results and draws nothing. The last four are kept in memory.
 - `src/break.ts` reuses baseline measurements and runs altered fixtures on demand, on several pages at once.
-- `src/surface.ts` keys original captures for both comparison and previews.
+- `src/surface.ts` keys original captures for both comparison and previews, by what a drawing can read of its version (web's `drawnFrom.ts`).
 - `src/preview.ts` prepares current drawings and marked findings, and serves saved previews.
 - `src/thumbnails.ts` keeps the byte-limited SQLite address index and scaled PNGs.
 - `src/chrome.ts` runs sandboxed Chromium Headless Shell over inherited pipes, with a browser context for each page. A page whose task failed loses its context before it is used again.

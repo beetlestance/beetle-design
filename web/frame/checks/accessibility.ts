@@ -19,6 +19,10 @@ const RULES: axe.RunOptions = {
 };
 const COLOUR: axe.RunOptions = { runOnly: { type: 'rule', values: ['color-contrast'] } };
 
+// A finding says what a rule's check says, never the element's markup, which axe would write out for
+// every element a rule tries, those it passes too.
+axe.configure({ noHtml: true });
+
 interface Contrast {
   contrastRatio: number;
   expectedContrastRatio: string;
@@ -38,7 +42,7 @@ function said(rule: axe.Result, node: axe.NodeResult): { message: string; found:
       found: `${data.fgColor} on ${data.bgColor}`,
     };
   const checks = [...node.all, ...node.any, ...node.none].map((c) => c.message);
-  return { message: `${rule.help}.`, found: checks[0] ?? node.html };
+  return { message: `${rule.help}.`, found: checks[0] ?? elementOf(node).localName };
 }
 
 // The audit is confined to this document. Keep references while the hidden

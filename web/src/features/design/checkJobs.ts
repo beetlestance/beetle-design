@@ -3,7 +3,7 @@
 import type { FrameFinding } from '../../../frame/protocol.js';
 import { combinationsOf, comboKey, type Coverage, type Loaded } from './combos.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
-import { stampOf } from './stamp.js';
+import { stateStamp, type Stamped } from './stamp.js';
 
 export type Viewport = Design['file']['viewports'][number];
 
@@ -77,26 +77,18 @@ export function everyJob(design: Design) {
 export const openJobs = (all: readonly CheckJob[], loaded: Loaded, results: Results): CheckJob[] =>
   all.filter((job) => loaded.get(job.combo)?.ok || resultOf(results, job));
 
-/** Under a name that changes with what the screen is made of and with the runtime (stamp.ts). */
-export const loadName = (
-  design: Design,
-  { screen, state, profile }: { screen: ScreenDef; state: StateDef; profile: string },
-) => ['c', stampOf(design, screen, profile), state.id, 'load'].join('|');
+/** Under a name that changes with what the state is made of and with the runtime (stamp.ts). */
+export const loadName = (design: Design, at: Stamped) => ['c', stateStamp(design, at), at.state.id, 'load'].join('|');
 
-const namedAs = (kind: 'c' | 'u', design: Design, job: CheckJob) =>
-  [
-    kind,
-    stampOf(design, job.screen, job.profile),
-    job.state.id,
-    job.skin,
-    job.viewport.id,
-    job.colourOnly ? 'colour' : '',
-  ].join('|');
+type Named = Pick<CheckJob, 'screen' | 'state' | 'profile' | 'skin' | 'viewport' | 'colourOnly'>;
 
-export const checkName = (design: Design, job: CheckJob) => namedAs('c', design, job);
+const namedAs = (kind: 'c' | 'u', design: Design, job: Named) =>
+  [kind, stateStamp(design, job), job.state.id, job.skin, job.viewport.id, job.colourOnly ? 'colour' : ''].join('|');
+
+export const checkName = (design: Design, job: Named) => namedAs('c', design, job);
 
 /** What one drawing uses, for Styles in use. */
-export const styleName = (design: Design, job: CheckJob) => namedAs('u', design, job);
+export const styleName = (design: Design, job: Named) => namedAs('u', design, job);
 
 /** Whether this job's drawing is the one read for its state and theme: at the widest size, with the
     screen's first content. */

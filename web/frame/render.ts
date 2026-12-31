@@ -18,7 +18,7 @@ import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
 import { fromOf, ownIds, setFilled, setVars } from './fill.js';
-import { componentBody, keepFor, parseBody } from './parsed.js';
+import { componentBody, drawnBefore, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles, setStyles } from './scoped.js';
 import type { Templates, Targets } from './versions.js';
@@ -337,7 +337,7 @@ function replacePage(nodes: NodeListOf<ChildNode>, still: boolean) {
   const old = still ? [...document.body.querySelectorAll('*')] : [];
   document.body.replaceChildren(...nodes);
   // Children before their parents, and out of the document, where no style is worked out again.
-  for (let i = old.length - 1; i >= 0; i -= 1) old[i]?.replaceChildren();
+  for (let i = old.length - 1; i >= 0; i -= 1) if (old[i]?.firstChild) old[i]?.replaceChildren();
 }
 
 export const NO_TARGET = (id: string) => `states.json opens an element with data-id ${id}, and the screen has none.`;
@@ -379,7 +379,7 @@ export function draw(
       expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
       for (const el of root.querySelectorAll(BANNED)) el.remove();
       lap('expand');
-      cached = templates?.remember(p, root);
+      if (templates && drawnBefore(p)) cached = templates.remember(p, root);
       lap('remember');
     }
     bind(b, root, cached);

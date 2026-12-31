@@ -26,6 +26,7 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
   // It changes what the page's styles answer for a moment, and puts them back.
   if (!colourOnly) problems.push(...stillMoving());
   lap('motion');
+  let nameTokens: (() => void) | undefined;
   const result = once(() => {
     problems.push(...statusTones(tokens), ...tokenDrift(colourOnly, tokens));
     lap('tokens');
@@ -36,12 +37,19 @@ async function check(payload: LoadPayload, { colourOnly, baseline, cleanText, st
     lap('layout');
     const checked: Checked = gather(problems, payload.screenPath);
     lap('gather');
-    if (given) checked.styles = readStyles(given, payload, colourOnly);
+    if (given) {
+      const { reading, name } = readStyles(given, payload, colourOnly);
+      checked.styles = reading;
+      nameTokens = name;
+    }
     lap('styles');
     if (baseline) checked.baseline = looked(payload.screenPath).findings;
     lap('baseline');
     return { ...checked, took };
   });
+  // It changes the page, so it comes after the last thing read of it.
+  nameTokens?.();
+  lap('styles');
   // Motion checks temporarily restore transitions. A picture is optional:
   // keep the findings even if an image or animation hasn't settled.
   if ([...document.images].every((image) => image.complete)) {

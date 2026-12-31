@@ -4,20 +4,30 @@
 
 /** Every class and id a page's markup has. */
 export interface Names {
-  classes: ReadonlySet<string>;
-  ids: ReadonlySet<string>;
+  classes: Pick<ReadonlySet<string>, 'has'>;
+  ids: Pick<ReadonlySet<string>, 'has'>;
 }
 
-/** One selector of a list; what is in brackets or parentheses asks for nothing by itself. */
-function canMatch(selector: string, { classes, ids }: Names): boolean {
+/** What a selector asks of a page's markup, read once for all pages; what is in brackets or
+    parentheses asks for nothing by itself. */
+interface Asked {
+  classes: string[];
+  ids: string[];
+}
+
+function askedBy(selector: string): Asked {
   let bare = selector.replace(/\[[^\]]*\]/g, '');
   for (let before = ''; before !== bare;) [before, bare] = [bare, bare.replace(/\([^()]*\)/g, '')];
+  const asked: Asked = { classes: [], ids: [] };
   // An escaped name is not read here.
-  if (bare.includes('\\')) return true;
-  return [...bare.matchAll(/([.#])(-?[_a-zA-Z\u00a0-\uffff][-\w\u00a0-\uffff]*)/g)].every(([, sign, name = '']) =>
-    (sign === '.' ? classes : ids).has(name),
-  );
+  if (bare.includes('\\')) return asked;
+  for (const [, sign, name = ''] of bare.matchAll(/([.#])(-?[_a-zA-Z\u00a0-\uffff][-\w\u00a0-\uffff]*)/g))
+    asked[sign === '.' ? 'classes' : 'ids'].push(name);
+  return asked;
 }
+
+const canMatch = (asked: Asked, { classes, ids }: Names) =>
+  asked.classes.every((name) => classes.has(name)) && asked.ids.every((name) => ids.has(name));
 
 /** Commas inside parentheses or brackets do not end a selector. */
 const listOf = (selectors: string) => selectors.split(/,(?![^()[\]]*[)\]])/);
@@ -93,26 +103,29 @@ function selectorsIn({ prelude, inner }: NonNullable<Written['block']>): string[
 /** A group's rules are looked at one by one; the group stays, as a layer's place in the order does. */
 export const GROUP = /^\s*@(media|supports|container|layer)\b/i;
 
-type Kept = string | { selectors: string[]; text: string } | { head: string; rules: Kept[]; end: string };
+/** A piece of a sheet as written; with selectors, for the pages one of them can match. */
+export interface Piece {
+  text: string;
+  selectors?: Asked[];
+}
+
+type Kept = Piece | { head: Piece; rules: Kept[]; end: Piece };
 
 export function sorted(css: string): Kept[] {
   return Array.from(written(css), ({ text, block }): Kept => {
-    if (!block) return text;
+    if (!block) return { text };
     if (GROUP.test(block.prelude.replace(BLANK, '')))
-      return { head: `${block.prelude}{`, rules: sorted(block.inner), end: block.end };
-    const selectors = selectorsIn(block);
-    return selectors ? { selectors, text } : text;
+      return { head: { text: `${block.prelude}{` }, rules: sorted(block.inner), end: { text: block.end } };
+    const selectors = selectorsIn(block)?.map(askedBy);
+    return selectors ? { selectors, text } : { text };
   });
 }
 
-const joined = (rules: Kept[], names: Names): string =>
-  rules
-    .map((rule) => {
-      if (typeof rule === 'string') return rule;
-      if ('head' in rule) return `${rule.head}${joined(rule.rules, names)}${rule.end}`;
-      return rule.selectors.some((s) => canMatch(s, names)) ? rule.text : '';
-    })
-    .join('');
+const applying = (rules: Kept[], names: Names): Piece[] =>
+  rules.flatMap((rule) => {
+    if ('head' in rule) return [rule.head, ...applying(rule.rules, names), rule.end];
+    return !rule.selectors || rule.selectors.some((s) => canMatch(s, names)) ? [rule] : [];
+  });
 
 // A comparison goes back and forth between the sheets of two versions.
 let recent: { css: string; rules: Kept[] }[] = [];
@@ -123,8 +136,12 @@ function rulesOf(css: string): Kept[] {
   return known.rules;
 }
 
+/** The rules that can apply, in order: the same objects for every page of a sheet. */
+export const piecesFor = (css: string, names: Names): Piece[] => applying(rulesOf(css), names);
+
 /** The style sheet without the rules that cannot apply, the rest exactly as written, for a page that
     is drawn with it. Keep the original text so the worker and viewer agree across CSS engines. */
-export function rulesFor(css: string, names: Names): string {
-  return joined(rulesOf(css), names);
-}
+export const rulesFor = (css: string, names: Names): string =>
+  piecesFor(css, names)
+    .map(({ text }) => text)
+    .join('');
