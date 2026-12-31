@@ -30,6 +30,12 @@ States are not looks. Hover, focus, pressed, selected, open and disabled are wha
 second drawing for one.
 
 A picture or sample drawing is no component: write \`<template data-piece>\` and it is not listed as one.
+The logo is one component, \`<template data-piece="brand">\`, with a drawing for each kind it names in
+\`data-kind\`: \`symbol\`, \`horizontal\`, \`stacked\`, \`wordmark\`, \`app-icon\`, \`horizontal-one-colour\` (any
+\`…one-colour\`). The Stylesheet's Brand page lays them out as a brand guide does, with the \`color.brand-*\` tokens.
+On the template, \`data-clear-space="24"\` and \`data-min-size="20"\` (px) give the designer's rules; write them only
+when the person gave them. A panel of the page says \`data-ground="light"\`, \`dark\`, \`brand\` or \`one-colour\`, so
+the logo's own style can turn it over: \`[data-ground="brand"] .logo\`.
 Structure belongs to a component, data does not: a row or card has named places such as \`icon\`, \`title\`,
 \`description\` and \`action\`, rows come from the content with \`data-each\`, and a screen holds layout, uses and data.
 Checks warns of a component nothing uses and of a component’s markup copied into a screen. Small ones (buttons, chips,

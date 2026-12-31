@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.0
+
+A Brand page, and variants on components and Stylesheet pages. No database change.
+
+- A design's logo has its own **Brand** page, first in the Stylesheet: the main logo, its versions, on light, dark
+  and the brand colour, clear space and smallest size, small sizes, the app icon and the brand colours. Mark the
+  logo's component `data-piece="brand"`.
+- Variants work on components and Stylesheet pages as on screens. Compare there offers **Variants**, today's
+  and each variant that changes the part stand side by side with their comments, the left panel lists
+  components and pages too, and an Admin can **Use** a variant from there. A comment's link opens the
+  variant it is on.
+- Checks no longer report items as overlapping when they are placed in grid cells they share.
+
 ## 0.107.0
 
 Interrupted reviews, uploads and comparisons recover, and a worktree starts with one command. No database change.

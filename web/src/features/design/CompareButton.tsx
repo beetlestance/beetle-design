@@ -1,8 +1,10 @@
-/* Compare, in the bar of a design's Review: what the screen on view can be held against, an earlier
-   version, the implementation or the variants. A component or Stylesheet page has only the earlier
-   version, so there a press compares. Filled while comparing, and pressed again it stops. */
-import type { ReactNode } from 'react';
+/* Compare, in the bar of a design's Review: what is on view can be held against an earlier version,
+   the implementation (a screen) or the variants. A component or Stylesheet page of a design that has
+   had no variant has only the earlier version, so there a press compares. Filled while comparing,
+   and pressed again it stops. */
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../../components/Theme.js';
 import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -11,18 +13,16 @@ import { MenuButton, type MenuRow } from '../../components/Menu.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useDirections } from '../directions/data.js';
 import { changing } from '../directions/model.js';
+import { linkedPart, partNamed } from '../directions/parts.js';
+import { useParts } from '../directions/useParts.js';
 import { useSeen } from '../directions/sameVariants.js';
 import { useSides } from '../sides/context.js';
 import { toImplementation, WITH_PARAM, type DesignPlace } from '../sides/links.js';
 import { decisionFor } from './decision.js';
 import { useDesignReview } from './reviewData.js';
-import { useQueryChange, withQuery } from './view.js';
-import { DRAFT, labelOfId, type Version } from './versions.js';
+import { lookOf, useQueryChange, withQuery } from './view.js';
+import { DRAFT, earlierThan, labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-/** The named version before the one on view, which Compare holds it against. */
-export const earlierThan = (versions: readonly Version[], shown: Version) =>
-  versions.find((v) => v.name !== null && v.seq < shown.seq);
 
 /** What the menu is asked about. */
 export interface Compared {
@@ -119,11 +119,74 @@ function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Co
   );
 }
 
-/** Compare on a component or Stylesheet page: with the named version before the one on view. */
+/** The variants of the part on view, read once the menu is asked for. */
+function usePartRow(workspace: ReadyWorkspace, asked: boolean): MenuRow[] {
+  const { project, design } = workspace;
+  const [params, change] = useQueryChange();
+  const directions = useDirections(project, { every: 10_000 }).data?.directions ?? [];
+  const open = directions.filter((d) => d.state === 'open');
+  const look = lookOf(design, params, useTheme());
+  const parts = useParts(workspace, asked ? open : [], look.skin.id);
+  const linked = linkedPart(design, params);
+  if (directions.length === 0 || !linked) return [];
+  const part = partNamed(parts.lists, linked);
+  const kind = linked.kind;
+  const looks = asked ? open.map((d) => parts.looks(d, part)) : [];
+  const counted = asked && !looks.includes('comparing');
+  const here = looks.filter((is) => is === 'differs').length;
+  const none = open.length > 0 ? `none change this ${kind}` : `${directions.length} closed`;
+  const status = () => {
+    if (open.length === 0) return none;
+    if (!counted) return `${open.length} open`;
+    return here > 0 ? `${here} for this ${kind}` : none;
+  };
+  return [
+    {
+      id: 'variants',
+      name: 'Variants',
+      status: status(),
+      onPick: () => {
+        const version = params.get('version') === DRAFT ? DRAFT : undefined;
+        change({ compare: 'variants', version, comment: undefined }, false);
+      },
+    },
+  ];
+}
+
+/** Compare on a component or Stylesheet page: with the named version before the one on view, or, in
+    a design that has had variants, with them. */
 export function ComparePart({ workspace }: { workspace: ReadyWorkspace }) {
   const { answer, version } = workspace;
   const [, change] = useQueryChange();
+  const [asked, setAsked] = useState(false);
   const other = earlierThan(answer.versions, version)?.id;
+  const variants = usePartRow(workspace, asked);
+  const toVersion = () => change({ against: other, sel: undefined, panel: undefined }, false);
+  if (variants.length > 0) {
+    const row = { id: 'version', name: 'An earlier version' };
+    const earlier: MenuRow =
+      other === undefined
+        ? { ...row, off: 'There is no earlier named version yet' }
+        : { ...row, status: labelOfId(answer.versions, other), onPick: toVersion };
+    return (
+      <CompareControl
+        on={false}
+        button={
+          <MenuButton
+            className="icon-btn dock-compare"
+            aria-label="Compare"
+            hover="Compare"
+            onPointerDown={() => setAsked(true)}
+            onFocus={() => setAsked(true)}
+            menu={{ label: 'Compare with', entries: [earlier, ...variants], place: 'above' }}
+          >
+            <Icon name="board" />
+            <ShortLabel text="Compare" />
+          </MenuButton>
+        }
+      />
+    );
+  }
   if (other === undefined) return <CompareOff why="there is no earlier named version yet" />;
   return (
     <CompareControl
@@ -134,7 +197,7 @@ export function ComparePart({ workspace }: { workspace: ReadyWorkspace }) {
           className="icon-btn dock-compare"
           aria-label="Compare"
           {...tip(`Compare with ${labelOfId(answer.versions, other)}`)}
-          onClick={() => change({ against: other, sel: undefined, panel: undefined }, false)}
+          onClick={toVersion}
         >
           <Icon name="board" />
           <ShortLabel text="Compare" />

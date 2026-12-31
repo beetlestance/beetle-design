@@ -5,7 +5,9 @@ import { useInspect } from './useInspect.js';
 import type { ReviewView } from './useReviewView.js';
 import { toMode } from './view.js';
 
-const OFF: Partial<Record<Mode, Off>> = { play: { name: 'Play: open a screen', why: 'Open a screen to play it' } };
+export const PART_OFF: Partial<Record<Mode, Off>> = {
+  play: { name: 'Play: open a screen', why: 'Open a screen to play it' },
+};
 
 /** `d`, and what Inspect holds of what is on the stage. */
 export function usePartInspect(view: ReviewView, place: string) {
@@ -17,5 +19,5 @@ export function usePartInspect(view: ReviewView, place: string) {
 export const partModes = (view: ReviewView) => ({
   mode: view.inspect ? ('inspect' as const) : ('comment' as const),
   onMode: (mode: Mode) => view.change(toMode(mode)),
-  off: OFF,
+  off: PART_OFF,
 });

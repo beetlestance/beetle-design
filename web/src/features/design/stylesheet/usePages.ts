@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useComponentChanges } from '../changed/context.js';
 import { filesQuery } from '../data.js';
-import { earlierThan } from '../CompareButton.js';
+import { earlierThan } from '../versions.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { pagesOf, type Page } from './pages.js';
 

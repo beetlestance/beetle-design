@@ -79,7 +79,7 @@ function TodayColumn({ common }: { common: Common }) {
   );
 }
 
-interface Asking {
+export interface Asking {
   onClose: (direction: Direction, from: Element) => void;
 }
 
@@ -161,7 +161,7 @@ function CloseDialog(props: { project: string; direction: Direction; from: Eleme
 }
 
 /** The dialogs over the board, and what opens them. */
-function useDialogs({ today, view, people }: Common, closed: Direction[]) {
+export function useDialogs({ today, view, people }: Pick<Common, 'today' | 'view' | 'people'>, closed: Direction[]) {
   const { project } = today;
   const admin = useProjectRole() === 'admin';
   const [closing, setClosing] = useState<{ direction: Direction; from: Element }>();
@@ -190,7 +190,7 @@ function useDialogs({ today, view, people }: Common, closed: Direction[]) {
 
 /** The columns after today's design. A closed one is shown alone, though it is not among the open
     ones. */
-function columnsOf({ view }: Common) {
+export function columnsOf({ view }: Pick<Common, 'view'>) {
   if (!view.alone) return view.shown;
   if (view.closed && view.direction) return [view.direction];
   return view.open.filter((d) => d.id === view.focus);
@@ -198,7 +198,7 @@ function columnsOf({ view }: Common) {
 
 /** Two across; four of a phone's; one alone, no taller than the window where it is upright. Zoomed,
     a column is as wide as its page is drawn (`page`, in pixels). */
-function gridOf({ view, at }: Common, page: number | undefined) {
+export function gridOf({ view, at }: { view: VariantsView; at: Pick<Shown, 'viewport'> }, page: number | undefined) {
   const { width, height } = at.viewport;
   const zoomed = page !== undefined;
   const classes = ['vr-grid', height > width && 'is-tall', view.alone && 'is-one', zoomed && 'is-zoomed'];
@@ -227,7 +227,8 @@ function Unchanged({ common }: { common: Common }) {
 
 /** Under the pages: the variants not drawn because they do not change this state, and the closed
     ones. */
-function Foot({ common, closed, openClosed }: { common: Common; closed: Direction[]; openClosed: () => void }) {
+export function Foot(props: { common: Pick<Common, 'today' | 'view'>; closed: Direction[]; openClosed: () => void }) {
+  const { common, closed, openClosed } = props;
   const { view, today } = common;
   const moved = view.same.some((d) => movedOn(d, today.version.id));
   return (
@@ -252,7 +253,7 @@ function Foot({ common, closed, openClosed }: { common: Common; closed: Directio
 }
 
 /** Said while any variant's files are read for the first time. */
-function Opening({ project }: { project: string }) {
+export function Opening({ project }: { project: string }) {
   const reading = useIsFetching({
     queryKey: ['direction-files', project],
     predicate: (query) => query.state.data === undefined,

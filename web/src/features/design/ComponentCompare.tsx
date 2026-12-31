@@ -30,7 +30,7 @@ import { labelOfId } from './versions.js';
 
 /** The page's components as a version draws them: `absent` where it has none of them, undefined
     while it is being read. */
-function useStagedPage(design: Design | undefined, now: Design, page: ComponentPage, profile: string) {
+export function useStagedPage(design: Design | undefined, now: Design, page: ComponentPage, profile: string) {
   const index = useComponentIndex(design ?? now, profile, design !== undefined);
   return useMemo((): Staged | 'absent' | undefined => {
     if (!design || !index) return undefined;

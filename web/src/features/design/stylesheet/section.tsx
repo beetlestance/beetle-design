@@ -39,7 +39,8 @@ export const openPage = (params: URLSearchParams, page: PageId): Change => ({
 });
 
 function rowOf(page: Page, said: RowSaid, current: boolean, onPick: () => void): TreeState {
-  const size = String(page.items.length);
+  // As its hint counts: the Brand page's colours are not drawings of it.
+  const size = String(Number.parseInt(page.holds, 10));
   const row = rowSaid(said.waiting, { changed: said.changed, size, stand: said.stand });
   return { key: page.id, title: page.title, current, onPick, ...row, hint: page.holds };
 }

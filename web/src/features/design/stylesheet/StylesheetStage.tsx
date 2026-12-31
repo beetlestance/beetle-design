@@ -17,32 +17,48 @@ import { useFit } from '../useFit.js';
 import type { ReviewView } from '../useReviewView.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { artContent, type ArtContent } from './artContent.js';
-import { ART, BOARD, BOARD_FILE, boardOf, useId, type Art } from './board.js';
+import { ART, BOARD, BOARD_FILE, boardOf, slotId, type Art } from './board.js';
+import { brandSections, type Slot } from './brand.js';
 import type { Page } from './pages.js';
 
 type Rects = Record<string, Rect[]>;
 
-/** How much smaller each artwork is drawn to stay in its cell, from the size it first had, and which
-    draw nothing even so. */
-function useArt(page: Page) {
+/** The places drawings are fitted to: the Brand page's, or an artwork's cells. */
+function slotsOf(page: Page, width: number): Slot[] {
+  if (page.brand) return brandSections(page, width).flatMap(({ cells }) => cells.map((cell) => cell.slot));
+  if (page.id !== 'artwork') return [];
+  return page.items.map((_, k) => ({ k, copy: 0, ...ART, fit: { most: 1 } }));
+}
+
+/** The zoom a drawing of this size of its own, `w` by `h`, takes in its place. */
+function zoomFor({ width, height, fit, pad = 0 }: Slot, w: number, h: number): number {
+  if ('side' in fit) return fit.side / Math.max(w, h);
+  if ('tall' in fit) return fit.tall / h;
+  return Math.min(fit.most, width / (w + 2 * pad), height / (h + 2 * pad));
+}
+
+/** How each drawing is scaled to its place, from the size it first had, and which draw nothing even
+    so. */
+function useArt(page: Page, width: number) {
   const [zooms, setZooms] = useState<Record<string, number>>({});
   const [blank, setBlank] = useState<ReadonlySet<string>>(new Set<string>());
-  const anchors = useMemo(
-    () => (page.id === 'artwork' ? page.items.map((_, k) => ({ file: BOARD_FILE, id: useId(k) })) : []),
-    [page],
-  );
+  const slots = useMemo(() => slotsOf(page, width), [page, width]);
+  const anchors = useMemo(() => slots.map((slot) => ({ file: BOARD_FILE, id: slotId(slot) })), [slots]);
   const measure = (rects: Rects) => {
     // The frame leaves out what takes no room.
     const none = anchors.filter((a) => !rects[anchorKey(a)]?.length).map((a) => a.id);
     if (none.length !== blank.size || !none.every((id) => blank.has(id))) setBlank(new Set(none));
-    const found = anchors.flatMap((anchor): [string, number][] => {
-      const at = rects[anchorKey(anchor)]?.[0];
+    const found = slots.flatMap((slot): [string, number][] => {
+      const id = slotId(slot);
+      const at = rects[anchorKey({ file: BOARD_FILE, id })]?.[0];
       if (!at) return [];
-      const zoom = zooms[anchor.id];
-      const fit = Math.min(ART.width / at.w, ART.height / at.h);
-      if (zoom === undefined) return [[anchor.id, Math.min(1, fit)]];
-      // A picture read since it was first measured can be larger than its cell.
-      return fit < 0.99 ? [[anchor.id, zoom * fit]] : [];
+      const zoom = zooms[id];
+      const fit = zoomFor(slot, at.w / (zoom ?? 1), at.h / (zoom ?? 1));
+      if (zoom === undefined) return [[id, fit]];
+      // A picture read since it was first measured can be larger than its place; the Brand page's
+      // places also grow with the board.
+      const off = page.brand ? Math.abs(fit / zoom - 1) > 0.02 : fit < zoom * 0.99;
+      return off ? [[id, fit]] : [];
     });
     if (found.length > 0) setZooms({ ...zooms, ...Object.fromEntries(found) });
   };
@@ -104,7 +120,9 @@ function Board(props: Framed & { width: number; scale: number; height: number })
   const { page, changed, marks, width, scale, height } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Rects>({});
-  const drawing = drawingFor(props, boardOf(page, changed, { ...props.art, data: props.reads.data }));
+  const product = props.workspace.answer.project.name;
+  const art = { ...props.art, data: props.reads.data, width, product };
+  const drawing = drawingFor(props, boardOf(page, changed, art));
   const failed = drawing.ok ? (result && !result.ok ? result.reason : null) : drawing.reason;
   const inspect = whileOn(props.inspected);
   return (
@@ -151,7 +169,7 @@ export function StylesheetStage(props: StageProps) {
   // narrower, and read at 100 %. Width fills the stage with it, and zoom goes on from there.
   const width = room.width > 0 ? Math.min(viewport.width, Math.floor(room.width)) : viewport.width;
   const scale = zoom.scaleOf({ scale: 1, wide: room.width > 0 ? room.width / width : 1 });
-  const art = useArt(page);
+  const art = useArt(page, width);
   const reads = useMemo(
     () => artContent(workspace.design, page, look.profile.id),
     [workspace.design, page, look.profile.id],

@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   checkDesignDirectionResponse,
+  checkDesignDirectionUseResponse,
   checkDesignDirectionsResponse,
   checkDesignFilesResponse,
   checkDesignPicksResponse,
@@ -82,6 +83,12 @@ export function useDirectionWrites(project: string) {
       client.invalidateQueries({ queryKey: ['design', project] }),
     ]);
   const make = useMutation({ mutationFn: (request: PicksRequest) => sendPicks(project, request), onSettled });
+  /** The whole variant, as the person saw it, made the design's next version. */
+  const use = useMutation({
+    mutationFn: async ({ id, head }: { id: string; head: string }) =>
+      write(`${listPath(project)}/${id}/use`, await posted({ head }), checkDesignDirectionUseResponse),
+    onSettled,
+  });
   const close = useMutation({
     mutationFn: async (id: string) =>
       write(`${listPath(project)}/${id}/close`, await posted(), checkDesignDirectionResponse),
@@ -91,5 +98,5 @@ export function useDirectionWrites(project: string) {
     mutationFn: (id: string) => deletePath(`${listPath(project)}/${id}`),
     onSettled,
   });
-  return { make, close, remove };
+  return { make, use, close, remove };
 }
