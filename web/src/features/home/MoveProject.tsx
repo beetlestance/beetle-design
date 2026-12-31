@@ -1,4 +1,5 @@
 /* Move a project to another organisation, saying first who gains, changes and loses access. */
+import { useConfirmedWrite } from '../../app/useConfirmedWrite.js';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { checkProjectMoveResponse, type ProjectMoveResponse } from '@beetle-design/contracts';
@@ -96,22 +97,11 @@ function Outcome({ move }: { move?: ProjectMoveResponse | undefined }) {
 
 /** Moves once; the card leaves with the organisation it was in, so focus goes to the heading. */
 function useConfirm({ moving: { project }, onClose, onMoved }: Props, target: string) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const changed = useOrganisationsChanged();
-  const submit = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
-      await sendJson('POST', pathOf(project), { organisation: target });
-      await changed();
-      (onMoved ?? onClose)();
-    } catch (error) {
-      setProblem(problemOf(error));
-      setBusy(false);
-    }
-  };
-  return { busy, problem, submit };
+  return useConfirmedWrite(
+    () => sendJson('POST', pathOf(project), { organisation: target }),
+    useOrganisationsChanged(),
+    onMoved ?? onClose,
+  );
 }
 
 interface Props {

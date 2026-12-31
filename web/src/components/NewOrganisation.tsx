@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { checkOrganisationResponse } from '@beetle-design/contracts';
-import { ApiError, csrfToken, write } from '../app/api.js';
+import { useConfirmedWrite } from '../app/useConfirmedWrite.js';
+import { csrfToken, write } from '../app/api.js';
 import { useOrganisationsChanged } from '../app/organisations.js';
 import { AccessSheet } from './AccessSheet.js';
 
@@ -24,23 +25,14 @@ async function create(name: string) {
 export function NewOrganisation({ returnFocus, onClose, onMade }: Props) {
   const field = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const changed = useOrganisationsChanged();
-  const submit = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
-      const made = await create(name.trim());
-      // The session must name it before it can be the open one.
-      await changed();
+  const { busy, problem, submit } = useConfirmedWrite(
+    () => create(name.trim()),
+    useOrganisationsChanged(),
+    (made) => {
       onClose();
       onMade(made.id);
-    } catch (error) {
-      setProblem(error instanceof ApiError ? error.message : 'Beetle Design is not answering.');
-      setBusy(false);
-    }
-  };
+    },
+  );
   return (
     <AccessSheet
       title="New organisation"

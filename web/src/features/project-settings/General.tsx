@@ -7,8 +7,7 @@ import { SetRow } from '../../components/SetRow.js';
 import { MoveProject, type Moving } from '../home/MoveProject.js';
 import type { Project } from '../home/projectGroups.js';
 import { RemoveProject, type Removing } from '../home/RemoveProject.js';
-import { problemOf } from '../installation/member-data.js';
-import { useSettingsChange, type ProjectSettings } from './data.js';
+import { settingsProblem, useSettingsChange, type ProjectSettings } from './data.js';
 
 interface Props {
   project: Project;
@@ -115,7 +114,7 @@ export function General({ project, settings, change, targets, remove }: Props) {
     <>
       {save.error && (
         <p className="up-problem" role="alert">
-          Not saved: {problemOf(save.error)}
+          {settingsProblem(save.error)}
         </p>
       )}
       <div className="hp-list settings">

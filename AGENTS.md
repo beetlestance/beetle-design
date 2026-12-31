@@ -37,9 +37,13 @@ assigned plan. Current behaviour lives in `docs/system/`; future work in `docs/p
 
 ## Develop
 
-Node 24.12 or later. `npm ci`, `npm run build:web` once (it makes the page a handoff's preview uses), then `npm run dev:backend` (with `BEETLE_DESIGN_DATA` set,
-for example `.agent-work/data`, and `BEETLE_DESIGN_LISTEN_HOST=127.0.0.1`) and
-`npm run dev:web` (http://127.0.0.1:4570, `/api` proxied to 4571). `npm run build` builds
+Node 24.12 or later. Run `npm ci` in a fresh worktree, then `npm run dev -- 4810` with a
+task-owned pair of free ports. The launcher builds missing preview and CLI files, starts web
+and backend on loopback, and prints JSON with `web`, `api` and `data`. The API uses the next
+port. Reuse the same port for the same data. Ctrl+C stops both services.
+See [Local launch](CONTRIBUTING.md#local-launch) for rebuilding stale files and running Chromium.
+
+`npm run build` builds
 `dist/web` and `dist/backend`. The docs site in `site/` is its own package (`npm ci`,
 `npm run dev`, `npm run build`, which fails on a broken link). The installation itself:
 `cp .env.example .env && docker compose up -d --build`.

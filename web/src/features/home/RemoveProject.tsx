@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { checkProjectsResponse } from '@beetle-design/contracts';
-import { ApiError, deletePath, getJson } from '../../app/api.js';
+import { ApiError, deletePath, getJson, unconfirmedWrite } from '../../app/api.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { isExample, type Project } from './projectGroups.js';
 
@@ -30,7 +30,7 @@ async function removed({ id, createdAt }: Project): Promise<void> {
   try {
     await deletePath(`/projects/${encodeURIComponent(id)}?${query}`);
   } catch (error) {
-    if (!(error instanceof ApiError && error.code === 'unreachable')) throw error;
+    if (!unconfirmedWrite(error)) throw error;
     const list = await getJson('/projects', checkProjectsResponse).catch(() => undefined);
     if (!list || list.projects.some((found) => found.id === id && found.createdAt === createdAt)) throw error;
   }

@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { checkMembersResponse, type MembersResponse } from '@beetle-design/contracts';
-import { ApiError, getJson } from '../../app/api.js';
+import { ApiError, getJson, unconfirmedWrite } from '../../app/api.js';
 
 export type Member = MembersResponse['members'][number];
 export type ProjectRole = NonNullable<Member['organisations'][number]['role']>;
@@ -50,6 +50,11 @@ export const organisationsText = (member: Pick<Member, 'organisations'>) =>
 export const problemOf = (error: unknown): string =>
   error instanceof ApiError ? error.message : 'Beetle Design is not answering.';
 
+export const writeProblem = (error: unknown) =>
+  unconfirmedWrite(error)
+    ? 'Could not confirm the change. Check the latest list before trying again.'
+    : problemOf(error);
+
 const stale = ['members', 'organisation-members', 'organisations', 'audit', 'session'];
 
 /** One change to who may do what: every list that shows access is read again after it. */
@@ -66,7 +71,7 @@ export function useAccessChange<Input>(change: (input: Input) => Promise<string>
     run: mutation.mutateAsync,
     busy: mutation.isPending,
     done,
-    problem: mutation.error ? problemOf(mutation.error) : '',
+    problem: mutation.error ? writeProblem(mutation.error) : '',
     reset: mutation.reset,
   };
 }

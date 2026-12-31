@@ -1,10 +1,12 @@
 /* The Service accounts tab (decision 022, stage 3; docs/design/reference/access-services-*): the
    registered machines, and those the provider vouched for that are not registered. */
+import { useConfirmedWrite } from '../../app/useConfirmedWrite.js';
 import { useRef, useState, type ComponentProps } from 'react';
 import { useAccount } from '../../app/account.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { Message } from '../../components/Message.js';
-import { problemOf, when } from './member-data.js';
+import { unconfirmedWrite } from '../../app/api.js';
+import { problemOf, writeProblem, when } from './member-data.js';
 import { MachineDialog, ONLY_YOURS, type Target } from './MachineDialog.js';
 import {
   permissionName,
@@ -119,21 +121,7 @@ interface DeleteProps {
 }
 
 function Delete({ account, returnFocus, onClose }: DeleteProps) {
-  const changed = useMachinesChanged();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const confirm = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
-      await remove(account);
-      await changed();
-      onClose();
-    } catch (error) {
-      setProblem(problemOf(error));
-      setBusy(false);
-    }
-  };
+  const { busy, problem, submit: confirm } = useConfirmedWrite(() => remove(account), useMachinesChanged(), onClose);
   return (
     <ConfirmDialog
       title={`Delete ${account.name}?`}
@@ -191,7 +179,8 @@ function List({ accounts, open }: { accounts: Account[] | undefined; open: Retur
       await setDisabled(account, !account.disabled);
       await changed();
     } catch (error) {
-      setProblem(problemOf(error));
+      if (unconfirmedWrite(error)) void changed();
+      setProblem(writeProblem(error));
     }
   };
   return (

@@ -6,8 +6,8 @@ that code.
 ## Local development
 
 [`tools/dev.ts`](../../tools/dev.ts) starts the backend and Vite on loopback in one process.
-The [launcher](../../CONTRIBUTING.md#local-launch) sets the origin to the web port and proxies to
-the following port. Its data stays under `.agent-work/dev-<port>` in the current worktree.
+The [launcher](../../CONTRIBUTING.md#local-launch) in the [development instructions](../../AGENTS.md#develop)
+sets the origin to the web port and proxies to the following port. Its data stays under `.agent-work/dev-<port>` in the current worktree.
 
 ## Installation
 

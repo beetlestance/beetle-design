@@ -161,7 +161,10 @@
     --row2: calc(var(--space-edge) + 140px);
     --stage-top: 160px;
     --panel-bottom: 152px;
-    --sheet-top: min(calc(var(--space-edge) + 180px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
+    --sheet-top: max(
+      var(--sheet-floor),
+      min(calc(var(--space-edge) + 180px + (100vw - 276px) * 0.625), calc(100dvh - 344px))
+    );
   }
   :root[data-labels='on'] .rv-comments {
     top: var(--row2);
