@@ -199,7 +199,7 @@ That answer is mostly reads of stored files. A version's files are read 48 at a 
 start is still preparing does not read them again. A design of 1,000 files with approvals at 9 versions takes about
 2,000 reads: about 5 s at 50 ms a read, 12 s at 200 ms. The backend closes a connection that stays quiet for 30 s
 while a `GET` is worked on, so this answer has to stay well under that. The list of Checks
-(`GET …/versions/{v}/checks`) may take 5 minutes, as a change may: the worker first reads a large new version.
+(`GET …/versions/{v}/checks`) may take longer, a minute through nginx: the worker first reads a large new version.
 
 ## Live updates
 
