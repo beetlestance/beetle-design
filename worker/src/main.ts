@@ -13,6 +13,7 @@ import { pages } from './pages.js';
 import type { Want } from './turns.js';
 import { compare } from './compare.js';
 import { list } from './list.js';
+import { noteOpen } from './open-screens.js';
 
 const socketPath = process.env.BEETLE_DESIGN_RENDER_SOCKET ?? '/run/render/compare.sock';
 const driver = readFileSync(new URL('./driver.js', import.meta.url), 'utf8');
@@ -130,6 +131,8 @@ async function run(socket: Socket) {
   if (!Array.isArray(job) || typeof job[3] !== 'string' || job[3].length > 200) throw new Error('Invalid project');
   const scope = digest(job[3]);
   const want = wantOf(job);
+  const { screen } = (job[2] ?? {}) as { screen?: unknown };
+  if (job[0] === 'analysis' && typeof screen === 'string') noteOpen(job[3], screen);
   const open: Open = (other = want) => openSession(scope, stop.signal, other, job[0] === 'analysis' && job[4] != null);
   // A comparison or a sweep may be long between messages. The backend gives the others up sooner.
   socket.setTimeout(QUIET_MS);

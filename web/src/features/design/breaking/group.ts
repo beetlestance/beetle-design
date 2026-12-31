@@ -285,3 +285,31 @@ export function findingsOf(
   const found = grouped(content, observed).flatMap((group) => findingOf(content, group, places) ?? []);
   return [...found, ...noLimits(design, content, new Set(found.map((f) => f.field)))];
 }
+
+/** While a run goes: the findings of the `settled` breaks, and one marked `measuring` for the `fresh`
+    ones that join none of them, so that a finding told as settled is never taken back to measuring. */
+export function findingsSoFar(
+  design: Design,
+  content: ScreenContent,
+  settled: readonly Observed[],
+  fresh: readonly Observed[],
+  places: readonly Place[],
+): Finding[] {
+  const done = findingsOf(design, content, settled, places);
+  if (fresh.length === 0) return done;
+  const news = new Set(fresh);
+  const groups = grouped(content, [...settled, ...fresh]);
+  const keys = new Set(done.map((f) => f.key));
+  const added = groups
+    .filter((group) => group.members.every((m) => news.has(m)))
+    .flatMap((group) => findingOf(content, group, places) ?? [])
+    .filter((f) => !keys.has(f.key))
+    .map((f): Finding => ({ ...f, measuring: true }));
+  const broken = new Set(added.map((f) => f.field));
+  // In the order they will have together.
+  const turns = new Map(groups.flatMap((g, i) => [...g.members.map((m) => m.id), ...g.also].map((id) => [id, i])));
+  const turn = (f: Finding) => turns.get(f.ids[0] ?? '') ?? groups.length;
+  return [...done.filter((f) => f.problem !== 'no-limit' || !broken.has(f.field)), ...added].sort(
+    (a, b) => turn(a) - turn(b),
+  );
+}

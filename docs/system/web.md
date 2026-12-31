@@ -1407,7 +1407,8 @@ them. An old `?try=` link opens the screen as designed.
 `store.ts`; `features/design/breakUi` has its screens. It is the design's own: a direction has none.
 
 - **In Findings**, on **Screen** and, under the checks, on **State**: "11 fields, not tried yet" with
-  **Break it**; while it runs, the fields done, a bar and **Stop**; then the findings as **Broken**,
+  **Break it**; while it runs, the fields done, how many are broken so far, a bar, **Stop** and the
+  findings found so far, **still measuring** where they are (see [the run](#the-run)); then the findings as **Broken**,
   **Ugly** and **Fragile**, each with the field, what happens and the sizes, numbered; **What held up**,
   folded (open when nothing broke): a line for each
   field of data with what fits, and one each for the navigation's words and the other labels (`held.ts`);
@@ -1416,7 +1417,9 @@ them. An old `?try=` link opens the screen as designed.
   Under a condition without marks it says how many are listed for it.
 - **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
   longest that fits, the cause, a fix with **Copy**, and **What is this?**. "i of N" and the way back;
-  Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
+  Escape goes back. One still being measured says the value, what happens and where "so far", and
+  that its length, cause and fix come next; it has no fix and no answer yet, and turns into the
+  ordinary one while open. Opening one shows the state that has the field, the content it breaks with and a
   size or condition it shows at (the current one when it does). At each size a finding lists it draws
   the page seen to show it there, and value, caption, "from" and marks are that page's. A link to a
   finding opens it only in a browser that has the screen's result.
@@ -1431,7 +1434,8 @@ them. An old `?try=` link opens the screen as designed.
   unchosen check outlines are not drawn then.
 - **Checks**: at the top of [the list](#the-checks-list), **Break all N screens** (**Stop**, then
   **Break again**) with what is being broken and a bar; with a screen chosen, **Break this screen**, and only
-  that screen's. Screens that could not be tried are one folded line for each reason. What breaks is listed with the other
+  that screen's. While it runs it says the screen at hand, its fields done and the screens done, the
+  bar fills by fields, and the list's heading counts the problems "so far". Screens that could not be tried are one folded line for each reason. What breaks is listed with the other
   problems, one for each finding. A screen that could not be tried is named. One screen is broken
   from Review's Findings.
 - A result is of one text size: at another of the project's sizes the screen is not tried yet. A result at
@@ -1457,6 +1461,13 @@ content to try, that of them all. The fields of a schema and a fixture are worke
 The renderer runs one requested screen in the first theme. It releases the frame between
 fixtures. The viewer reads progress as newline-delimited JSON. Stop cancels the request
 and retains the last progress locally. Only a completed screen is saved.
+
+A new problem is told as soon as one field is blamed for it (step 4), in progress with `measuring`
+(`progress.ts`), seen at that one place. The mark ends when its round has its length, places, cause
+and fix (steps 4 to 6 of all the round's problems); later rounds may add places. Breaks that join a
+finding already told as settled wait for that. A marked finding can join another, or turn out to be
+told by another of its breaks, before it settles. A stopped or failed run drops the marked ones. A
+completed result has no mark.
 
 1. **Places** (`places.ts`): every viewport of the design and 320 px, then every viewport again with
    text at the project's largest (200 % unless set otherwise, none at 100 %) and, for an `rtl` design, right to left (`text200@phone`). The page as designed at a

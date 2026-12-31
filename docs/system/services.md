@@ -298,7 +298,9 @@ The worker sends only drawing verdicts during comparison. After all comparisons 
 a save, including earlier approvals, the backend requests missing Checks and Styles in use.
 Explicit comparisons do not schedule Checks. Viewers can still request individual
 checks. The worker asks for existing names in batches of up to 120. The first state of every screen and
-component page is checked before the rest of any, so that what is wrong with a shared piece shows first. Whether a
+component page is checked before the rest of any, so that what is wrong with a shared piece shows first. A screen
+someone has open goes before all of it, in the comparison, the pass and Matrix's pictures alike
+(`worker/src/open-screens.ts`): a page that asks for a check or for Break UI of a screen has it open, for ten minutes after. Whether a
 state loads is learnt by drawing it for its check.
 
 The worker draws on several browser pages at once: one for each processor its container may use, up to

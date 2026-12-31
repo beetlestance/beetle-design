@@ -2,6 +2,7 @@
    press landed on. address.ts says what an anchor names. */
 import { addressPattern } from '@beetle-design/contracts/address';
 import { anchorFor, finder, outerNamed, rowIndex } from './address.js';
+import { kept, rectOf } from './checks/measures.js';
 import { anchorKey, type Anchor, type Hit, type Rect, type Revealed } from './protocol.js';
 import { seenRects, type SeenRect } from './visible.js';
 
@@ -26,15 +27,22 @@ export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, R
   );
 }
 
+/** What an anchor names that is on screen. Within one look the page is read over once for all of
+    them: reading it again for each finding takes seconds on a large screen. */
+function copiesOf(anchor: Anchor, screenPath: string): Element[] {
+  const find = kept('finder', document.body, () => finder(document.body, screenPath));
+  const known = kept('copies', document.body, () => new Map<string, Element[]>());
+  const key = anchorKey(anchor);
+  let copies = known.get(key);
+  if (!copies) known.set(key, (copies = find(anchor).filter((el) => visible(rectOf(el)))));
+  return copies;
+}
+
 /** Which of its anchor's copies on screen holds the element, counted as `rectsOf` counts them. */
 export function copyOf(element: Element, screenPath: string): number {
   const named = element.closest('[data-id]');
   if (!named) return 0;
-  const copies = finder(
-    document.body,
-    screenPath,
-  )(anchorFor(named, screenPath)).filter((el) => visible(el.getBoundingClientRect()));
-  return Math.max(0, copies.indexOf(named));
+  return Math.max(0, copiesOf(anchorFor(named, screenPath), screenPath).indexOf(named));
 }
 
 export function reveal(screenPath: string, anchor: Revealed) {

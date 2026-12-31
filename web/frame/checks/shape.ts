@@ -1,7 +1,7 @@
 /* Shapes that long content pushes out of form: a picture or avatar squeezed, a badge on two lines. */
 import { declared, designRules } from '../fix/declared.js';
 import type { Level } from '../protocol.js';
-import { rectOf, styleOf } from './measures.js';
+import { kept, rectOf, styleOf } from './measures.js';
 import { shownElements } from './problem.js';
 import { textNodes } from './visible.js';
 
@@ -67,7 +67,7 @@ function isSquashed(el: Element): boolean {
     squeezed: nobody gave it a width to lose. */
 function hugs(el: Element): boolean {
   if (!text(el)) return false;
-  const rules = designRules();
+  const rules = kept('design rules', document.body, designRules);
   return ['width', 'min-width', 'flex-basis'].every((property) => declared(rules, el, property) === undefined);
 }
 
@@ -110,9 +110,10 @@ function isChip(el: Element): boolean {
 /** A small painted or bordered round-cornered box with a few words, or a button drawn as one (not a
     button that reads as a link): one piece of text in either, so not a row of a menu. */
 function isBadge(el: Element): boolean {
+  // Its own look first: reading all inside every element of a large page is what takes long.
+  if (!(el.matches('button, [role="button"]') && isPainted(el)) && !isChip(el)) return false;
   const words = text(el);
-  if (!words || words.length > BADGE_TEXT || el.matches('pre, code') || textsIn(el).length !== 1) return false;
-  return (el.matches('button, [role="button"]') && isPainted(el)) || isChip(el);
+  return words !== '' && words.length <= BADGE_TEXT && !el.matches('pre, code') && textsIn(el).length === 1;
 }
 
 export function wrappedBadges(): Found[] {

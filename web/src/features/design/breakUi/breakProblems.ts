@@ -4,7 +4,7 @@ import type { Problem } from '../../checks/problems.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { Finding, ScreenResult } from '../breaking/findings.js';
 import type { Row } from './rowsOf.js';
-import { placeName, placesShort } from './words.js';
+import { measuringSaid, placeName, placesShort } from './words.js';
 
 /** `left` is every finding of the screen that is listed, in its order. */
 export type BreakProblem = Problem & {
@@ -43,7 +43,7 @@ export const breakProblems = (design: Design, rows: Row[]): BreakProblem[] =>
       severity: finding.level === 'broken' ? 'broken' : 'warning',
       kind: 'Break UI',
       title: `${finding.name}: ${lower(finding.message)}`,
-      where: `${screen.title} · Break UI · ${lower(placesShort(design, finding))}`,
+      where: `${screen.title} · Break UI · ${lower(placesShort(design, finding))}${measuringSaid(finding)}`,
       places: placesOf(design, finding),
     })),
   );

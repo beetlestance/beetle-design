@@ -182,6 +182,8 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
   // A component's finding is looked at on its page, which the design with the pages added draws.
   const at = { workspace, params, results: plan.results, boards: parts.design };
+  const of = params.get('of');
+  const breaking = rows.some((r) => (of === null || r.screen.id === of) && isGoing(r.result));
   const untried = rows.length > 0 && rows.every((r) => r.result.state === 'none');
   return (
     <>
@@ -206,7 +208,8 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           states={states}
           pages={parts.pages}
           pending={stillLooking([!plan.finished, !parts.finished, !inUse.done, !ofComponents, ways.pending], rows)}
-          run={<DesignRun workspace={workspace} rows={rows} of={params.get('of')} />}
+          soFar={breaking}
+          run={<DesignRun workspace={workspace} rows={rows} of={of} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={
             <>

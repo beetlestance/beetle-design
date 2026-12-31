@@ -68,6 +68,8 @@ function put({ stamp, stopped }: Job, change: Partial<Run>) {
   const run = runs.get(stamp);
   if (!run || stopped) return;
   const next = { ...run, ...change };
+  // A run that ended early keeps what was settled; what was still being measured is not a finding yet.
+  if (next.state === 'stopped' || next.state === 'failed') next.findings = next.findings.filter((f) => !f.measuring);
   runs.set(stamp, next);
   tell();
 }

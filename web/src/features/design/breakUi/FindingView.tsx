@@ -68,7 +68,14 @@ function Facts({ asked }: { asked: Asked }) {
   );
 }
 
+/** The cause, the fix and the answer wait until the finding is measured. */
 function About({ finding }: { finding: Finding }) {
+  if (finding.measuring)
+    return (
+      <p className="bk-say" role="status">
+        Still working out from what length it breaks. The cause and a fix come next.
+      </p>
+    );
   return (
     <>
       {finding.together && <p className="bk-say">It breaks only next to other long content.</p>}
@@ -178,7 +185,7 @@ export function FindingView(props: {
       <Part asked={asked} />
       <Facts asked={{ ...asked, finding: breaks.openedHere ?? finding }} />
       <About finding={finding} />
-      <Answer asked={asked} breaks={breaks} onSorted={sorted} onUndone={undone} />
+      {!finding.measuring && <Answer asked={asked} breaks={breaks} onSorted={sorted} onUndone={undone} />}
     </section>
   );
 }

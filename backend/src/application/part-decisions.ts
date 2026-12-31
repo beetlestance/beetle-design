@@ -1,6 +1,6 @@
 /* Approving components, Stylesheet pages and Play's interactions at a named version, several in one
    go (a sheet of components is one action), and withdrawing it. States approved in the same action
-   are taken back with them: they carry the same time. */
+   go back with them to what was decided before: they carry the same time. */
 import {
   iconComponent,
   type DesignApprovalsRequest,
@@ -107,18 +107,18 @@ export async function approveDesignParts(
 
 const actionOf = ({ decidedAt, decidedBy }: { decidedAt: string; decidedBy: string }) => `${decidedAt} ${decidedBy}`;
 
-/** The states approved in the same action as one of these parts, and not again since. With interactions, as when a
+/** Which decisions are of states approved in the same action as one of these parts. With interactions, as when a
     flow is approved, they go only once no interaction of that action is left. */
 async function approvedWith(deps: DesignReviewDeps, project: string, keys: readonly string[]) {
-  const { parts, interactions, decisions } = await deps.designReviews.read(project);
+  const { parts, interactions } = await deps.designReviews.read(project);
   const named = [...parts, ...interactions].filter((a) => keys.includes(partKey(a)));
   const actions = new Set(named.map(actionOf));
   for (const kept of interactions) if (!keys.includes(partKey(kept))) actions.delete(actionOf(kept));
-  return decisions.filter((d) => d.state !== undefined && actions.has(actionOf(d)));
+  return (decision: DesignDecision) => decision.state !== undefined && actions.has(actionOf(decision));
 }
 
-/** Withdraws the approvals of every part and interaction named, with the states approved in the same
-    action; one without an approval is left as it is. */
+/** Withdraws the approvals of every part and interaction named. The states approved in the same action
+    have again what was decided of them before; one without an approval is left as it is. */
 export async function clearDesignApprovals(
   deps: DesignReviewDeps,
   project: string,

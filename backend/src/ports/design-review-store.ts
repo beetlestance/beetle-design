@@ -49,15 +49,15 @@ export interface DesignReviewStore {
     interactions: DesignInteractionApproval[];
   }>;
   /** Sets every approval given, each replacing that part's own, and these states' decisions, all in
-      one go; `missing` when the design is gone. */
+      one go; `missing` when the design is gone. A state keeps the decision this one replaces. */
   approveParts(
     projectId: string,
     approvals: readonly (DesignPartApproval | DesignInteractionApproval)[],
     decisions: readonly DesignDecision[],
   ): Promise<'done' | 'missing'>;
-  /** Removes the approvals of these parts and interactions, by `partKey`, and these states' decisions,
-      in one go. */
-  clearParts(projectId: string, parts: readonly string[], decisions: readonly DesignDecision[]): Promise<void>;
+  /** Removes the approvals of these parts and interactions, by `partKey`, and every decision that is
+      `gone`, in one go. A state then has the decision it had before that one, if any. */
+  clearParts(projectId: string, parts: readonly string[], gone: (decision: DesignDecision) => boolean): Promise<void>;
   comment(projectId: string, id: string, direction?: string): Promise<DesignComment | undefined>;
   /** How many comments each direction has in each status. */
   directionCounts(projectId: string): Promise<Map<string, CommentCounts>>;

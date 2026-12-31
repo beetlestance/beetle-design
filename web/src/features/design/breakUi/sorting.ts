@@ -66,7 +66,13 @@ function answers(entry: DesignSorted, { field, schema }: Field): boolean {
 
 /** The answers on this screen that hold for what the finding does now. */
 const holding = (finding: Finding, screen: string, { entries, comments }: Sorting) =>
-  entries.filter((e) => e.screen === screen && !resolvedBug(e, comments) && covers(e, finding));
+  entries.filter(
+    (e) =>
+      e.screen === screen &&
+      !resolvedBug(e, comments) &&
+      // A finding still being measured has no length yet: an answer for its problem holds until then.
+      (finding.measuring ? same(e, finding) : covers(e, finding)),
+  );
 
 /** Each field of the finding with the answer that holds for it, if one does. */
 export function answeredFields(finding: Finding, screen: string, sorting: Sorting) {

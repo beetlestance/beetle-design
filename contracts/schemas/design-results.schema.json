@@ -288,6 +288,10 @@
                           "additionalProperties": true,
                           "required": [],
                           "properties": {}
+                        },
+                        "measuring": {
+                          "description": "Only in a running result: the finding's length, places, cause and fix are still to come.",
+                          "type": "boolean"
                         }
                       }
                     }
