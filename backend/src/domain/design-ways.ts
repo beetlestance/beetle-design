@@ -5,7 +5,7 @@
    Pure. */
 import type { DesignWaysResponse } from '@beetle-design/contracts';
 import { BACK } from '@beetle-design/contracts/links';
-import { contentOf, flatOf, folderStates, pageOf, writtenAt } from '@beetle-design/contracts/folders';
+import { contentOf, flatOf, folderStates, laidPage, startsPlain, writtenAt } from '@beetle-design/contracts/folders';
 import {
   ALL_FILE,
   interactionAt,
@@ -42,11 +42,13 @@ interface Read {
   model: Model;
   /** By `screen.state`, the controls it draws. */
   drawn: Map<string, Control[]>;
+  /** The controls a place draws, with what is laid over it. */
+  controls: (spot: Spot) => Control[];
 }
 
 const keyOf = ({ screen, state }: Spot) => `${screen}.${state}`;
 const draws = (read: Read, spot: Spot, press: string) =>
-  read.drawn.get(keyOf(spot))?.some((c) => c.press === press) === true;
+  (spot.over ? read.controls(spot) : (read.drawn.get(keyOf(spot)) ?? [])).some((c) => c.press === press);
 const said = (name: string) => name.replaceAll('-', ' ');
 
 const parsedOnce = () => {
@@ -78,22 +80,28 @@ function* readStates(flat: Files, files: Files, parse: (text: string) => Element
   const listed = JSON.parse(flat.get('states.json') ?? '{"screens":{}}') as {
     screens: Record<string, { profiles: string[] }>;
   };
-  const screens = Object.keys(listed.screens).map((id) => ({ id, states: folderStates(flat, id) ?? [] }));
+  const screens = Object.keys(listed.screens).map((id) => ({
+    id,
+    states: folderStates(flat, id) ?? [],
+    plain: startsPlain(flat, id),
+  }));
   const model = modelOf(interactionsOf(files), screens);
   const schema = JSON.parse(files.get('content.schema.json') ?? '{}') as unknown;
+  const controls = ({ screen, state, over = [] }: Spot) => {
+    const { html: markup, data } = laidPage(flat, { screen, state, over }) ?? { html: '', data: [] };
+    const found = (listed.screens[screen]?.profiles ?? []).flatMap((profile) => {
+      const content = { fixture: contentOf(flat, { screen, profile, data }), schema };
+      return controlsDrawn(flat, { screen, states: [state, ...over], markup, content }, parse);
+    });
+    return [...new Map(found.map((c) => [`${c.press}|${c.file}|${c.id}`, c])).values()];
+  };
   const drawn = new Map<string, Control[]>();
   for (const { id: screen, states } of screens)
-    for (const { id: state, data } of states) {
-      const markup = pageOf(flat, screen, state) ?? '';
-      const found = (listed.screens[screen]?.profiles ?? []).flatMap((profile) => {
-        const content = { fixture: contentOf(flat, { screen, profile, data }), schema };
-        return controlsDrawn(flat, { screen, state, markup, content }, parse);
-      });
-      const once = new Map(found.map((c) => [`${c.press}|${c.file}|${c.id}`, c]));
-      drawn.set(keyOf({ screen, state }), [...once.values()]);
+    for (const { id: state } of states) {
+      drawn.set(keyOf({ screen, state }), controls({ screen, state }));
       yield;
     }
-  return { flat, files, model, drawn };
+  return { flat, files, model, drawn, controls };
 }
 
 const spotsOf = ({ model }: Read): Spot[] =>
@@ -156,9 +164,9 @@ function holding(read: Read) {
   return ({ press, rule }: Written) => held.flatMap(({ spot, rules }) => (rules.get(press) === rule ? [spot] : []));
 }
 
-/** The places a rule takes from a state, other than that state. */
+/** The places a rule takes from a state, other than that state: what it lays over it is shown too. */
 const leadsTo = (read: Read, rule: Rule, spot: Spot): string[] =>
-  [rule.target, ...Object.values(rule.or ?? {})].flatMap((target) => {
+  [rule.target ?? rule.add ?? [], Object.values(rule.or ?? {})].flat().flatMap((target) => {
     const to = target === BACK ? undefined : targetSpot(read.model, spot.screen, target);
     return to && keyOf(to) !== keyOf(spot) ? [keyOf(to)] : [];
   });

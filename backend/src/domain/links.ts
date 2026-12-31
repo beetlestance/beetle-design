@@ -11,7 +11,7 @@ import {
 } from '@beetle-design/contracts';
 import { fillValueProblem, PRESS_ATTR, PROP_PREFIX, usedBy } from '@beetle-design/contracts/attributes';
 import { contentFiles, contentOf, dataLists } from '@beetle-design/contracts/folders';
-import { ALL_FILE, type Rules, screenFile } from '@beetle-design/contracts/interactions';
+import { ALL_FILE, type Rule, type Rules, screenFile } from '@beetle-design/contracts/interactions';
 import { BACK, targetOf } from '@beetle-design/contracts/links';
 import type { Element } from './design-html.js';
 import type { Reading } from './design-reading.js';
@@ -182,15 +182,32 @@ function ruleTargetProblem(target: string, screen: string | undefined, known: Kn
   return screen === undefined ? 'and here a target is screen.state' : targetProblem(`${screen}.${target}`, known);
 }
 
+/** Why the states a rule adds or takes off are not there; none are written at the top. */
+const changeProblems = ({ add = [], remove = [] }: Rule, screen: string, { states }: Known) =>
+  [...add, ...remove]
+    .filter((id) => !states.get(screen)?.includes(id))
+    .map((id): [string, string] => [
+      id,
+      `changes what is on view by "${id}", but screen "${screen}" has no such state`,
+    ]);
+
+/** What a rule names that is not there: each name, and what to say of it. */
+function whereProblems(press: string, rule: Rule, screen: string | undefined, known: Known): [string, string][] {
+  // At the top the schema takes no change: a state is one screen's.
+  const changes = screen === undefined ? [] : changeProblems(rule, screen, known);
+  const targets = [rule.target ?? [], Object.values(rule.or ?? {})].flat().flatMap((target): [string, string][] => {
+    const problem = ruleTargetProblem(target, screen, known);
+    return problem ? [[target, `takes "${press}" to "${target}", ${problem}`]] : [];
+  });
+  return [...changes, ...targets];
+}
+
 /** Why a rule's target or motion is not there. */
 function ruleProblems({ path, text, screen }: Named, rules: Rules, known: Known, say: Say) {
   for (const [press, rule] of Object.entries(rules)) {
     if (!rule) continue;
     const line = (said: string) => lineOf(text, said, Math.max(0, text.indexOf(`"${press}"`)));
-    for (const target of [rule.target, ...Object.values(rule.or ?? {})]) {
-      const problem = ruleTargetProblem(target, screen, known);
-      if (problem) say(path, line(target), `takes "${press}" to "${target}", ${problem}`);
-    }
+    for (const [said, problem] of whereProblems(press, rule, screen, known)) say(path, line(said), problem);
     if (rule.move !== undefined && !known.motions.has(rule.move))
       say(
         path,

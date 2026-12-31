@@ -17,6 +17,8 @@ export interface PreviewScreen {
   profiles: string[];
   /** `open` is the data-id the state opens; null for none. */
   states: { id: string; open: string | null }[];
+  /** Its first state says nothing of its own. */
+  plain?: boolean;
 }
 
 export interface PreviewData {
@@ -39,6 +41,9 @@ export interface PreviewData {
   pages?: Record<string, Record<string, { html: number; content: Record<string, string[]> }>>;
   markup?: string[];
   layers?: Record<string, unknown>;
+  /** The files of the screens as they were saved, by path: only where a press lays a state over another
+      does a page have to be put together here. */
+  files?: Record<string, string>;
   tokens: TokenSets;
   css: string;
   schema: Record<string, unknown>;

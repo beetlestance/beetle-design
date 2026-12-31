@@ -1,12 +1,12 @@
 /* A flow's steps: which of them a play has come to, and which control on the page leads on. Pure. */
-import { resolve, type Actor, type Model, type Step } from '@beetle-design/contracts/interactions';
+import { resolve, sameView, type Actor, type Model, type Step } from '@beetle-design/contracts/interactions';
 import type { Press } from '../../../frame/play-protocol.js';
-import { sameSpot, type Spot } from './moves.js';
+import type { Spot } from './moves.js';
 
 /** The step a play is at on arriving here: the first later one that is this place, else the one it
     had; with nothing had, the first that is this place, else the start. */
 export function reachedAt(places: readonly Spot[], here: Spot, reached: number | undefined): number {
-  const found = places.findIndex((place, i) => i > (reached ?? -1) && sameSpot(place, here));
+  const found = places.findIndex((place, i) => i > (reached ?? -1) && sameView(place, here));
   return found < 0 ? (reached ?? 0) : found;
 }
 
@@ -28,7 +28,7 @@ export interface Stepping {
 function leads({ model, here, came, actor }: Stepping, press: string, target: Spot, result?: string): boolean {
   const behind = (came.played ?? 0) > 0;
   const found = resolve(model, { ...here, press, result, actor, from: behind ? came.from : undefined });
-  return found.ok && (!found.back || behind) && sameSpot(found.to, target);
+  return found.ok && (!found.back || behind) && sameView(found.to, target);
 }
 
 /** The control to ring, one in view before one that is not: it leads to the next step, or else back

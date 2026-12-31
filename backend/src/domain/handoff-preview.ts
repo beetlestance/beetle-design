@@ -1,7 +1,7 @@
 /* A handoff's preview.html: the page the web build made (`web/preview`), with one version's data written
    into it. Design text cannot end the element it is in, and the page's own policy admits no other script. */
-import { contentFiles, flatOf, folderStates, pageOf } from '@beetle-design/contracts/folders';
-import { interactionsOf } from '@beetle-design/contracts/interactions';
+import { contentFiles, flatOf, folderStates, pageOf, startsPlain } from '@beetle-design/contracts/folders';
+import { interactionsOf, isChange, type Interactions } from '@beetle-design/contracts/interactions';
 import {
   previewSlots,
   type DesignFile,
@@ -27,13 +27,14 @@ function noteOf({ status, at, changed = [] }: HandoffScreen, version: string): s
     : 'Not approved: nobody has decided on it.';
 }
 
-const screenOf = (screen: HandoffScreen, version: string): PreviewScreen => ({
+const screenOf = (screen: HandoffScreen, version: string, files: Files): PreviewScreen => ({
   id: screen.id,
   title: screen.title,
   status: screen.status,
   note: noteOf(screen, version),
   profiles: screen.profiles,
   states: screen.states.map(({ id, opens }) => ({ id, open: opens ?? null })),
+  plain: startsPlain(files, screen.id),
 });
 
 /** The files of one folder by name, in path order, as the viewer reads them. */
@@ -67,20 +68,35 @@ function foldersOf(files: Files, screens: readonly HandoffScreen[]): Pick<Previe
   return { pages, markup, layers: Object.fromEntries([...used].map((path) => [path, parsed(files, path)])) };
 }
 
+/** Whether some press lays a state over the one on view. */
+const lays = ({ screens }: Interactions) =>
+  Object.values(screens)
+    .flatMap(({ on, states }) => [on, ...Object.values(states ?? {}).map((state) => state.on)])
+    .some((rules) => Object.values(rules ?? {}).some((rule) => rule !== null && isChange(rule)));
+
+/** What the page needs to put such pages together itself; nothing for a design without them. */
+function filesOf(written: Files, interactions: Interactions): Pick<PreviewData, 'files'> {
+  if (!lays(interactions)) return {};
+  const needed = [...written].filter(([path]) => path === 'design.json' || /^(screens|locales|fixtures)\//.test(path));
+  return { files: Object.fromEntries(needed) };
+}
+
 function dataOf(data: HandoffParts['data'], name: string, written: Files): PreviewData {
   const files = flatOf(written);
   const { all, skins } = parsed<DesignTokens>(files, 'tokens.json');
   const fixtures = Object.keys(folder(files, 'fixtures/', '.json')).filter((f) => !f.includes('~'));
   const folders = foldersOf(files, data.screens);
+  const interactions = interactionsOf(written);
   return {
     name,
     version: data.version.name,
     ...moveOf(files),
-    interactions: interactionsOf(written),
+    interactions,
+    ...filesOf(written, interactions),
     skins: data.skins,
     viewports: data.viewports,
     profiles: data.profiles,
-    screens: data.screens.map((s) => screenOf(s, data.version.name)),
+    screens: data.screens.map((s) => screenOf(s, data.version.name, files)),
     html: Object.fromEntries(Object.entries(folder(files, 'screens/', '.html')).filter(([id]) => !folders.pages?.[id])),
     components: folder(files, 'components/', '.html'),
     fixtures: Object.fromEntries(fixtures.map((f) => [f, parsed(files, `fixtures/${f}.json`)])),

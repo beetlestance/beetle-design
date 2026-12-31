@@ -51,6 +51,71 @@
                 "description": "Other outcomes, by name."
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["add"],
+            "properties": {
+              "add": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "description": "States of this screen whose own parts and data are laid over what is on view."
+              },
+              "remove": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "description": "States of this screen to take off again."
+              },
+              "move": {
+                "type": "string",
+                "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                "description": "A motion of styles/motion.css."
+              },
+              "by": {
+                "enum": ["itself", "typing"],
+                "description": "Nobody presses it."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["remove"],
+            "properties": {
+              "remove": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "description": "States of this screen to take off again."
+              },
+              "move": {
+                "type": "string",
+                "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                "description": "A motion of styles/motion.css."
+              },
+              "by": {
+                "enum": ["itself", "typing"],
+                "description": "Nobody presses it."
+              }
+            }
           }
         ]
       }
@@ -109,6 +174,71 @@
                         "description": "A state of this screen, screen.state, or back."
                       },
                       "description": "Other outcomes, by name."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["add"],
+                  "properties": {
+                    "add": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                      },
+                      "description": "States of this screen whose own parts and data are laid over what is on view."
+                    },
+                    "remove": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                      },
+                      "description": "States of this screen to take off again."
+                    },
+                    "move": {
+                      "type": "string",
+                      "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                      "description": "A motion of styles/motion.css."
+                    },
+                    "by": {
+                      "enum": ["itself", "typing"],
+                      "description": "Nobody presses it."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["remove"],
+                  "properties": {
+                    "remove": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                      },
+                      "description": "States of this screen to take off again."
+                    },
+                    "move": {
+                      "type": "string",
+                      "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                      "description": "A motion of styles/motion.css."
+                    },
+                    "by": {
+                      "enum": ["itself", "typing"],
+                      "description": "Nobody presses it."
                     }
                   }
                 }

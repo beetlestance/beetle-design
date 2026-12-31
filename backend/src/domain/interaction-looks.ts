@@ -2,7 +2,7 @@
    where it leads, its other outcomes and its motion's keyframes, duration and easing with their
    tokens resolved. A renamed motion or file, a moved rule or a reformatted one changes nothing of
    it, and neither does the drawing of a screen. Pure. */
-import { folderStates } from '@beetle-design/contracts/folders';
+import { folderStates, startsPlain } from '@beetle-design/contracts/folders';
 import {
   interactionsIn,
   interactionsOf,
@@ -30,6 +30,7 @@ export function interactionModel(flat: Files): { model: Model; move: string | un
   const screens = Object.entries(listed.screens ?? {}).map(([id, entry]) => ({
     id,
     states: folderStates(flat, id) ?? entry.states ?? [],
+    plain: startsPlain(flat, id),
   }));
   const { move } = parsed<{ move?: string }>(flat.get('design.json'), {});
   return { model: modelOf(interactionsOf(flat), screens), move };

@@ -3,13 +3,20 @@
 import { useSyncExternalStore } from 'react';
 import type { DesignComment } from '@beetle-design/contracts';
 import type { LoadPayload } from '../../../frame/protocol.js';
+import type { Spot } from '@beetle-design/contracts/interactions';
 import { drawingOf, stateName, titleOf, type Design, type Look } from './model.js';
 import { defaultState, placeOf } from './places-named.js';
 
 export type Move = NonNullable<DesignComment['move']>;
-export type Spot = Move['from'];
+export type { Spot };
 
 export const sameSpot = (a: Spot, b: Spot) => a.screen === b.screen && a.state === b.state;
+
+/** The place as a comment's move keeps it, without what was laid over it. */
+export const plainSpot = ({ screen, state }: Spot): Move['from'] => ({ screen, state });
+
+/** A place as text, with what is laid over it. */
+export const viewKey = ({ screen, state, over = [] }: Spot) => [`${screen}.${state}`, ...over].join('+');
 
 const written = ({ screen, state }: Spot) => `${screen}.${state}`;
 

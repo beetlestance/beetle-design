@@ -3,12 +3,12 @@
    that did nothing. With no flow, a ring round the control of the interaction picked from the list.
    Guidance only: nothing is blocked. */
 import { useEffect, useState } from 'react';
-import { rulesIn, walk } from '@beetle-design/contracts/interactions';
+import { rulesIn, sameView, walk } from '@beetle-design/contracts/interactions';
 import type { Press } from '../../../frame/play-protocol.js';
 import type { viewing } from './actors.js';
 import type { Flow } from './model.js';
 import type { Aim } from './useInteractionPlay.js';
-import { sameSpot, type Spot } from './moves.js';
+import { viewKey, type Spot } from './moves.js';
 import { reachedAt, stepOf, targetsTo, type Stepping } from './steps.js';
 import type { Came, Playing } from './usePlay.js';
 
@@ -58,7 +58,7 @@ function countedAt(held: Held | undefined, now: Omit<Held, 'reached'>, places: r
 function useReached({ playing, flow, came }: Asked, places: readonly Spot[] | undefined) {
   const [held, setHeld] = useState<Held>();
   const { here, run } = playing;
-  const at = `${here.screen}.${here.state}`;
+  const at = viewKey(here);
   const counted =
     run && flow && places ? countedAt(held, { flow: flow.id, begun: came.begun, at }, places, here) : undefined;
   if (counted !== held) setHeld(counted);
@@ -155,7 +155,7 @@ function saidOf(walked: ReturnType<typeof walkedBy>, reached: number, flow: Flow
 function stepFrom(stepping: Stepping | undefined) {
   const at = stepping && stepping.places[stepping.reached];
   const step = stepping?.steps[stepping.reached];
-  if (!stepping || !at || step === undefined || !sameSpot(at, stepping.here)) return {};
+  if (!stepping || !at || step === undefined || !sameView(at, stepping.here)) return {};
   const wanted = stepOf(step);
   const by = rulesIn(stepping.model, stepping.here).get(wanted.do)?.by;
   return { wanted, itself: by === undefined ? undefined : wanted.do };
@@ -187,7 +187,7 @@ export function usePlayGuide(playing: Playing, asked: Omit<Asked, 'playing'>) {
   const stepping = steppingOf(all, walked?.places, reached);
   const on = stepping !== undefined;
   const { showing, toggle } = useShowing(on);
-  const ring = useRing(`${here.screen}.${here.state}`, { on, showing: showing && leadsOn(stepping) }, aim);
+  const ring = useRing(viewKey(here), { on, showing: showing && leadsOn(stepping) }, aim);
   const picked = ringedBy(ring.current, stepping);
   /** A press did nothing. */
   const nowhere = () => on && ring.askAll();

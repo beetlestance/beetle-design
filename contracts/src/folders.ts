@@ -6,11 +6,13 @@ import {
   type Files,
   type FolderState,
   idsIn,
+  laidOver,
   type Line,
   OWN_COMPONENT,
   partsIn,
   readJson,
   readable,
+  saysNothing,
   screenFolders,
   statesOf,
   unionOf,
@@ -194,11 +196,36 @@ export function pageOf(flat: Files, screen: string, state: string): string | und
   const folded = folds.get(flat);
   const states = folded?.states.get(screen);
   if (!folded || !states) return undefined;
-  const show = (states.find((s) => s.id === state) ?? states[0])?.show ?? {};
+  return pageShowing(folded, screen, (states.find((s) => s.id === state) ?? states[0])?.show ?? {});
+}
+
+function pageShowing(folded: Folded, screen: string, show: FolderState['show']): string {
   const key = JSON.stringify([screen, show]);
   const page = folded.pages.get(key) ?? readable(folded.source, partsIn(folded.source, screen, show).text);
   folded.pages.set(key, page);
   return page;
+}
+
+/** A state with others laid over it (docs/system/designs.md#prototype): what it opens, its page and the
+    data it reads; undefined where the screen lacks one of them. */
+export function laidPage(
+  flat: Files,
+  { screen, state, over }: { screen: string; state: string; over: readonly string[] },
+): { open: string | null; html: string; data: string[] } | undefined {
+  const folded = folds.get(flat);
+  const [under, ...others] = [state, ...over].map((id) =>
+    folded?.states.get(screen)?.find((candidate) => candidate.id === id),
+  );
+  if (!folded || !under || others.includes(undefined)) return undefined;
+  const { open, show, data } = laidOver(under, others as FolderState[]);
+  return { open, html: pageShowing(folded, screen, show), data };
+}
+
+/** Whether the screen's first state says nothing of its own. */
+export function startsPlain(flat: Files, screen: string): boolean {
+  const states = folderStates(flat, screen);
+  const first = states?.find((s) => s.open === null) ?? states?.[0];
+  return first !== undefined && saysNothing(first);
 }
 
 /** The `data-id`s that the state's own files write. */

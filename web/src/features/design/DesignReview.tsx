@@ -239,6 +239,7 @@ function Screen({ workspace, screen }: ScreenProps) {
     profile: look.profile.id,
     skin: look.skin.id,
     run: playing,
+    over: playing ? view.over : undefined,
     inspect: inspecting,
     pin: reviewing.pin,
     fixture: breaks.fixture,

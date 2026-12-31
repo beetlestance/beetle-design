@@ -4,8 +4,11 @@
 import { BACK, targetOf } from './links.js';
 
 export interface Rule {
-  /** A state of this screen, `screen.state`, or `back`. */
-  target: string;
+  /** A state of this screen, `screen.state`, or `back`; none where the rule changes what is on view. */
+  target?: string | undefined;
+  /** States of this screen laid over what is on view, and those taken off it again. */
+  add?: readonly string[] | undefined;
+  remove?: readonly string[] | undefined;
   /** A motion of styles/motion.css; design.json's `move` without one. */
   move?: string | undefined;
   /** Nobody presses it: it happens by itself, or as the person types. */
@@ -30,6 +33,8 @@ export interface Interactions {
 export interface Spot {
   screen: string;
   state: string;
+  /** The states of the screen laid over it by presses, the last on top. */
+  over?: readonly string[] | undefined;
 }
 
 export interface Actor {
@@ -62,22 +67,28 @@ export interface Flow {
 export interface Model {
   interactions: Interactions;
   /** By screen: its state ids, and the one a screen alone means. */
-  screens: ReadonlyMap<string, { states: ReadonlySet<string>; first: string }>;
+  screens: ReadonlyMap<string, { states: ReadonlySet<string>; first: string; plain: boolean }>;
 }
 
 /** The model of screens as a design lists them; a state that opens nothing is the plain one. */
 export function modelOf(
   interactions: Interactions,
-  screens: readonly { id: string; states: readonly { id: string; open: string | null }[] }[],
+  screens: readonly {
+    id: string;
+    states: readonly { id: string; open: string | null }[];
+    /** The first state says nothing of its own (folders.ts, `startsPlain`). */
+    plain?: boolean | undefined;
+  }[],
 ): Model {
   return {
     interactions,
     screens: new Map(
-      screens.map(({ id, states }) => [
+      screens.map(({ id, states, plain = false }) => [
         id,
         {
           states: new Set(states.map((s) => s.id)),
           first: (states.find((s) => s.open === null) ?? states[0])?.id ?? '',
+          plain,
         },
       ]),
     ),
@@ -109,13 +120,14 @@ export function interactionsOf(files: ReadonlyMap<string, string>): Interactions
 const own = <T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined =>
   record && Object.hasOwn(record, key) ? record[key] : undefined;
 
-/** The rules that hold in a state, by press: the state's own win, then the screen's, then the design's. */
-export function rulesIn({ interactions }: Model, { screen, state }: Spot): Map<string, Rule | null> {
+/** The rules that hold in a state, by press: those of what is laid over it win, then the state's own,
+    then the screen's, then the design's. */
+export function rulesIn({ interactions }: Model, { screen, state, over = [] }: Spot): Map<string, Rule | null> {
   const file = own(interactions.screens, screen);
   return new Map([
     ...Object.entries(interactions.design),
     ...Object.entries(file?.on ?? {}),
-    ...Object.entries(own(file?.states, state)?.on ?? {}),
+    ...[state, ...over].flatMap((id) => Object.entries(own(file?.states, id)?.on ?? {})),
   ]);
 }
 
@@ -133,6 +145,32 @@ export const targetSpot = (model: Model, screen: string, written: string): Spot 
   spotOf(model, written.includes('.') ? written : `${screen}.${written}`);
 
 const same = (a: Spot, b: Spot) => a.screen === b.screen && a.state === b.state;
+
+/** The same place with the same states laid over it. */
+export const sameView = (a: Spot, b: Spot) => same(a, b) && (a.over ?? []).join() === (b.over ?? []).join();
+
+/** The place with states laid over it: over a first state that says nothing, one alone is itself. */
+function laid({ screens }: Model, { screen, state, over = [] }: Spot): Spot {
+  const [only, ...more] = over;
+  const at = screens.get(screen);
+  if (only === undefined || (at?.plain && at.first === state && more.length === 0))
+    return { screen, state: only ?? state };
+  return { screen, state, over };
+}
+
+/** What is on view once a rule has changed it. The state it stood in may itself be the one taken off:
+    the screen's first is then under the rest. */
+function changed(model: Model, { screen, state, over = [] }: Spot, { add = [], remove = [] }: Rule): Spot | undefined {
+  const at = model.screens.get(screen);
+  if (!at || ![...add, ...remove].every((id) => at.states.has(id))) return undefined;
+  const stays = (id: string) => !add.includes(id) && !remove.includes(id);
+  const under = stays(state) ? state : at.first;
+  const says = (id: string) => id !== under && !(at.plain && id === at.first);
+  return laid(model, { screen, state: under, over: [...over.filter(stays), ...add].filter(says) });
+}
+
+/** Whether the rule changes what is on view and leads nowhere. */
+export const isChange = (rule: Rule) => rule.target === undefined;
 
 /** Where the actor is taken in this place's stead. */
 export function insteadOf(model: Model, actor: Actor | undefined, spot: Spot): Spot {
@@ -175,18 +213,32 @@ export type Resolved =
   | { ok: true; to: Spot; rule: Rule; back: boolean }
   | { ok: false; why: 'off' | 'unanswered' | 'no result' | 'no place' };
 
-/** Where a press on a screen in a state leads for an actor, or why nowhere. */
-export function resolve(model: Model, { screen, state, press, actor, result, from }: Ask): Resolved {
-  const rule = rulesIn(model, { screen, state }).get(press);
-  if (rule === null) return { ok: false, why: 'off' };
-  if (rule === undefined) return { ok: false, why: 'unanswered' };
-  const target = result === undefined ? rule.target : own(rule.or, result);
-  if (target === undefined) return { ok: false, why: 'no result' };
+const nowhere = (why: Extract<Resolved, { ok: false }>['why']): Resolved => ({ ok: false, why });
+
+/** Where `back` returns to: the place before, else what is on view without the last thing laid over
+    it, else the screen's default state. */
+function behind(model: Model, { screen, state, over = [], from }: Ask): Spot | undefined {
+  if (from) return from;
+  return over.length > 0 ? laid(model, { screen, state, over: over.slice(0, -1) }) : spotOf(model, screen);
+}
+
+/** Where the rule's target, or the outcome asked for, is. */
+function led(model: Model, ask: Ask, rule: Rule, target: string): Resolved {
   const back = target === BACK;
-  // With nowhere to go back to, the screen's default state.
-  if (back && from) return { ok: true, to: from, rule, back };
-  const spot = back ? spotOf(model, screen) : targetSpot(model, screen, target);
-  return spot ? { ok: true, to: insteadOf(model, actor, spot), rule, back } : { ok: false, why: 'no place' };
+  const spot = back ? behind(model, ask) : targetSpot(model, ask.screen, target);
+  if (!spot) return nowhere('no place');
+  return { ok: true, to: back && ask.from ? spot : insteadOf(model, ask.actor, spot), rule, back };
+}
+
+/** Where a press on a screen in a state leads for an actor, or why nowhere. */
+export function resolve(model: Model, ask: Ask): Resolved {
+  const rule = rulesIn(model, ask).get(ask.press);
+  if (!rule) return nowhere(rule === null ? 'off' : 'unanswered');
+  const target = ask.result === undefined ? rule.target : own(rule.or, ask.result);
+  if (target !== undefined) return led(model, ask, rule, target);
+  if (ask.result !== undefined) return nowhere('no result');
+  const to = changed(model, ask, rule);
+  return to ? { ok: true, to, rule, back: false } : nowhere('no place');
 }
 
 export interface Walk {
@@ -214,7 +266,7 @@ export function walk(model: Model, flow: Flow, actor: Actor | undefined): Walk {
     places.push(found.to);
   }
   const ends = flow.ends === undefined ? undefined : placeFor(model, actor, flow.ends);
-  return { places, arrived: flow.ends === undefined || (!!ends && same(ends, places.at(-1) as Spot)) };
+  return { places, arrived: flow.ends === undefined || (!!ends && sameView(ends, places.at(-1) as Spot)) };
 }
 
 /* An interaction is one screen's click: a press of a screen, and the screen it takes to, or `back`.
@@ -232,7 +284,7 @@ export interface Interaction {
 }
 
 export interface Going {
-  /** `screen.state`, or `back`. */
+  /** `screen.state`, or `back`; for a change of what is on view, what it adds and removes. */
   target: string;
   /** The other outcomes, by name, each with where it leads. */
   or: [string, string][];
@@ -241,7 +293,8 @@ export interface Going {
 }
 
 const nameOf = (model: Model, screen: string, press: string, rule: Rule) => {
-  const to = rule.target === BACK ? BACK : targetSpot(model, screen, rule.target)?.screen;
+  const to =
+    rule.target === undefined ? screen : rule.target === BACK ? BACK : targetSpot(model, screen, rule.target)?.screen;
   return to === undefined ? undefined : `${screen}.${press}.${to}`;
 };
 
@@ -260,6 +313,10 @@ function goingOf(model: Model, screen: string, rule: Rule, move: string | undefi
   const or = Object.entries(rule.or ?? {})
     .map(([name, to]): [string, string] => [name, placeSaid(model, screen, to)])
     .sort(([a], [b]) => a.localeCompare(b));
+  if (rule.target === undefined) {
+    const changes = [...(rule.add ?? []).map((id) => `+${id}`), ...(rule.remove ?? []).map((id) => `-${id}`)];
+    return { target: `${screen} ${changes.join(' ')}`, or, move: rule.move };
+  }
   return { target: placeSaid(model, screen, rule.target), or, move: rule.move ?? move };
 }
 
