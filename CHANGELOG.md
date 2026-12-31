@@ -11,6 +11,8 @@ The screen you have open is compared and checked first. No database change; noth
   pictures, also when they are opened while the work goes on. The whole takes as long as before.
 - Withdrawing the approval of a component, page or flow puts back the approvals its states had before. They were deleted,
   so states approved long ago came back as not decided. Only approvals made from this release on can be put back.
+- Break UI lists each problem as soon as it knows which field causes it, marked "still measuring" until its length,
+  places, cause and fix are known. Checks also says which screen it is on and how many of its fields are done.
 
 ## 0.111.1
 
