@@ -1,6 +1,5 @@
 /* Design tokens from Beetle Design, format 1. Written by `beetle-design sync`: do not edit. */
 :root {
-  --color-brand: #f2a541;
   --color-brand-ink: #161412;
   --font-family-ui: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-family-code: ui-monospace, 'SF Mono', Menlo, monospace;
@@ -176,6 +175,8 @@
   --type-display: var(--font-size-24);
   --type-page: var(--font-size-20);
   --type-body-large: var(--font-size-14);
+  --color-brand-primary: var(--color-brand);
+  --color-on-brand: #ffffff;
   --color-bg: #161616;
   --color-panel: #1b1b1b;
   --color-float: #222222;
@@ -218,6 +219,7 @@
   --color-sm-focus: #ECEDEA;
   --shadow-sm-card: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-sm-menu: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  --color-brand: #8b80ff;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
@@ -299,6 +301,7 @@
     --type-display: var(--font-size-24);
     --type-page: var(--font-size-20);
     --type-body-large: var(--font-size-14);
+    --color-brand-primary: var(--color-brand);
     --color-bg: #f4f4f4;
     --color-panel: #fafafa;
     --color-float: #ffffff;
@@ -341,6 +344,7 @@
     --color-sm-focus: #17201C;
     --shadow-sm-card: 0 1px 3px rgba(0, 0, 0, 0.14);
     --shadow-sm-menu: 0 12px 32px -8px rgba(0, 0, 0, 0.24);
+    --color-brand: #5b4bff;
   }
 }
 [data-theme='dark'] {
@@ -422,6 +426,7 @@
   --type-display: var(--font-size-24);
   --type-page: var(--font-size-20);
   --type-body-large: var(--font-size-14);
+  --color-brand-primary: var(--color-brand);
   --color-bg: #161616;
   --color-panel: #1b1b1b;
   --color-float: #222222;
@@ -464,6 +469,7 @@
   --color-sm-focus: #ECEDEA;
   --shadow-sm-card: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-sm-menu: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  --color-brand: #8b80ff;
 }
 [data-theme='light'] {
   --radius-control: var(--radius-pill);
@@ -544,6 +550,7 @@
   --type-display: var(--font-size-24);
   --type-page: var(--font-size-20);
   --type-body-large: var(--font-size-14);
+  --color-brand-primary: var(--color-brand);
   --color-bg: #f4f4f4;
   --color-panel: #fafafa;
   --color-float: #ffffff;
@@ -586,4 +593,5 @@
   --color-sm-focus: #17201C;
   --shadow-sm-card: 0 1px 3px rgba(0, 0, 0, 0.14);
   --shadow-sm-menu: 0 12px 32px -8px rgba(0, 0, 0, 0.24);
+  --color-brand: #5b4bff;
 }
