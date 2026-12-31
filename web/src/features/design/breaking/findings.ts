@@ -87,6 +87,9 @@ export interface Finding {
   also?: { field: string; name: string; schema: Schema }[];
   /** The limit that would rule it out, when the schema can say one. */
   limit: DesignSortRequest['limit'];
+  /** Told as soon as its field was blamed: its length, places, cause and fix are still to come. Only
+      in a run's progress. */
+  measuring?: boolean;
 }
 
 export interface Held {

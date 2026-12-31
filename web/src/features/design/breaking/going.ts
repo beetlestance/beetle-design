@@ -50,6 +50,10 @@ export interface Going {
   /** By state and place: what the page as designed has, so what is not news. */
   before: Map<string, Set<string>>;
   seen: Map<string, Observed>;
+  /** Blamed in the round at hand, with only that page yet: told as still measuring (progress.ts). */
+  measuring: Map<string, Observed>;
+  /** When those are told next. */
+  due?: ReturnType<typeof setTimeout> | undefined;
   /** Looks asked for, by state, place and the values on the page. */
   looks: Map<string, Promise<Set<string>>>;
   /** Those asked before they were wanted. Waited for before the run ends. */

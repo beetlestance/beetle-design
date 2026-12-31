@@ -12,6 +12,7 @@ import { heldOf } from './held.js';
 import { unknownIn } from './limits.js';
 import type { Observed } from './observed.js';
 import { placesOf, type Place } from './places.js';
+import { tell } from './progress.js';
 import type { Run } from './results.js';
 import { roundsOf, withUses, type Use } from './rounds.js';
 import type { ScreenContent } from './screen.js';
@@ -127,17 +128,13 @@ function fieldsDone(going: Going, states: Looked[], r: number): number {
   }).length;
 }
 
-function tell(going: Going, change: Partial<Run>) {
-  const findings = findingsOf(going.design, going.content, [...going.seen.values()], going.places);
-  going.control.update({ ...change, findings });
-}
-
 async function sets(going: Going, states: Looked[]) {
   const most = Math.max(0, ...states.map((s) => s.rounds.length));
   for (let r = 0; r < most; r += 1) {
     await tryRound(going, states, r);
     await explain(going, states);
     await confirm(going, states);
+    going.measuring.clear();
     tell(going, { done: fieldsDone(going, states, r) });
   }
 }
@@ -156,12 +153,12 @@ export async function runScreen(
     control,
     places,
     bench: control.bench,
-    ...{ before: new Map(), seen: new Map(), looks: new Map(), shown: new Set(), early: [] },
+    ...{ before: new Map(), seen: new Map(), measuring: new Map(), looks: new Map(), shown: new Set(), early: [] },
   };
   control.update({ state: 'running', fields: content.fields.length, unknown: unknownIn(content.fields) });
   try {
     const states = await baseline(going, statesOf(screen, content));
-    tell(going, {});
+    tell(going);
     await sets(going, states);
     await worstCase(going, states);
     const findings = findingsOf(design, content, [...going.seen.values()], places);
@@ -177,6 +174,7 @@ export async function runScreen(
   } catch (error) {
     if (!(error instanceof Stopped)) throw error;
   } finally {
+    clearTimeout(going.due);
     await Promise.all(going.early);
   }
 }
