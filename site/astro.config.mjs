@@ -26,7 +26,7 @@ export default defineConfig({
     starlight({
       title: 'Beetle Design',
       description: 'A self-hosted workbench for reviewing every screen and state of a product.',
-      logo: { dark: './src/assets/panes-dark.svg', light: './src/assets/panes-light.svg' },
+      logo: { dark: './src/assets/logo-dark.svg', light: './src/assets/logo-light.svg' },
       favicon: '/favicon.svg',
       components: { Search: './src/components/Search.astro', SocialIcons: './src/components/AppLink.astro' },
       customCss: ['@fontsource-variable/geist', './src/styles/theme.css'],

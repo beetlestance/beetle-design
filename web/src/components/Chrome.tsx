@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AccountButton } from './Account.js';
 import { HoverLabel } from './HoverLabel.js';
-import { PanesMark } from './PanesMark.js';
+import { BrandMark } from './BrandMark.js';
 import { ThemeButton } from './Theme.js';
 
 interface ChromeProps {
@@ -21,7 +21,7 @@ interface ChromeProps {
 export function Chrome({ children, account = false, scope, docs = true }: ChromeProps) {
   const home = (
     <Link to="/" className="brand pill">
-      <PanesMark />
+      <BrandMark />
       <span>Beetle Design</span>
     </Link>
   );
