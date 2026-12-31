@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.4
+
+Checks finish on designs with very many states. No database change.
+
+- Checks of a design stopped at a screen with so many states that opening them all took over 25 seconds. They are
+  now opened in several turns, and other work may have the renderer between them.
+- After Checks, missing Matrix previews are drawn two at a time where the renderer has room.
+
 ## 0.108.3
 
 Changes whose answer is lost are checked again, and comments fit a short window. No database change.

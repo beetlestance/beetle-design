@@ -84,15 +84,25 @@ export function content(id: string) {
   // Only values cross to the worker, which adds `in` itself (`perState`).
   return { fixture, fields, states: [...states], at: [...at], alike: [...alike], navigation: [...navigation] };
 }
-export function coverage(id: string, profile: string, known: string | null) {
-  return { stamp: known ?? stamp(id, profile), reasons: reasonsFor(id, profile) };
+/** Why each of a screen's states would not draw, from state `from` on: as many as `COVERAGE_MS` allows,
+    and at least one, so that a screen of many states is read in several calls. */
+export function coverage(id: string, profile: string, known: string | null, from = 0) {
+  return { stamp: known ?? stamp(id, profile), reasons: reasonsFrom(id, profile, from) };
 }
 
+const COVERAGE_MS = 10_000;
+
 /* A flat screen's states share one page, so that is read once; a folder's each have their own. */
-function reasonsFor(id: string, profile: string) {
+function reasonsFrom(id: string, profile: string, from: number) {
   const screen = screenFor(id);
-  if (!design.folders?.pages[id]) return reasonsOn(screen, screen.states, profile);
-  return screen.states.flatMap((state) => reasonsOn(screen, [state], profile));
+  if (!design.folders?.pages[id]) return reasonsOn(screen, screen.states.slice(from), profile);
+  const until = performance.now() + COVERAGE_MS;
+  const reasons: (string | null)[] = [];
+  for (const state of screen.states.slice(from)) {
+    reasons.push(...reasonsOn(screen, [state], profile));
+    if (performance.now() >= until) break;
+  }
+  return reasons;
 }
 
 /** Why each of these states would not draw, all on the page of the first. */
