@@ -1,7 +1,17 @@
-import { coverage, validated, identify } from './inputs.js';
+import { coverage, validated, identify, rememberLoad } from './inputs.js';
 import { checkDesignAnalysisRequest, type DesignAnalysisRequest } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf, isBoard, profileOf, sizedDesign, withBoards, type Unit } from '../../web/renderer.js';
+import {
+  checkName,
+  drawingOf,
+  isBoard,
+  loadName,
+  profileOf,
+  sizedDesign,
+  styleName,
+  withBoards,
+  type Unit,
+} from '../../web/renderer.js';
 import { preparePreview, reusePreview, version, type Target } from './preview.js';
 import { digest } from './digest.js';
 import { DrawingFailed } from './chrome.js';
@@ -24,19 +34,20 @@ function settings({ design, screen, profile, skin, viewport }: Target) {
     baseline: onScreen && !colourOnly && profile === profileOf(screen),
   };
 }
-function loaded(stamp: string, id: string, reason: string | null) {
+function loaded({ design, ...at }: Omit<Target, 'skin' | 'viewport'>, reason: string | null) {
+  const name = loadName(design, at);
+  rememberLoad(name, reason);
   return {
-    name: ['c', stamp, id, 'load'].join('|'),
+    name,
     browser,
     result: { loads: reason === null, reason: reason?.slice(0, 500) ?? null, findings: [], dropped: 0 },
   };
 }
-export function checkNames(at: Target, stamp: string, colourOnly: boolean) {
-  const { state, skin, viewport } = at;
+export function checkNames(at: Target, colourOnly: boolean) {
   const options = settings(at);
-  const suffix = [stamp, state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
-  const names = ['c|' + suffix];
-  if (options.styles && colourOnly === options.colourOnly) names.push('u|' + suffix);
+  const job = { ...at, colourOnly };
+  const names = [checkName(at.design, job)];
+  if (options.styles && colourOnly === options.colourOnly) names.push(styleName(at.design, job));
   return names;
 }
 
@@ -47,57 +58,63 @@ function batchOf(names: string[], bodies: unknown[], load: ReturnType<typeof loa
   return validated(results);
 }
 
-// On a first save, or when comparison skipped a combination, prepare the
-// next comparison side before Checks can alter the page. Only the ordinary
-// fingerprint and pristine capture flow into comparison storage.
+/** Draws the state for its check; the reason it does not load, or null. A sweep takes the picture of it
+    first, before Checks can alter the page: only the ordinary fingerprint and that pristine picture
+    flow into comparison storage. A comparison may have read the fingerprint and left the picture. */
 async function drawCheck(session: Session, at: Target, payload: Payload, sweep: boolean, inputs: string) {
   if (sweep && !session.variant) {
     try {
+      const { images } = session;
       const image = await surface(session, payload, at.viewport, 'analysis', inputs);
+      const shown = image.fresh || !images.available(image.id);
+      if (shown) await images.thumbnail(image.id, await image.pixels());
       await preparePreview(session, at, image);
-      if (image.fresh) {
+      if (shown) {
         count('sharedDrawings');
-        return;
+        return null;
       }
     } catch {
       session.signal.throwIfAborted();
       count('fingerprintsDeferred');
     }
   }
-  if (await session.browser.draw('analysis', payload, at.viewport, true))
-    throw new DrawingFailed('Page failed to load');
+  // A component's page has content of its own: beside a screen's, neither is sent anew each time.
+  const side = isBoard(at.screen.id) ? 'part' : 'analysis';
+  return (await session.browser.draw(side, payload, at.viewport, true)) || null;
 }
 
-// A screen stamp also covers sibling states and other viewports. Only reuse
-// results when every input consumed by this frame and its check mode match.
+// Other states' results are never affected by a change this one cannot read, but a content value may
+// change without any difference in the frame. Reuse results where every input of it and the mode match.
 export async function measure(session: Session, at: Target, colourOnly: boolean, sweep: boolean) {
   const { design, state, profile, viewport } = at;
-  const stamp = await identify(session, at, profile);
   const page = clocked('payload', () => drawingOf(design, at));
-  if (!page.ok) throw new Error('Missing drawing');
+  if (!page.ok) return validated([loaded(at, page.reason)]);
   const options = settings(at);
-  const names = checkNames(at, stamp, colourOnly);
-  const load = loaded(stamp, state.id, null);
+  const names = checkNames(at, colourOnly);
   const wanted = { colourOnly, styles: names.length === 2, baseline: options.baseline };
   const inputs = clocked('payload', () => surfaceKey(page.payload, viewport, at));
   const slot = digest(
     JSON.stringify([session.setup, profile, state.id, viewport.id, wanted, inputs, tokensKey(page.payload)]),
   );
   const cache = session.images.checks;
-  const saved = cache.get(slot, (bodies) => batchOf(names, bodies, load));
+  const saved = cache.get(slot, (bodies) => batchOf(names, bodies, loaded(at, null)));
   if (saved) {
     reusePreview(session, at, inputs);
     count('checksReused');
     return saved;
   }
-  await drawCheck(session, at, page.payload, sweep, inputs);
+  const failure = await drawCheck(session, at, page.payload, sweep, inputs);
+  if (failure !== null) return validated([loaded(at, failure)]);
   const answer = await session.browser.inspect('check', wanted);
   if (answer.reason !== null) throw new DrawingFailed('Check failed');
   const { findings, dropped } = answer;
   const bodies: unknown[] = [{ loads: true, reason: null, findings, dropped }];
   if (answer.styles) bodies.push(answer.styles);
-  if (answer.baseline) await baseline(session, at, measurementKey(session, stamp, state.id, inputs), answer.baseline);
-  const batch = batchOf(names, bodies, load);
+  if (answer.baseline) {
+    const stamp = await identify(session, at, profile);
+    await baseline(session, at, measurementKey(session, stamp, state.id, inputs), answer.baseline);
+  }
+  const batch = batchOf(names, bodies, loaded(at, null));
   if (answer.previewReady) await preparePreview(session, at, findings);
   cache.put(slot, bodies);
   return batch;
@@ -122,8 +139,8 @@ export async function run(session: Session, design: Unit['to']['design'], q: Des
   const profile = q.profile;
   if (!profile || !screen.profiles.includes(profile)) throw new Error('Missing profile');
   if (q.kind === 'coverage') {
-    const { stamp, reasons } = await coverage(session, at, profile);
-    return validated(screen.states.map((state, i) => loaded(stamp, state.id, reasons[i]!)));
+    const reasons = await coverage(session, at, profile);
+    return validated(screen.states.map((state, i) => loaded({ ...at, state, profile }, reasons[i]!)));
   }
   return session.exclusive(async () => {
     const state = screen.states.find((s) => s.id === q.state);

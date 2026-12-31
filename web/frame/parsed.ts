@@ -16,6 +16,18 @@ export function keepFor({ still, components }: { still?: boolean; components: Re
   for (const source of templates.keys()) if (!needed.has(source)) templates.delete(source);
 }
 
+/** The markup last expanded for each version of the components. */
+const last = new WeakMap<Record<string, string>, { screen: string; path: string }>();
+
+/** Whether this markup was also the one expanded last, and notes it. Keeping the expanded page costs
+    a copy of it, which only a page drawn again gets back: most states have markup of their own. */
+export function drawnBefore(page: { components: Record<string, string>; screen: string; screenPath: string }) {
+  const { components, screen, screenPath } = page;
+  const was = last.get(components);
+  last.set(components, { screen, path: screenPath });
+  return was?.screen === screen && was.path === screenPath;
+}
+
 /** The value of `key`, made if it is not kept; the last one read is the last one dropped. */
 function recall<V>(known: Map<string, V>, key: string, make: () => V): V {
   const found = known.get(key) ?? make();

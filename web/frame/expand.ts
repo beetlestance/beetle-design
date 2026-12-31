@@ -13,7 +13,7 @@ import {
 } from '@beetle-design/contracts/attributes';
 import { isDataPath } from '@beetle-design/contracts/data-path';
 import { DesignError } from './error.js';
-import { feed, fillFromUse, FROM, fromOf, ownIds, type Fed } from './fill.js';
+import { feed, fillFromUse, FROM, fromOf, fromUse, ownIds, type Fed } from './fill.js';
 
 export { DesignError };
 
@@ -120,17 +120,17 @@ function addressOf(use: Element): string | undefined {
   return around === null ? undefined : `${around}/${id}`;
 }
 
-/** Stamps what a use draws; its outermost element also stands for the use. */
-function stamp(node: Element, use: Element, file: string) {
+/** Stamps what a use draws, `own`; its outermost element, the first, also stands for the use. */
+function stamp(own: readonly Element[], use: Element, file: string) {
   const chain = dataOf(use).join(' ');
   const address = addressOf(use);
-  for (const el of [node, ...node.querySelectorAll('*')]) {
+  for (const el of own) {
     el.setAttribute(FILE, file);
     if (chain) el.setAttribute(DATA, chain);
     if (address !== undefined) el.setAttribute(USE, address);
   }
   const stands = [use.getAttribute(ROOT), address].filter(Boolean).join(' ');
-  if (stands) node.setAttribute(ROOT, stands);
+  if (stands) own[0]?.setAttribute(ROOT, stands);
 }
 
 /** What a use says to the component, not to the runtime. */
@@ -164,6 +164,28 @@ function ofKind(template: Element, kind: string | null): Element {
   keepKind(node, kind);
   known.set(kind, node);
   return node;
+}
+
+/** What a use has to do in the element of one kind, found once for all of them: which of its
+    elements read a property, by their place, and whether any has a slot or an id. */
+interface Needs {
+  reads: number[];
+  slots: boolean;
+  ids: boolean;
+}
+const needs = new WeakMap<Element, Needs>();
+
+function needsOf(made: Element): Needs {
+  const known = needs.get(made);
+  if (known) return known;
+  const all = [made, ...made.querySelectorAll('*')];
+  const found = {
+    reads: all.flatMap((el, i) => (fromUse(el).length ? [i] : [])),
+    slots: made.querySelector('slot') !== null,
+    ids: all.some((el) => el.hasAttribute('id')),
+  };
+  needs.set(made, found);
+  return found;
 }
 
 /** How many lists' rows an element is in. */
@@ -204,14 +226,16 @@ function arrive(node: Element, use: Element, fed: ReadonlyMap<string, Fed>) {
     ids, and what its `data-attr-*` take from the use. */
 function component(source: Source, use: Element, ids: Set<string>): Element {
   const name = usedBy(use.localName) ?? '';
-  const node = ofKind(templateRoot(source, name), use.getAttribute('kind')).cloneNode(true) as Element;
+  const made = ofKind(templateRoot(source, name), use.getAttribute('kind'));
+  const node = made.cloneNode(true) as Element;
+  const { reads, slots, ids: named } = needsOf(made);
   // Its template as written, before anything is put into its slots.
   const own = [node, ...node.querySelectorAll('*')];
-  ownIds(own, ids);
+  if (named) ownIds(own, ids);
   const fed = fedBy(use);
-  for (const el of own) fillFromUse(el, use, fed);
-  stamp(node, use, `components/${name}.html`);
-  fill(node, use);
+  for (const i of reads) fillFromUse(own[i] as Element, use, fed);
+  stamp(own, use, `components/${name}.html`);
+  if (slots) fill(node, use);
   arrive(node, use, fed);
   return node;
 }

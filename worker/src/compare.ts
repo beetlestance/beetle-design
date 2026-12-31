@@ -61,10 +61,7 @@ function sideOf({ unit, drawing: { viewport } }: Step, side: Side) {
 
 async function image(session: Session, { at, payload, inputs }: ReturnType<typeof sideOf>, side: Side) {
   session.signal.throwIfAborted();
-  const drawn = await surface(session, payload, at.viewport, side, inputs);
-  if (side === 'to') await preparePreview(session, at, drawn);
-  else reusePreview(session, at, inputs);
-  return drawn;
+  return surface(session, payload, at.viewport, side, inputs);
 }
 
 /** Whether a state looks the same in both versions. Where nothing its drawing reads has changed,
@@ -78,11 +75,17 @@ async function verdict(use: ReturnType<typeof sharing>, step: Step) {
       reusePreview(session, to.at, to.inputs);
       return true;
     }
-    // One page draws both, the version's own first: its picture is kept while it shows.
+    // One page draws both, the version's own last: it still shows if its picture is asked for. Most
+    // differ by what was read alone. Their pictures are taken with their checks, on one drawing.
     return session.exclusive(async () => {
-      const after = await image(session, to, 'to');
       const before = await image(session, from, 'from');
-      return equivalent(before, after);
+      // Drawn once for a version, and held against every later one: pixels may be asked for each time.
+      if (before.fresh) await before.pixels();
+      const after = await image(session, to, 'to');
+      const same = await equivalent(before, after);
+      if (session.images.available(after.id)) await preparePreview(session, to.at, after);
+      reusePreview(session, from.at, from.inputs);
+      return same;
     });
   });
 }
@@ -99,9 +102,18 @@ async function known(wire: Channel, steps: Step[]) {
 
 function missing(steps: Step[], existing: Map<string, boolean>, settled: Set<Unit[]>) {
   for (const { group, drawing } of steps) if (existing.get(drawing.name) === false) settled.add(group);
-  return steps
+  // One drawing of each state before the second of any: most often the first settles it, and drawn side
+  // by side they would all be drawn.
+  const drawn = new Map<Unit[], number>();
+  const left = steps
     .filter(({ drawing }) => !existing.has(drawing.name))
-    .sort((a, b) => a.drawing.viewport.width - b.drawing.viewport.width);
+    .sort((a, b) => a.drawing.viewport.width - b.drawing.viewport.width)
+    .map((step) => {
+      const turn = drawn.get(step.group) ?? 0;
+      drawn.set(step.group, turn + 1);
+      return { step, turn };
+    });
+  return left.sort((a, b) => a.turn - b.turn).map(({ step }) => step);
 }
 function reader(use: ReturnType<typeof sharing>, signal: AbortSignal) {
   let failures = 0;

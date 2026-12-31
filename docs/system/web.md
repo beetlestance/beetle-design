@@ -1498,9 +1498,12 @@ and retains the last progress locally. Only a completed screen is saved.
 Break UI keeps each screen's result and Checks each combination's, and whether it loads
 (`c|stamp|state|load`, a check's result with no findings), and Styles in use each reading (`u|`), on the installation
 (`results.ts`; [designs](designs.md#kept-results)), so a version is checked once for everybody who
-sees the project. The name is a stamp (`stamp.ts`): the screen's page and components, states, the
-fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
-(`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins and `RUN`. Raise `RUN` in `frames.ts` when the worker
+sees the project. The name is a stamp (`stamp.ts`). A check, a load and a reading have the stamp of one state: what its
+drawing can read of the version (`drawnFrom.ts`), all the tokens, viewports, skins and `RUN`. A save leaves the
+results of every state it cannot have changed, also on a screen where another state did. It is worked out from the files alone, in about half a
+millisecond a state, so nothing of it is stored. Break UI tries a whole screen, so its stamp is the screen's: the page
+and components, all states, the fixture values it binds and their schema, the tokens and the CSS rules that can apply
+(`styles.ts`: a rule that names a class or id its markup lacks cannot). Raise `RUN` in `frames.ts` when the worker
 or its checks change what a drawing would report. Both the viewer and renderer use it.
 Both sides use the selected CSS source text for stamps. Browser-specific serialization
 of parsed rules can otherwise create different names for the same screen. Stored

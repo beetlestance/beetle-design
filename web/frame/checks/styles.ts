@@ -165,14 +165,21 @@ function name(payload: LoadPayload, named: readonly Named[]) {
   });
 }
 
-export function readStyles(tokens: StyleTokens, payload: LoadPayload, colourOnly: boolean): StyleReading {
+/** `name` adds to the reading the tokens its styles write. It changes the page for a moment and puts
+    it back, so it is called once all else is read, and the page is restyled once less. */
+export function readStyles(
+  tokens: StyleTokens,
+  payload: LoadPayload,
+  colourOnly: boolean,
+): { reading: StyleReading; name: () => void } {
   const elements = shownElements();
   const found = tally(tokens, payload.screenPath);
   for (const el of elements) for (const had of valuesOf(el, colourOnly)) found.add(had, el);
-  name(payload, found.named());
-  return {
+  const reading = {
     elements: elements.length,
     values: found.all(),
     idle: colourOnly ? [] : idleOffsets(elements, payload.screenPath),
   };
+  const named = found.named();
+  return { reading, name: () => name(payload, named) };
 }

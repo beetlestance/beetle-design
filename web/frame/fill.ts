@@ -1,7 +1,6 @@
 /* What differs per use of a component: an attribute filled from the content or from the use
    (`data-attr-*`), and ids the component's own elements refer to, which each further use gets as
    its own. Plain DOM. */
-import { attributesOf } from './attrs.js';
 import {
   ATTR_PREFIX,
   emptyRemoves,
@@ -90,10 +89,18 @@ function takeOne(el: Element, { name, value }: { name: string; value: string }, 
 /** The attributes that read a property of the use; a property not given leaves what is written.
     `fed` holds the properties the use takes from content, which stay content keys here. */
 export function fillFromUse(el: Element, use: Element, fed?: ReadonlyMap<string, Fed>) {
-  for (const a of attributesOf(el)) {
-    if (!(a.name === PRESS_ATTR || a.name.startsWith(ATTR_PREFIX)) || !a.value.startsWith(PROP_PREFIX)) continue;
-    takeOne(el, a, use, fed?.get(a.value.slice(PROP_PREFIX.length)));
+  for (const a of fromUse(el)) takeOne(el, a, use, fed?.get(a.value.slice(PROP_PREFIX.length)));
+}
+
+/** The attributes of an element that read a property of the use, as they are now. */
+export function fromUse(el: Element): { name: string; value: string }[] {
+  const found = [];
+  for (const name of el.getAttributeNames()) {
+    if (!(name === PRESS_ATTR || name.startsWith(ATTR_PREFIX))) continue;
+    const value = el.getAttribute(name) ?? '';
+    if (value.startsWith(PROP_PREFIX)) found.push({ name, value });
   }
+  return found;
 }
 
 /** Attributes that name ids, space separated. */

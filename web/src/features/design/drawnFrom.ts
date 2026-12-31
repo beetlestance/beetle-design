@@ -4,8 +4,9 @@
    between their versions; with all the tokens the same too, they have the same findings. Pure. */
 import { usedBy } from '@beetle-design/contracts/attributes';
 import { tokenCssValue } from '@beetle-design/contracts/tokens-css';
-import { rulesFor, type LoadPayload } from '../../web/renderer.js';
-import { digest } from './digest.js';
+import { hashOf } from '../../../frame/hash.js';
+import type { LoadPayload } from '../../../frame/protocol.js';
+import { piecesFor, type Piece } from './styles.js';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
@@ -45,7 +46,7 @@ function textOf(markup: string): Text {
     ends.add(names.at(-1) as string);
   }
   return {
-    hash: digest(markup),
+    hash: hashOf(markup),
     escaped: markup.includes('&#'),
     uses: [...uses],
     properties: propertiesIn(markup),
@@ -67,30 +68,60 @@ function componentText(all: Record<string, string>, name: string): Text | undefi
   return found;
 }
 
-/** The page and everything it places, also through others. */
+interface Placed {
+  /** Each component's name and what it says is called, in the order of the names. */
+  named: [name: string, hash: string | null][];
+  words: Set<string>;
+  ends: Set<string>;
+  properties: Set<string>;
+  escaped: boolean;
+}
+
+function placing(uses: readonly string[], all: Record<string, string>): Placed {
+  const out: Placed = { named: [], words: new Set(), ends: new Set(), properties: new Set(), escaped: false };
+  const placed = new Set(uses);
+  // What is added while it is gone through is gone through too.
+  for (const name of placed) {
+    const text = componentText(all, name);
+    out.named.push([name, text?.hash ?? null]);
+    if (!text) continue;
+    for (const more of text.uses) placed.add(more);
+    for (const word of text.words) out.words.add(word);
+    for (const word of text.ends) out.ends.add(word);
+    for (const property of text.properties) out.properties.add(property);
+    out.escaped ||= text.escaped;
+  }
+  out.named.sort(([a], [b]) => (a < b ? -1 : 1));
+  return out;
+}
+
+/** By a version's components, then by what a page places itself: its states mostly place the same. */
+const together = new WeakMap<object, Map<string, Placed>>();
+
+/** Everything a page places, also through others. */
+function placedBy({ uses }: Text, all: Record<string, string>): Placed {
+  const known = together.get(all) ?? new Map<string, Placed>();
+  together.set(all, known);
+  const key = [...uses].sort().join();
+  const found = known.get(key) ?? placing(uses, all);
+  known.set(key, found);
+  return found;
+}
+
+/** The page and everything it places. */
 function readBy(markup: string, all: Record<string, string>) {
   const page = textOf(markup);
-  const texts = [page];
-  const placed = new Set<string>();
-  const next = [...page.uses];
-  for (let name = next.pop(); name !== undefined; name = next.pop()) {
-    if (placed.has(name)) continue;
-    placed.add(name);
-    const text = componentText(all, name);
-    if (!text) continue;
-    texts.push(text);
-    next.push(...text.uses);
-  }
-  const words = new Set<string>();
-  for (const text of texts) for (const word of text.words) words.add(word);
+  const placed = placedBy(page, all);
+  const words = { has: (word: string) => page.words.has(word) || placed.words.has(word) };
   return {
-    placed: [...placed].sort(),
+    hash: page.hash,
+    placed: placed.named,
     words,
-    properties: texts.flatMap(({ properties }) => properties),
-    escaped: texts.some((text) => text.escaped),
-    endsWith: (name: string) => texts.some(({ ends }) => ends.has(name)),
-    /** Whether a key, with the `data` around it, can come to this path. */
-    reads: (path: string) => path.split('.').every((name) => words.has(name)),
+    properties: [...page.properties, ...placed.properties],
+    escaped: page.escaped || placed.escaped,
+    endsWith: (name: string) => page.ends.has(name) || placed.ends.has(name),
+    /** Whether a key, with the `data` around it, can come to these names. */
+    reads: (names: readonly string[]) => names.every((name) => words.has(name)),
   };
 }
 
@@ -106,23 +137,26 @@ function contentIn(content: Json, page: Reading): Json {
   return Object.fromEntries(kept);
 }
 
+type Default = { path: string; names: string[]; value: unknown };
+
 /** By schema, each default it gives a key, in the order of the keys. */
-const defaults = new WeakMap<object, [path: string, value: unknown][]>();
+const defaults = new WeakMap<object, Default[]>();
 
 function defaultsOf(schema: Json) {
   const known = defaults.get(schema);
   if (known) return known;
-  const found: [string, unknown][] = [];
+  const found: Default[] = [];
   const walk = (node: Json, path: string) => {
     if (!isObject(node.properties)) return;
     for (const [name, child] of Object.entries(node.properties)) {
       if (!isObject(child)) continue;
-      if (Object.hasOwn(child, 'default')) found.push([`${path}${name}`, child.default]);
+      if (Object.hasOwn(child, 'default'))
+        found.push({ path: `${path}${name}`, names: `${path}${name}`.split('.'), value: child.default });
       walk(child, `${path}${name}.`);
     }
   };
   walk(schema, '');
-  found.sort(([a], [b]) => (a < b ? -1 : 1));
+  found.sort((a, b) => (a.path < b.path ? -1 : 1));
   defaults.set(schema, found);
   return found;
 }
@@ -156,18 +190,28 @@ function tokensNamed(tokens: LoadPayload['tokens'], names: Iterable<string>) {
 /** The parts of a payload that hold more than its own drawing. */
 export type Held = Pick<LoadPayload, 'screen' | 'css' | 'components' | 'schema' | 'fixture' | 'tokens'>;
 
+/** By rule, its name and the custom properties it names: a sheet may hold whole fonts. */
+const pieces = new WeakMap<Piece, { hash: string; properties: string[] }>();
+
+function pieceRead(piece: Piece) {
+  const found = pieces.get(piece) ?? { hash: hashOf(piece.text), properties: propertiesIn(piece.text) };
+  pieces.set(piece, found);
+  return found;
+}
+
 /** A name for what the drawing can read of these. Names are found in the text as written, so a page
     that writes some of it in character references counts as reading everything. */
 export function heldHash({ screen, css, components: all, fixture, schema, tokens }: Held): string {
   const page = readBy(screen, all);
-  if (page.escaped) return digest(JSON.stringify([screen, css, all, fixture, schema, tokens]));
-  const read = JSON.stringify([
-    screen,
-    // Every class and id of the page is among its words.
-    rulesFor(css, { classes: page.words, ids: page.words }),
-    page.placed.map((name) => [name, componentText(all, name)?.hash ?? null]),
+  if (page.escaped) return hashOf(JSON.stringify([screen, css, all, fixture, schema, tokens]));
+  // Every class and id of the page is among its words.
+  const styles = piecesFor(css, { classes: page.words, ids: page.words }).map(pieceRead);
+  const content = JSON.stringify([
     contentIn(fixture, page),
-    defaultsOf(schema).filter(([path]) => page.reads(path)),
+    defaultsOf(schema).flatMap(({ path, names, value }) => (page.reads(names) ? [[path, value]] : [])),
   ]);
-  return digest(read + JSON.stringify(tokensNamed(tokens, [...propertiesIn(read), ...page.properties])));
+  const properties = [...styles.flatMap((s) => s.properties), ...propertiesIn(content), ...page.properties];
+  return hashOf(
+    JSON.stringify([page.hash, styles.map(({ hash }) => hash), page.placed, content, tokensNamed(tokens, properties)]),
+  );
 }

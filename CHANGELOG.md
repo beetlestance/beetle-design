@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.111.0
+
+A small change to a large design is compared and checked in seconds. No database change; every design is checked again once.
+
+- Checks and Styles in use are kept for each state rather than for each screen. Changing one state of a screen of 136
+  no longer has the other 135 looked at again.
+- A comparison settles each state with one drawing where it can, instead of drawing every theme and size side by side,
+  and leaves the picture to the state's check, which needs the same drawing.
+- Whether a state loads is learnt when it is checked, not in a pass of its own.
+- Checks looks at one state of every screen first, so a problem in a shared component shows at once.
+- Drawing and reading a page takes about a fifth less work.
+- A component's own page was sometimes drawn with the content of the page before it, failed, and was drawn again.
+
 ## 0.110.0
 
 Comparisons, Checks, Styles in use and Break UI are faster, above all for large designs. No database change.

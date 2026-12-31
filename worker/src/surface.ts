@@ -1,8 +1,7 @@
-import type { Unit } from '../../web/renderer.js';
+import { heldHash, type Held, type Unit } from '../../web/renderer.js';
 import type { DesignPreviewRequest } from '@beetle-design/contracts';
 import type { archive } from './images.js';
 import { digest } from './digest.js';
-import { heldHash, type Held } from './drawn-from.js';
 import type { BrowserPage } from './chrome.js';
 import type { Want } from './turns.js';
 import { clocked } from './meter.js';
@@ -42,7 +41,7 @@ export function surface(
   return session.images.image(key, session.setup, draw, capture);
 }
 
-// Reuse a drawing across versions and screens: its key names only what it can read (drawn-from.ts).
+// Reuse a drawing across versions and screens: its key names only what it can read (web's drawnFrom.ts).
 const hashes = new WeakMap<object, string>();
 function inputHash(value: unknown) {
   if (value === null || typeof value !== 'object') return digest(JSON.stringify(value));

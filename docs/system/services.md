@@ -297,21 +297,24 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
 The worker sends only drawing verdicts during comparison. After all comparisons for
 a save, including earlier approvals, the backend requests missing Checks and Styles in use.
 Explicit comparisons do not schedule Checks. Viewers can still request individual
-checks. The worker asks for existing names in batches of up to 120. Coverage can
-resolve opening targets without a visual pass.
+checks. The worker asks for existing names in batches of up to 120. The first state of every screen and
+component page is checked before the rest of any, so that what is wrong with a shared piece shows first. Whether a
+state loads is learnt by drawing it for its check.
 
 The worker draws on several browser pages at once: one for each processor its container may use, up to
 eight, and one more kept for requests someone waits for (`worker/src/turns.ts`, `lanes` in
 `worker/src/meter.ts`). A container with less than two CPUs or 1 GiB draws on one page, and no further page is
 taken while the processes hold two thirds of the memory limit. This controls new work; it does not release
 memory Chromium already holds. Each drawing is a turn of its own. One page draws both sides of a comparison,
-one after the other. Requests someone waits for go before the pass, and only one project's pages are open
+one after the other. A comparison draws each state once before any a second time, in another theme or size: where the first
+differs the others are left out. Most differ by what was read of the page, and no picture of them is taken then; their
+check takes it, on the one drawing it needs. Requests someone waits for go before the pass, and only one project's pages are open
 at a time. A check that fails beside others is tried once more by itself. What failed or was stopped loses its
 page; the browser is started anew only when it does not answer. Break UI draws as many pages at once and
 releases each between drawings; its result does not depend on the order in which they finish. For a design of several hundred states, give the worker four CPUs
 and 3 GiB.
 
-A drawing is named by what it can read, not by its version (`worker/src/drawn-from.ts`): its markup, the
+A drawing is named by what it can read, not by its version (`web/src/features/design/drawnFrom.ts`): its markup, the
 components it places, the style rules that can apply, the content its markup names, the defaults of that content,
 the tokens any of these names, theme, size and state. A comparison whose sides have the same name is the same without a
 drawing (`sameInputs`), and checks and pictures of a drawing with a known name are taken from the cache. A check's
@@ -323,7 +326,7 @@ script: a release that changes none of them keeps every picture.
 The worker stores up to 64 MiB of private check and style results on its disposable
 SQLite volume, including estimated entry overhead. Keys include the project and
 renderer setup, exact frame inputs, profile, state, viewport and measurement mode.
-A new screen stamp can reuse identical inputs. The worker rebuilds the names for
+A new stamp can reuse identical inputs. The worker rebuilds the names for
 the current stamp and validates the results again. A missing or invalid entry
 requires a new measurement. An identical saved drawing can also supply a new
 version's preview address without a redraw. The sweep links narrow views of
@@ -371,7 +374,7 @@ separate browser contexts for the two sides. Each page keeps its version's share
 Between comparison steps the second page serves Break UI while the first runs
 individual Checks and Styles in use. Coverage and uncached previews reserve
 either idle page. A busy frame can block even a read of its driver's inputs.
-Coverage gets the stamp and opening targets in one call. After two priority
+Coverage reads only the states whose answer the worker does not remember. After two priority
 requests pass a waiting job, the oldest eligible job runs first. A request can
 still use a spare page while the oldest job needs the busy page. This fallback
 stops at a waiting comparison or project change. A reservation lasts through

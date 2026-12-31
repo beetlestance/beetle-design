@@ -56,11 +56,14 @@ const EFFECTS = [
   ['zoom', '1'],
 ] as const;
 
-const effectsOf = (style: CSSStyleDeclaration): string[] =>
-  EFFECTS.flatMap(([name, none]) => {
+function effectsOf(style: CSSStyleDeclaration): string[] {
+  const found = [];
+  for (const [name, none] of EFFECTS) {
     const value = style.getPropertyValue(name);
-    return !value || value === none ? [] : [`${name}:${value}`];
-  });
+    if (value && value !== none) found.push(`${name}:${value}`);
+  }
+  return found;
+}
 
 /** A `<g>` that does nothing of its own: what it hands on, its insides say themselves. One that is
     hidden, moved, faded, filtered, clipped, masked or blended counts, as it is not so for them. */
@@ -82,10 +85,11 @@ function childrenOf(el: Element, depth: number): string {
 /** What an element of a drawing is drawn from. The drawing itself (depth 0) is as large as the
     stylesheet leaves it, whatever size its markup names. */
 function geometryOf(el: Element, depth: number, style: CSSStyleDeclaration): string[] {
-  return GEOMETRY.flatMap((name) => {
-    if (depth === 0 && (name === 'width' || name === 'height')) return [`${name}=${style[name]}`];
-    return el.hasAttribute(name) ? [`${name}=${el.getAttribute(name) ?? ''}`] : [];
-  });
+  const found = [];
+  for (const name of GEOMETRY)
+    if (depth === 0 && (name === 'width' || name === 'height')) found.push(`${name}=${style[name]}`);
+    else if (el.hasAttribute(name)) found.push(`${name}=${el.getAttribute(name) ?? ''}`);
+  return found;
 }
 
 /** A drawing's insides. Another element it names by id is read in its place: ids are the markup's. */
