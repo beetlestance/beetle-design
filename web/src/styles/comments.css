@@ -514,7 +514,10 @@
   position: fixed;
   z-index: 11;
   left: 50%;
-  bottom: 96px;
+  bottom: min(96px, 20dvh);
+  max-height: 75dvh;
+  overflow: auto;
+  scroll-padding-block: var(--space-12);
   transform: translateX(-50%);
   width: min(300px, calc(100% - 2 * var(--space-edge)));
   display: flex;
@@ -524,7 +527,11 @@
   border-radius: var(--radius-lg);
   font-size: var(--font-size-13);
 }
+.rv-composer > * {
+  flex-shrink: 0;
+}
 .composer-foot {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--space-8);

@@ -1,12 +1,13 @@
 /* An organisation's General tab: its name, and deleting it once it holds nothing. */
+import { useConfirmedWrite } from '../../app/useConfirmedWrite.js';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { useAccount } from '../../app/account.js';
-import { deletePath, sendJson } from '../../app/api.js';
+import { deletePath, sendJson, unconfirmedWrite } from '../../app/api.js';
 import { useOrganisationsChanged } from '../../app/organisations.js';
 import { counted } from '../home/tally.js';
-import { problemOf } from '../installation/member-data.js';
+import { writeProblem } from '../installation/member-data.js';
 
 interface Organisation {
   id: string;
@@ -29,7 +30,11 @@ function useRename(organisation: Organisation) {
       await changed();
       setNote({ said: 'Saved.', problem: '' });
     } catch (error) {
-      setNote({ said: '', problem: problemOf(error) });
+      if (unconfirmedWrite(error)) void changed();
+      setNote({
+        said: '',
+        problem: unconfirmedWrite(error) ? writeProblem(error) : `Not saved: ${writeProblem(error)}`,
+      });
     }
     setBusy(false);
   };
@@ -67,7 +72,7 @@ function Name({ organisation }: { organisation: Organisation }) {
       </p>
       {problem && (
         <p className="up-problem" role="alert">
-          Not saved: {problem}
+          {problem}
         </p>
       )}
     </li>
@@ -90,22 +95,20 @@ interface AskProps {
 }
 
 function Ask({ organisation, returnFocus, onCancel }: AskProps) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
   const navigate = useNavigate();
-  const changed = useOrganisationsChanged();
-  const confirm = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
+  const {
+    busy,
+    problem,
+    submit: confirm,
+  } = useConfirmedWrite(
+    async () => {
       await deletePath(pathOf(organisation));
+      // Leave before the lists are read again: this page has nothing to show once it is gone.
       await navigate('/');
-      await changed();
-    } catch (error) {
-      setProblem(problemOf(error));
-      setBusy(false);
-    }
-  };
+    },
+    useOrganisationsChanged(),
+    () => undefined,
+  );
   return (
     <ConfirmDialog
       title={`Delete ${organisation.name}?`}

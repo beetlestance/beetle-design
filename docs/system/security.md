@@ -168,6 +168,11 @@ Every role on a project reads its [settings](web.md#project-settings-featurespro
 - **The former push token** was migrated into a token named **Push token**, the Owner's, with
   all four permissions and the same secret, expiring 365 days after the upgrade.
 
+After an unconfirmed token creation, check the refreshed token list. Revoke any newly
+issued token whose secret was lost before creating a replacement. The form passes a confirmed
+secret directly to the one-time display. It keeps no copy in the query cache. Session,
+membership and service account changes refresh their lists after an uncertain response.
+
 ## Service accounts
 
 Machines whose identity belongs to the sign-in provider. Beetle Design stores no secret for them.

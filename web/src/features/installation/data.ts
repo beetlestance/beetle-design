@@ -9,7 +9,7 @@ import {
   type InstallationResponse,
   type SessionsResponse,
 } from '@beetle-design/contracts';
-import { ApiError, deletePath, getJson, sendJson } from '../../app/api.js';
+import { ApiError, deletePath, getJson, sendJson, unconfirmedWrite } from '../../app/api.js';
 
 export type Installation = InstallationResponse;
 export type SessionItem = SessionsResponse['sessions'][number];
@@ -43,6 +43,12 @@ export function useSignOuts(onOwnEnded: () => Promise<void>) {
       else await client.invalidateQueries({ queryKey: ['sessions'] });
       setNote({ tone: 'ok', text: done });
     } catch (error) {
+      if (unconfirmedWrite(error)) {
+        void client.invalidateQueries({ queryKey: ['sessions'] });
+        if (own) void client.invalidateQueries({ queryKey: ['session'] });
+        setNote({ tone: 'fail', text: 'Sign-out is unconfirmed. Check active sessions before trying again.' });
+        return;
+      }
       const why = error instanceof ApiError ? error.message : 'Beetle Design is not answering.';
       setNote({ tone: 'fail', text: `Not signed out: ${why}` });
     } finally {
@@ -63,7 +69,17 @@ export const previewScreenshots = () => getJson('/installation/screenshots', che
 export function useKeepScreenshots() {
   const client = useQueryClient();
   return async (keep: Keeping) => {
-    await sendJson('PUT', '/installation/screenshots', { keep });
+    try {
+      await sendJson('PUT', '/installation/screenshots', { keep });
+    } catch (error) {
+      if (!unconfirmedWrite(error)) throw error;
+      void client.invalidateQueries({ queryKey: ['installation'] });
+      void client.invalidateQueries({ queryKey: ['audit'] });
+      throw new ApiError(
+        'retention_unconfirmed',
+        'Could not confirm the change. Check screenshot retention before trying again.',
+      );
+    }
     await Promise.all(['installation', 'audit'].map((key) => client.invalidateQueries({ queryKey: [key] })));
   };
 }

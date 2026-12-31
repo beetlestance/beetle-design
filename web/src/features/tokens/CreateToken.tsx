@@ -1,11 +1,11 @@
 /* Create token, then the secret, shown this once (decision 022, stage 3). */
+import { useConfirmedWrite } from '../../app/useConfirmedWrite.js';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import type { TokenCreatedResponse } from '@beetle-design/contracts';
 import { useAccount, useProgramOrigin } from '../../app/account.js';
 import { AccessSheet } from '../../components/AccessSheet.js';
 import { Dialog } from '../../components/Dialog.js';
 import { tip } from '../../components/HoverLabel.js';
-import { problemOf } from '../installation/member-data.js';
 import { allowed, createToken, permissionName, permissions, useTokensChanged, type Permission } from './data.js';
 
 const lifetimes = [
@@ -86,23 +86,17 @@ function TokenForm({ returnFocus, onClose, onCreated }: FormProps) {
   const [name, setName] = useState('');
   const [days, setDays] = useState(90);
   const [chosen, setChosen] = useState<ReadonlySet<Permission>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const changed = useTokensChanged();
   const may = allowed(session);
-  const submit = async () => {
-    setBusy(true);
-    setProblem('');
-    try {
+  const changed = useTokensChanged();
+  const { busy, problem, submit } = useConfirmedWrite(
+    () => {
       const wanted = permissions.map((p) => p.value).filter((p) => may.has(p) && (p === 'read' || chosen.has(p)));
-      const created = await createToken({ name: name.trim(), permissions: wanted, days });
-      void changed();
-      onCreated(created);
-    } catch (error) {
-      setProblem(problemOf(error));
-      setBusy(false);
-    }
-  };
+      return createToken({ name: name.trim(), permissions: wanted, days });
+    },
+    () => void changed(),
+    onCreated,
+    'Creation is unconfirmed. Check Tokens and revoke any new token whose secret you did not receive before creating another.',
+  );
   return (
     <AccessSheet
       title="Create token"

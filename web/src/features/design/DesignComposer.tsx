@@ -109,6 +109,7 @@ export function DesignComposer(props: Picking & { kept?: Unsent | undefined }) {
   const ready = Boolean(trimmed && hit && !reviewing.writes.saving);
   const send = () => void (ready && reviewing.send(trimmed));
   const onKey = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       reviewing.close();

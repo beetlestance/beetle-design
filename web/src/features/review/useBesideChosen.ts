@@ -86,6 +86,12 @@ export function useBesideChosen(card: RefObject<HTMLElement | null>, chosen: boo
   useEffect(() => {
     let last = '';
     let frame = 0;
+    const resize = () => {
+      // An offscreen pin has no new position. Release its old coordinates after browser zoom.
+      last = '';
+      setStyle(undefined);
+    };
+    window.addEventListener('resize', resize);
     const opened = performance.now();
     const follow = () => {
       const next = card.current ? styleFor(card.current) : undefined;
@@ -98,7 +104,10 @@ export function useBesideChosen(card: RefObject<HTMLElement | null>, chosen: boo
       frame = requestAnimationFrame(follow);
     };
     frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(frame);
+    };
   }, [card]);
   return chosen ? (style ?? UNPLACED) : undefined;
 }
