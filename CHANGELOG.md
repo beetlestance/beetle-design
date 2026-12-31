@@ -3,9 +3,9 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.108.2
 
-No database change.
+A busy renderer is waited for, and a comment sent again is saved once. No database change.
 
 - Checks no longer say the renderer is unavailable while it is busy, as with a very large design. A request waits
   its turn, the page goes on showing how far it is, and `design checks` asks again. It is said only when the
