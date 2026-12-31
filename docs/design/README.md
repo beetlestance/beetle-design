@@ -1,7 +1,7 @@
 # Design reference
 
 Screenshots of the approved viewer prototype, one per screen and theme (decision 023). The
-prototype shows Beetle Lab's own bundle, so compare the chrome (layout, controls, icons,
+prototype shows another product's screenshots, so compare the chrome (layout, controls, icons,
 grouping, states), not the content.
 
 | Screen | Dark | Light |
