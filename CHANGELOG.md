@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.108.7
+
+Checks reports fewer things that are not wrong. No database change.
+
+- Text and controls inside a closed fold (`<details>`) are no longer checked: nobody sees them.
+- A part on its component's own page, such as a menu item, is no longer reported for having no menu around it.
+- Items placed in grid cells they share are no longer listed from results kept before 0.108.0. Designs are checked
+  again once after the update.
+
 ## 0.108.6
 
 The list of what Checks found opens on designs with very many states. No database change.
