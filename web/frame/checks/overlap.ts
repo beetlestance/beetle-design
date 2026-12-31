@@ -1,5 +1,5 @@
 /* Text and controls that lie over each other when nothing asked them to: neither is positioned or
-   transformed, pulled that far by a negative margin or placed in the other's grid cell. */
+   transformed, pulled that far by a negative margin or placed in the other's grid cells. */
 import { styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 import { across, branch, commonOf, down, edgesOf, linesOf, placed, seen, textNodes, type Box } from './visible.js';
@@ -31,12 +31,37 @@ function things(): Thing[] {
   });
 }
 
-/** Both given the same place in one grid. */
+type Way = 'Row' | 'Column';
+
+/** The numbers, from 1, of the rows or columns a grid area covers. */
+function areaCells(grid: CSSStyleDeclaration, name: string, way: Way): number[] {
+  const rows = [...grid.gridTemplateAreas.matchAll(/"([^"]+)"/g)].map(([, row]) => (row ?? '').trim().split(/\s+/));
+  const lines = way === 'Row' ? rows : (rows[0] ?? []).map((_, at) => rows.map((row) => row[at]));
+  return lines.flatMap((line, at) => (line.includes(name) ? [at + 1] : []));
+}
+
+/** The lines an item was placed between, or none when the grid places it by itself. A line that
+    cannot be read from the styles, such as a named one, is taken as the edge of the grid. */
+function cellsOf(grid: CSSStyleDeclaration, el: Element, way: Way): [number, number] | null {
+  const style = styleOf(el);
+  const [start, end] = [style[`grid${way}Start`], style[`grid${way}End`]];
+  if (start === 'auto') return null;
+  const from = Number(start) || areaCells(grid, start, way)[0] || 1;
+  if (end === 'auto') return [from, from + 1];
+  const span = /^span (\d+)$/.exec(end)?.[1];
+  if (span) return [from, from + Number(span)];
+  const last = areaCells(grid, end, way).at(-1);
+  return [from, last ? last + 1 : Number(end) > 0 ? Number(end) : Infinity];
+}
+
+/** Both placed in one grid, in cells they share. */
 function stacked(top: Element, a: Element | undefined, b: Element | undefined): boolean {
-  if (!a || !b || !/grid/.test(styleOf(top).display)) return false;
-  const place = ({ gridRowStart, gridColumnStart }: CSSStyleDeclaration) => [gridRowStart, gridColumnStart];
-  const [mine, other] = [place(styleOf(a)), place(styleOf(b))];
-  return !mine.includes('auto') && mine.join() === other.join();
+  const grid = styleOf(top);
+  if (!a || !b || !/grid/.test(grid.display)) return false;
+  return (['Row', 'Column'] as const).every((way) => {
+    const [mine, other] = [cellsOf(grid, a, way), cellsOf(grid, b, way)];
+    return mine && other && mine[0] < other[1] && other[0] < mine[1];
+  });
 }
 
 /** A negative margin that pulls towards the other, and about as far as the two share. */

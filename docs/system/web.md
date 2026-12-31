@@ -1301,7 +1301,7 @@ a box or a style differs, a hidden part comes to show or a transition starts, ax
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
 | Structure | How much a state builds, and pictures loaded unseen (below) |
-| Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or in the other's grid cell |
+| Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or placed in grid cells they share |
 
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
