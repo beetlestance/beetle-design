@@ -1,5 +1,5 @@
 /** Only the isolated worker may publish this generation. */
-export const COMPARE_RUN = 6;
+export const COMPARE_RUN = 7;
 
 /** One drawing of a screen in two versions; `before` and `after` are the installation's hashes of
     what the screen is made of in each. */
