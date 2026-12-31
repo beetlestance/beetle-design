@@ -13,11 +13,11 @@ you want to ship. When the app is ready, put its screenshots beside the approved
 
 <p align="center">
   <a href=".github/media/beetle-design-demo.mp4">
-    <img src=".github/media/beetle-design-demo.gif" width="900" alt="Beetle Design walkthrough using the Mossy sample. Inspect tokens, compare themes, pin a comment, check layouts and download a handoff.">
+    <img src=".github/media/beetle-design-demo.gif" width="900" alt="Beetle Design in use: clicking through a live design, pinning a comment, finding layout breaks and swiping between two versions.">
   </a>
 </p>
 
-[Watch the 48-second demo in 1440p](.github/media/beetle-design-demo.mp4) ·
+[Watch the 55-second film](.github/media/beetle-design-demo.mp4) ·
 [View a still](.github/media/beetle-design-demo-poster.jpg) ·
 [Read the docs](https://www.beetlestance.com/design/docs/)
 
@@ -68,8 +68,6 @@ Select a screenshot to open it at full resolution.
 - **Agents and automation** — [Connect an agent over MCP](https://www.beetlestance.com/design/docs/guides/connect-agent/), use the [CLI](https://www.beetlestance.com/design/docs/guides/command-line/) or integrate with the [HTTP API](docs/system/api.md).
 - **Access** — The default installation listens on loopback. For team access, follow the [HTTPS and OpenID Connect guide](https://www.beetlestance.com/design/docs/guides/network-access/).
 - **Operations** — The [documentation](https://www.beetlestance.com/design/docs/) ships with each installation at `/docs/`. See the [upgrade policy](docs/system/release.md#version-support), [changelog](CHANGELOG.md) and [latest release](https://github.com/beetlestance/beetle-design/releases/latest) for upgrades.
-
-Beetle Design runs independently. [Beetle Lab](https://github.com/beetlestance/beetle-lab) is a separate load-testing product.
 
 ## How it fits together
 

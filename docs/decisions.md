@@ -8,7 +8,7 @@ Numbers missing from the list were retired.
 | --- | --- |
 | 001 | The interface is reviewed and approved before its API or backend is built. Design output is a specification to judge, never production code; generating application code is out of scope. |
 | 002 | MIT license with the Beetlestance notice. Third-party fonts, icons and brand assets keep their own terms and notices. |
-| 003 | Standalone public product: no private CI, registry or service; CI is GitHub Actions here. Beetle Lab is optional, through its public API only. |
+| 003 | Standalone public product: no private CI, registry or service; CI is GitHub Actions here. |
 | 004 | Review before editing: the viewer came first, then live rendering, checks and the agent API; direct editing on a canvas comes last and only if reviewers still need it. Every phase still produces or consumes the bundle manifest the viewer reads. |
 | 005 | A design (from D2) is a folder of plain HTML and CSS inside Beetle Design: token-only styles, layout primitives as classes, components as `<template>` files, a content schema and fixtures; never a framework or binary format. |
 | 006 | From D2, agents edit designs through the HTTP API with small targeted operations, also offered through an MCP server that is a client of the same API, never by resending whole files. An agent holds a lock on the screen it changes (heartbeat, expires in 30–60 s) so two agents never edit it at once. People do not edit until D7, so there is no take-over before then; reviewers see agent activity read only. |

@@ -3,8 +3,8 @@ import { baseVersion, createSchema, laterSteps, olderSchema, schemaVersion } fro
 
 export type SchemaState = { kind: 'current' } | { kind: 'behind'; found: number } | { kind: 'newer'; found: number };
 
-/** Opens the installation database with the storage pragmas Beetle Lab uses. The journal mode is
-    written into the file, so one that `migrate` will refuse keeps its own. */
+/** Opens the installation database with its storage pragmas. The journal mode is written into
+    the file, so one that `migrate` will refuse keeps its own. */
 export function openDatabase(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 100;');
