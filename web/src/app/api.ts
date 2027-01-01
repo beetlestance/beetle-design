@@ -7,6 +7,9 @@ import {
 import { checkVersion } from './upgrade.js';
 
 /** A failed call, with the API's own error code when it sent one. */
+/** Ends the sign-in provider's own session too, then shows the sign-in page. */
+export const SIGN_OUT = '/api/v1/auth/oidc/sign-out';
+
 export class ApiError extends Error {
   constructor(
     readonly code: string,

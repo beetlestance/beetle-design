@@ -105,7 +105,9 @@ COPY --from=build /src/dist/worker /app
 COPY --from=worker-deps /deps/node_modules /app/node_modules
 USER node
 ENTRYPOINT ["/usr/bin/tini", "-s", "--"]
-CMD ["node", "--max-old-space-size=192", "/app/main.js"]
+# A share of the container's memory: most of that is the browser's. 192 MB with 1 GB; a large design's
+# comparison and checks, which read both of its versions, need more, and get it where there is more.
+CMD ["node", "--max-old-space-size-percentage=19", "/app/main.js"]
 
 # nginx mainline: the 1.29 branch gets no more image updates.
 FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS web
