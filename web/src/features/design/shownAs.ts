@@ -15,11 +15,21 @@ export function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed
   return facts.filter(([, holds]) => holds).map(([fact]) => fact);
 }
 
+/** How a change is said where it is not plainly one. */
+export type How = 'may have changed' | 'changed, hidden';
+
 /** A state's mark and the words at its right: the first that holds, unless it is approved, then what
-    is off about it. */
-export function shownAs(status: Standing, facts: Reason[], off: string | undefined) {
+    is off about it. `how` takes the place of "changed", and is said of an approved one too. */
+export function shownAs(status: Standing, facts: Reason[], off: string | undefined, how?: How) {
   const [first] = status === 'approved' ? [] : facts;
   const shown = first && REASON_SHOWN[first];
-  const note = [shown?.word, off].filter(Boolean).join(' · ');
-  return { mark: shown?.mark ?? status, note: note || undefined, facts };
+  // What is first said of it is that it changed, or nothing is: then how says it, not the mark.
+  const own = first === undefined || first === 'changed' ? how : undefined;
+  const said = [own ?? shown?.word, off].filter(Boolean).join(' · ');
+  return { ...markOf(status, first, own), note: said || undefined, facts };
 }
+
+const markOf = (status: Standing, first: Reason | undefined, own: How | undefined) => ({
+  mark: first ? REASON_SHOWN[first].mark : status,
+  unsaid: own !== undefined && first !== undefined,
+});

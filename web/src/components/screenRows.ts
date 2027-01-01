@@ -117,6 +117,8 @@ export interface Since {
   settling: boolean;
   /** How many states are still being compared, where that is known. */
   waiting?: number | undefined;
+  /** How many of the states listed only may have changed: they are being checked. */
+  may?: number | undefined;
   /** Some state could not be compared. */
   unread?: boolean;
 }

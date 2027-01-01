@@ -7,6 +7,7 @@ import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { focusPart, elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
 import { picturesReady, seenHash } from './seen.js';
+import { stylesHash } from './seen-styles.js';
 import {
   parseToFrame,
   type Checked,
@@ -262,11 +263,11 @@ async function measured({ key, width, look }: Extract<ToFrame, { type: 'measure'
 
 /** What a reader gets of the page, at the width asked for, with its fonts and pictures in and
     nothing still moving. */
-async function looking({ key, width }: Extract<ToFrame, { type: 'see' }>) {
+async function looking({ key, width, styles }: Extract<ToFrame, { type: 'see' }>) {
   try {
     await ready(width);
     await picturesReady();
-    say({ bd: 1, type: 'seen', key, hash: seenHash() });
+    say({ bd: 1, type: 'seen', key, hash: styles ? stylesHash() : seenHash() });
   } catch {
     say({ bd: 1, type: 'seen', key, hash: null });
   }

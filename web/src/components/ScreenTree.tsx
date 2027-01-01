@@ -255,11 +255,15 @@ export function Search(props: {
   );
 }
 
-/** "Still comparing 12 states": a list of what changed is not all there until each was compared. */
+const statesOf = (n: number) => `${n} ${n === 1 ? 'state' : 'states'}`;
+
+/** "Still comparing 12 states": a list of what changed is not all there until each was compared. Then
+    how many of those listed are still being checked. */
 function waitingSaid(choice: Choice, since: Since | undefined) {
-  if (choice !== 'changed' || !since?.settling) return undefined;
-  const n = since.waiting ?? 0;
-  return n > 0 ? `Still comparing ${n} ${n === 1 ? 'state' : 'states'}` : 'Still comparing…';
+  if (choice !== 'changed' || !since) return undefined;
+  const { settling, waiting = 0, may = 0 } = since;
+  if (settling) return waiting > 0 ? `Still comparing ${statesOf(waiting)}` : 'Still comparing…';
+  return may > 0 ? `Checking ${statesOf(may)} that may have changed` : undefined;
 }
 
 /** What an empty list says; nothing while All has nothing to list. */

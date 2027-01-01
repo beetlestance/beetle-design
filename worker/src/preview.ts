@@ -93,12 +93,11 @@ async function capture(session: Session, { payload, viewport }: Page, q: DesignP
   const marks = await session.browser.focus(anchor);
   const original = surfaceKey(payload, viewport);
   const name = marks.scrolled ? JSON.stringify(['reveal', original, anchor]) : original;
-  const image = await session.images.image(
-    name,
-    session.setup,
-    async () => hash,
-    () => session.browser.capture(),
-  );
+  const image = await session.images.image(name, session.setup, {
+    draw: async () => hash,
+    capture: () => session.browser.capture(),
+    styles: () => session.browser.styles(viewport),
+  });
   if (image.hash !== hash) throw new Error('Preview differs from saved surface');
   const png = await image.pixels();
   session.images.remember(key, image.id, marks);

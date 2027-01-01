@@ -65,9 +65,15 @@ function Held({ workspace, reviewing }: PanelProps) {
 /** An approval that holds: what has changed the state since, and, for a Viewer, who approved it,
     which the foot says to everyone else. */
 function Holds(props: PanelProps) {
-  const { settled, readOnly } = props.reviewing;
+  const { settled, readOnly, place } = props.reviewing;
+  const hides = useChangedHere().since?.hidden.has(place);
   return (
     <>
+      {!settled && hides && (
+        <StandingLine status="approved">
+          Approved. Something in it changed, but it is hidden in this state.
+        </StandingLine>
+      )}
       {settled && <StandingLine status="approved">{`Approved, ${settled}.`}</StandingLine>}
       {readOnly && <Held {...props} />}
     </>

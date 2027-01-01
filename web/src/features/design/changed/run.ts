@@ -33,6 +33,29 @@ export function sameAmong(project: string, against: readonly Unit[][]): boolean 
   return found.includes(null) ? null : false;
 }
 
+/** Found the same, but only because what changed in it is hidden: of each state it is held against and
+    looks like. */
+export function hidesAmong(project: string, against: readonly Unit[][]): boolean {
+  const same = against.filter((units) => sameState(project, units) === true);
+  const hides = (units: readonly Unit[]) =>
+    units.some((unit) =>
+      unit.drawings.some(({ name }) => (keptUnder(project, name)?.result as { hidden?: boolean })?.hidden === true),
+    );
+  return same.length > 0 && same.every(hides);
+}
+
+/** The `screen/state` that may differ: their screen was sorted by what its drawings read, and they were
+    not found to be the same. Drawing them settles it. */
+export function mayDiffer(project: string, plan: Plan): string[] {
+  return [...plan.screens].flatMap(([screen, { sorted, states }]) =>
+    keptUnder(project, sorted)
+      ? [...states].flatMap(([state, against]) =>
+          sameAmong(project, against) === undefined ? [`${screen}/${state}`] : [],
+        )
+      : [],
+  );
+}
+
 /** The new state's name says it is that one: moved there, even where it now looks different. */
 const namedAfter = (state: string, was: { screen: string; state: string }) =>
   state === `${was.screen}-${was.state}` || state === (was.state === 'default' ? was.screen : was.state);

@@ -27,7 +27,7 @@ const refused = (message: string) => fail(422, 'result_refused', message);
 
 // Older public clients could send any s| name, even for a future comparison
 // generation. Only worker submissions are kept in this private namespace.
-export const storageName = (name: string) => name.replace(/^s\|/, 'w|').replace(/^([cub]\|)/, 'worker:$1');
+export const storageName = (name: string) => name.replace(/^s\|/, 'w|').replace(/^([cubd]\|)/, 'worker:$1');
 export const resultName = (name: string) => name.replace(/^w\|/, 's|').replace(/^worker:/, '');
 type Item = DesignResults['results'][number];
 

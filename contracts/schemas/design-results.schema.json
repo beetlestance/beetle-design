@@ -373,6 +373,39 @@
                 "properties": {
                   "same": {
                     "type": "boolean"
+                  },
+                  "hidden": {
+                    "description": "They look the same, but something in the state changed: it is covered, scrolled away or cut off.",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "browser", "result"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 400,
+                "pattern": "^d\\|"
+              },
+              "browser": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "result": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["may"],
+                "properties": {
+                  "may": {
+                    "description": "How many of the screen's states may differ, by what their drawings read: the others are known to be the same.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
                   }
                 }
               }
@@ -440,7 +473,9 @@
                             }
                           ]
                         },
-                        "unwritten": { "type": "boolean" },
+                        "unwritten": {
+                          "type": "boolean"
+                        },
                         "count": {
                           "type": "integer",
                           "minimum": 0,

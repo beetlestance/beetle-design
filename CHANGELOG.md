@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.113.0
+
+The Changed list appears at once, and says where a change is hidden. No database change; pictures are drawn again once.
+
+- **Changed** lists a state as soon as what it is made of differs, as "may have changed", before anything is drawn.
+  Drawing then settles each: it says "changed", or leaves the list. Before, nothing was listed until it was drawn.
+  In a design of 762 states where 756 may have changed, all were listed 1.1 s after the comparison started on a
+  development machine.
+- A state that looks the same although something in it changed now says "changed, hidden": the change is covered by a
+  dialog, scrolled out of view, cut off or shown only on hover. It keeps its approval. A change to a part that many
+  screens share can list many such states.
+- Telling a hidden change from none takes another reading of the states that look the same, so settling a large change
+  takes longer in the background.
+
 ## 0.112.2
 
 Sign-out really signs out, and the renderer no longer runs out of memory after a large save. No database change; nothing is
