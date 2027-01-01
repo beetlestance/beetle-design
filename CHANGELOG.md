@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.114.1
+
+A design can be twice as large. No database change; nothing is drawn or checked again.
+
+- A design holds at most 4,000 files, 512 KiB each and 8 MiB together. Before: 2,000 files, 256 KiB and 4 MiB, which a
+  product of about 20 screens and 1,500 states reached.
+- Creating a design or saving many changes in one request takes up to 12 MiB, was 6 MiB. Over MCP it stays 1 MiB.
+
 ## 0.114.0
 
 Hidden changes have a filter of their own. No database change; nothing is drawn or checked again.

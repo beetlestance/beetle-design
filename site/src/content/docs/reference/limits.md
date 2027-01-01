@@ -55,14 +55,14 @@ when the next upload starts, or by the daily cleanup.
 
 | Limit                                     | Value   |
 | ----------------------------------------- | ------- |
-| Files in a design                         | 600     |
-| One file                                  | 256 KiB, UTF-8 |
-| All files together                        | 4 MiB   |
+| Files in a design                         | 4,000   |
+| One file                                  | 512 KiB, UTF-8 |
+| All files together                        | 8 MiB   |
 | Components inside components              | 8 deep  |
 | Components placed on one screen           | 2,000   |
 | Rows a list draws                         | 1,000   |
 | Open directions                           | 4       |
-| Creating a design, request body           | 6 MiB (1 MiB over MCP) |
+| Creating a design, request body           | 12 MiB (1 MiB over MCP) |
 
 ## Reviews, tokens and retention
 

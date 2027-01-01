@@ -309,7 +309,7 @@ export const designOperationsRequestSchema = {
               },
               "text": {
                 "type": "string",
-                "maxLength": 262144
+                "maxLength": 524288
               }
             },
             "description": "Creates a file that does not exist yet (a screen, component, stylesheet or fixture)."
