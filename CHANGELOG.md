@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.114.0
+
+Hidden changes have a filter of their own. No database change; nothing is drawn or checked again.
+
+- **Changed** lists and counts only what looks different. A state that looks the same although something in it changed is now
+  under **Hidden changes**, in the same menu, with its own count. The choice is there only when there are some.
+  Such a state still says "changed, hidden" under All and keeps its approval.
+- Where every change is hidden, Changed says "No visible changes." instead of "Nothing changed."
+
 ## 0.113.0
 
 The Changed list appears at once, and says where a change is hidden. No database change; pictures are drawn again once.

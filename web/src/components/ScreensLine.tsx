@@ -26,11 +26,18 @@ function changedSaid(since: Since, count: number) {
   return { status: count > 0 ? String(count) : '?', hint: `${of}: some could not be compared` };
 }
 
+const HIDES = 'Something changed that cannot be seen in these states';
+
+function saidOf(id: Choice, since: Since | undefined, count: number) {
+  if (id === 'changed' && since) return changedSaid(since, count);
+  return id === 'hidden' ? { status: String(count), hint: HIDES } : { status: String(count) };
+}
+
 /** One row of the menu; none for a choice with nothing, unless it is the chosen one. */
 function rowOf(props: LineProps, id: Choice): MenuEntry[] {
   const { screens, choice, since, onChoice } = props;
   const count = countOf(screens, id);
-  const said = id === 'changed' && since ? changedSaid(since, count) : { status: String(count) };
+  const said = saidOf(id, since, count);
   if (id !== 'all' && id !== choice && said.status === '0') return [];
   return [{ id, name: CHOICE_NAMES[id], ...said, checked: id === choice, onPick: () => onChoice(id) }];
 }

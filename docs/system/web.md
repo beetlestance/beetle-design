@@ -1948,7 +1948,7 @@ changes there, so its labels do not name them.
 A screenshot Review and Compare on variants have the same field over their one list, held by the panel
 (`components/ScreenTree.tsx`). The filter's menu (`components/ScreensLine.tsx`), **Show**, opens beside the
 panel as Theme's does, by resting on the icon too: **All**, then **Open comments**, **Fixed, check it**,
-**Changed**, **Approve again** and **Not decided**, each with its number of states. A choice with none is left
+**Changed**, **Hidden changes**, **Approve again** and **Not decided**, each with its number of states. A choice with none is left
 out unless it is chosen. The choice is not in the link.
 
 A search leaves the screens and states whose names hold every word typed, within the choice: a screen's name
@@ -1966,14 +1966,15 @@ not; **Changed** where it changed, from the named version before, or for a state
 not carry, from the version approved; **Approve again** for such a state that did not
 change; **Not decided** where there is no decision. A state that may have changed, by what its
 drawings read, is listed at once as "may have changed", and under the list stands "Checking 12 states that may
-have changed". Drawing it settles it: it then says "changed", or "changed, hidden" where it looks the same
-because what changed is out of view, or it leaves the list. "Still comparing 12 states" is said only until
+have changed". Drawing it settles it: it then says "changed", or it leaves the list. One that looks the same
+because what changed is out of view goes to **Hidden changes** and says "changed, hidden" wherever it is listed;
+Changed does not count it, and with nothing else to list says "No visible changes." "Still comparing 12 states" is said only until
 their screens are sorted ([how](designs.md#which-screens-differ)). A hidden change keeps the state's approval,
 and the panel then says "Approved. Something in it changed, but it is hidden in this state." A screenshot Review has no "approve again". A screen with a comment or a change that none of its states
 holds is listed as one row.
 
 A row says one of these whatever the filter, the first that holds: an open comment (red, with the
-count), a fix to check ("fixed"), a change ("changed"), "approve again", else not decided. An
+count), a fix to check ("fixed"), a change ("changed"), "approve again", a hidden change ("changed, hidden"), else not decided. An
 approved state's row says it is approved.
 
 Choosing opens the first match when what is on view is not one. Previous, next, `j` and `k` go

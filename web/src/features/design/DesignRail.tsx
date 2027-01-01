@@ -65,7 +65,7 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   );
 }
 
-export const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
+export const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'hidden', 'again', 'undecided'];
 
 /** What is said of a state not found to look different: it may yet, or what changed in it is hidden. */
 function howOf({ since, may }: Changed, key: string, differs: boolean): How | undefined {
@@ -184,7 +184,7 @@ function useRows(
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, factsOf(stood, differs || how !== undefined, lapsed), fault ?? by, how),
+      ...shownAs(stood.status, factsOf(stood, { differs, lapsed, how }), fault ?? by, how),
       hint: how === 'changed, hidden' ? HIDDEN : undefined,
       count: stood.open,
       blocked: failed,
