@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.112.1
+
+Checks finish sooner after a small change. No database change; nothing is drawn or checked again.
+
+- Checks asked for its earlier results a few at a time, about 150 questions for a design of 800 states, and its pages
+  waited for the answers. It now asks for many at once, and checks while it asks. After a change to 20 states the last
+  result came in 3.0 s instead of 4.7 s on a development machine; after one to about 110 states, in 13.1 s instead of 14.8 s.
+- What Checks reads of a screen for Break UI is read on one page, not on each, so the whole design is sent once.
+- What a state is made of is worked out once for its results and its pictures, and known pictures are found again after
+  the checks, not before them.
+
 ## 0.112.0
 
 Break UI is faster and lists problems as it finds them, and the screen you have open is compared and checked first. No

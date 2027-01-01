@@ -19,7 +19,7 @@ import { surface, surfaceKey, tokensKey, type Open, type Payload, type Session }
 import { measurementKey } from './measurements.js';
 import { clocked, count } from './meter.js';
 import { openLanes } from './lanes.js';
-import { baseline, breakScreen } from './break.js';
+import { baseline, breakScreen, readyBaseline } from './break.js';
 
 const browser = 'Chromium renderer';
 function settings({ design, screen, profile, skin, viewport }: Target) {
@@ -49,6 +49,11 @@ export function checkNames(at: Target, colourOnly: boolean) {
   const names = [checkName(at.design, job)];
   if (options.styles && colourOnly === options.colourOnly) names.push(styleName(at.design, job));
   return names;
+}
+
+/** What a check keeps for Break UI, read beforehand on another page than the check's. */
+export async function readied(reader: Session, at: Target) {
+  if (settings(at).baseline) await reader.exclusive(() => readyBaseline(reader, at, at.profile));
 }
 
 function batchOf(names: string[], bodies: unknown[], load: ReturnType<typeof loaded>) {

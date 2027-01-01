@@ -48,6 +48,12 @@ async function readContent(session: Session, { design, screen }: Screen) {
   if (recent.length > RECENT) recent.shift();
   return value;
 }
+/** Reads what `baseline` needs of a screen. The page it is read on must be handed the whole version, so a
+    sweep reads every screen on one. */
+export async function readyBaseline(session: Session, at: Unit['to'], profile: string) {
+  await identify(session, at, profile);
+  await content(session, at);
+}
 export async function baseline(session: Session, at: Unit['to'], key: string, findings: Saved['findings']) {
   const c = await content(session, at);
   const anchors = [...c.at]

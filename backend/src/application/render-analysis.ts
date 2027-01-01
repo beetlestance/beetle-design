@@ -71,6 +71,9 @@ export async function renderAnalysis(
 import { checkDesignResultsFindRequest } from '@beetle-design/contracts';
 import { findDesignResults } from './design-results.js';
 
+/** Names the renderer may ask for at once: those of a hundred checks, with room to spare. */
+const ASKED_NAMES = 400;
+
 export async function fillAnalysis(
   deps: WorkspaceDeps & ResultDeps,
   project: string,
@@ -100,7 +103,8 @@ export async function fillAnalysis(
         continue;
       }
       const { names } = lookup.value;
-      if (names.length > 128 || !names.every((n) => /^[cu]\|/.test(n))) throw new Error('Invalid analysis lookup');
+      if (names.length > ASKED_NAMES || !names.every((n) => /^[cu]\|/.test(n)))
+        throw new Error('Invalid analysis lookup');
       const found = await findDesignResults(deps, project, names);
       if (!found.ok) return;
       await wire.send(found.value.results.map((r) => [r.name, !('loads' in r.result) || r.result.loads]));
