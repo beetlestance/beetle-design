@@ -297,7 +297,9 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
 The worker sends only drawing verdicts during comparison. After all comparisons for
 a save, including earlier approvals, the backend requests missing Checks and Styles in use.
 Explicit comparisons do not schedule Checks. Viewers can still request individual
-checks. The worker asks for existing names in batches of up to 120. The first state of every screen and
+checks. The worker asks for existing names a hundred checks at a time, up to 400 names, and makes the missing ones
+while it asks about the rest (`worker/src/lines.ts`). What it reads of a whole screen for Break UI it reads on the page
+kept for requests, so that no other page is handed the whole version. The first state of every screen and
 component page is checked before the rest of any, so that what is wrong with a shared piece shows first. A screen
 someone has open goes before all of it, in the comparison, the pass and Matrix's pictures alike
 (`worker/src/open-screens.ts`): a page that asks for a check or for Break UI of a screen has it open, for ten minutes after. Whether a

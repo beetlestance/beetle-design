@@ -1,4 +1,4 @@
-import { heldHash, type Held, type Unit } from '../../web/renderer.js';
+import { heldHash, heldOf, type Held, type Unit } from '../../web/renderer.js';
 import type { DesignPreviewRequest } from '@beetle-design/contracts';
 import type { archive } from './images.js';
 import { digest } from './digest.js';
@@ -69,19 +69,6 @@ export function address(session: Session, version: string, q: Omit<DesignPreview
   );
 }
 
-// What a drawing reads of its version is the same at every size and theme. Each parsed design is
-// immutable. Keep only the digests, never the text.
-const held = new WeakMap<object, Map<string, string>>();
-function heldOf(payload: Held, at?: Page) {
-  if (!at) return heldHash(payload);
-  const known = held.get(at.design) ?? new Map<string, string>();
-  held.set(at.design, known);
-  const key = JSON.stringify([at.screen.id, at.state.id, at.profile]);
-  const hash = known.get(key) ?? heldHash(payload);
-  known.set(key, hash);
-  return hash;
-}
-
 export type Page = Unit['to'] & { profile: string };
 export type Payload = Held & object;
 
@@ -92,7 +79,9 @@ export const tokensKey = ({ tokens }: Held) => inputHash(tokens);
     design it is, when nothing else is laid over that. */
 export function surfaceKey(payload: Payload, { width, height }: { width: number; height: number }, at?: Page) {
   const { screen, css, components, schema, fixture, tokens, ...rest } = payload;
-  const page = heldOf({ screen, css, components, schema, fixture, tokens }, at);
+  const read = { screen, css, components, schema, fixture, tokens };
+  // Only the digests are kept, never the text.
+  const page = at ? heldOf(at.design, at, read) : heldHash(read);
   return digest(
     JSON.stringify([width, height, page, Object.entries(rest).map(([name, value]) => [name, inputHash(value)])]),
   );

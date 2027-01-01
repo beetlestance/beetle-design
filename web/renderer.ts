@@ -10,4 +10,5 @@ export { perState, profileOf, type ScreenContent } from './src/features/design/b
 export type { Run } from './src/features/design/breaking/results.js';
 export { checkName, loadName, styleName } from './src/features/design/checkJobs.js';
 export { heldHash, type Held } from './src/features/design/drawnFrom.js';
+export { heldOf } from './src/features/design/stamp.js';
 export type { LoadPayload } from './frame/protocol.js';
