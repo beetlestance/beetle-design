@@ -13,7 +13,7 @@ const ASKED = 10000;
 type ResultKind = 'coverage' | 'checks' | 'comparison' | 'break' | 'styles';
 
 function kindOf(name: string): ResultKind {
-  if (name.startsWith('s|')) return 'comparison';
+  if (/^[sd]\|/.test(name)) return 'comparison';
   if (name.startsWith('b|')) return 'break';
   if (name.startsWith('u|')) return 'styles';
   return name.endsWith('|load') ? 'coverage' : 'checks';

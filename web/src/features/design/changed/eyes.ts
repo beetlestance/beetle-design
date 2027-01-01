@@ -96,11 +96,11 @@ export class Eyes {
     return { reason: ok ? null : (reason ?? 'no reason given'), took };
   }
 
-  /** What a reader gets of the page drawn, at a size. */
-  async see(size: Size): Promise<string> {
+  /** What a reader gets of the page drawn, at a size; with `styles`, all that is in it, seen or not. */
+  async see(size: Size, styles = false): Promise<string> {
     this.size(size);
     const told = this.answer('seen', ANSWER_MS);
-    this.post({ bd: 1, type: 'see', key: this.key, width: size.width });
+    this.post({ bd: 1, type: 'see', key: this.key, width: size.width, styles });
     const { hash } = await told;
     if (hash === null) throw new Error('The page could not be read.');
     return hash;

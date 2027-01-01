@@ -1238,6 +1238,7 @@ every content profile, theme and size, under the [kept](#kept-results) name `s|C
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
 Only the worker's current generation counts. Legacy browser results cannot establish approval. The same means
 nothing a person could see differs ([what counts](web.md#approvals-and-what-can-be-seen)).
+A change that is hidden in the state (below) does not end it: the drawings look the same.
 It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
 is gone (unless it [moved](#states-that-moved)), when one comparison said they differ, or while one
 is missing. Other states changing, being
@@ -1278,6 +1279,14 @@ renamed one changes the screens that write it.
 [moved](#states-that-moved) there, each with what it was before. With `direction={d}`, `{v}` is that
 direction's checkpoint and `against` the design's version.
 
+**What may have changed is known before anything is drawn.** The worker first sorts every state of these
+screens by what its drawings read in each version (`worker/src/by-source.ts`). One that reads the same is
+the same, and is stored so at once. A screen's `d|COMPARE_RUN|before|after|screen` then says that it was
+sorted: each of its states with no comparison yet may differ, and the page lists it. Drawing them follows,
+and settles each. A state whose drawings look the same is asked once more, for every element's final styles
+and text (`web/frame/seen-styles.ts`): where those differ its result has `hidden: true`. Something in it
+changed, but it is covered, scrolled away, cut off or shown only on hover. Results from before 0.113.0 do not say so.
+
 When the screen hashes differ, carrying an approval requires matching worker comparisons
 for that state. The server caches up to 4 MiB of pair summaries without retaining version
 files or parsed markup.
@@ -1287,7 +1296,7 @@ files or parsed markup.
 What the worker found on a design is kept, so nobody who sees the project finds it again
 (`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
 combination or whether it loads (`c|`), a screen's Break UI run (`b|`), for the Changed list a comparison of two
-drawings (`s|`) and, for Styles in use, what one drawing uses (`u|`). Each is a name that stands for everything it came from, the browser that found it
+drawings (`s|`) and that a screen's states were sorted (`d|`) and, for Styles in use, what one drawing uses (`u|`). Each is a name that stands for everything it came from, the browser that found it
 and the result (`contracts/schemas/design-results.schema.json`); the same name is the same result in
 any version.
 

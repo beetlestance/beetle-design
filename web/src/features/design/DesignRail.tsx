@@ -11,6 +11,7 @@ import type { Steps } from '../../components/StateSteps.js';
 import { useDirections } from '../directions/data.js';
 import { useSeen } from '../directions/sameVariants.js';
 import { useChangedHere } from './changed/context.js';
+import type { Changed } from './changed/useChanged.js';
 import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
@@ -18,7 +19,7 @@ import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { byParts, changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Stood } from './standing.js';
-import { factsOf, shownAs } from './shownAs.js';
+import { factsOf, shownAs, type How } from './shownAs.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { useRail } from './useRail.js';
 import type { Play } from './usePlay.js';
@@ -66,13 +67,23 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 
 export const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
+/** What is said of a state not found to look different: it may yet, or what changed in it is hidden. */
+function howOf({ since, may }: Changed, key: string, differs: boolean): How | undefined {
+  if (differs) return undefined;
+  if (may.has(key)) return 'may have changed';
+  return since?.hidden.has(key) ? 'changed, hidden' : undefined;
+}
+
+const HIDDEN = 'Something in it changed, but it is hidden in this state';
+
 /** Whether a state is found to differ, and whether its approval did not carry. One whose approval
     holds although components or pages changed it (`by`) stays listed under Changed. */
 function heldOf(
-  { since, approvals }: ReturnType<typeof useChangedHere>,
+  changed: Changed,
   review: DesignReviewResponse | undefined,
   { screen, state }: { screen: string; state: string },
 ) {
+  const { since, approvals } = changed;
   const by = changedBy(review, screen, state);
   const key = `${screen}/${state}`;
   // An approval that may yet carry is not asked for again: only one that was found not to.
@@ -82,19 +93,33 @@ function heldOf(
   const differs =
     by !== undefined ||
     (lapsed && approvals.has(key) ? approvals.get(key) === 'differs' : since?.screens.get(screen)?.has(state) === true);
-  return { differs, lapsed, by };
+  return { differs, lapsed, by, how: howOf(changed, key, differs) };
 }
 
 /** What the list says of the comparing. A state approved earlier is listed only once it is held against
     what was approved, unless the installation knows already that the approval holds. */
-function railSince({ since, approvals }: ReturnType<typeof useChangedHere>, review: DesignReviewResponse | undefined) {
+function railSince(
+  { since, may, approvals }: ReturnType<typeof useChangedHere>,
+  review: DesignReviewResponse | undefined,
+) {
   if (!since) return undefined;
-  const waiting = new Set(since.waiting);
+  const waiting = new Set([...since.waiting].filter((place) => !may.has(place)));
   for (const [screen, states] of Object.entries(review?.lapsedStates ?? {}))
     for (const state of states)
-      if (approvals.get(`${screen}/${state}`) === 'comparing') waiting.add(`${screen}/${state}`);
-  const settling = since.settling || waiting.size > 0;
-  return { ...since, settling, waiting: waiting.size, unread: since.unread.size > 0 };
+      if (approvals.get(`${screen}/${state}`) === 'comparing' && !may.has(`${screen}/${state}`))
+        waiting.add(`${screen}/${state}`);
+  const differs = (place: string) => {
+    const [screen = '', state = ''] = place.split('/');
+    return since.screens.get(screen)?.has(state) === true;
+  };
+  return {
+    ...since,
+    // Before the earlier version is read, nothing is known to wait.
+    settling: waiting.size > 0 || (since.settling && since.waiting.size === 0),
+    waiting: waiting.size,
+    may: [...may].filter((place) => !differs(place)).length,
+    unread: since.unread.size > 0,
+  };
 }
 
 /** What a screen is listed under by itself, where none of its states is: comments on states it no
@@ -153,13 +178,14 @@ function useRows(
     const failed = fails(at, s);
     const stood = standings.state(at.id, s.id, failed);
     const unread = since?.unread.has(`${at.id}/${s.id}`);
-    const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
+    const { differs, lapsed, by, how } = heldOf(changed, review, { screen: at.id, state: s.id });
     const fault = failed ? 'fails' : unread ? 'not compared' : undefined;
     const row: TreeState = {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, factsOf(stood, differs, lapsed), fault ?? by),
+      ...shownAs(stood.status, factsOf(stood, differs || how !== undefined, lapsed), fault ?? by, how),
+      hint: how === 'changed, hidden' ? HIDDEN : undefined,
       count: stood.open,
       blocked: failed,
       unread,
@@ -168,7 +194,7 @@ function useRows(
         onPick(s);
       },
     };
-    return byParts(row, review, { screen: at.id, fault });
+    return byParts(row, review, { screen: at.id, fault, how });
   };
   const own = workspace.design.screens.map((at): TreeScreen => {
     const whole = standings.screen(at.id);

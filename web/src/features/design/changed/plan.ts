@@ -2,7 +2,7 @@
    installation says which screens are made of something else (domain/screen-differs.ts); here each
    of their states is set out as drawings of both versions, unless it is new or has no like. A new
    one that may have moved there is set out against each state it could have been. */
-import { comparisonName, type DesignDiffersResponse } from '@beetle-design/contracts';
+import { comparisonName, sortedName, type DesignDiffersResponse } from '@beetle-design/contracts';
 import type { Design, ScreenDef, StateDef } from '../model.js';
 
 export interface Drawing {
@@ -27,6 +27,8 @@ export interface Unit {
 }
 
 export interface ScreenPlan {
+  /** Once this is kept, every state with no answer may differ: the others were found to be the same. */
+  sorted: string;
   /** Its content profiles, themes or sizes are others, whatever each state looks like. */
   reshaped: boolean;
   /** `screen/state` it had and has no more. */
@@ -139,7 +141,7 @@ function screenPlan(
   const reshaped =
     was !== undefined && (was.profiles.join() !== is.profiles.join() || sheetOf(pair.from) !== sheetOf(pair.to));
   const lost = (was?.states ?? []).filter((s) => !is.states.some((x) => x.id === s.id));
-  return { reshaped, lost: lost.map((s) => `${is.id}/${s.id}`), states };
+  return { sorted: sortedName(entry), reshaped, lost: lost.map((s) => `${is.id}/${s.id}`), states };
 }
 
 /** `from` may be undefined: a version that cannot be read has no like of anything. */

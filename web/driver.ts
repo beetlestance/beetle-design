@@ -42,6 +42,9 @@ export async function draw(
   return { answer, load, took, read: performance.now() - loaded };
 }
 
+/** Every element's final styles on the page drawn, seen or not. */
+export const styles = (size: Size) => frame.see(size, true);
+
 export async function focus(anchor: Revealed) {
   const marks = await frame.focus(anchor);
   scrolled = marks.scrolled;

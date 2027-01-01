@@ -1,5 +1,5 @@
 import { createConnection } from 'node:net';
-import { checkDesignResults, checkDesignResultsFindRequest, COMPARE_RUN } from '@beetle-design/contracts';
+import { checkDesignResults, checkDesignResultsFindRequest, COMPARE_RUN, sortedName } from '@beetle-design/contracts';
 import { channel, QUIET_MS, type Channel } from '@beetle-design/contracts/render';
 import { differingFrom } from './carried-approvals.js';
 import { findDesignResults, keepDesignResults, type ResultDeps } from './design-results.js';
@@ -36,7 +36,9 @@ export async function renderPair(deps: Deps, pair: Pair, { signal, saved }: Job,
   const valid = (name: string) => {
     const [type, run, old, next, id, state] = name.split('|');
     const entry = allowed.get(id ?? '');
-    if (!entry || type !== 's' || run !== String(COMPARE_RUN) || next !== entry.after) return false;
+    if (!entry || run !== String(COMPARE_RUN) || next !== entry.after) return false;
+    if (type === 'd') return name === sortedName(entry);
+    if (type !== 's') return false;
     return entry.before === old || entry.moved?.some((m) => m.state === state && m.from.some((f) => f.before === old));
   };
   try {
@@ -53,7 +55,8 @@ async function receive(
   wire: Channel,
   valid: (name: string) => boolean | undefined,
 ) {
-  let asked = new Set<string>();
+  // Screens are sorted first and drawn after, so an answer may come long after it was asked about.
+  const asked = new Set<string>();
   for (;;) {
     const message = await wire.read();
     if (message === 'done') return;
@@ -61,7 +64,7 @@ async function receive(
     if (lookup.ok) {
       const { names } = lookup.value;
       if (!allowedLookup(names, valid)) throw new Error('Invalid render lookup');
-      asked = new Set(names);
+      for (const name of names) asked.add(name);
       const known = await findDesignResults(deps, project, names);
       if (!known.ok) return;
       await wire.send(known.value);

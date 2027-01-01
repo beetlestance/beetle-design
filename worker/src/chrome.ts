@@ -258,6 +258,12 @@ async function page(send: ReturnType<typeof pipe>, driver: string) {
       if (!marks.ok) throw new Error('Invalid preview marks');
       return marks.value;
     },
+    async styles(size: Size) {
+      const read = 'function(size){return this.styles(size)}';
+      const hash = field(await timed('styles', () => call(read, [size])));
+      if (!/^[a-f0-9]{28}$/.test(hash)) throw new Error('Missing styles');
+      return hash;
+    },
     // Read the composited frame before the next draw replaces it.
     async capture() {
       const how = { format: 'png', optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false };
