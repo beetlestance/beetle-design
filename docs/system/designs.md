@@ -525,7 +525,7 @@ meanwhile is refused as any stale save is.
 
 - No scripts: no `<script>`, frame, `link`, `meta` or `base`, no script URL and no event handler
   attribute (`backend/src/domain/event-handlers.ts`; a property such as `only-mine` is none).
-- Only the paths above; at most 2000 files, 256 KiB each, 4 MiB together, UTF-8.
+- Only the paths above; at most 4000 files, 512 KiB each, 8 MiB together, UTF-8.
 - `design.json`, `tokens.json`, every screen's `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.
 - Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the
@@ -634,7 +634,7 @@ project may also hold revisions of screenshots, its [implementation](#design-and
   [checks](#checks). 201 `{ project, version }`; 409 `design_exists`; 422 `design_invalid`.
   A project that does not exist is created, by the Owner or an Admin of the installation; a
   screenshot project without a design gains one, by its Admins too. A token needs **edit
-  designs**. The body is at most 6 MiB, over MCP 1 MiB: start small and add screens by
+  designs**. The body is at most 12 MiB, over MCP 1 MiB: start small and add screens by
   [operations](#editing-api-agents).
 
 The reads admit anyone with a role on the project. The first also answers `editing`, the screen locks held now.

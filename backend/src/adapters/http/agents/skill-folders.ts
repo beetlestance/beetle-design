@@ -274,7 +274,7 @@ finishes: a list it calls incomplete is not a clean one.
 Read the installation’s sample, project \`_design\`, for a bigger example, when it is there
 (\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
 \`problems\`. With the files in a folder, \`beetle-design design create FOLDER --project PROJECT\` sends them as they are, and
-\`beetle-design design put assets/leaf.webp FILE\` puts one in place later. Over MCP a request is at most 1 MiB (6 MiB over
+\`beetle-design design put assets/leaf.webp FILE\` puts one in place later. Over MCP a request is at most 1 MiB (12 MiB over
 HTTP): start small and add screens with \`edit_design\`.
 
 Icons are one component, \`components/icon.html\`: mark each icon's shapes \`data-kind="back"\`, and

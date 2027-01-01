@@ -25,9 +25,9 @@ function textOf(bytes: Buffer, path: string): string {
   }
 }
 
-const FILE_BYTES = 256 * 1024;
-const TOTAL_BYTES = 4 * 1024 * 1024;
-const FILES = 2000;
+const FILE_BYTES = 512 * 1024;
+const TOTAL_BYTES = 8 * 1024 * 1024;
+const FILES = 4000;
 
 /** A design's files travel as text: a picture as its base64. */
 const read = (bytes: Buffer, path: string, from: string) =>
@@ -53,14 +53,14 @@ async function versionFiles(at: Settings, version: string, direction: string | u
     if (names.has(file.path)) throw new Failure(`Duplicate design path: ${file.path}`);
     names.add(file.path);
     total += sizeOf(file);
-    if (total > TOTAL_BYTES) throw new Failure('The design exceeds 4 MiB.');
+    if (total > TOTAL_BYTES) throw new Failure('The design exceeds 8 MiB.');
   }
   return found.value;
 }
 
 function sizeOf({ path, text }: DesignFile) {
   const bytes = Buffer.byteLength(text);
-  if (bytes > FILE_BYTES) throw wrong(`${path} exceeds 256 KiB.`);
+  if (bytes > FILE_BYTES) throw wrong(`${path} exceeds 512 KiB.`);
   return bytes;
 }
 
@@ -108,10 +108,10 @@ export async function createDesign(
   const files: DesignFile[] = [];
   let total = 0;
   for await (const inside of paths(folder)) {
-    if (files.length >= FILES) throw wrong('A design holds at most 2000 files.');
+    if (files.length >= FILES) throw wrong('A design holds at most 4000 files.');
     const file = await localFile(folder, inside);
     total += sizeOf(file);
-    if (total > TOTAL_BYTES) throw wrong('The design exceeds 4 MiB.');
+    if (total > TOTAL_BYTES) throw wrong('The design exceeds 8 MiB.');
     files.push(file);
   }
   return sendJson(at, 'POST', path, { files, ...(message && { message }), ...(organisation && { organisation }) });
