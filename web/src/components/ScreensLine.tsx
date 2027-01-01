@@ -21,6 +21,7 @@ export interface LineProps {
 function changedSaid(since: Since, count: number) {
   const of = since.said ?? `Changed since ${since.label}`;
   if (since.settling) return { status: '…', hint: `${of}: still comparing` };
+  if (since.may) return { status: String(count), hint: `${of}: ${since.may} still being checked` };
   if (!since.unread) return { status: String(count), hint: of };
   return { status: count > 0 ? String(count) : '?', hint: `${of}: some could not be compared` };
 }

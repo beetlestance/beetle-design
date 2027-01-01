@@ -15,7 +15,7 @@ import { labelOfId } from '../versions.js';
 import type { Workspace } from '../workspace.js';
 import { useChangedComponents } from './components.js';
 import { planOf, type Plan, type Unit } from './plan.js';
-import { sameAmong, takenIn } from './run.js';
+import { hidesAmong, mayDiffer, sameAmong, takenIn } from './run.js';
 
 export interface Changed {
   /** Undefined when there is no earlier named version. */
@@ -31,10 +31,15 @@ export interface Changed {
         settling: boolean;
         /** The `screen/state` still being compared. */
         waiting: Set<string>;
+        /** The `screen/state` that look the same, where what changed in them is hidden. */
+        hidden: Set<string>;
         /** The components that differ; undefined while the versions are being read. */
         components: ReadonlySet<string> | undefined;
       }
     | undefined;
+  /** The `screen/state` that may differ, from the version before or from the one they were approved at:
+      listed at once, and settled by drawing them. */
+  may: ReadonlySet<string>;
   /** What this browser knows of each `screen/state` approved at an earlier version, held against
       that. */
   approvals: Map<string, Verdict>;
@@ -42,7 +47,7 @@ export interface Changed {
 
 export type Verdict = 'comparing' | 'same' | 'differs' | 'unread';
 
-export const NOTHING: Changed = { since: undefined, approvals: new Map() };
+export const NOTHING: Changed = { since: undefined, may: new Set(), approvals: new Map() };
 
 /** Index the effective decisions once, preferring an individual state over its whole screen. */
 function approvedEarlier({ design, answer, version, direction }: Workspace, review: DesignReviewResponse | undefined) {
@@ -183,10 +188,11 @@ export function useDrawing({ project, plans, approved = '', state }: Asked) {
       { screen: viewed, state },
       approved,
     );
-    return followComparisons(
-      project,
-      all.map(({ units }) => units.flatMap((u) => u.drawings.map((d) => d.name))),
-    );
+    const sorted = plans.flatMap(([, plan]) => [...(plan?.screens.values() ?? [])].map((s) => [s.sorted]));
+    return followComparisons(project, [
+      ...sorted,
+      ...all.map(({ units }) => units.flatMap((u) => u.drawings.map((d) => d.name))),
+    ]);
   }, [project, plans, viewed, state, approved]);
 }
 
@@ -195,6 +201,7 @@ const NOT_READ = {
   screens: new Map<string, Set<string>>(),
   unread: new Set<string>(),
   waiting: new Set<string>(),
+  hidden: new Set<string>(),
   settling: true,
 };
 
@@ -202,7 +209,9 @@ function sinceOf(project: string, plan: Plan) {
   const screens = new Map<string, Set<string>>();
   const unread = new Set<string>();
   const waiting = new Set<string>();
+  const hidden = new Set<string>();
   const add = (screen: string, state: string) => screens.set(screen, (screens.get(screen) ?? new Set()).add(state));
+  const hides = (place: string, against: Unit[][]) => hidesAmong(project, against) && hidden.add(place);
   for (const place of plan.outright) add(...(place.split('/') as [string, string]));
   const taken = takenIn(project, plan);
   for (const [screen, { reshaped, lost, states }] of plan.screens) {
@@ -210,12 +219,13 @@ function sinceOf(project: string, plan: Plan) {
     if (changed && !screens.has(screen)) screens.set(screen, new Set());
     for (const [state, against] of states) {
       const same = sameAmong(project, against);
+      const place = `${screen}/${state}`;
       if (same === false) add(screen, state);
-      if (same === null) unread.add(`${screen}/${state}`);
-      if (same === undefined) waiting.add(`${screen}/${state}`);
+      else if (same) hides(place, against);
+      else (same === null ? unread : waiting).add(place);
     }
   }
-  return { screens, unread, waiting, settling: waiting.size > 0 };
+  return { screens, unread, waiting, hidden, settling: waiting.size > 0 };
 }
 
 function verdictOf(project: string, plan: Plan | undefined, screen: string, state: string): Verdict {
@@ -297,9 +307,10 @@ export function useChanged(workspace: Workspace): Changed {
     setHistory({ key, done: { ...done, answers } });
   }, [approvals, earlier, plans, failed, previous, key, done]);
   return useMemo(() => {
-    if (previous === undefined) return { since: undefined, approvals };
+    const may = new Set(plans.flatMap(([, plan]) => (plan ? mayDiffer(project, plan) : [])));
+    if (previous === undefined) return { since: undefined, may, approvals };
     const plan = plans.find(([id]) => id === previous)?.[1];
     const found = plan ? sinceOf(project, plan) : NOT_READ;
-    return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals };
+    return { since: { label: labelOfId(answer.versions, previous), ...found, components }, may, approvals };
   }, [approvals, previous, plans, project, answer, components, kept]);
 }

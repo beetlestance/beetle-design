@@ -8,7 +8,20 @@ import { clocked, count, timed } from './meter.js';
 sharp.cache(false);
 sharp.concurrency(1);
 export const imageId = (setup: string, key: string) => digest(setup + key);
-export type Image = { fresh: boolean; id: string; hash: string; pixels: () => Promise<Uint8Array> };
+export type Image = {
+  fresh: boolean;
+  id: string;
+  hash: string;
+  pixels: () => Promise<Uint8Array>;
+  /** A name for every element's final styles and text, seen or not. */
+  styles: () => Promise<string>;
+};
+/** What an image is taken from, on a page of its own. */
+type Surface = {
+  draw: () => Promise<string>;
+  capture: () => Promise<Uint8Array>;
+  styles: () => Promise<string>;
+};
 
 // A fingerprint is `<visible>:<guard>` (web/frame/seen.ts).
 const partsOf = ({ hash }: Image) => hash.split(':') as [string, string];
@@ -34,12 +47,7 @@ export function archive(path: string) {
     bytes += extra;
     while (bytes > limit) bytes -= Number(drop.get()?.n);
   }
-  const image = async (
-    key: string,
-    setup: string,
-    draw: () => Promise<string>,
-    capture: () => Promise<Uint8Array>,
-  ): Promise<Image> => {
+  const image = async (key: string, setup: string, { draw, capture, styles }: Surface): Promise<Image> => {
     const id = imageId(setup, key);
     const known = clocked('cache', () => {
       const found = get.get(id);
@@ -71,6 +79,15 @@ export function archive(path: string) {
         clocked('cache', () => attach.run(pixels, id).changes && reserve(pixels.byteLength));
         captured = pixels;
         return pixels;
+      },
+      // Kept beside the image: the earlier version is held against every later one.
+      async styles() {
+        const own = 'styles:' + id;
+        const kept = get.get(own);
+        if (kept) return String(kept.hash);
+        const found = await styles();
+        if (put.run(own, '', found, null, Date.now()).changes) reserve(256);
+        return found;
       },
     };
   };

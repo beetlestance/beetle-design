@@ -1,17 +1,17 @@
 import { setImmediate } from 'node:timers/promises';
-import { keepVersion, preparePreview, reusePreview, type Target } from './preview.js';
+import { keepVersion, preparePreview, reusePreview } from './preview.js';
 import { each, openLanes, sharing } from './lanes.js';
 import { design } from './inputs.js';
-import { checkDesignDiffersResponse, checkDesignResults, type DesignResults } from '@beetle-design/contracts';
+import { checkDesignDiffersResponse, type DesignResults } from '@beetle-design/contracts';
 import type { Channel } from '@beetle-design/contracts/render';
-import { drawingOf, planOf, type Drawing, type Unit } from '../../web/renderer.js';
+import { planOf, type Unit } from '../../web/renderer.js';
+import { sideOf, sortScreen, type Side, type Step } from './by-source.js';
 import { DrawingFailed } from './chrome.js';
 import { clocked, count, timed } from './meter.js';
 import { equivalent } from './images.js';
 import { digest } from './digest.js';
 import { openFirst } from './open-screens.js';
-import { surface, surfaceKey, type Open, type Session } from './surface.js';
-type Step = { unit: Unit; drawing: Drawing; group: Unit[] };
+import { surface, type Open, type Session } from './surface.js';
 function planned(value: unknown) {
   if (!Array.isArray(value) || value.length !== 4) throw new Error('Invalid job');
   const changes = checkDesignDiffersResponse(value[2]);
@@ -29,35 +29,16 @@ function counted({ screens }: ReturnType<typeof planOf>) {
       for (const unit of groups.flat()) count('drawings', unit.drawings.length);
     }
 }
-function* batches(value: unknown, project: string) {
-  const plan = clocked('plan', () => planned(value));
-  counted(plan);
+/** In the order they are drawn: a screen somebody has open first, looked for anew before each. */
+function* batches(project: string, screens: Map<string, Step[]>) {
   let steps: Step[] = [];
-  for (const [, screen] of openFirst(project, plan.screens, ([id]) => id))
-    for (const groups of screen.states.values()) {
-      for (const group of groups)
-        for (const unit of group)
-          for (const drawing of unit.drawings) {
-            steps.push({ unit, drawing, group });
-            if (steps.length === 128) {
-              yield steps;
-              steps = [];
-            }
-          }
-    }
+  for (const [, left] of openFirst(project, screens, ([id]) => id))
+    for (const step of left)
+      if (steps.push(step) === 128) {
+        yield steps;
+        steps = [];
+      }
   if (steps.length) yield steps;
-}
-
-type Side = 'from' | 'to';
-/** One side of a step: what its page is drawn from, and the name of that. */
-function sideOf({ unit, drawing: { viewport } }: Step, side: Side) {
-  const { profile, skin } = unit;
-  const at: Target = { ...unit[side], profile, skin, viewport };
-  return clocked('payload', () => {
-    const page = drawingOf(at.design, at);
-    if (!page.ok) throw new DrawingFailed('Invalid page');
-    return { at, payload: page.payload, inputs: surfaceKey(page.payload, viewport, at) };
-  });
 }
 
 async function image(session: Session, { at, payload, inputs }: ReturnType<typeof sideOf>, side: Side) {
@@ -65,20 +46,15 @@ async function image(session: Session, { at, payload, inputs }: ReturnType<typeo
   return surface(session, payload, at.viewport, side, inputs);
 }
 
-/** Whether a state looks the same in both versions. Where nothing its drawing reads has changed,
-    nothing is drawn. */
-async function verdict(use: ReturnType<typeof sharing>, step: Step) {
+/** Whether a state looks the same in both versions, and if so whether what changed in it is hidden.
+    A state already known to hide a change is not asked again. */
+async function verdict(use: ReturnType<typeof sharing>, step: Step, asks: boolean) {
   const from = sideOf(step, 'from');
   const to = sideOf(step, 'to');
-  return use(async (session) => {
-    if (from.inputs === to.inputs) {
-      count('sameInputs');
-      reusePreview(session, to.at, to.inputs);
-      return true;
-    }
+  return use((session) =>
     // One page draws both, the version's own last: it still shows if its picture is asked for. Most
     // differ by what was read alone. Their pictures are taken with their checks, on one drawing.
-    return session.exclusive(async () => {
+    session.exclusive(async () => {
       const before = await image(session, from, 'from');
       // Drawn once for a version, and held against every later one: pixels may be asked for each time.
       if (before.fresh) await before.pixels();
@@ -86,44 +62,38 @@ async function verdict(use: ReturnType<typeof sharing>, step: Step) {
       const same = await equivalent(before, after);
       if (session.images.available(after.id)) await preparePreview(session, to.at, after);
       reusePreview(session, from.at, from.inputs);
-      return same;
-    });
-  });
+      if (!same) return { same };
+      // The later version is still on the page; the earlier one is drawn for this only the first time.
+      const hidden = asks && (await after.styles()) !== (await before.styles());
+      return hidden ? { same, hidden } : { same };
+    }),
+  );
 }
 
 type Answers = DesignResults['results'];
-async function known(wire: Channel, steps: Step[]) {
-  const found = await timed('backend', async () => {
-    await wire.send({ names: steps.map((s) => s.drawing.name) });
-    return checkDesignResults(await wire.read());
-  });
-  if (!found.ok) throw new Error('Invalid answers');
-  return new Map(found.value.results.map((r) => [r.name, 'same' in r.result && r.result.same]));
-}
-
-function missing(steps: Step[], existing: Map<string, boolean>, settled: Set<Unit[]>) {
-  for (const { group, drawing } of steps) if (existing.get(drawing.name) === false) settled.add(group);
-  // One drawing of each state before the second of any: most often the first settles it, and drawn side
-  // by side they would all be drawn.
+/** One drawing of each state before the second of any: most often the first settles it, and drawn side
+    by side they would all be drawn. */
+function byTurns(steps: Step[]) {
   const drawn = new Map<Unit[], number>();
-  const left = steps
-    .filter(({ drawing }) => !existing.has(drawing.name))
+  return [...steps]
     .sort((a, b) => a.drawing.viewport.width - b.drawing.viewport.width)
     .map((step) => {
       const turn = drawn.get(step.group) ?? 0;
       drawn.set(step.group, turn + 1);
       return { step, turn };
-    });
-  return left.sort((a, b) => a.turn - b.turn).map(({ step }) => step);
+    })
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ step }) => step);
 }
 function reader(use: ReturnType<typeof sharing>, signal: AbortSignal) {
   let failures = 0;
-  return async (step: Step) => {
+  return async (step: Step, asks: boolean) => {
     try {
-      const same = await verdict(use, step);
+      const answer = await verdict(use, step, asks);
       failures = 0;
-      count(same ? 'same' : 'different');
-      return { same };
+      count(answer.same ? 'same' : 'different');
+      if (answer.hidden) count('hidden');
+      return answer;
     } catch (error) {
       signal.throwIfAborted();
       // No result for a state that does not load. Its other drawings would fail too, one page
@@ -155,38 +125,58 @@ function telling(wire: Channel) {
   };
 }
 
-async function start(open: Open) {
-  const sessions = await openLanes(open);
-  const [{ setup, signal }] = sessions as [Session];
-  return {
-    width: sessions.length,
-    browser: 'worker/' + digest(setup).slice(0, 40),
-    read: reader(sharing(sessions), signal),
-  };
+/** Every screen sorted by what its drawings read, before anything is drawn: what the page lists while
+    the rest goes on. */
+async function sorted(wire: Channel, screens: ReturnType<typeof planOf>['screens'], job: Sorting) {
+  const drawn = new Map<string, Step[]>();
+  const same: Step[] = [];
+  for (const [id, plan] of openFirst(job.project, screens, ([screen]) => screen)) {
+    const found = await sortScreen(wire, plan, job);
+    await job.flush();
+    if (found.drawn.length) drawn.set(id, found.drawn);
+    same.push(...found.same);
+  }
+  return { drawn, same };
+}
+type Sorting = Parameters<typeof sortScreen>[2] & { project: string; flush: () => Promise<void> };
+
+/** Gives the version the pictures of the earlier one where a state reads the same. */
+async function keepPictures(session: Session, steps: Step[]) {
+  for (const step of steps) {
+    await setImmediate();
+    session.signal.throwIfAborted();
+    const { at, inputs } = sideOf(step, 'to');
+    reusePreview(session, at, inputs);
+  }
 }
 
 export async function compare(wire: Channel, open: Open, value: unknown) {
+  const project = String((value as unknown[])[3]);
+  const plan = clocked('plan', () => planned(value));
+  counted(plan);
+  const sessions = await openLanes(open);
+  const [session] = sessions as [Session];
+  const browser = 'worker/' + digest(session.setup).slice(0, 40);
+  const read = reader(sharing(sessions), session.signal);
   // States that need no more drawings: known to differ, or not loading.
   const settled = new Set<Unit[]>();
-  const { flush, tell } = telling(wire);
-  let started: Awaited<ReturnType<typeof start>> | undefined;
-  for (const steps of batches(value, String((value as unknown[])[3]))) {
-    const existing = await known(wire, steps);
-    count('drawingsKnown', existing.size);
-    const left = missing(steps, existing, settled);
-    if (!left.length) continue;
-    const { width, browser, read } = (started ??= await start(open));
-    await each(left, width, async (step) => {
-      // Let a request that came meanwhile have its turn: most steps may draw nothing.
+  const hidden = new Set<Unit[]>();
+  const { flush, tell: send } = telling(wire);
+  const tell = (name: string, result: object) => send({ name, browser, result } as Answers[number]);
+  const { drawn, same } = await sorted(wire, plan.screens, { project, tell, hidden, flush });
+  for (const steps of batches(project, drawn)) {
+    await each(byTurns(steps), sessions.length, async (step) => {
+      // Let a request that came meanwhile have its turn.
       await setImmediate();
       if (settled.has(step.group)) return count('drawingsSkipped');
-      const answer = await read(step);
+      const answer = await read(step, !hidden.has(step.group));
       if (!answer) return;
-      const { same } = answer;
-      if (!same) settled.add(step.group);
-      if (same !== undefined) await tell({ name: step.drawing.name, browser, result: { same } });
+      if (!answer.same) settled.add(step.group);
+      if ('hidden' in answer) hidden.add(step.group);
+      if (answer.same !== undefined) await tell(step.drawing.name, answer);
     });
     await flush();
   }
+  await keepPictures(session, same);
   await wire.send('done');
 }

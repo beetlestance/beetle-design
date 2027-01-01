@@ -15,6 +15,18 @@ export interface Compared {
   was?: string;
 }
 
+/** Says that a screen's states were sorted by what their drawings read: those with no comparison yet
+    may differ. `before` is `-` for a screen the earlier version has not. */
+export const sortedName = ({
+  before,
+  after,
+  screen,
+}: {
+  before: string | null;
+  after: string;
+  screen: string;
+}): string => ['d', COMPARE_RUN, before ?? '-', after, screen].join('|');
+
 export const comparisonName = ({ before, after, screen, state, profile, skin, viewport, was }: Compared): string =>
   ['s', COMPARE_RUN, before, after, screen, state, profile, skin, viewport, ...(was === undefined ? [] : [was])].join(
     '|',

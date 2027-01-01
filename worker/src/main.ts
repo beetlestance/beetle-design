@@ -85,6 +85,7 @@ async function openSession(scope: string, signal: AbortSignal, want: Want, varia
       draw: async (...args) => (await page()).draw(...args),
       focus: async (anchor) => (await page()).focus(anchor),
       capture: async () => (await page()).capture(),
+      styles: async (size) => (await page()).styles(size),
     },
   };
 }

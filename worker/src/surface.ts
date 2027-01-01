@@ -8,7 +8,7 @@ import { clocked } from './meter.js';
 
 export type Session = {
   variant: boolean;
-  browser: Pick<BrowserPage, 'draw' | 'capture' | 'inspect' | 'read' | 'focus'>;
+  browser: Pick<BrowserPage, 'draw' | 'capture' | 'styles' | 'inspect' | 'read' | 'focus'>;
   setup: string;
   images: ReturnType<typeof archive>;
   signal: AbortSignal;
@@ -38,7 +38,11 @@ export function surface(
     if (shows.get(session) !== own) await draw();
     return session.browser.capture();
   };
-  return session.images.image(key, session.setup, draw, capture);
+  const styles = async () => {
+    if (shows.get(session) !== own) await draw();
+    return session.browser.styles({ width, height });
+  };
+  return session.images.image(key, session.setup, { draw, capture, styles });
 }
 
 // Reuse a drawing across versions and screens: its key names only what it can read (web's drawnFrom.ts).

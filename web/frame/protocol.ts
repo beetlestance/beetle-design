@@ -209,7 +209,7 @@ export type ToFrame =
   /** How every element is drawn, once the frame is this wide; `look` comes back with the answer. */
   | { bd: 1; type: 'measure'; key: number; width: number; look: string }
   /** A hash of what a reader gets of the page (seen.ts), once the frame is this wide. */
-  | { bd: 1; type: 'see'; key: number; width: number }
+  | { bd: 1; type: 'see'; key: number; width: number; styles?: boolean }
   /** The check page only: check what is drawn, once the frame is this wide. */
   | ({ bd: 1; type: 'check'; key: number; width: number } & CheckWanted)
   /** The check page only: everything Break UI finds on what is drawn. */

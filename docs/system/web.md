@@ -1964,8 +1964,12 @@ A state is listed under every choice that holds of it (`components/screenRows.ts
 may add up to more than All: **Open comments** and **Fixed, check it** by its comments, approved or
 not; **Changed** where it changed, from the named version before, or for a state whose approval did
 not carry, from the version approved; **Approve again** for such a state that did not
-change; **Not decided** where there is no decision. No state is listed as changed before the
-comparison has found it so. A screenshot Review has no "approve again". A screen with a comment or a change that none of its states
+change; **Not decided** where there is no decision. A state that may have changed, by what its
+drawings read, is listed at once as "may have changed", and under the list stands "Checking 12 states that may
+have changed". Drawing it settles it: it then says "changed", or "changed, hidden" where it looks the same
+because what changed is out of view, or it leaves the list. "Still comparing 12 states" is said only until
+their screens are sorted ([how](designs.md#which-screens-differ)). A hidden change keeps the state's approval,
+and the panel then says "Approved. Something in it changed, but it is hidden in this state." A screenshot Review has no "approve again". A screen with a comment or a change that none of its states
 holds is listed as one row.
 
 A row says one of these whatever the filter, the first that holds: an open comment (red, with the

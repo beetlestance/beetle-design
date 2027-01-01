@@ -6,7 +6,8 @@ It uses the shared contracts and the public renderer entry in web.
 
 - `src/main.ts` owns the socket and opens each job's sessions.
 - `src/turns.ts` decides whose turn it is on the pages; `src/pages.ts` owns the browser's lifetime; `src/lanes.ts` shares a job's sessions between its drawings.
-- `src/compare.ts` plans batches, asks for saved answers and renders missing sides.
+- `src/by-source.ts` asks for saved answers and sorts a comparison's states by what their drawings read, without a page.
+- `src/compare.ts` tells the sorted states first, then draws those that may differ in batches.
 - `src/inputs.ts` validates design files and derives the same result stamps as the viewer.
 - `src/analysis.ts` shares drawings between Checks and Styles in use after comparison or on request.
 - `src/measurements.ts` bounds baseline findings and geometry by serialized size.

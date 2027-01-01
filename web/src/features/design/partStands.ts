@@ -107,16 +107,17 @@ export function alsoWaiting(review: DesignReviewResponse | undefined, parts: rea
 const saidChanged = ({ facts, unread }: TreeState) => facts?.includes('changed') === true || unread === true;
 
 /** A state's row where parts changed it: one looked at on them is not listed under Changed; any
-    other says which parts did. `fault` is what is wrong with it, which is said either way. */
+    other says which parts did. `fault` is what is wrong with it, which is said either way, as is `how`
+    it changed where that is not plain. */
 export function byParts(
   row: TreeState,
   review: DesignReviewResponse | undefined,
-  { screen, fault }: { screen: string; fault: string | undefined },
+  { screen, fault, how }: { screen: string; fault: string | undefined; how?: string | undefined },
 ): TreeState {
   const change = review?.partChanges.find((c) => c.screen === screen && c.state === row.key);
   if (!review || !change || !saidChanged(row)) return row;
   const shown = fault === undefined ? { note: 'changed', by: byWhom(change) } : { note: fault };
-  const named = { ...row, ...shown, hint: changedSaidBy(change) };
+  const named = how === undefined ? { ...row, ...shown, hint: changedSaidBy(change) } : row;
   if (!onParts(review, change)) return named;
   // Outside Changed a row of one part keeps the plain word it has.
   const kept = change.by.length === 1 ? row : named;
