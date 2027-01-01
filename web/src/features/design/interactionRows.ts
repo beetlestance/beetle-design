@@ -14,7 +14,10 @@ const statusOf = ({ approved, open, fixed }: Item) =>
     not approved, so there it says only what its comments do. */
 export function shownOf(item: Item, tried: boolean, variant = false) {
   const status = statusOf(item);
-  const facts = factsOf({ status, open: item.open, fixed: item.fixed }, item.changed, false);
+  const facts = factsOf(
+    { status, open: item.open, fixed: item.fixed },
+    { differs: item.changed, lapsed: false, how: undefined },
+  );
   const shown = shownAs(status, facts, tried && !item.approved ? 'tried' : undefined);
   if (!variant) return shown;
   const mark = shown.mark === 'undecided' ? ('none' as const) : shown.mark;
