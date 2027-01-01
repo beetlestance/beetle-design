@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Avatar } from '../../components/Avatar.js';
 import { Banner } from '../../components/Banner.js';
 import { Chrome } from '../../components/Chrome.js';
@@ -10,6 +10,7 @@ import { Message } from '../../components/Message.js';
 import { NetworkOnly, NOBODY_TO_LET_IN } from '../../components/NetworkOnly.js';
 import { ConnectAgent } from '../../components/ConnectAgent.js';
 import { ApiError } from '../../app/api.js';
+import { leaveProvider } from '../../components/Account.js';
 import { signInCode, useAccount } from '../../app/account.js';
 import { Tokens } from '../tokens/Tokens.js';
 import { useInstallation, useSessions, useSignOuts, type Installation as Facts } from './data.js';
@@ -80,13 +81,11 @@ function Owner({ facts }: { facts: Facts }) {
 
 function Sessions({ facts }: { facts: Facts }) {
   const client = useQueryClient();
-  const navigate = useNavigate();
   const network = facts.access === 'network';
   // This browser's session ended: sign-in on a network installation; a new local session otherwise.
   const ownEnded = async () => {
     if (!network) return client.resetQueries();
-    client.removeQueries();
-    await navigate('/');
+    leaveProvider();
   };
   const signOuts = useSignOuts(ownEnded);
   const list = useSessions().data;

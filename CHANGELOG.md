@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.112.2
+
+Sign-out really signs out, and the renderer no longer runs out of memory after a large save. No database change; nothing is
+drawn or checked again.
+
+- **Sign out** and **Sign out everywhere** now also end the sign-in provider's session in this browser, when the provider has a sign-out page.
+  Before, the next sign-in used the same account at once, with no way to choose another. The next sign-in
+  asks which account to use, and **Use another account** works the same way. **Before you update**, register your Beetle Design address followed by `/` as an
+  allowed address to return to after sign-out: in Keycloak, **Valid post logout redirect URIs** of the client. Other products
+  that share the provider's session ask for sign-in again too.
+- The renderer's Node process was limited to 192 MB whatever the container had. Two versions of a large design
+  filled that, and it stopped and started again in the middle of the work. It may now use 19 % of the container's memory.
+
 ## 0.112.1
 
 Checks finish sooner after a small change. No database change; nothing is drawn or checked again.

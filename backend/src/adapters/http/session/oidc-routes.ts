@@ -21,6 +21,13 @@ const lifetime = 300;
 const random = () => randomBytes(32).toString('base64url');
 const loginCookie = (value: string, age: number) =>
   `${cookieName}=${value}; Max-Age=${age}; Path=/; Secure; HttpOnly; SameSite=Lax`;
+/** The ID token, kept by the browser alone until it signs out. `SameSite=Strict`: another site cannot
+    sign anyone out with it. */
+const tokenCookieName = 'bd_id_token';
+const tokenCookie = (value: string, age: number) =>
+  `${tokenCookieName}=${value}; Max-Age=${age}; Path=${path}; Secure; HttpOnly; SameSite=Strict`;
+/** Browsers drop a cookie of more than 4 KiB. */
+const tokenLimit = 3800;
 
 export interface OidcRoutesOptions {
   origin: URL;
@@ -71,6 +78,23 @@ function refuse(reply: FastifyReply, origin: URL, problem: SignInProblem, return
   return reply.header('Cache-Control', 'no-store').redirect(page.href, 303);
 }
 
+/** The provider's own session outlives this installation's and would sign the same account in again, so a
+    browser that signs out is sent on to end that too. It comes back to the sign-in page. */
+function signOutRoute(app: FastifyInstance, { origin, client }: OidcRoutesOptions) {
+  app.get(`${path}/sign-out`, async (request, reply) => {
+    if (request.headers.host !== origin.host)
+      return fail(reply, 403, 'host_not_allowed', 'Open Design at its configured address.');
+    const home = new URL('/', origin);
+    const idToken = cookieValue(request.headers.cookie, tokenCookieName);
+    const target = idToken && (await client.signOut(idToken, home).catch(() => undefined));
+    return reply
+      .header('Cache-Control', 'no-store')
+      .header('Referrer-Policy', 'no-referrer')
+      .header('Set-Cookie', tokenCookie('', 0))
+      .redirect((target || home).href, 303);
+  });
+}
+
 export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
   const { logins } = options;
   const callback = new URL(`${path}/callback`, options.origin);
@@ -106,7 +130,7 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     const earlier = cookieValue(request.headers.cookie, cookieName);
     if (!(await logins.begin(key, login, earlier))) return refuse(reply, options.origin, 'busy');
     try {
-      const target = await options.client.authorize(callback, login, query.get('prompt') === 'login');
+      const target = await options.client.authorize(callback, login);
       return reply
         .header('Referrer-Policy', 'no-referrer')
         .header('Set-Cookie', loginCookie(key, lifetime))
@@ -126,8 +150,11 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     if (!login) return refuse(reply, options.origin, 'expired');
 
     reply.header('Set-Cookie', loginCookie('', 0));
-    const identity = await options.client.identify(url, login).catch(() => undefined);
-    if (!identity) return refuse(reply, options.origin, 'failed', login.returnTo);
+    const found = await options.client.identify(url, login).catch(() => undefined);
+    if (!found) return refuse(reply, options.origin, 'failed', login.returnTo);
+    const { identity, idToken } = found;
+    // Also for a refused account, which has to leave the provider before another can be used.
+    if (idToken && idToken.length <= tokenLimit) reply.header('Set-Cookie', tokenCookie(idToken, sessionHours * 3600));
     // A refused account leaves only an audit row, with no email.
     const refused = await options.signIn(request, reply, {
       issuer: identity.iss,
@@ -139,4 +166,5 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     if (refused) return refuse(reply, options.origin, refused, login.returnTo);
     return reply.redirect(login.returnTo);
   });
+  signOutRoute(app, options);
 }

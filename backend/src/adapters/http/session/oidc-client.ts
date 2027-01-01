@@ -37,9 +37,11 @@ function namesFrom(info: Record<string, unknown>): Partial<Identity> {
 }
 
 export interface OidcClient {
-  /** `again` asks the provider to show its sign-in form even with a session of its own. */
-  authorize(callback: URL, checks: LoginChecks, again?: boolean): Promise<URL>;
-  identify(callback: URL, checks: LoginChecks): Promise<Identity>;
+  authorize(callback: URL, checks: LoginChecks): Promise<URL>;
+  /** Who signed in, and their ID token, which the provider's own sign-out asks for. */
+  identify(callback: URL, checks: LoginChecks): Promise<{ identity: Identity; idToken: string | undefined }>;
+  /** Where the provider's own session is ended; undefined when it has no such page. */
+  signOut(idToken: string, home: URL): Promise<URL | undefined>;
 }
 
 /** Sends requests for the issuer's origin to the private one, refusing its redirects. */
@@ -78,7 +80,7 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       }));
 
   return {
-    async authorize(callback, checks, again) {
+    async authorize(callback, checks) {
       const config = await discover();
       return oidc.buildAuthorizationUrl(config, {
         redirect_uri: callback.href,
@@ -88,7 +90,8 @@ export function oidcClient(settings: OidcSettings): OidcClient {
         nonce: checks.nonce,
         code_challenge: await oidc.calculatePKCECodeChallenge(checks.verifier),
         code_challenge_method: 'S256',
-        ...(again ? { prompt: 'login' } : {}),
+        // Without it a provider with one account known to it signs that one in, with no choice.
+        prompt: 'select_account',
       });
     },
     async identify(callback, checks) {
@@ -101,14 +104,20 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       });
       const claims = tokens.claims();
       if (!claims?.sub) throw new Error('missing OIDC subject');
-      if (nameClaims.some((key) => claims[key] !== undefined)) return claims;
+      const idToken = tokens.id_token;
+      if (nameClaims.some((key) => claims[key] !== undefined)) return { identity: claims, idToken };
       // No name in the ID token: ask userinfo for the name claims only. Sign-in does not depend on it.
       try {
         const info = await oidc.fetchUserInfo(config, tokens.access_token, claims.sub);
-        return { ...claims, ...namesFrom(info) };
+        return { identity: { ...claims, ...namesFrom(info) }, idToken };
       } catch {
-        return claims;
+        return { identity: claims, idToken };
       }
+    },
+    async signOut(idToken, home) {
+      const config = await discover();
+      if (!config.serverMetadata().end_session_endpoint) return undefined;
+      return oidc.buildEndSessionUrl(config, { id_token_hint: idToken, post_logout_redirect_uri: home.href });
     },
   };
 }
