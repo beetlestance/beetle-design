@@ -16,7 +16,7 @@ export const MARK_WORDS: Record<TreeMark, string> = {
 
 /** What can hold of a state, and be filtered by; several may. A row says one, the first in this
     order. */
-export type Reason = 'comment' | 'fixed' | 'changed' | 'again' | 'undecided';
+export type Reason = 'comment' | 'fixed' | 'changed' | 'again' | 'hidden' | 'undecided';
 export type Choice = 'all' | Reason;
 
 export const CHOICE_NAMES: Record<Choice, string> = {
@@ -25,6 +25,7 @@ export const CHOICE_NAMES: Record<Choice, string> = {
   fixed: 'Fixed, check it',
   changed: 'Changed',
   again: 'Approve again',
+  hidden: 'Hidden changes',
   undecided: 'Not decided',
 };
 
@@ -34,6 +35,7 @@ export const REASON_SHOWN: Record<Reason, { mark: TreeMark; word?: string }> = {
   fixed: { mark: 'fixed', word: 'fixed' },
   changed: { mark: 'changed', word: 'changed' },
   again: { mark: 'undecided', word: 'approve again' },
+  hidden: { mark: 'changed', word: 'changed, hidden' },
   undecided: { mark: 'undecided' },
 };
 
@@ -43,6 +45,7 @@ const SCREEN_WORDS: Record<Reason, string> = {
   fixed: 'fixed',
   changed: 'changed',
   again: 'approve again',
+  hidden: 'changed, hidden',
   undecided: 'not decided',
 };
 
@@ -51,6 +54,7 @@ export const NOTHING_SAID: Record<Reason, string> = {
   fixed: 'Nothing to check.',
   changed: 'Nothing changed.',
   again: 'Nothing to approve again.',
+  hidden: 'No hidden changes.',
   undecided: 'Nothing left to decide.',
 };
 
@@ -181,9 +185,12 @@ export function countOf(screens: TreeScreen[], choice: Choice): number {
   }, 0);
 }
 
-/** The choice in force: without a comparison Changed says nothing, so all is shown. */
+/** The choices that only a comparison fills. */
+export const byComparing = (choice: Choice) => choice === 'changed' || choice === 'hidden';
+
+/** The choice in force: without a comparison these say nothing, so all is shown. */
 export const choiceIn = (screens: TreeScreen[], choice: Choice, since: Since | undefined): Choice =>
-  choice === 'changed' && !since && countOf(screens, choice) === 0 ? 'all' : choice;
+  byComparing(choice) && !since && countOf(screens, choice) === 0 ? 'all' : choice;
 
 interface Entry {
   key: string;

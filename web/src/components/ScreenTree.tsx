@@ -7,6 +7,7 @@ import { useComeAndGo } from './motion.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
+  byComparing,
   CHOICE_NAMES,
   filtered,
   MARK_WORDS,
@@ -260,7 +261,7 @@ const statesOf = (n: number) => `${n} ${n === 1 ? 'state' : 'states'}`;
 /** "Still comparing 12 states": a list of what changed is not all there until each was compared. Then
     how many of those listed are still being checked. */
 function waitingSaid(choice: Choice, since: Since | undefined) {
-  if (choice !== 'changed' || !since) return undefined;
+  if (!byComparing(choice) || !since) return undefined;
   const { settling, waiting = 0, may = 0 } = since;
   if (settling) return waiting > 0 ? `Still comparing ${statesOf(waiting)}` : 'Still comparing…';
   return may > 0 ? `Checking ${statesOf(may)} that may have changed` : undefined;
@@ -271,6 +272,13 @@ export function emptySaid(query: string, choice: Choice, since: Since | undefine
   if (query.trim()) return `No ${what} is named “${query.trim()}”${choice === 'all' ? '' : ' here'}.`;
   if (choice === 'all') return undefined;
   return waitingSaid(choice, since) ?? NOTHING_SAID[choice];
+}
+
+/** The same of the screens' own list, where what changed is all hidden. */
+function noneSaid({ screens, choice, since }: TreeProps, query: string) {
+  const said = emptySaid(query, choice, since);
+  const hides = choice === 'changed' && said === NOTHING_SAID.changed && countOf(screens, 'hidden') > 0;
+  return hides ? 'No visible changes.' : said;
 }
 
 /** Sections that fold the screens' list, where there is more than it to list. */
@@ -344,7 +352,7 @@ function useOwn(props: TreeProps, query: string) {
         screens={found}
         more={query.trim() ? [] : (props.more ?? [])}
         folds={folds}
-        empty={emptySaid(query, choice, since) ?? (screens.length === 0 ? props.none : undefined)}
+        empty={noneSaid(props, query) ?? (screens.length === 0 ? props.none : undefined)}
         waiting={waitingSaid(choice, since)}
         of={of}
         cut={`${choice} ${query}`}
