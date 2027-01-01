@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import type { SessionResponse } from '@beetle-design/contracts';
 import { runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
-import { ApiError, deletePath } from '../app/api.js';
+import { ApiError, deletePath, SIGN_OUT } from '../app/api.js';
 import { Avatar } from './Avatar.js';
 import { plainTip } from './HoverLabel.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
 
-/** Ends this browser's session, then Home again: on a network installation that is the sign-in page. */
+/** Ends the sign-in provider's session in this browser, and comes back to the sign-in page. */
+export const leaveProvider = () => window.location.assign(SIGN_OUT);
+
+/** Ends this browser's session, then the sign-in provider's, which would otherwise sign the same account
+    in again. It comes back to the sign-in page. */
 export function useSignOut() {
-  const client = useQueryClient();
-  const navigate = useNavigate();
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const signOut = async () => {
@@ -19,11 +19,9 @@ export function useSignOut() {
     setProblem('');
     try {
       await deletePath('/session');
-      await navigate('/');
-      await client.resetQueries();
+      leaveProvider();
     } catch (error) {
       setProblem(`Sign out did not finish: ${error instanceof ApiError ? error.message : 'try again.'}`);
-    } finally {
       setBusy(false);
     }
   };

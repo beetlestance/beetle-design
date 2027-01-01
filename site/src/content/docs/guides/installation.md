@@ -28,7 +28,8 @@ screens. [Comment export](/guides/review-cases/#export-comments) names each auth
 ## Your account
 
 Home shows your account at the top right. Select it to see your email, the provider you signed
-in with, **Installation**, and **Sign out**, which ends this browser's session. A loopback
+in with, **Installation**, and **Sign out**, which ends this browser's session
+and your provider's in this browser. A loopback
 installation shows **Owner** and has no sign-out. Only the Owner and installation Admins have
 **Installation** in the menu.
 

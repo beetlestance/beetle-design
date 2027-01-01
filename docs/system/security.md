@@ -66,6 +66,11 @@ include issuer and client id, so changing either ends every session.
 `GET /api/v1/auth/oidc` is public: issuer host, session length and whether an owner exists,
 never client id, secret or email. A failed sign-in redirects with only a reason code
 (`sign_in`) and a same-site `return_to`.
+Sign-in asks for `prompt=select_account`. **Sign-out** ends this installation's session, then goes to
+`/api/v1/auth/oidc/sign-out`, which redirects to the provider's `end_session_endpoint`, when it has one, and back
+to the origin's root (the client must allow that address). It sends the ID token as the hint, which
+only the browser keeps (`bd_id_token`: `HttpOnly`, `Secure`, `SameSite=Strict`, that path, 8 hours);
+without the cookie it goes straight to the sign-in page, so another site cannot sign anyone out.
 When transient state is down, a browser navigation to start or callback is sent to the public web
 page `/sign-in/unavailable` (code and optional same-site `return_to` only); API clients get the
 JSON 503.

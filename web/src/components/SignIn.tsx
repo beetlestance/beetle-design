@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { checkSignInResponse, type SignInResponse } from '@beetle-design/contracts';
-import { getJson } from '../app/api.js';
+import { getJson, SIGN_OUT } from '../app/api.js';
 import { useBrowserZoom } from '../features/review/usePinch.js';
 import { Message } from './Message.js';
 
@@ -30,7 +30,7 @@ const problems: readonly string[] = [
 ];
 
 /** Where sign-in starts; it comes back to the page it left, or to the one a refused sign-in names. */
-function useStart(again = false) {
+function useStart() {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const back = params.get('return_to');
@@ -38,7 +38,6 @@ function useStart(again = false) {
   params.delete('return_to');
   const here = location.pathname + (params.size ? `?${params}` : '') + location.hash;
   const query = new URLSearchParams({ return_to: back?.startsWith('/') ? back : here });
-  if (again) query.set('prompt', 'login');
   return `/api/v1/auth/oidc/start?${query}`;
 }
 
@@ -52,6 +51,7 @@ interface Card {
   /** One line, only where it tells a person something they need. */
   lead?: ReactNode;
   action: string;
+  /** The account has to leave the provider first. */
   again?: boolean;
 }
 
@@ -125,7 +125,7 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined, li
 export function SignIn({ ended = false, link = false }: { ended?: boolean; link?: Link }) {
   const problem = useProblem() ?? (ended ? 'session_ended' : undefined);
   const shown = card(useSignIn().data, problem, link);
-  const href = useStart(shown.again);
+  const start = useStart();
   // Sign-in is an ordinary page, though it can stand where a workbench view would.
   useBrowserZoom();
   return (
@@ -135,7 +135,7 @@ export function SignIn({ ended = false, link = false }: { ended?: boolean; link?
       level={1}
       title={shown.title}
       actions={
-        <a className="btn" href={href}>
+        <a className="btn" href={shown.again ? SIGN_OUT : start}>
           {shown.action}
         </a>
       }

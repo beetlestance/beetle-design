@@ -10,7 +10,9 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
 
 1. Register a confidential web client with your OIDC provider. Enable authorization
    code flow and PKCE S256. For `https://design.example.com`, register the exact
-   redirect URI `https://design.example.com/api/v1/auth/oidc/callback`.
+   redirect URI `https://design.example.com/api/v1/auth/oidc/callback`. If the provider has a sign-out
+   page of its own (Keycloak, for example), also register `https://design.example.com/` as the
+   address it may return to after sign-out.
 2. Configure the TLS proxy to preserve the browser's `Host` header. The backend needs
    access to the issuer's discovery, token and signing-key endpoints. It uses their HTTPS
    URLs by default. If the proxy also signs people in, it must let agents'
@@ -39,8 +41,12 @@ Open Design and select **Sign in with** that name. The first sign-in must use th
 and your provider must report it as verified. Design then remembers the provider's
 stable account ID. Changing the email setting later does not transfer ownership.
 Before the owner has signed in, any other email, or an email the provider has not verified, is
-refused; so is a blocked person later. The sign-in page says so and nothing is saved; **Use another account** asks the provider for its sign-in
-form again.
+refused; so is a blocked person later. The sign-in page says so and nothing is saved; **Use another account** signs out of the
+provider, so that another can be chosen.
+
+**Sign out** also ends the provider's own session in this browser, when the provider has a page for
+that (`end_session_endpoint`). Other products that use the same provider then ask for sign-in too. The
+next sign-in asks which account to use.
 
 To let other people in, send them the installation's address. They sign in with the same
 provider, which must allow them, and see **No access yet** until you open **Installation**,

@@ -201,7 +201,8 @@ does not finish goes back to the sign-in page as `/?sign_in=<reason>`, where the
 If the installation's transient state (Redis) does not answer, `start` and `callback` answer 503
 `state_unavailable` with `Retry-After: 30`; a browser asking for HTML is sent with 303 to the page
 `/sign-in/unavailable` instead.
-`/api/v1/auth/oidc/start?prompt=login` asks the provider for its sign-in form again. See
+`/api/v1/auth/oidc/sign-out` sends the browser on to the provider's own sign-out page, when it has
+one, and back to the sign-in page. See
 [Open from other machines](/guides/network-access/). At most 10 starts a minute are accepted
 from one address.
 

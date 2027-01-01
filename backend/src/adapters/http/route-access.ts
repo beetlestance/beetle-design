@@ -67,6 +67,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'GET /api/v1/auth/oidc': open,
   'GET /api/v1/auth/oidc/start': open,
   'GET /api/v1/auth/oidc/callback': open,
+  'GET /api/v1/auth/oidc/sign-out': open,
   // The local exchange: refused on a network installation, which signs in through OIDC.
   'POST /api/v1/session': open,
   // Everyone reads and ends their own sessions, and reads their own sign-ins.
