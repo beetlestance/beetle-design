@@ -5,7 +5,7 @@
    browser. */
 import { readPath, schemaAt } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
-import { heldHash } from './drawnFrom.js';
+import { heldHash, type Held } from './drawnFrom.js';
 import { fieldsOf } from './fields.js';
 import { contentsOf } from './folders.js';
 import { RUN } from './frames.js';
@@ -73,6 +73,19 @@ export interface Stamped {
   profile: string;
 }
 
+const held = new WeakMap<Design, Map<string, string>>();
+
+/** A name for what a state's drawings read of its version, the same at every size and in every theme.
+    Results and pictures are both named by it, so it is worked out once. */
+export function heldOf(design: Design, { screen, state, profile }: Stamped, payload: Held): string {
+  const mine = held.get(design) ?? new Map<string, string>();
+  held.set(design, mine);
+  const key = JSON.stringify([screen.id, state.id, profile]);
+  const hash = mine.get(key) ?? heldHash(payload);
+  mine.set(key, hash);
+  return hash;
+}
+
 const states = new WeakMap<Design, Map<string, string>>();
 const sheets = new WeakMap<Design, string>();
 
@@ -88,7 +101,8 @@ function sheetOf(design: Design): string {
 
 /** Made from the files alone, without a page to read them: the installation's renderer and every
     browser have the same. */
-export function stateStamp(design: Design, { screen, state, profile }: Stamped): string {
+export function stateStamp(design: Design, at: Stamped): string {
+  const { screen, state, profile } = at;
   const mine = states.get(design) ?? new Map<string, string>();
   states.set(design, mine);
   const key = [screen.id, state.id, profile].join('|');
@@ -96,7 +110,7 @@ export function stateStamp(design: Design, { screen, state, profile }: Stamped):
   if (known !== undefined) return known;
   const drawing = drawingOf(design, { screen, state, profile, skin: '' });
   const page = drawing.ok
-    ? [heldHash(drawing.payload), drawing.payload.open, drawing.payload.state ?? null]
+    ? [heldOf(design, at, drawing.payload), drawing.payload.open, drawing.payload.state ?? null]
     : [drawing.reason];
   const stamp = `${screen.id}|${hashOf(JSON.stringify([sheetOf(design), profile, page]))}`;
   mine.set(key, stamp);
