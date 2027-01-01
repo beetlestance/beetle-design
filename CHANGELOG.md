@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.114.2
+
+A screen can have twice as many states. No database change; nothing is drawn or checked again.
+
+- A screen holds at most 400 states, was 200, and names at most 400 presses.
+
 ## 0.114.1
 
 A design can be twice as large. No database change; nothing is drawn or checked again.

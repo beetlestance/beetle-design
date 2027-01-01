@@ -56,6 +56,7 @@ when the next upload starts, or by the daily cleanup.
 | Limit                                     | Value   |
 | ----------------------------------------- | ------- |
 | Files in a design                         | 4,000   |
+| States of one screen                      | 400     |
 | One file                                  | 512 KiB, UTF-8 |
 | All files together                        | 8 MiB   |
 | Components inside components              | 8 deep  |
