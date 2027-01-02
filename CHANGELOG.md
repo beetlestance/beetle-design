@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.114.3
+
+A screen and a design can be larger. No database change; nothing is drawn or checked again.
+
+- A screen holds at most 1,000 states, was 400, and names at most 1,000 presses.
+- A design holds at most 10,000 files, 1 MiB each and 16 MiB together. Before: 4,000 files, 512 KiB and 8 MiB.
+- Creating a design or saving many changes in one request takes up to 24 MiB, was 12 MiB. Over MCP it stays 1 MiB.
+
 ## 0.114.2
 
 A screen can have twice as many states. No database change; nothing is drawn or checked again.

@@ -18,7 +18,7 @@ export interface Held {
 
 /** A design's own files are far smaller: a larger one is not read, and is no version's. */
 const largest = 8 * 1024 * 1024;
-const mostFiles = 4000;
+const mostFiles = 10_000;
 
 const codeOf = (error: unknown) => (error as NodeJS.ErrnoException).code;
 

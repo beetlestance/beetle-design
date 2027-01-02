@@ -284,7 +284,7 @@ function flowsFound(read: Read, { flows, actors }: { flows: Flow[]; actors: Acto
 
 /** As many interactions as the answer lists. */
 const INTERACTIONS = 5000;
-const STATES = 500;
+const STATES = 1000;
 
 /** The interactions a person can make, and those that happen by themselves, each with the states it
     can start in: those that draw its control, the screen's first before the others. */

@@ -125,8 +125,8 @@ function writeRoutes(scope: FastifyInstance, deps: EditDeps, holder: HolderOf): 
   });
 }
 
-/** Files of 8 MiB as JSON strings: their quotes and line ends are escaped. */
-const createBytes = 12 * 1024 * 1024;
+/** Files of 16 MiB as JSON strings: their quotes and line ends are escaped. */
+const createBytes = 24 * 1024 * 1024;
 
 /** Creating a design, allowed as an upload into the project is, and checked before the body is read. */
 function createRoute(scope: FastifyInstance, deps: EditDeps, session: UploadSession): void {

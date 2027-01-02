@@ -61,7 +61,7 @@ export const designScreenStatesSchema = {
     "states": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 400,
+      "maxItems": 1000,
       "items": {
         "type": "object",
         "additionalProperties": false,
