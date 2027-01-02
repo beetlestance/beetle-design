@@ -34,7 +34,7 @@ installation have different versions.
   `--organisation <id>` says where a new project goes (`organisations` lists them), as on
   `design create`.
 - **`design create`** skips hidden trees and enforces the design limits while reading the folder
-  (4,000 files, 512 KiB per file and 8 MiB in total, including base64 expansion). It refuses invalid UTF-8
+  (10,000 files, 1 MiB per file and 16 MiB in total, including base64 expansion). It refuses invalid UTF-8
   in text files. **`design pull`** checks the full files response and unique paths before writing.
   It creates a missing destination, requires an empty readable directory and creates every file
   exclusively. A file that appears during the pull stops the command and keeps its contents.

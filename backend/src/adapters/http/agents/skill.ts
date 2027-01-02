@@ -124,7 +124,7 @@ Build from the bottom up:
    Dialogs), so people review them together, as in a Figma library; pictures are \`data-piece="artwork"\` and show on the
    Stylesheet's Artwork page; the logo is \`data-piece="brand"\` and has the Stylesheet's Brand page.
 5. Screens hold a layout and uses. Give each page of the product one screen: its tabs, dialogs, menus, empty
-   and error looks are states of it (at most 400), each [a record](#a-state-is-a-record) of what it shows and reads.
+   and error looks are states of it (at most 1,000), each [a record](#a-state-is-a-record) of what it shows and reads.
    What can show on any page goes in one Common screen.
 
 Edit live:

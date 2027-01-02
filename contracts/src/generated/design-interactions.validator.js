@@ -2,7 +2,7 @@
 const __ucs2length = (text) => [...text].length;
 
 export const designInteractions = validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-interactions.schema.json","title":"DesignInteractions","description":"A design's interactions.json: where a press leads on every screen, unless a screen or state says otherwise.","type":"object","additionalProperties":false,"required":["on"],"properties":{"on":{"type":"object","maxProperties":400,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"By press name. null switches off one that would be inherited.","additionalProperties":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["target"],"properties":{"target":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$","description":"A state of this screen, screen.state, or back."},"move":{"type":"string","pattern":"^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$","description":"A motion of styles/motion.css."},"by":{"enum":["itself","typing"],"description":"Nobody presses it."},"or":{"type":"object","maxProperties":8,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$","description":"A state of this screen, screen.state, or back."},"description":"Other outcomes, by name."}}}]}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-interactions.schema.json","title":"DesignInteractions","description":"A design's interactions.json: where a press leads on every screen, unless a screen or state says otherwise.","type":"object","additionalProperties":false,"required":["on"],"properties":{"on":{"type":"object","maxProperties":1000,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"By press name. null switches off one that would be inherited.","additionalProperties":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["target"],"properties":{"target":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$","description":"A state of this screen, screen.state, or back."},"move":{"type":"string","pattern":"^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$","description":"A motion of styles/motion.css."},"by":{"enum":["itself","typing"],"description":"Nobody presses it."},"or":{"type":"object","maxProperties":8,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$","description":"A state of this screen, screen.state, or back."},"description":"Other outcomes, by name."}}}]}}}};
 const pattern4 = new RegExp("^[a-z0-9][a-z0-9-]{0,39}$", "u");
 const pattern5 = new RegExp("^[a-z0-9][a-z0-9-]{0,39}(\\.[a-z0-9][a-z0-9-]{0,39})?$", "u");
 const pattern6 = new RegExp("^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$", "u");
@@ -44,8 +44,8 @@ errors++;
 if(data.on !== undefined){
 let data0 = data.on;
 if(data0 && typeof data0 == "object" && !Array.isArray(data0)){
-if(Object.keys(data0).length > 400){
-const err2 = {instancePath:instancePath+"/on",schemaPath:"#/properties/on/maxProperties",keyword:"maxProperties",params:{limit: 400},message:"must NOT have more than 400 properties"};
+if(Object.keys(data0).length > 1000){
+const err2 = {instancePath:instancePath+"/on",schemaPath:"#/properties/on/maxProperties",keyword:"maxProperties",params:{limit: 1000},message:"must NOT have more than 1000 properties"};
 if(vErrors === null){
 vErrors = [err2];
 }

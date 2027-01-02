@@ -64,7 +64,7 @@ export const designWaysResponseSchema = {
           },
           "states": {
             "type": "array",
-            "maxItems": 400,
+            "maxItems": 1000,
             "items": {
               "type": "string",
               "maxLength": 40
@@ -129,7 +129,7 @@ export const designWaysResponseSchema = {
           "states": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 500,
+            "maxItems": 1000,
             "items": {
               "type": "string",
               "maxLength": 40
