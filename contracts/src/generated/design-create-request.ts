@@ -17,8 +17,8 @@ export const designCreateRequestSchema = {
     "files": {
       "type": "array",
       "minItems": 3,
-      "maxItems": 4000,
-      "description": "Needs design.json, tokens.json and content.schema.json. A screen is a folder, screens/<id>/index.html and states.json, with views/, dialogs/, components/ and data/ beside them; a design may have none yet, and start with tokens and components. Words go in locales/en/, and fixtures/<profile>.json only where profiles differ; 256 KiB a file, 4 MiB together.",
+      "maxItems": 10000,
+      "description": "Needs design.json, tokens.json and content.schema.json. A screen is a folder, screens/<id>/index.html and states.json, with views/, dialogs/, components/ and data/ beside them; a design may have none yet, and start with tokens and components. Words go in locales/en/, and fixtures/<profile>.json only where profiles differ; 1 MiB a file, 16 MiB together.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -33,7 +33,7 @@ export const designCreateRequestSchema = {
           },
           "text": {
             "type": "string",
-            "maxLength": 524288
+            "maxLength": 1048576
           }
         }
       }

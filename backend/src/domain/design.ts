@@ -30,9 +30,9 @@ export const designPathPattern =
   /^(design\.json|tokens\.json|flows\.json|interactions\.json|content\.schema\.json|fixtures\/[a-z0-9][a-z0-9-]{0,39}\.json|styles\/[a-z0-9][a-z0-9-]{0,39}\.css|components\/([a-z0-9][a-z0-9-]{0,39}\/)?[a-z0-9][a-z0-9-]{0,39}\.html|patterns\/[a-z0-9][a-z0-9-]{0,39}\.html|layouts\/[a-z0-9][a-z0-9-]{0,39}\.html|locales\/[a-z]{2,3}(-[a-z0-9]{2,8})?\/[a-z0-9][a-z0-9-]{0,39}\.json|assets\/[a-z0-9][a-z0-9-]{0,39}\.(svg|webp|png)|screens\/[a-z0-9][a-z0-9-]{0,39}\/(index\.html|states\.json|interactions\.json|(views|dialogs|components)\/[a-z0-9][a-z0-9-]{0,39}\.html|data\/[a-z0-9][a-z0-9-]{0,39}\.json))$/;
 
 export const designLimits = {
-  files: 4000,
-  fileBytes: 512 * 1024,
-  totalBytes: 8 * 1024 * 1024,
+  files: 10_000,
+  fileBytes: 1024 * 1024,
+  totalBytes: 16 * 1024 * 1024,
 } as const;
 
 /** One file of a version as text. */
@@ -116,9 +116,9 @@ function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): 
     const bytes = new TextEncoder().encode(file.text).length;
     total += bytes;
     if (!designPathPattern.test(file.path)) problems.push({ path: file.path, message: 'is not a path a design holds' });
-    if (bytes > designLimits.fileBytes) problems.push({ path: file.path, message: 'is larger than 512 KiB' });
+    if (bytes > designLimits.fileBytes) problems.push({ path: file.path, message: 'is larger than 1 MiB' });
   }
-  if (total > designLimits.totalBytes) problems.push({ path: '/', message: 'the files are larger than 8 MiB' });
+  if (total > designLimits.totalBytes) problems.push({ path: '/', message: 'the files are larger than 16 MiB' });
   const has = (path: string) => files.some((f) => f.path === path);
   for (const path of required) if (!has(path)) problems.push({ path, message: 'is missing' });
 }

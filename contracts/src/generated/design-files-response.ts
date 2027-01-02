@@ -21,7 +21,7 @@ export const designFilesResponseSchema = {
     "reused": {
       "description": "With since only, target files available by hash in the requested base. Combined with files these form the complete target manifest.",
       "type": "array",
-      "maxItems": 4000,
+      "maxItems": 10000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -43,7 +43,7 @@ export const designFilesResponseSchema = {
     },
     "files": {
       "type": "array",
-      "maxItems": 4000,
+      "maxItems": 10000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -63,7 +63,7 @@ export const designFilesResponseSchema = {
           },
           "text": {
             "type": "string",
-            "maxLength": 524288
+            "maxLength": 1048576
           }
         }
       }

@@ -16,7 +16,7 @@ export const designInteractionsSchema = {
   "properties": {
     "on": {
       "type": "object",
-      "maxProperties": 400,
+      "maxProperties": 1000,
       "propertyNames": {
         "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
       },
